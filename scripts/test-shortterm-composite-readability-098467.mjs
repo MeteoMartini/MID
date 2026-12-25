@@ -24,7 +24,6 @@ for(const token of [
  '.short-term-thunder,.short-term-wind small,.short-term-precip small,.short-term-precip em{font-size:var(--mid-text-micro)}',
  '.short-term-detail>header button{width:36px;height:36px;min-width:36px;min-height:36px}',
  '.radarlegend-toggle,.radarlegend.compact.collapsed .radarlegend-toggle{min-height:40px!important}',
- '.cockpit-weather-profile__icon-toggle,.cockpit-weather-profile__icon-toggle.compact{min-width:40px!important;min-height:40px!important;width:40px!important;height:40px!important}'
 ])assert.ok(modern.includes(token),`Kaskadenabschluss fehlt: ${token}`);
 
 for(const token of [
@@ -34,8 +33,6 @@ for(const token of [
 ])assert.ok(features.includes(token),`Komposit-Legendenstandard fehlt: ${token}`);
 
 for(const token of [
- '.cockpit-now90-weather{font-size:var(--mid-text-micro);line-height:1.25}',
- '.cockpit-now90-meta{font-size:var(--mid-text-micro)!important;line-height:1.2}',
  '.composite-view-tabs>button{min-height:44px}',
  '.composite-view-tabs small{font-size:var(--mid-text-micro)!important;line-height:1.2}',
  '.composite-switch.compact small{font-size:var(--mid-text-micro)!important;line-height:1.25!important}',
@@ -64,7 +61,7 @@ for(const token of [
  'className={`radarlegend compact ${expanded?\'expanded\':\'collapsed\'}`}'
 ])assert.ok(radar.includes(token),`Kompositfunktion fehlt nach UI-Audit: ${token}`);
 for(const token of [
- 'className="cockpit-now90"',
+ 'className={`cockpit-now90 ${shortTermStyles.now90}`}',
  'className="cockpit-hourly-preview-shell"',
  'className="cockpit-meteogram-pro cockpit-weather-profile"',
  'profileDisplayPoints=profileHourlyPoints',

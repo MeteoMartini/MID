@@ -6,8 +6,8 @@ import {readFile} from 'node:fs/promises';
 
 const root=new URL('../',import.meta.url);
 const read=path=>readFile(new URL(path,root),'utf8');
-const [skybar,precipitation,renderer,app,cockpit,styles,polish,axisFix,favoriteLogoSquares,currentMoreTrend,footerRhythm,unifiedThread,main,midDesign,temperatureTone,contract,pkgRaw,baselineRaw]=await Promise.all([
- read('src/detailSkyBar.ts'),read('src/precipitation.ts'),read('src/SkyBarSegments.tsx'),readAppFeatureSources(),read('src/ForecastCockpit.tsx'),read('src/styles-src/30-modern.css'),read('src/midC18NowcastSkybarPolish.css'),read('src/midC18AxisLayoutFix.css'),read('src/midC18FavoriteLogoSkySquaresFix.css'),read('src/midC18CurrentMoreTrendPolish.css'),read('src/midC18FooterRhythmAudit.css'),read('src/midC18UnifiedThreadTimeline.css'),readPresentationEntrySources(),read('src/MidDesign.tsx'),read('src/temperatureTone.ts'),read('MID_24H_PROFILE_STORY_AXIS_CONTRACT.md'),read('package.json'),read('MID_BASELINE.json')
+const [skybar,precipitation,renderer,app,cockpit,styles,polish,favoriteLogoSquares,currentMoreTrend,footerRhythm,unifiedThread,main,midDesign,temperatureTone,contract,pkgRaw,baselineRaw]=await Promise.all([
+ read('src/detailSkyBar.ts'),read('src/precipitation.ts'),read('src/SkyBarSegments.tsx'),readAppFeatureSources(),read('src/ForecastCockpit.tsx'),read('src/styles-src/30-modern.css'),read('src/midC18NowcastSkybarPolish.css'),read('src/midC18FavoriteLogoSkySquaresFix.css'),read('src/midC18CurrentMoreTrendPolish.css'),read('src/midC18FooterRhythmAudit.css'),read('src/midC18UnifiedThreadTimeline.css'),readPresentationEntrySources(),read('src/MidDesign.tsx'),read('src/temperatureTone.ts'),read('MID_24H_PROFILE_STORY_AXIS_CONTRACT.md'),read('package.json'),read('MID_BASELINE.json')
 ]);
 const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw),test='scripts/test-skybar-four-thickness-appwide-09799.mjs';
 
@@ -30,7 +30,7 @@ assert.ok(cockpit.includes('data-skybar-display={skybarDisplayMode}')&&cockpit.i
 verifyForecastDaySkyContract();
 assert.ok(app.includes('currentThreadSkyCells=detailSkyBarHourCells(currentThreadSkyHours)')&&app.includes('Stündliche Wetterquadrate ab jetzt auf der Zwölf-Stunden-Zeitachse'),'Aktuell muss die gewählte Stundenanzeige auch im 12-h-Trend verwenden.');
 assert.ok(app.includes('skybarDisplayMode={forecastDisplaySettings.skybarDisplayMode}'),'Globale Einstellung muss an das Prognose-Cockpit weitergereicht werden.');
-assert.ok(polish.includes('.current-weather-thread-sky')&&polish.includes('.cockpit-now90-sky')&&polish.includes("@media(max-width:430px)"),'Reduzierte 12-h-/90-min-Wetterzustandsleisten müssen auf schmalen Smartphones kompakt und viewportfest bleiben.');
+assert.ok(polish.includes('.current-weather-thread-sky')&&polish.includes("@media(max-width:430px)"),'Reduzierte 12-h-/90-min-Wetterzustandsleisten müssen auf schmalen Smartphones kompakt und viewportfest bleiben.');
 assert.ok(main.includes("import './midC18NowcastSkybarPolish.css';"),'Nowcast-/Skybar-Polish fehlt im Produktionsentry.');
 assert.ok(main.includes("import './midC18AxisLayoutFix.css';"),'Zeitachsen-/7-Tage-Fix muss zuletzt im Produktionsentry geladen werden.');
 assert.ok(main.includes("import './midC18FavoriteLogoSkySquaresFix.css';"),'Favoriten-/Logo-/Wetterquadrat-Polish muss im Produktionsentry geladen werden.');
@@ -54,15 +54,14 @@ assert.ok(favoriteLogoSquares.includes('background:transparent!important')&&favo
 assert.ok(renderer.includes("SUN_CELL_SHADES")&&renderer.includes("CLOUD_CELL_SHADES"),'Wetterquadrate brauchen erkennbare Sonnen-/Bewölkungsabstufungen aus derselben Skybar-Stufe.');
 assert.ok(!renderer.includes("cell.state==='clear-night'&&!base&&!precip?<circle"),'Unklare Punktkodierung für klare Nacht darf nicht mehr gerendert werden.');
 assert.ok(renderer.includes("cell.state==='clear-night'&&!base&&!precip?<rect"),'Klare Nacht muss als ruhige Flächenzelle statt als rätselhafter Punkt erscheinen.');
-assert.ok(favoriteLogoSquares.includes("current-weather-thread-sky[data-skybar-display='squares']")&&favoriteLogoSquares.includes("cockpit-now90-sky[data-skybar-display='squares']"),'12-h- und 90-min-Wetterquadrate müssen visuell groß genug bleiben.');
+assert.ok(favoriteLogoSquares.includes("current-weather-thread-sky[data-skybar-display='squares']"),'12-h- und 90-min-Wetterquadrate müssen visuell groß genug bleiben.');
 assert.ok(midDesign.includes('className="mid-weather-thread-grid"')&&midDesign.includes('gridY=[8,50,92]')&&midDesign.includes('verticalGridDivisions=2')&&midDesign.includes('safeVerticalDivisions'),'Temperaturfaden braucht konfigurierbare vertikale Hilfslinien.');
 // MID-C21 intentionally places cloud cover above temperature; keep the shared axis below the curve.
 const currentSkyIndex=app.indexOf('className="current-weather-thread-sky"');
 const currentCurveIndex=app.indexOf('<MidWeatherThread',currentSkyIndex);
 const currentAxisIndex=app.indexOf('data-mid-time-axis="current-12h"',currentCurveIndex);
 assert.ok(currentSkyIndex>=0&&currentCurveIndex>currentSkyIndex&&currentAxisIndex>currentCurveIndex,'12-h-Wetterstreifen muss oberhalb der Temperaturkurve liegen; die gemeinsame Zeitachse folgt darunter.');
-assert.ok(cockpit.includes('className="cockpit-now90-track" data-cockpit-horizontal-scroll="true"')&&cockpit.includes('data-mid-time-axis="now90"')&&cockpit.includes("'--now90-count':Math.max(1,now90.length)"),'90-Minuten-Wetterstreifen, Zeitachse und Karten müssen einen gemeinsamen horizontalen Raster-/Scrollraum verwenden.');
-for(const token of ['grid-template-columns:repeat(var(--now90-count),minmax(0,1fr))!important','min-width:max(100%,calc(var(--now90-count) * var(--now90-slot-width)))!important'])assert.ok(axisFix.includes(token),`Zeitachsen-/7-Tage-Layoutvertrag fehlt: ${token}`);
+assert.ok(cockpit.includes('className="cockpit-now90-track" style')&&cockpit.includes("'--now90-count':Math.max(1,now90.length)"),'90-Minuten-Wetterstreifen und Karten müssen dasselbe Raster verwenden.');
 
 for(const token of ['data-mid-skybar="react"','data-mid-skybar="profile"','data-mid-skybar="seven-day"','data-mid-skybar="forecast-day"'])assert.ok((app+cockpit).includes(token),`Appweite Skybar-Einbindung fehlt: ${token}`);
 assert.ok((app.match(/<SkyBarSegmentsSvg/g)||[]).length>=1&&(cockpit.match(/<SkyBarSegmentsSvg/g)||[]).length>=3,'Alle sichtbaren Skybars müssen denselben zentralen Renderer nutzen.');

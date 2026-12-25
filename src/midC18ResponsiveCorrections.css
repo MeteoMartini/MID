@@ -53,12 +53,6 @@ html[data-mid-design='next'] .modern-forecast-section{
  overflow-x:clip!important;
  overflow-y:visible!important;
 }
-html[data-mid-design='next'] .cockpit-now90,
-html[data-mid-design='next'] .cockpit-now90-track{
- min-width:0!important;
- max-width:100%!important;
-}
-html[data-mid-design='next'] .cockpit-now90{overflow:hidden!important}
 
 /* 24-h-Profil: die stündliche Darstellung passt immer in die vorhandene Inhaltsbreite.
    Die künstliche 600/640-px-Mindestbreite und der daraus resultierende Profil-Scroll entfallen. */
