@@ -12,6 +12,7 @@ from eccodes import codes_grib_new_from_file,codes_get,codes_get_long,codes_get_
 from build_model_map_fields import theta_e
 from dwd_icon_v1 import LOCK,_get,available_hours,fetch,load_grid,remap
 from independent_endpoint import BASE
+from frame_pool import map_frames
 from pressure_centers import pressure_centers
 from synoptic_inventory import PREVIOUS,continuation,frame_references
 from pressure_contour_spacing import pressure_spacing,line_spacing
@@ -238,39 +239,39 @@ def restore_cache(output):
         return cached
     except (requests.RequestException,ValueError,KeyError):return {}
 
+def build_one(model,output,cached):
+    """All maps of one model: (product or None, reason why it is missing)."""
+    builder=model_product if model in MODELS else global_product
+    try:product=builder(model,output,hours=CORE_HOURS if model=='icon' else HOURS,cached=cached)
+    except (requests.RequestException,ValueError,RuntimeError) as e:print(f'::warning::{model} synoptic unavailable: {e}',flush=True);return None,str(e)
+    # The established core first; extra density and horizon within a bounded time.
+    deadline=time.monotonic()+360
+    for hour in (1,2,4,5) if model=='icon-d2' else extended_hours(model,datetime.fromisoformat(product['run'])):
+        if time.monotonic()>deadline:break
+        if any(f['hour']==hour for f in product['frames']):continue
+        try:
+            extra=builder(model,output,now=datetime.fromisoformat(product['run']),hours=(hour,),strict_run=True)
+            if extra['run']!=product['run']:raise ValueError('optional horizon run mismatch')
+            product['frames'].extend(extra['frames']);product['origins'].extend(extra['origins'])
+        except (requests.RequestException,ValueError,RuntimeError) as error:print(f'::notice::{model} optional +{hour}h unavailable: {error}',flush=True)
+    product['frames'].sort(key=lambda f:f['hour']);print(f'{model}: {len(product["frames"])} complete terms',flush=True)
+    from build_cloud_weather_fields import build as build_cloud_weather
+    build_cloud_weather({model:product},output)
+    from build_icon_surface_fields import build as build_surface
+    build_surface({model:product},output)
+    from build_icon_overview_fields import build as build_overview
+    build_overview({model:product},output)
+    return product,None
+
 def build(output):
-    products={};errors={};cached=restore_cache(output);optional_deadline=None
+    cached=restore_cache(output);output.mkdir(parents=True,exist_ok=True)
     # Held before a new run reuses the same file names.
     def held(part):return copy.deepcopy(part),{f['file']:(output/f['file']).read_bytes() for _,f in frame_references(part)}
     earlier={model:[held(part) for part in (p,p.get('previous')) if part] for model,p in cached.items()}
-    builders={model:(model_product if model in MODELS else global_product) for model in ('icon-d2','icon-eu','gfs','ifs','icon')}
-    # Established cores first. The new ICON product is optional and sparse.
-    for model,builder in builders.items():
-        try:
-            if model=='icon':optional_deadline=time.monotonic()+360
-            products[model]=builder(model,output,hours=CORE_HOURS if model=='icon' else HOURS,cached=cached.get(model))
-        except (requests.RequestException,ValueError,RuntimeError) as e:errors[model]=str(e);print(f'::warning::{model} synoptic unavailable: {e}',flush=True)
-    # Round robin: each model's endpoint gets a chance before extra density.
-    optional={model:((1,2,4,5) if model=='icon-d2' else extended_hours(model,datetime.fromisoformat(p['run']))) for model,p in products.items()}
-    for position in range(max((len(h) for h in optional.values()),default=0)):
-        for model,product in products.items():
-            if time.monotonic()>optional_deadline:break
-            if position>=len(optional[model]):continue
-            hour=optional[model][position]
-            if any(f['hour']==hour for f in product['frames']):continue
-            try:
-                extra=builders[model](model,output,now=datetime.fromisoformat(product['run']),hours=(hour,),strict_run=True)
-                if extra['run']!=product['run']:raise ValueError('optional horizon run mismatch')
-                product['frames'].extend(extra['frames']);product['origins'].extend(extra['origins'])
-            except (requests.RequestException,ValueError,RuntimeError) as error:print(f'::notice::{model} optional +{hour}h unavailable: {error}',flush=True)
-    for model,product in products.items():
-        product['frames'].sort(key=lambda f:f['hour']);print(f'{model}: {len(product["frames"])} complete terms',flush=True)
-    from build_cloud_weather_fields import build as build_cloud_weather
-    build_cloud_weather(products,output)
-    from build_icon_surface_fields import build as build_surface
-    build_surface(products,output)
-    from build_icon_overview_fields import build as build_overview
-    build_overview(products,output)
+    # The models share no file and no field: each one has its own process, however many cores there are.
+    models=('icon-d2','icon-eu','gfs','ifs','icon')
+    built=dict(zip(models,map_frames(lambda model:build_one(model,output,cached.get(model)),models,workers=len(models))))
+    products={model:product for model,(product,_) in built.items() if product};errors={model:error for model,(product,error) in built.items() if not product}
     for model,product in products.items():
         product.pop('previous',None)
         if earlier.get(model) and (kept:=continuation(product,earlier[model],datetime.now(timezone.utc))):
