@@ -42,10 +42,9 @@ assert.equal(weakestWindowDataQuality(evidenceDays,{start:'2026-11-02',end:'2026
 assert.equal(weakestWindowDataQuality(evidenceDays,{start:'2026-11-05',end:'2026-11-05'}),'missing','no evidence cannot mean good evidence');
 assert.equal(weakestWindowDataQuality(evidenceDays,{start:'2026-11-07',end:'2026-11-08'}),null,'no covered days cannot imply good quality');
 const app=read('src/App.tsx');
-assert(app.includes('aria-label="Einstellungsbereich direkt wählen"'));
-assert(app.includes('value={section}')&&app.includes('setSection(event.target.value as SettingsSection)'));
-const responsiveCss=read('src/midC18AuditFollowup.css');
-assert(responsiveCss.includes('@media(max-width:430px)')&&responsiveCss.includes('.settings-titlebar .settings-section-direct{order:3;flex:0 0 100%'));
+// DA19-15: one section chooser, reachable at 320 px. The tab bar offers every
+// section with a 44 px target; the select beside it repeated the same nine entries.
+assert(app.includes('data-settings-section={id}')&&!app.includes('settings-section-direct'));
 console.log('DA19-03/08/15 · renderer truth, original model coverage, accessible settings selector: passed');
 
 // The near-term interval moved from inline styles to the Current CSS module.

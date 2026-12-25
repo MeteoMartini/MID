@@ -32,7 +32,7 @@ async function verifyLocationFavoriteOption(page,context,cssSession,{width,theme
   await title.click();await record('visible-label-click',true,1);
   await page.keyboard.press('Shift+Tab');await page.keyboard.press('Tab');
   assert.equal(await input.evaluate(element=>document.activeElement===element),true,'Native checkbox is reachable with Tab');
-  const focus=await input.evaluate(element=>{const visual=element.nextElementSibling,style=getComputedStyle(visual),rect=visual.getBoundingClientRect();return{visible:element.matches(':focus-visible'),outlineStyle:style.outlineStyle,outlineWidth:parseFloat(style.outlineWidth),insideViewport:rect.top>=0&&rect.left>=0&&rect.bottom<=innerHeight&&rect.right<=innerWidth,unobscured:visual.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2))}});
+  const focus=await input.evaluate(element=>{/* The switch is the visible one of input and track. */const track=element.nextElementSibling,visual=track&&getComputedStyle(track).display!=='none'?track:element,style=getComputedStyle(visual),rect=visual.getBoundingClientRect();return{visible:element.matches(':focus-visible'),outlineStyle:style.outlineStyle,outlineWidth:parseFloat(style.outlineWidth),insideViewport:rect.top>=0&&rect.left>=0&&rect.bottom<=innerHeight&&rect.right<=innerWidth,unobscured:visual.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2))}});
   assert.ok(focus.visible&&focus.outlineStyle!=='none'&&focus.outlineWidth>=2,'Keyboard focus has a visible switch outline: '+JSON.stringify(focus));
   assert.ok(focus.insideViewport&&focus.unobscured,'Focused switch is visible and unobscured');
   await page.keyboard.press('Space');await record('native-space',false,2);

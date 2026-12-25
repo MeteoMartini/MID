@@ -7,29 +7,11 @@ const aggregate=readFileSync('src/styles.css','utf8');
 const pkg=JSON.parse(readFileSync('package.json','utf8'));
 const baseline=JSON.parse(readFileSync('MID_BASELINE.json','utf8'));
 
-const start=styles.indexOf('/* Reise-Center · festgepinnte Reisen und kompakte Eckdaten */');
-const end=styles.indexOf('/* MID v0.9.84.55',start);
-assert.ok(start>=0&&end>start,'Reise-Center-CSS-Bereich fehlt.');
-const travel=styles.slice(start,end);
-
-for(const token of [
- '.travel-center-quick-metrics b{overflow:hidden;font-size:.75rem',
- '.travel-center-quick-metrics small{overflow:hidden;color:var(--muted);font-size:.75rem',
- '.travel-center-source small{color:#42bff5;font-size:.75rem',
- '.travel-source-details>summary b{font-size:.75rem',
- '.travel-source-status-grid strong{font-size:.75rem',
- '.travel-source-status-grid small{color:var(--muted);font-size:.75rem'
-])assert.ok(travel.includes(token),`Reise-Center-Lesbarkeit fehlt: ${token}`);
-
+const planner=readFileSync('src/design-recoding/Planner.module.css','utf8');
+assert.doesNotMatch(styles,/\.travel-/,'Reise-Center darf keine zweite Stilquelle neben den Planer-Bausteinen haben.');
+assert.match(planner,/\.corner\{[\s\S]*?width:44px;height:44px/,'Pin-Schaltfläche braucht 44 px.');
+assert.match(planner,/\.disclosure\{[\s\S]*?min-height:44px/,'Quellendetails benötigen eine touchfreundliche Summary-Höhe.');
 assert.match(readFileSync('src/design-recoding/ModuleHead.module.css','utf8'),/\.tabs\{[\s\S]*min-height:44px/,'Bereichsreiter benötigen 44 px Bedienhöhe.');
-assert.ok(travel.includes('.travel-center-unpin{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:36px;height:36px'),'Pin-Schaltfläche darf nicht auf historische 29 px zurückfallen.');
-assert.ok(travel.includes('.travel-source-details>summary{display:flex;align-items:center;justify-content:space-between;gap:9px;min-height:40px'),'Quellendetails benötigen eine touchfreundliche Summary-Höhe.');
-assert.ok(travel.includes('@media(pointer:coarse){.travel-center-unpin{width:40px;height:40px}'),'Touchgeräte benötigen eine vergrößerte Pin-Trefferfläche.');
-
-for(const tooSmall of ['font-size:6px','font-size:6.3px','font-size:6.5px','font-size:6.8px','font-size:7px','font-size:7.5px','font-size:8px']){
- assert.ok(!travel.includes(tooSmall),`Reise-Center enthält wieder zu kleine UI-Schrift: ${tooSmall}`);
-}
-
 const parts=['00-foundation.css','10-features.css','20-ensemble-composite.css','25-extreme-outlook.css','30-modern.css']
  .map(name=>readFileSync(`src/styles-src/${name}`,'utf8')).join('');
 assert.equal(aggregate,parts,'src/styles.css muss exakt aus den kanonischen Styles-Modulen erzeugt sein.');

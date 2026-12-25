@@ -60,6 +60,8 @@ import {mayWarmMapDuringIdle} from './src/mapIdlePreload';
 import {DASHBOARD_MODULE_DEFINITIONS,defaultDashboardModuleSettings} from './src/dashboardModules';
 import {MID_VERSION as VERSION} from './src/version';
 import {ExperienceSettings} from './src/design-recoding/ExperienceSettings';
+import settingsStyles from './src/design-recoding/Settings.module.css';
+import overlayStyles from './src/design-recoding/Overlays.module.css';
 ${icons[0]}
 // Services and content leaves are outside this consumer-focus integration.
 const noop=()=>{},warmCompositePanel=noop,searchLocations=async()=>{throw Error('Focus QA must not request weather/location data')};
@@ -152,7 +154,7 @@ try{
  for(const variant of ['light','dark'])for(const shape of ['compact','horizontal']){
   const name='mid-logo-'+variant+'-'+shape+'.png';logos.set('/'+name,await readFile('public/'+name));
  }
- settingsEvidence.sources={appBlob:gitBlob(appSource),hookBlob:gitBlob(portalSource),presentationCssBlob:gitBlob(css),experienceComponentBlob:gitBlob(await readFile('src/design-recoding/ExperienceSettings.tsx')),experienceModuleCssBlob:gitBlob(await readFile('src/design-recoding/ExperienceSettings.module.css')),settingsEmittedCssBlob:gitBlob(settingsCss),consumerEntryBlob:gitBlob(settingsEntry),qaFileBlob:gitBlob(await readFile(new URL(import.meta.url))),settingsReflowHelperBlob:gitBlob(await readFile(new URL('./settings-reflow-browser-qa.mjs',import.meta.url))),lockfileBlob:gitBlob(await readFile('package-lock.json')),baselineOverride:Boolean(settingsFocusBaseline)};
+ settingsEvidence.sources={appBlob:gitBlob(appSource),hookBlob:gitBlob(portalSource),presentationCssBlob:gitBlob(css),experienceComponentBlob:gitBlob(await readFile('src/design-recoding/ExperienceSettings.tsx')),experienceModuleCssBlob:gitBlob(await readFile('src/design-recoding/ExperienceSettings.module.css')),settingsModuleCssBlob:gitBlob(await readFile('src/design-recoding/Settings.module.css')),settingsEmittedCssBlob:gitBlob(settingsCss),consumerEntryBlob:gitBlob(settingsEntry),qaFileBlob:gitBlob(await readFile(new URL(import.meta.url))),settingsReflowHelperBlob:gitBlob(await readFile(new URL('./settings-reflow-browser-qa.mjs',import.meta.url))),lockfileBlob:gitBlob(await readFile('package-lock.json')),baselineOverride:Boolean(settingsFocusBaseline)};
  settingsEvidence.runtime={node:process.version,...Object.fromEntries(await Promise.all(['react','react-dom','esbuild','lucide-react'].map(async name=>[name,JSON.parse(await readFile('node_modules/'+name+'/package.json','utf8')).version])))};
  console.log('MID settings consumer sources '+JSON.stringify({...settingsEvidence.sources,expectation:settingsFocusExpectation}));
  server=createServer((req,res)=>{
@@ -243,7 +245,7 @@ try{
   await settle();
  };
  const readySettings=async section=>{
-  try{await wait(()=>call("function(section){const d=document.querySelector('.settings-dialog');return Boolean(d&&d.contains(document.activeElement)&&d.querySelector('select')?.value===section&&!d.querySelector('.settings-content-loading'))}",section),'actual Settings '+section+' mounted and focused')}
+  try{await wait(()=>call("function(section){const d=document.querySelector('.settings-dialog');return Boolean(d&&d.contains(document.activeElement)&&d.querySelector('.settings-nav button[aria-current=page]')?.dataset.settingsSection===section&&!d.querySelector('.settings-content-loading'))}",section),'actual Settings '+section+' mounted and focused')}
   catch(error){console.error('MID Settings mount state',JSON.stringify({expectedSection:section,...await settingsState()}));throw error}
   const state=await settingsState();
   assert.equal(state.drawer,false,'Transient navigation drawer unmounted on settings handoff');

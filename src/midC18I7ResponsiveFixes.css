@@ -33,119 +33,13 @@
 .dwd-surface-analysis-loading{display:flex;align-items:center;gap:7px;padding-top:10px}
 
 /* V/VI. Settings sections are real sections, not four labels for the same long surface. */
-.settings-split-view>.dashboard-module-settings,
-.settings-split-view>.time-display-settings,
-.settings-split-view>.settings-units-section,
-.settings-split-view>.settings-primary-options>.confidence-display-settings,
-.settings-split-view>.settings-primary-options>.skybar-display-settings,
-.settings-split-view>.settings-primary-options>.settings-option-list,
-.settings-split-view>.settings-primary-options>.advanced-feature-settings{display:none!important}
 
-.settings-split-weather>.settings-primary-options>.ui-density-settings,.settings-split-weather>.settings-primary-options>.favorite-strip-display-settings,.settings-split-weather>.dashboard-module-settings,.settings-split-weather>.settings-theme-section,.settings-split-weather>.settings-branding-section,.settings-split-weather>.time-display-settings,.settings-split-weather>.settings-units-section{display:none!important}
 
-.settings-split-navigation>.settings-primary-options,
-.settings-split-navigation>.settings-theme-section,
-.settings-split-navigation>.settings-branding-section,
-.settings-split-navigation>.time-display-settings,
-.settings-split-navigation>.settings-units-section{display:none!important}
 
-.settings-split-units>.settings-primary-options,
-.settings-split-units>.dashboard-module-settings,
-.settings-split-units>.settings-theme-section,
-.settings-split-units>.settings-branding-section{display:none!important}
 
-.brand-logo-grid .brand-logo-option{align-items:center!important}
-.brand-logo-grid .brand-logo-preview{
- width:64px!important;height:64px!important;flex:0 0 64px!important;object-fit:contain!important;
- padding:7px!important;border-radius:15px!important;border:1px solid color-mix(in srgb,var(--border) 80%,transparent)!important;
- box-shadow:inset 0 0 0 1px rgba(127,160,190,.08)
-}
-.brand-logo-grid .brand-logo-preview.preview-light{background:#edf5fb!important}
-.brand-logo-grid .brand-logo-preview.preview-dark{background:#071321!important}
-.brand-logo-grid .logo-auto .brand-logo-preview.preview-light{background:linear-gradient(135deg,#edf5fb 0 50%,#071321 50% 100%)!important}
-.brand-logo-grid .logo-auto .brand-logo-preview.preview-dark{background:linear-gradient(135deg,#071321 0 50%,#edf5fb 50% 100%)!important}
 
 @media(max-width:720px){
- .settings-dialog{max-height:100dvh!important;border-radius:0!important}
- .settings-titlebar{
-  min-height:0!important;padding:calc(9px + env(safe-area-inset-top,0px)) 12px 8px!important;
-  gap:8px!important
- }
- .settings-titlebar>div{gap:1px!important}
- .settings-titlebar>div>span{font-size:9px!important;letter-spacing:.14em!important}
- .settings-titlebar h2{font-size:24px!important;line-height:1.05!important}
- .settings-titlebar>button{
-  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border-radius:13px!important
- }
- .settings-layout{grid-template-columns:minmax(0,1fr)!important;min-height:0!important}
- .settings-nav{
-  display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:5px!important;
-  width:100%!important;max-width:100%!important;min-height:0!important;height:auto!important;
-  padding:6px max(8px,env(safe-area-inset-right,0px)) 6px max(8px,env(safe-area-inset-left,0px))!important;
-  overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;overscroll-behavior-x:contain!important;
-  border-bottom:1px solid var(--border)!important
- }
- .settings-nav::-webkit-scrollbar{display:none!important}
- .settings-nav button{
-  flex:0 0 auto!important;display:inline-flex!important;grid-template-columns:none!important;align-items:center!important;
-  width:auto!important;min-width:max-content!important;max-width:none!important;min-height:44px!important;height:44px!important;
-  gap:6px!important;padding:6px 9px!important;border-radius:12px!important
- }
- .settings-nav button>svg{width:17px!important;height:17px!important;flex:0 0 17px!important}
- .settings-nav button>span{display:block!important;min-width:0!important}
- .settings-nav button>span>strong{font-size:11px!important;line-height:1!important;white-space:nowrap!important}
- .settings-nav button>span>small{display:none!important}
- .settings-content{
-  padding:12px max(12px,env(safe-area-inset-right,0px)) calc(92px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))!important
- }
- .brand-logo-grid{grid-template-columns:1fr!important}
- .brand-logo-grid .brand-logo-option{
-  display:grid!important;grid-template-columns:76px minmax(0,1fr)!important;
-  grid-template-rows:auto auto!important;text-align:left!important;column-gap:12px!important
- }
- .brand-logo-grid .brand-logo-preview{grid-row:1/3!important;justify-self:center!important}
- .brand-logo-grid .brand-logo-option>strong,.brand-logo-grid .brand-logo-option>small{min-width:0!important}
  .dwd-surface-analysis-meta{grid-template-columns:1fr!important}
-}
-@media(max-width:390px){
- .settings-titlebar h2{font-size:22px!important}
- .settings-nav button{padding-inline:8px!important}
- .settings-nav button>span>strong{font-size:10.5px!important}
 }
 
 /* Mobile settings tabs: keep the active section visible and hint at overflow. */
-@media(max-width:700px){
- .settings-dialog .settings-layout{position:relative!important;min-width:0!important}
- .settings-dialog .settings-nav{
-  flex-flow:row nowrap!important;align-items:center!important;width:100%!important;min-width:0!important;max-width:100%!important;
-  padding:6px max(38px,calc(env(safe-area-inset-right,0px) + 30px)) 6px max(8px,env(safe-area-inset-left,0px))!important;
-  overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;-ms-overflow-style:none!important;
-  scroll-padding-inline-start:max(16px,env(safe-area-inset-left,0px));scroll-padding-inline-end:max(40px,calc(env(safe-area-inset-right,0px) + 32px));
-  scroll-snap-type:x proximity;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain!important;touch-action:pan-x!important
- }
- .settings-dialog .settings-nav::-webkit-scrollbar{display:none!important}
- .settings-dialog .settings-nav button{
-  flex:0 0 auto!important;min-height:44px!important;height:44px!important;min-width:max-content!important;max-width:none!important;
-  overflow:visible!important;scroll-snap-align:center
- }
- .settings-dialog .settings-nav button>span{min-width:max-content!important;overflow:visible!important}
- .settings-dialog .settings-nav button>span>strong{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
- .settings-dialog .settings-layout::before,.settings-dialog .settings-layout::after{
-  position:absolute;top:0;z-index:5;display:grid;place-items:center;width:36px;height:58px;opacity:0;pointer-events:none;
-  color:var(--muted);font-size:17px;font-weight:800;line-height:1;transition:opacity .16s ease
- }
- .settings-dialog .settings-layout::before{
-  left:max(0px,env(safe-area-inset-left,0px));border-radius:0 12px 12px 0;
-  background:linear-gradient(90deg,color-mix(in srgb,var(--surface) 98%,transparent),transparent)
- }
- .settings-dialog .settings-layout::after{
-  right:max(0px,env(safe-area-inset-right,0px));border-radius:12px 0 0 12px;
-  background:linear-gradient(270deg,color-mix(in srgb,var(--surface) 98%,transparent),transparent)
- }
- .settings-dialog .settings-layout:has(.settings-nav[data-scroll-left="true"])::before{content:"‹";opacity:1}
- .settings-dialog .settings-layout:has(.settings-nav[data-scroll-right="true"])::after{content:"›";opacity:1}
-}
-@media(prefers-reduced-motion:reduce){
- .settings-dialog .settings-nav{scroll-behavior:auto!important}
- .settings-dialog .settings-layout::before,.settings-dialog .settings-layout::after{transition:none!important}
-}

@@ -41,7 +41,7 @@ export const PORTABLE_USER_DATA_EXCLUDED=[
  'Push-Abonnements des jeweiligen Geräts',
  'Stationspasswörter, Bearer-Token und externe Zugangsschlüssel',
  'temporäre Wetter-, Karten-, Modell- und Diagnostik-Caches',
- 'Hauptmodul-Offenzustände (`mid:module:<id>:open`), zuletzt ausgewählter Ort und letzte Geräteposition des jeweiligen Geräts'
+ 'Hauptmodul-Offenzustände, zuletzt ausgewählter Ort und letzte Geräteposition des jeweiligen Geräts'
 ] as const;
 
 export function isPortableUserDataKey(key:string){

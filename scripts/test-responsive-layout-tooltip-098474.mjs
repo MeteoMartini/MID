@@ -8,7 +8,7 @@ const checks=[
  ['v0.9.84.74 CSS marker',css.includes('MID v0.9.84.74 · geräteübergreifender Layout-/Tooltip-Audit')],
  ['Event sort remains functional',events.includes('<option value="chronological">Chronologisch</option>')&&events.includes('setSortMode')],
  ['Event sort gets full mobile row',/\[data-wide\]\{grid-column:1\/-1\}/.test((await import('node:fs')).readFileSync('src/design-recoding/PlannerFields.module.css','utf8'))],
- ['Event quick weather no longer ellipsizes',css.includes('.event-center-card-quick-weather>span{')&&css.includes('text-overflow:clip!important;')],
+ ['Event quick weather no longer ellipsizes',/\.keys\{[^}]*flex-wrap:wrap/.test((await import('node:fs')).readFileSync('src/design-recoding/Planner.module.css','utf8'))],
  ['Event workspace labels no longer ellipsize',/\.tabs[\s\S]*overflow-wrap:anywhere/.test((await import('node:fs')).readFileSync('src/design-recoding/ModuleHead.module.css','utf8'))],
  ['Profile overlay has independent interaction state',app.includes('[profileOverlayId,setProfileOverlayId]=useState<string|null>(null)')],
  ['Profile overlay auto dismisses',app.includes('window.setTimeout')&&app.includes('4800')&&app.includes('setProfileOverlayId(current=>current===point.id?null:current)')],

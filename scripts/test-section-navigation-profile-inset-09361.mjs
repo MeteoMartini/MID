@@ -18,7 +18,7 @@ for(const token of [
  'function DashboardSectionNavigation(',
  'className="dashboard-section-quick"',
  'className={`dashboard-section-rail${expanded?\' expanded\':\'\'}`}',
- 'className="dashboard-section-drawer-backdrop"',
+ 'className={`dashboard-section-drawer-backdrop ${overlayStyles.backdrop}`}',
  "window.dispatchEvent(new CustomEvent('mid:open-module'",
  "const sectionId=dashboardSectionAlias(id)",
  "if(id==='weather-maps'){saveMapWorkspaceView('models')",
@@ -41,7 +41,6 @@ for(const token of [
  '.dashboard-section-anchor{',
  '.dashboard-section-quick{',
  '.dashboard-section-rail{',
- '.dashboard-section-drawer-backdrop{',
  '@media(min-width:851px)',
  '@media(max-width:850px)'
 ]) need(styles,'Styles',token);

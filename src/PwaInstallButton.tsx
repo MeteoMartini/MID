@@ -1,5 +1,7 @@
-import {useEffect,useMemo,useState,type PointerEvent as ReactPointerEvent} from 'react';
+import styles from './design-recoding/Overlays.module.css';
+import {useEffect,useMemo,useState} from 'react';
 import {BadgeCheck,Download,MoreVertical,Share2,Smartphone,X} from 'lucide-react';
+import {AppPortalFullscreen} from './AppPortalPopover';
 import {isMidNativeRuntime} from './runtimePlatform';
 
 type BeforeInstallPromptEvent=Event&{
@@ -49,10 +51,8 @@ function BrowserPwaInstallButton({suppressTransientHint=false}:{suppressTransien
  useEffect(()=>{
   if(!open)return;
   const previous=document.body.style.overflow;
-  const escape=(event:KeyboardEvent)=>{if(event.key==='Escape')setOpen(false)};
   document.body.style.overflow='hidden';
-  document.addEventListener('keydown',escape);
-  return()=>{document.body.style.overflow=previous;document.removeEventListener('keydown',escape)};
+  return()=>{document.body.style.overflow=previous};
  },[open]);
 
  const dismissHint=()=>{setHintDismissed(true);setHintReady(false);storeHintDismissed()};
@@ -81,18 +81,18 @@ function BrowserPwaInstallButton({suppressTransientHint=false}:{suppressTransien
    <button type="button" className="pwa-install-hint-main" onClick={openDialog} aria-label="Installationshinweise öffnen"><Download size={19}/><span>{hintText}</span></button>
    <button type="button" className="pwa-install-hint-close" onClick={dismissHint} aria-label="Installationshinweis dauerhaft schließen"><X size={18}/></button>
   </aside>}
-  {open&&<div className="pwa-install-backdrop" role="presentation" onPointerDown={(event:ReactPointerEvent<HTMLDivElement>)=>event.target===event.currentTarget&&setOpen(false)}>
-   <section className="pwa-install-dialog" role="dialog" aria-modal="true" aria-labelledby="pwa-install-title">
-    <header><div><span>Web-App installieren</span><h2 id="pwa-install-title">MID als App nutzen</h2></div><button type="button" onClick={()=>setOpen(false)} aria-label="Installationshinweis schließen"><X size={19}/></button></header>
-    <div className="pwa-install-content">
-     <div className="pwa-install-hero"><span><Smartphone size={30}/></span><div><strong>Direkter Start vom Home-Bildschirm</strong><p>MID öffnet sich im eigenen App-Fenster ohne normale Browserleiste und bleibt über das MID-Symbol schnell erreichbar.</p></div></div>
-     <div className="pwa-install-benefits"><span><BadgeCheck size={17}/>Eigenes MID-App-Symbol</span><span><BadgeCheck size={17}/>Vollbildnahe Darstellung</span><span><BadgeCheck size={17}/>Schneller Wiederaufruf</span></div>
-     {installed?<div className="pwa-install-status success"><BadgeCheck size={20}/><div><strong>MID ist bereits als App installiert.</strong><span>Du verwendest die installierte Web-App beziehungsweise hast sie bereits zum Home-Bildschirm hinzugefügt.</span></div></div>:installPrompt?<div className="pwa-install-direct"><p>Dein Browser unterstützt die direkte Installation.</p><button type="button" className="primary" onClick={()=>void install()}><Download size={18}/>MID jetzt installieren</button></div>:ios?<div className="pwa-install-guide"><strong>Installation auf iPhone oder iPad</strong><ol><li>Diese Seite in <b>Safari</b> öffnen.</li><li>Auf <Share2 size={16}/> <b>Teilen</b> tippen.</li><li><b>Zum Home-Bildschirm</b> beziehungsweise <b>Zu Home-Bildschirm hinzufügen</b> wählen.</li><li><b>Als Web-App öffnen</b> aktivieren und auf <b>Hinzufügen</b> tippen.</li></ol></div>:<div className="pwa-install-guide"><strong>{android?'Installation auf Android':'Installation über den Browser'}</strong><ol><li>Das Browsermenü <MoreVertical size={16}/> öffnen.</li><li><b>App installieren</b> oder <b>Zum Startbildschirm hinzufügen</b> wählen.</li><li>Die Installation bestätigen.</li></ol><small>Die genaue Bezeichnung hängt vom verwendeten Browser ab.</small></div>}
-     {message&&<p className="pwa-install-message" role="status">{message}</p>}
-     <small className="pwa-install-note">Die Installation erfolgt ausschließlich über den Browser. Es wird kein App-Store benötigt und es werden keine zusätzlichen Berechtigungen vergeben.</small>
+  <AppPortalFullscreen open={open} onClose={()=>setOpen(false)} className={`pwa-install-backdrop ${styles.backdrop}`}>
+   <section className={`pwa-install-dialog ${styles.sheet}`} role="dialog" aria-modal="true" aria-labelledby="pwa-install-title">
+    <header><h2 id="pwa-install-title">MID als App nutzen</h2><button type="button" onClick={()=>setOpen(false)} aria-label="Installationshinweis schließen"><X size={19}/></button></header>
+    <div className={styles.body}>
+     <p>MID öffnet sich im eigenen App-Fenster ohne normale Browserleiste und bleibt über das MID-Symbol schnell erreichbar.</p>
+     <ul className={styles.facts}><li><BadgeCheck size={17}/>Eigenes MID-App-Symbol</li><li><BadgeCheck size={17}/>Vollbildnahe Darstellung</li><li><BadgeCheck size={17}/>Schneller Wiederaufruf</li></ul>
+     {installed?<div className={styles.status}><BadgeCheck size={20}/><div><strong>MID ist bereits als App installiert.</strong><span>Du verwendest die installierte Web-App beziehungsweise hast sie bereits zum Home-Bildschirm hinzugefügt.</span></div></div>:installPrompt?<div className={styles.status}><button type="button" className={`primary ${styles.install}`} onClick={()=>void install()}><Download size={18}/>MID jetzt installieren</button></div>:ios?<div><strong>Installation auf iPhone oder iPad</strong><ol><li>Diese Seite in <b>Safari</b> öffnen.</li><li>Auf <Share2 size={16}/> <b>Teilen</b> tippen.</li><li><b>Zum Home-Bildschirm</b> beziehungsweise <b>Zu Home-Bildschirm hinzufügen</b> wählen.</li><li><b>Als Web-App öffnen</b> aktivieren und auf <b>Hinzufügen</b> tippen.</li></ol></div>:<div><strong>{android?'Installation auf Android':'Installation über den Browser'}</strong><ol><li>Das Browsermenü <MoreVertical size={16}/> öffnen.</li><li><b>App installieren</b> oder <b>Zum Startbildschirm hinzufügen</b> wählen.</li><li>Die Installation bestätigen.</li></ol><small>Die genaue Bezeichnung hängt vom verwendeten Browser ab.</small></div>}
+     {message&&<p role="status">{message}</p>}
+     <small>Die Installation erfolgt ausschließlich über den Browser. Es wird kein App-Store benötigt und es werden keine zusätzlichen Berechtigungen vergeben.</small>
     </div>
    </section>
-  </div>}
+  </AppPortalFullscreen>
  </>;
 }
 

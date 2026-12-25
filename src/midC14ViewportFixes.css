@@ -39,61 +39,6 @@ html[data-mid-design='next'] .app.navigation-bottom-tabs>footer{
 }
 
 /* Impressum bleibt in jeder Orientierung vollständig schließbar. */
-html[data-mid-design='next'] .imprint-backdrop{
- position:fixed!important;
- z-index:7200!important;
- inset:0!important;
- display:grid!important;
- place-items:center!important;
- min-width:0!important;
- max-width:100vw!important;
- padding:max(10px,var(--c14-safe-top)) max(10px,env(safe-area-inset-right,0px)) max(10px,var(--c14-safe-bottom)) max(10px,env(safe-area-inset-left,0px))!important;
- overflow:hidden!important;
- background:rgba(2,8,17,.68)!important;
-}
-html[data-mid-design='next'] .imprint-dialog{
- display:grid!important;
- grid-template-rows:auto minmax(0,1fr)!important;
- width:min(560px,100%)!important;
- max-width:100%!important;
- max-height:calc(100dvh - max(20px,var(--c14-safe-top)) - max(20px,var(--c14-safe-bottom)))!important;
- min-width:0!important;
- overflow:hidden!important;
- border-radius:20px!important;
-}
-html[data-mid-design='next'] .imprint-dialog>header{
- position:sticky!important;
- z-index:3!important;
- top:0!important;
- display:flex!important;
- align-items:center!important;
- justify-content:space-between!important;
- gap:12px!important;
- min-width:0!important;
- padding:12px 14px!important;
- background:color-mix(in srgb,var(--surface) 96%,var(--primary) 4%)!important;
- border-bottom:1px solid var(--border)!important;
-}
-html[data-mid-design='next'] .imprint-dialog>header>button{
- display:grid!important;
- place-items:center!important;
- flex:0 0 40px!important;
- width:40px!important;
- height:40px!important;
- min-width:40px!important;
- min-height:40px!important;
- padding:0!important;
-}
-html[data-mid-design='next'] .imprint-dialog>.imprint-content{
- min-width:0!important;
- min-height:0!important;
- max-width:100%!important;
- overflow-y:auto!important;
- overflow-x:hidden!important;
- overscroll-behavior:contain!important;
- -webkit-overflow-scrolling:touch;
- padding:14px!important;
-}
 
 /* Das amtliche DWD-Original darf beim Zoomen nur IN seinem Viewport wachsen. */
 html[data-mid-design='next'] .dwd-precip-type-radar,
@@ -151,26 +96,10 @@ html[data-mid-design='next'] .dwd-precip-type-radar__original-canvas{
 }
 
 /* Breite Diagramme bleiben innerhalb ihrer eigenen Scroll-/Skalierfläche. */
-html[data-mid-design='next'] .meteogram-card,
-html[data-mid-design='next'] .meteogram-content,
-html[data-mid-design='next'] .meteogram-export-stage,
-html[data-mid-design='next'] .meteogram-block,
-html[data-mid-design='next'] .meteogram-chart-wrap,
-html[data-mid-design='next'] .meteogram-scroll,
-html[data-mid-design='next'] .short-term-forecast,
-html[data-mid-design='next'] .short-term-matrix,
-html[data-mid-design='next'] .short-term-strip,
-html[data-mid-design='next'] .forecast-cockpit,
-html[data-mid-design='next'] .forecast-cockpit-content,
-html[data-mid-design='next'] .forecast-inline-detail,
-html[data-mid-design='next'] .weather-profile,
-html[data-mid-design='next'] .weather-profile-card,
-html[data-mid-design='next'] .weather-profile-chart{
+html[data-mid-design='next'] .short-term-forecast,html[data-mid-design='next'] .short-term-matrix,html[data-mid-design='next'] .short-term-strip,html[data-mid-design='next'] .forecast-cockpit,html[data-mid-design='next'] .forecast-cockpit-content,html[data-mid-design='next'] .forecast-inline-detail,html[data-mid-design='next'] .weather-profile,html[data-mid-design='next'] .weather-profile-card,html[data-mid-design='next'] .weather-profile-chart{
  min-width:0!important;
  max-width:100%!important;
 }
-html[data-mid-design='next'] .meteogram-scroll,
-html[data-mid-design='next'] .meteogram-chart-wrap,
 html[data-mid-design='next'] .short-term-strip{
  width:100%!important;
  overflow-x:auto!important;
@@ -272,34 +201,11 @@ html[data-mid-design='next'] .short-term-strip{
   width:calc(100% - 18px)!important;
  }
 
- html[data-mid-design='next'] .imprint-backdrop{
-  place-items:stretch!important;
-  align-items:center!important;
-  padding:max(8px,var(--c14-safe-top)) max(8px,env(safe-area-inset-right,0px)) max(8px,var(--c14-safe-bottom)) max(8px,env(safe-area-inset-left,0px))!important;
- }
- html[data-mid-design='next'] .imprint-dialog{
-  width:100%!important;
-  max-height:calc(100dvh - max(16px,var(--c14-safe-top)) - max(16px,var(--c14-safe-bottom)))!important;
-  border-radius:17px!important;
- }
- html[data-mid-design='next'] .imprint-dialog>header{
-  padding:9px 10px!important;
- }
- html[data-mid-design='next'] .imprint-dialog>header h2{
-  margin:1px 0 0!important;
-  font-size:19px!important;
- }
- html[data-mid-design='next'] .imprint-dialog>.imprint-content{
-  padding:11px!important;
- }
 
- html[data-mid-design='next'] .short-term-forecast,
- html[data-mid-design='next'] .forecast-cockpit,
- html[data-mid-design='next'] .meteogram-card{
+ html[data-mid-design='next'] .short-term-forecast,html[data-mid-design='next'] .forecast-cockpit{
   overflow:hidden!important;
  }
- html[data-mid-design='next'] .short-term-strip,
- html[data-mid-design='next'] .meteogram-scroll{
+ html[data-mid-design='next'] .short-term-strip{
   scroll-padding-inline:10px!important;
  }
 }
@@ -310,17 +216,7 @@ html[data-mid-design='next'] .short-term-strip{
  html[data-mid-design='next'] .dwd-precip-type-radar__point-strip{flex:1 1 100%!important}
 }
 
-@media(max-width:850px) and (orientation:landscape){
- html[data-mid-design='next'] .imprint-dialog{
-  width:min(720px,100%)!important;
-  max-height:calc(100dvh - 12px)!important;
- }
- html[data-mid-design='next'] .imprint-dialog>.imprint-content{
-  padding:9px 12px!important;
- }
-}
 
 @media(prefers-reduced-motion:reduce){
- html[data-mid-design='next'] .imprint-dialog,
  html[data-mid-design='next'] .dwd-precip-type-radar__original-canvas{scroll-behavior:auto!important}
 }

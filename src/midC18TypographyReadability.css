@@ -22,9 +22,6 @@ html[data-mid-design='next'] :is(
  .warning-event-tab-head small,
  .warning-event-main small,
  .warning-event-origin,
- .water-profile-eyebrow,
- .water-metric-copy small,
- .meteogram-block>header small,
  .composite-presets>span,
  .cockpit-brief small,
  .cockpit-model-run-row small
@@ -38,8 +35,6 @@ html[data-mid-design='next'] :is(
  .mid-data-status b,
  .mid-insight footer,
  .current-compact-source,
- .water-source,
- .meteogram-source-disclosure,
  .cockpit-footer-info,
  .forecast-source-diagnostics>summary
 ){
@@ -50,9 +45,7 @@ html[data-mid-design='next'] :is(
 
 html[data-mid-design='next'] :is(
  .mid-insight p,
- .precip-now-info,
- .meteogram-source-disclosure p,
- .water-info small
+ .precip-now-info
 ){
  font-size:var(--mid18-text-body)!important;
  line-height:1.42!important;
@@ -62,8 +55,6 @@ html[data-mid-design='next'] :is(
 html[data-mid-design='next'] :is(
  .forecast-entry-head strong,
  .warnings-hybrid-head strong,
- .water-assessment>div>strong,
- .meteogram-block>header strong,
  .warning-event-tab-head strong
 ){
  font-size:var(--mid18-text-subhead)!important;
@@ -84,8 +75,6 @@ html[data-mid-design='next'] :is(
  .warnings-extreme-entry,
  .dashboard-bottom-tabs button span,
  .module-inline-segmented button,
- .meteogram-option,
- .water-inline-options label,
  .detail-resolution-switch button
 ){
  font-size:var(--mid18-text-control)!important;
@@ -94,8 +83,6 @@ html[data-mid-design='next'] :is(
 }
 
 html[data-mid-design='next'] :is(
- .meteogram-controls select,
- .water-inline-options select,
  .composite-advanced select
 ){
  font-size:.75rem!important;
@@ -106,8 +93,6 @@ html[data-mid-design='next'] :is(
 html[data-mid-design='next'] :is(
  .mid-metric-label,
  .mid-data-status b,
- .water-metric-detail,
- .water-source,
  .current-compact-source,
  .forecast-meta small,
  .warnings-hybrid-head>div>span,
@@ -138,9 +123,6 @@ html[data-mid-design='next'] .warning-event-main strong{
 }
 
 
-html[data-mid-design='next'] .water-metric-copy strong{
- line-height:1.15!important;
-}
 
 /* Reduce shouty all-caps feeling while keeping semantic eyebrows. */
 html[data-mid-design='next'] :is(
@@ -150,7 +132,6 @@ html[data-mid-design='next'] :is(
  .forecast-date small,
  .warnings-hybrid-head small,
  .warning-event-tab-head small,
- .water-profile-eyebrow,
  .composite-presets>span
 ){
  letter-spacing:var(--mid18-track-label)!important;
@@ -179,19 +160,13 @@ html[data-mid-design='next'] :is(
  html[data-mid-design='next'] .warning-event-main{
   gap:4px!important;
  }
- html[data-mid-design='next'] .water-source{
-  font-size:.75rem!important;
-  line-height:1.38!important;
- }
 }
 
 /* iOS focus: avoid Safari auto-zoom on the main responsive selectors. */
 @media(max-width:850px) and (pointer:coarse){
  html[data-mid-design='next'] :is(
-  .meteogram-controls select,
-  .water-inline-options select,
-  .composite-advanced select
- ){
+ .composite-advanced select
+){
   font-size:max(16px,1rem)!important;
  }
 }
@@ -200,8 +175,5 @@ html[data-mid-design='next'] :is(
 @media(max-width:370px){
  html[data-mid-design='next'] .warning-event-origin{
   padding-inline:4px!important;
- }
- html[data-mid-design='next'] .water-metric-card{
-  min-width:0!important;
  }
 }

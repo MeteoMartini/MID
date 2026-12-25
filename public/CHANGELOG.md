@@ -1,3 +1,10 @@
+# MID v0.9.85.684
+
+- Reise-, Flug-, Event- und Wasseransichten nutzen dieselben Karten, Felder und Tabellen wie der Rest der App.
+- Suche, Menü, Glocke und Einstellungen sind einheitlich gestaltet und auch auf kleinen Handys gut bedienbar.
+- In den Einstellungen führen die Bereiche direkt zum Ziel; die doppelte Auswahlliste „Bereich direkt wählen“ entfällt.
+- Automatische Aktualisierung von Reisen, Events und Hinweisen bleibt unverändert erhalten.
+
 # MID v0.9.85.683
 
 - Ort und Zeithorizonte (Ab jetzt, 7, 14, 46 Tage, Saison) stehen in einer Leiste und verdecken sich nicht mehr. Suche und Knöpfe sind auf dem Handy wieder da.

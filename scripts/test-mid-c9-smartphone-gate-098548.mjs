@@ -48,8 +48,7 @@ for(const token of [
  ".forecast-cockpit.modern-workspace[data-workspace-mode='true']",
  ".mid-data-status:not(.limited):not(.pending)",
  ".forecast-inline-detail",
- ".warning-event-tab",
- ".water-metric-group"
+ ".warning-event-tab"
 ])assert.ok(polish.includes(token),`MID-18-Mobile-/Hierarchie-Polish fehlt: ${token}`);
 assert.ok(app.includes('<small>Taupunkt / Feuchte</small><b>{moistureDewLabel}</b><em>{moistureHumidityLabel}')&&app.includes('reconcileCurrentMoisture({')&&app.includes('moistureDewLabel'),'Die Hauptkarte muss physikalisch geprüften Original- oder als berechnet markierten Taupunkt und echte Feuchte ausweisen, nie Demo- oder Missing-zu-Null-Werte.');
 assert.ok(app.includes('displayHours={shortDisplayHours}')||app.includes('displayHours'),'Die echte stündliche Kurzfristreihe muss erhalten bleiben.');

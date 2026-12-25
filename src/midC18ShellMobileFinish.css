@@ -88,36 +88,6 @@ html[data-mid-design='next'] .header-favorites .favorite-strip-manage{
 }
 
 /* Tide · narrow phones use a roomy snap row instead of a dense 2×2 block. */
-@media(max-width:430px) and (orientation:portrait){
- html[data-mid-design='next'] .water-tides>div{
-  display:flex!important;
-  grid-template-columns:none!important;
-  gap:8px!important;
-  max-width:100%!important;
-  overflow-x:auto!important;
-  overflow-y:hidden!important;
-  padding:1px 1px 5px!important;
-  background:transparent!important;
-  scroll-snap-type:x mandatory;
-  scroll-padding-inline:1px;
-  overscroll-behavior-inline:contain;
-  -webkit-overflow-scrolling:touch;
-  scrollbar-width:none;
- }
- html[data-mid-design='next'] .water-tides>div::-webkit-scrollbar{
-  display:none;
- }
- html[data-mid-design='next'] .water-tides>div>article{
-  flex:0 0 min(74vw,270px)!important;
-  min-width:0!important;
-  min-height:72px!important;
-  padding:10px 11px!important;
-  border:1px solid var(--mid18-shell-line)!important;
-  border-radius:11px!important;
-  background:color-mix(in srgb,var(--mid-surface-base) 97%,var(--mid-surface-raised) 3%)!important;
-  scroll-snap-align:start;
- }
-}
 
 /* Very narrow devices retain breathing room without creating a large blank footer. */
 @media(max-width:390px) and (orientation:portrait){
@@ -127,9 +97,6 @@ html[data-mid-design='next'] .header-favorites .favorite-strip-manage{
  html[data-mid-design='next'] .header-favorites .favorite-bubbles>button{
   min-height:44px!important;
   padding-inline:8px!important;
- }
- html[data-mid-design='next'] .water-tides>div>article{
-  flex-basis:min(78vw,260px)!important;
  }
 }
 

@@ -1,7 +1,7 @@
 /* MID 18.2.5 · Arbeitspaket G · Ensemble / Klima / Widgets
    Reine Darstellungs-/Interaktionsschicht. Meteorologische Daten- und Fachlogik bleiben unangetastet. */
 
-.ensemble-panel,.climate-panel,.apple-widget-settings,.ensemble-pro-card,.ensemble-pro-chart,.ensemble-pro-summary-grid,.ensemble-pro-brief-grid,.climate-controls,.climate-summary,.climate-cloud-card,.climate-visual-grid,.climate-main-chart,.climate-wind-card,.climate-month-grid,.apple-widget-readiness-grid,.apple-widget-readiness-grid > article,.apple-widget-feed-card {
+.ensemble-panel,.climate-panel,.ensemble-pro-card,.ensemble-pro-chart,.ensemble-pro-summary-grid,.ensemble-pro-brief-grid,.climate-controls,.climate-summary,.climate-cloud-card,.climate-visual-grid,.climate-main-chart,.climate-wind-card,.climate-month-grid {
   min-width: 0;
 }
 
@@ -169,61 +169,14 @@
 }
 
 /* Widgets: Einstellungen/Status/Feed als klar getrennte, nicht überlaufende Arbeitsfläche. */
-.apple-widget-settings {
-  overflow-x: clip;
-}
 
-.apple-widget-readiness-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
 
-.apple-widget-readiness-grid > article,
-.apple-widget-feed-card {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100%;
-  overflow: hidden;
-}
 
-.apple-widget-readiness-grid > article *,
-.apple-widget-feed-card *,
-.apple-widget-note {
-  min-width: 0;
-}
 
-.apple-widget-readiness-grid small,
-.apple-widget-feed-card small,
-.apple-widget-note,
-.apple-widget-feed-card code {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
 
-.apple-widget-feed-card header {
-  min-width: 0;
-  gap: 10px;
-  flex-wrap: wrap;
-}
 
-.apple-widget-feed-card header > span,
-.apple-widget-feed-card header > div {
-  min-width: 0;
-}
 
-.apple-widget-feed-card code {
-  display: block;
-  max-width: 100%;
-  word-break: break-word;
-}
 
-.apple-widget-settings button,
-.apple-widget-settings a,
-.apple-widget-settings select,
-.apple-widget-settings input {
-  min-height: 44px;
-}
 
 @media (max-width: 900px) {
   .climate-summary {
@@ -240,12 +193,7 @@
 }
 
 @media (max-width: 720px) {
-  .ensemble-pro-summary-grid,
-  .ensemble-pro-brief-grid,
-  .climate-summary,
-  .climate-visual-grid,
-  .climate-month-grid,
-  .apple-widget-readiness-grid {
+  .ensemble-pro-summary-grid,.ensemble-pro-brief-grid,.climate-summary,.climate-visual-grid,.climate-month-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -291,23 +239,13 @@
     max-width: calc(100vw - 20px);
   }
 
-  .climate-summary > article,
-  .climate-main-chart,
-  .climate-wind-card,
-  .climate-cloud-card,
-  .climate-month-grid > article,
-  .apple-widget-readiness-grid > article,
-  .apple-widget-feed-card {
+  .climate-summary > article,.climate-main-chart,.climate-wind-card,.climate-cloud-card,.climate-month-grid > article {
     padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
   }
 }
 
 @media (max-width: 850px) and (orientation: landscape) {
-  .ensemble-pro-summary-grid,
-  .ensemble-pro-brief-grid,
-  .climate-summary,
-  .climate-month-grid,
-  .apple-widget-readiness-grid {
+  .ensemble-pro-summary-grid,.ensemble-pro-brief-grid,.climate-summary,.climate-month-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -323,9 +261,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ensemble-panel *,
-  .climate-panel *,
-  .apple-widget-settings * {
+  .ensemble-panel *,.climate-panel * {
     scroll-behavior: auto !important;
   }
 }

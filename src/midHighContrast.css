@@ -79,7 +79,7 @@
 }
 
 /* Ensure borders are highly visible */
-:root[data-theme="high-contrast"] .top,:root[data-theme="high-contrast"] .card,:root[data-theme="high-contrast"] .metrics article,:root[data-theme="high-contrast"] .hours article,:root[data-theme="high-contrast"] .days > button,:root[data-theme="high-contrast"] .settings-dialog,:root[data-theme="high-contrast"] .settings-section {
+:root[data-theme="high-contrast"] .top,:root[data-theme="high-contrast"] .card,:root[data-theme="high-contrast"] .metrics article,:root[data-theme="high-contrast"] .hours article,:root[data-theme="high-contrast"] .days > button {
   border: 2px solid rgba(255, 255, 255, 0.5);
 }
 

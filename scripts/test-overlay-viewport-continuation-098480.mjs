@@ -18,18 +18,11 @@ assert.ok(modern.includes(marker),'Overlay-Auditmarker 0.9.84.80 fehlt.');
 for(const token of [
  '.composite-focus-layer-popover.app-portal-popover',
  '.composite-info-popover.app-portal-popover',
- '.favorite-modal{max-height:min(90dvh,900px)}',
- '.settings-dialog{max-height:min(92dvh,930px)}',
- '.system-update-dialog{max-height:min(86dvh,760px)}',
- '.pwa-install-dialog{max-height:min(90dvh,760px)}',
  '.long-range-dwd-periods article>header small',
  '.subseasonal-model-selector small'
 ]) assert.ok(modern.includes(token),`Overlay-/Lesbarkeitsregel fehlt: ${token}`);
 
 
-assert.match(modern,/@media\(max-width:700px\)\{[\s\S]*?\.favorite-modal-backdrop,\.settings-backdrop\{padding:0\}/,'Vollbilddialoge dürfen 100dvh nicht zusätzlich durch Backdrop-Safe-Area-Padding vergrößern.');
-assert.match(modern,/\.favorite-modal\{[\s\S]*?height:100dvh;[\s\S]*?padding:var\(--mid-safe-top\) var\(--mid-safe-right\) var\(--mid-safe-bottom\) var\(--mid-safe-left\)/,'Favoriten-Vollbilddialog muss die Safe Area innerhalb des 100dvh-Containers berücksichtigen.');
-assert.match(modern,/\.system-update-backdrop,\.pwa-install-backdrop\{[\s\S]*?max\(8px,var\(--mid-safe-top\)\)/,'Kompakte Update-/Installationsdialoge müssen Safe Areas im Backdrop berücksichtigen.');
 
 for(const token of [
  'visualViewport?.width??window.innerWidth',

@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);const ts=require('typescript-strada')
 const [water,panel,pkg,baseline]=await Promise.all([readFile(new URL('../src/WaterSportsPanel.tsx',import.meta.url),'utf8'),readFile(new URL('../src/EnsemblePanel.tsx',import.meta.url),'utf8'),readFile(new URL('../package.json',import.meta.url),'utf8'),readFile(new URL('../MID_BASELINE.json',import.meta.url),'utf8')]);
 const failures=[];const need=(area,text,token)=>{if(!text.includes(token))failures.push(`${area}: fehlt ${token}`)};
-for(const token of ['<b>Gezeiten</b>','function shiftLocalIsoMinutes(','function refinedTideEvent(','refinedTideEvent(series,candidate.index,candidate.kind,smooth)'])need('Gezeiten',water,token);
+for(const token of ["label:'Gezeiten'",'function shiftLocalIsoMinutes(','function refinedTideEvent(','refinedTideEvent(series,candidate.index,candidate.kind,smooth)'])need('Gezeiten',water,token);
 if(water.includes('<b>Gezeiten / Wendepunkte</b>'))failures.push('Alte Beschriftung „Gezeiten / Wendepunkte“ ist noch vorhanden.');
 for(const token of ['hazardY=plotBottom+8','weatherY=plotBottom+28','ensembleTemperatureZones(height,margin,xAxisHeight)','hazards.slice(0,4)','maxWidth={cellWidth}','boxWidth={cellWidth} boxHeight={cellHeight}','scale=Math.max(.32,Math.min(1.24'])need('Ensemble-Overlay',panel,token);
 const start=water.indexOf('type TideEvent='),end=water.indexOf('function tideAnalysis(');

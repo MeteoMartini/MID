@@ -1,4 +1,4 @@
-import {availableParallelism} from 'node:os';
+import {browserCaseLimit} from './lib/browserCasePool.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync,mkdirSync,writeFileSync,realpathSync,mkdtempSync} from 'node:fs';
@@ -66,8 +66,8 @@ let count=0,controlTransitions=0;const results=[],fallbackResults=[];
 try{
  const scopes=[];for(const width of (legacyMatrix?[320,390,402,844,1024,1440]:[320,390,768,844,1440]))for(const theme of ['light','dark'])for(const unit of (legacyMatrix?['kn','kmh','ms','mph']:['kn'])){scopes.push({width,theme,unit});}
  // The existing SVG-only scenarios are independent. Bound CPU work to two
- // fresh browser processes; native-map/WebGL stages and their limits stay unchanged.
- const contextWorkers=Math.min(2,availableParallelism()),contextTimings=[];
+ // or, with a spare core, three fresh browser processes; native-map/WebGL stages and their limits stay unchanged.
+ const contextWorkers=browserCaseLimit(),contextTimings=[];
  async function runForecastContext({width,theme,unit}){
   const scopeStarted=performance.now(),browser=await launchBrowser();let context,setupFinished=null;const started=performance.now();
   try{

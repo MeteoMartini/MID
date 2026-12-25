@@ -13,7 +13,6 @@ assert.match(modern,/min-block-size:var\(--mid-control-touch\)/,'Touch-Ziele wer
 assert.match(modern,/@media\(max-width:850px\) and \(max-height:520px\)/,'raumbezogener Compact-Height-Vertrag fehlt');
 assert.match(modern,/dashboard-bottom-tabs button\{min-height:58px!important[\s\S]*font-size:11px!important/,'mobile Tab-Leiste bleibt zu klein');
 assert.match(modern,/modern-planner-actions>button small\{font-size:11px/,'Planner-Untertexte bleiben unter Lesbarkeitsminimum');
-assert.match(modern,/settings-dialog\{--settings-copy-title:14px;--settings-copy-caption:11\.5px\}/,'Einstellungs-Typografie nicht standardisiert');
 assert.match(index,/#mid-boot-recovery button\{min-height:44px/,'Boot-Recovery erfüllt die Touchgröße nicht');
 assert.match(index,/viewport-fit=cover/,'Safe-Area-fähiger Viewport fehlt');
 

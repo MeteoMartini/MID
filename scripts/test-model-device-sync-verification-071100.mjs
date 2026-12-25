@@ -19,7 +19,7 @@ const reject=(label,text,token)=>{if(text.includes(token))failures.push(`${label
 
 for(const token of ['models:string[]','modelsForMetric(','current.days.slice(0,3)','snapshotDays=days.slice(0,3)'])need('3-Tage-Modelländerungsradar',modelChanges,token);
 need('Modellangabe je Änderung',ensemble,"Modell: {item.models.join(' · ')}");
-need('3-Tage-Einstellung',app,'Änderungsradar für die nächsten drei Tage anzeigen');
+need('3-Tage-Einstellung',app,'<strong>Modelllauf-Änderungsradar</strong>');
 for(const token of [
  "async function pushForecastState(favorite,env)",
  "new URL('https://mid.internal/?mode=forecast-fusion')",

@@ -35,7 +35,6 @@ for(const token of [
  'MID lädt nur Quellen, deren Prognosehorizont den gewählten Reisezeitraum tatsächlich erreicht',
  'Für Küstenorte bleibt NOAA OISST v2.1 die klimatologische Wassertemperatur-Referenz'
 ])need('Abrufbudget-Oberfläche',panel,token);
-need('Abrufbudget-Design',styles,'.travel-preference .travel-snow-detail{');
 need('Package-Test',pkg,'test:travel-request-budget');
 need('Baseline-Test',baseline,'scripts/test-travel-planner-request-budget-08191.mjs');
 
