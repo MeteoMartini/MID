@@ -1,3 +1,9 @@
+## MID v0.9.85.685 · 2026-12-25 · Aktuelle Karten- und Build-Bibliotheken
+
+- #1309, #1318: MapLibre 6.23.1, Vite 8.4.5, TypeScript 7.1.2, PostCSS 8.5.35, Lucide 1.94.0, @types/react 19.3.4.
+- Exakte Versions- und Prüfsummenverträge gemeinsam nachgezogen; Budgets, Security-Overrides und Capacitor unverändert.
+- Kein eigener Leistungsgewinn gemessen. Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
 ## MID v0.9.85.684 · 2026-12-25 · Einheitliche Gestaltung für Reise, Flug, Events, Suche und Einstellungen
 
 - #1335, #1340, #1347, #1380, #1381: gemeinsame Bausteine statt Einzellösungen; ersetzte CSS-Regeln entfernt.
