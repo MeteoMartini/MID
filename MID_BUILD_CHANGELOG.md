@@ -1,3 +1,11 @@
+## MID v0.9.85.680 · 2026-12-25 · Glatteis sichtbar, Regenende erkannt, Modellläufe richtig datiert
+
+- #1369 (#1045): gemeinsame Regel für Tag, Nacht, Kurzwort, Event und Bergwetter; nur Gewitter geht vor.
+- #1374: aktuelle Open-Meteo-Laufverzeichnisse; GEM Global erhielt mit einem Lauf vom Mai zu wenig Gewicht im Konsens.
+- #1378: trockener Rest der laufenden Stunde zählt nur bei lückenlosen 5-Minuten-Werten.
+- Offen: Im Bergwetter kann Glatteis ein schwaches Gewitter knapp überstimmen (Nacharbeit an #1369).
+- Nicht geprüft: echte Geräte, Widgets auf dem Gerät.
+
 ## MID v0.9.85.679 · 2026-12-25 · Kein Quellenausfall erscheint mehr als Entwarnung
 
 - #1373: Leere Liste nur bei vollständigen Quellen; DWD-CAP bis 40 Dokumente, Polygon mit Aussparung entscheidet.
