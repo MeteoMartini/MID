@@ -22,7 +22,7 @@ for(const [name,text] of [['sw.js',sw],['service-worker.js',swAlias]]){
  ])need(name,text,token);
  reject(name,text,"const cached=await cache.match(request,{ignoreSearch:true});if(cached)return cached;\n  return fetch(request).then(response=>{if(response.ok&&['script','style','image','font'].includes(request.destination))");
 }
-need('RadarPanel',panel,"satelliteBlend=targetSeconds>referenceSeconds+90?[]");
+need('RadarPanel',panel,"satelliteBlend=satelliteFramesAt(");
 need('RadarPanel',panel,"...(satelliteUntimed?{}:{time:iso})");
 need('RadarPanel',panel,'requestedSatelliteKey=satelliteUntimed?`latest:');
 need('RadarPanel',panel,'stableSatelliteKey');
