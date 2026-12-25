@@ -46,3 +46,12 @@ Mit Geländehöhe rechnet die Quelle Temperatur und Mitgliederwerte um und besti
 
 - **Schwellen für Sturm, Eisregen und Gewitter.**
 - **Mittel und Streuung statt Einzelmitglieder im Kurzfristteil:** Die 20 Mitglieder für Regen und Schnee kosten rund 930 gewichtete Abrufe je Berechnung; erlaubt sind 600 je Minute. Bei Böen lag die mittlere Abweichung zur Mitgliederhäufigkeit bei 5 (I1) und 3 Prozentpunkten (I2). Einzelmitglieder würden 6 MB statt rund 1,3 MB kosten. Für Regen und Schnee fehlte am Prüftag eine passende Lage.
+
+## Nachtrag .691: Antwortzeit und Nachlauf
+
+Live nach Veröffentlichung am 25.12.2026: Schwellen, Modellhöhen und Modellende wie vorgesehen, Diagnose- und Rasterabdeckung 100 %. Aus dem Zwischenspeicher 0,25 bis 0,38 s, eine Neuberechnung einmalig 18,5 s. Die App wartet 18 s, deshalb fiel der erste Abruf nach Ablauf auf den Ersatzweg.
+
+- Zwischen 30 und 55 Minuten antwortet der Worker sofort mit dem bekannten Ergebnis und erneuert es im Hintergrund.
+- KONRAD3D, RUC, Ensemble und Diagnose laden gleichzeitig statt nacheinander. Gleicher Worker lokal, je zwei Läufe: 3,2 und 3,6 s vorher, 2,0 und 2,1 s jetzt.
+- Browser dürfen die Antwort 5 statt 30 Minuten behalten, damit Alter und Anzeige zusammenpassen.
+- Eine 12- oder 24-h-Summe, die vor dem Zeitraum beginnt, zählt nur, wenn mindestens ein Viertel der Menge im Zeitraum fällt. Beendeter Dauerregen markiert den folgenden Zeitraum nicht mehr.

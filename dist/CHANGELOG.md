@@ -1,3 +1,9 @@
+# MID v0.9.85.694
+
+- Pollenflug: Bisher fehlte die Anzeige auf 43 % der Fläche, darunter Berlin, Hamburg, München und Stuttgart. Jetzt sind alle DWD-Regionen, Tage und amtlichen Stufen lesbar.
+- Extremwetter-Ausblick: Der letzte Stand erscheint sofort und wird im Hintergrund erneuert. Bereits gefallener Regen markiert nicht mehr den nächsten Zeitraum.
+- Karten: Der Exportknopf verdeckt auf dem Handy weder Kartenrand noch Legende.
+
 # MID v0.9.85.693
 
 - „Nächste 90 Minuten“: Alle sechs Karten passen ohne seitliches Scrollen in die Breite, jede Uhrzeit steht nur einmal.

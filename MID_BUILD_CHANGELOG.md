@@ -1,3 +1,11 @@
+## MID v0.9.85.694 · 2026-12-25 · Pollenflug für ganz Deutschland, Extremwetter-Ausblick antwortet sofort
+
+- Der erste Installationslauf hielt vor dem Build an, weil GitHub Pages bei v0.9.85.693 einen Zwischenversuch abgelehnt hatte. Dieses Gegenrelease erkennt genau diesen einen, vollständig belegten Stand an; die allgemeine Prüfung bleibt streng.
+- Enthält auch v0.9.85.693 (#1425, #1407): „Heute“ ohne seitliches Scrollen und lesbares 24-Stunden-Profil. Diese Version ist live, hat aber keinen eigenen Katalogeintrag.
+- #1421, #1424, #1423. Die Erneuerung im Hintergrund kann nach einem Abbruch durch Cloudflare wieder anlaufen.
+- #1423: Modellkarten werden auf mehreren Kernen berechnet; wirkt erst nach einer eigenen Zulassung der Datenversorgung.
+- Pollenstufen über „keine“ sind mangels aktueller Belastung nur mit Testdaten geprüft. Nicht geprüft: echte Geräte, VoiceOver.
+
 ## MID v0.9.85.693 · 2026-12-25 · Heute: 90 Minuten ohne Scrollen, lesbares 24-h-Profil
 
 - #1407: rund 75 konkurrierende Stilregeln durch einen Eigentümer ersetzt.

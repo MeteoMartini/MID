@@ -27,7 +27,7 @@ function fixture(i=legacyIncident,paths=legacyPaths,inventoryOriginalJobs=legacy
  ['contents/MID_RELEASE_TARGET.json?ref='+head]:content({fromVersion:i.baseVersion,toVersion:i.version,requireSourceOfTruth:true},'MID_RELEASE_TARGET.json')
  };
  const key='contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha;
- const setPin=p=>data[key]=content({[i.version==='0.9.85.666'?'cssCheckpoint666':i.version==='0.9.85.663'?'runStatus663':i.version==='0.9.85.662'?'dispatchHold662':i.pr===1308?'mapBudget656':i.pr===1286?'inventory649':i.pr===1258?'inventory634':'inventory623']:p},'tools/recovery/worker-candidate-pins.json');setPin(pin);
+ const setPin=p=>data[key]=content({[i.version==='0.9.85.694'?'pagesBaseline694':i.version==='0.9.85.666'?'cssCheckpoint666':i.version==='0.9.85.663'?'runStatus663':i.version==='0.9.85.662'?'dispatchHold662':i.pr===1308?'mapBudget656':i.pr===1286?'inventory649':i.pr===1258?'inventory634':'inventory623']:p},'tools/recovery/worker-candidate-pins.json');setPin(pin);
  const claims=profileClaims??[["refs/tags/mid-cd-claims/v0.9.85.622/e704d173af633ce0464935a3e9f0d7a3b6dac53ac3e6a28a016b338161a938b0","e0d21587403f10ed9f67d288a398708a15cd129f","4da0832f6d341a9bf1cdba8609dcf317a4027bcc","1ebd8290ff6b18d8e7dcd8872662ec2ca0b98272"],["refs/tags/mid-cd-claims/installer-dispatch/dae25b1ca023be3ca849c00739aa64b8e521fce9e2af59f48f43702c0edbe221","649bab3e1b3f4a740f8dd2776907d9c5b123c2de","8d6421155ac2abccd4d91b953c5f69eede736a46","53dda63950427c8ac2648e1ffe8dd9519be8c0e9"]];
  for(const [ref,commit,parent,b]of claims){data['git/ref/'+ref.slice(5)]={ref,object:{type:'commit',sha:commit}};data['commits/'+commit]={sha:commit,parents:[{sha:parent}],author:{id:333327823,type:'Bot',login:'mid-release-bot-meteomartini[bot]'},commit:{verification:{verified:true,reason:'valid'}},files:[{filename:'.mid/cd-claim.json',sha:b}]};}
  let count=0;const get=async p=>{count++;assert.ok(Object.hasOwn(data,p),'Unexpected GET '+p);return structuredClone(data[p]);};
@@ -258,3 +258,32 @@ for(const [name,mutate] of [
  ['failed publisher',f=>f.data['actions/runs/'+i666.publisher].conclusion='failure'],
  ['foreign dispatch claim',f=>f.data['git/ref/'+claims666[1][0].slice(5)].object.sha=head],['unsigned source claim',f=>f.data['commits/'+claims666[0][1]].commit.verification.verified=false]
 ])test('.666 checkpoint incident rejects '+name,async()=>{const f=fixture666();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
+
+import {pagesBaseline694Incident as i694,pagesBaseline694Paths as paths694,pagesBaseline694OriginalJobs as jobs694,pagesBaseline694FirstJobs as first694,pagesBaseline694Claims as claims694} from './native-inventory-recovery.mjs';
+const check694='Pages-Ausgangsstand vor Installationscommit verifizieren';
+function fixture694(){
+ const f=fixture(i694,paths694,jobs694,claims694),step=(number,name,conclusion)=>({number,name,status:'completed',conclusion});
+ const attempt=(jobs,n)=>({total_count:jobs.length,jobs:jobs.map(j=>({...j,status:'completed',run_id:i694.installer,run_attempt:n,head_sha:i694.main,steps:j.conclusion==='skipped'?[]:j.conclusion==='success'?[step(1,'Set up job','success')]:[step(5,'Event, Manifest, Archiv und alle Dateien verifizieren','success'),step(6,check694,'failure'),step(16,'Produktionsbuild und Worker-Syntax verifizieren','skipped'),step(19,'Unveränderlichen Webpayload übertragen','skipped'),step(21,'Laufzeitbericht ohne Freigabewirkung speichern','success'),step(23,'Unveränderlichen Snapshot übertragen','skipped')]}))});
+ const key=n=>'actions/runs/'+i694.installer+'/attempts/'+n+'/jobs?per_page=100';
+ f.data[key(1)]=attempt(first694,1);f.data[key(2)]=attempt(jobs694,2);f.data['actions/runs/'+i694.installer].run_attempt=2;
+ return {...f,attempt:n=>f.data[key(n)],failed:n=>f.data[key(n)].jobs.find(j=>j.conclusion==='failure')};
+}
+test('.694 baseline incident reads both prebuild stops twice and grants no write authority',async()=>{
+ const f=fixture694();assert.equal(jobs694.length,15);assert.equal(first694.length,15);assert.equal(new Set([...jobs694,...first694].map(j=>j.id)).size,30);
+ assert.equal(paths694.some(p=>/^(?:src|\.github|ci|worker|worker-src)\//.test(p)),false);assert.equal(paths694.length,12);
+ const r=await qualifyInventoryRecovery(f.options);assert.equal(r.main,i694.main);assert.equal(r.stable,i694.stable);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);assert.equal(f.count(),44);
+});
+for(const [name,mutate] of [
+ ['stale Stable',f=>f.data['branches/mid-stable'].commit.sha=head],['moved Main',f=>f.data['branches/main'].commit.sha=head],
+ ['previous root',f=>f.data['branches/'+i694.rootBranch].commit.sha=i694.previousRoot],['missing owner pin',f=>f.setPin(undefined)],
+ ['extra product path',f=>{f.pin.files.push({path:'src/App.tsx',sha:blob});f.setPin(f.pin);}],
+ ['unrepeated installer',f=>f.data['actions/runs/'+i694.installer].run_attempt=1],['third installer attempt',f=>f.data['actions/runs/'+i694.installer].run_attempt=3],
+ ['successful installer',f=>f.data['actions/runs/'+i694.installer].conclusion='success'],
+ ['deployment in the first attempt',f=>f.attempt(1).jobs.at(-1).conclusion='success'],['deployment in the second attempt',f=>f.attempt(2).jobs.at(-1).conclusion='success'],
+ ['steps in a skipped job',f=>f.attempt(2).jobs.at(-1).steps=[{number:1,name:'x',status:'completed',conclusion:'success'}]],
+ ['missing job',f=>{f.attempt(1).jobs.pop();f.attempt(1).total_count--;}],['foreign attempt',f=>f.attempt(2).jobs[0].run_attempt=1],
+ ['second failed step',f=>f.failed(2).steps[0].conclusion='failure'],['other failed step',f=>f.failed(1).steps[1].name='Lockfile und npm-Registry prüfen'],
+ ['executed build',f=>f.failed(1).steps[2].conclusion='success'],['transferred payload',f=>f.failed(2).steps[3].conclusion='success'],
+ ['failed original Source',f=>f.data['actions/runs/'+i694.source].conclusion='failure'],['failed publisher',f=>f.data['actions/runs/'+i694.publisher].conclusion='failure'],
+ ['foreign dispatch claim',f=>f.data['git/ref/'+claims694[1][0].slice(5)].object.sha=head],['unsigned source claim',f=>f.data['commits/'+claims694[0][1]].commit.verification.verified=false]
+])test('.694 baseline incident rejects '+name,async()=>{const f=fixture694();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
