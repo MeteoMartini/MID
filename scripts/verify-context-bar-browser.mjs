@@ -38,9 +38,11 @@ try{for(const design of ['next'])for(const theme of ['light','dark'])for(const [
  // Wait for the scroll itself, not a fixed 80 ms: a busy runner may need longer. The assertion stays the same.
  await page.waitForFunction(()=>{const gap=document.querySelector('#target').getBoundingClientRect().top-document.querySelector('.selected-place-bar').getBoundingClientRect().bottom;return gap>=0&&gap<40},undefined,{timeout:5000}).catch(()=>{});
  const target=await page.evaluate(()=>document.querySelector('#target').getBoundingClientRect().top-document.querySelector('.selected-place-bar').getBoundingClientRect().bottom);assert.ok(target>=0&&target<40,`${name}: target ${target}`);
- await page.evaluate(()=>window.qa({name:'Sankt-Andreasberg-Untertürkheim · Ferienhaus der Großeltern'}));await page.waitForTimeout(60);const long=await measure();assert.equal(long.overflow,false,`${name}: long name`);assert.ok(long.tabs.every(tab=>tab.inside&&tab.hit),`${name}: long name tabs`);
+ await page.evaluate(()=>window.qa({name:'Sankt-Andreasberg-Untertürkheim · Ferienhaus der Großeltern'}));
+ // The app follows the wrapped height with its next frame (ResizeObserver). Wait for that, not a fixed 60 ms; the assertion below stays the same.
+ await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--mid-context-bar')===`${Math.ceil(document.querySelector('.selected-place-bar').getBoundingClientRect().height)}px`,undefined,{timeout:5000}).catch(()=>{});const long=await measure();assert.equal(long.overflow,false,`${name}: long name`);assert.ok(long.tabs.every(tab=>tab.inside&&tab.hit),`${name}: long name tabs`);
  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--mid-context-bar')),`${Math.ceil(long.height)}px`,'measured offset follows the wrapped name');
- await page.evaluate(()=>window.qa({hidden:true}));await page.waitForTimeout(40);assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--mid-context-bar')),'','hidden head leaves no offset');
+ await page.evaluate(()=>window.qa({hidden:true}));await page.waitForFunction(()=>getComputedStyle(document.documentElement).getPropertyValue('--mid-context-bar')==='',undefined,{timeout:5000}).catch(()=>{});assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--mid-context-bar')),'','hidden head leaves no offset');
  assert.deepEqual(errors,[]);cases++;await page.close();
 }console.log(`Context bar: ${cases} design/theme/viewport/safe-area cases; tabs never covered, no jump, opaque edge-to-edge plate, targets and sticky controls below.`);
 }finally{await browser.close();server.close()}
