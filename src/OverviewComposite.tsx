@@ -69,6 +69,6 @@ export function OverviewCompositeLegend({state}:{state:OverviewState}){
   {([1,2,3,4] as const).map(p=><Scale key={p} label={PHASE_LABELS[p]} unit="mm/h" stops={PHASE_STOPS[p]} ticks={p===1?[.1,3,10,50]:[.1,3,30]}/>)}
   {winter?<Scale label="Schneehöhe" unit="cm" stops={SNOW_GROUND_STOPS} ticks={[1,15,50,300]}/>:<Scale label="Temperatur 2 m" unit="°C" stops={[-20,-10,0,10,20,30,40].map(v=>[v,ecmwfTemperatureColor(v)])} ticks={[-20,0,20,40]}/>}
   <ul>{winter?<li><i style={{background:SNOW_FREE}}/>Schneefrei</li>:<li><i className="overview-cloud"/>Wolken: je heller, desto dichter</li>}<li><i style={{border:`2px solid ${THUNDER_COLOR}`}}/>Gewitter im Modell</li>{winter&&state.thickness&&<li><i className="overview-line" style={{borderColor:thicknessColor(546)}}/>Schichtdicke in dam, blau = kalt, orange = warm</li>}</ul>
-  <p>{field?`Niederschlag: ${intervalText(field.intervalHours)}, Schnee als Wasseräquivalent. `:''}Gefrierender Regen und Gewitter: Modellwetter zum Termin. Eiskörner gibt ICON nicht gesondert aus. Modellprognose, keine amtliche Warnung. DWD Open Data · CC BY 4.0.</p>
+  <p>{field?`Niederschlag: ${intervalText(field.intervalHours)}, Schnee als Wasseräquivalent. `:''}Gefrierender Regen und Gewitter: Modellwetter der Stunde vor dem Termin. Eiskörner gibt ICON nicht gesondert aus. Modellprognose, keine amtliche Warnung. DWD Open Data · CC BY 4.0.</p>
  </section>;
 }
