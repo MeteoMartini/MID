@@ -40,9 +40,21 @@ Bei höchstens 1 °C werden Mengen ab 5 cm mit 1,0 gesichert besser getroffen (C
 Betragsfehler unterscheidet sich nicht gesichert. Bei Frost fallen angepasste Kurzfriststunden
 mit dieser Korrektur also niedriger aus und liegen im Mittel weiter unter der Messung.
 
-Nächster Schritt ist ein temperaturabhängiges Verhältnis an einer einzigen Stelle vor allen
-Verbrauchern, geprüft an nicht zur Anpassung verwendeten Wintern. Die Tabelle ist eine
-Voruntersuchung, keine unabhängige Verifikation.
+## Nachprüfung: temperaturabhängiges Verhältnis nicht umgesetzt
+
+Ableitung auf 110 Tagen der Winter 2020/21 bis 2022/23: 0,98 cm je mm bis −1 °C, linear auf 0 bei +3 °C.
+Unabhängige Prüfung an 60 Tagen mit Modellschnee von November 2023 bis Dezember 2025 (GEFS, Vorlauf 6–30 h,
+DWD-Stationen unter 900 m, n = 9.854):
+
+| Verhältnis | mittlerer Fehler (cm) | Summe gemessen / Modell |
+|---|---|---|
+| fest 0,7 | 1,403 | 1,02 |
+| fest 1,0 | 1,638 | 1,45 |
+| temperaturabhängig | 1,335 | 1,06 |
+
+Der Vorteil gegenüber 0,7 ist nicht gesichert (Differenz 95 %: −0,158 bis +0,002 cm). Bei Dauerfrost
+(Höchstwert bis 0 °C) ist die Formel gesichert schlechter (+0,014 bis +0,169 cm). Deshalb bleibt es bei 0,7.
+Eine Anpassung an die Prüfdaten wurde nicht vorgenommen.
 
 Grenzen: nur Deutschland unter 900 m, 0,25°-Raster, Ensemblemittel, Setzung und Schmelze bis zur
 Ablesung um 06 UTC, Minderfang der Regenmesser.

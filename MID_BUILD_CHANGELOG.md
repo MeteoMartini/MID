@@ -1,3 +1,9 @@
+## MID v0.9.85.692 · 2026-12-25 · Aktueller Niederschlag, Klimahäufigkeiten und Flugdiagnosen fachlich korrigiert
+
+- #1416, #1417, #1418, #1419.
+- Turbulenz und Tropopause sind eigene Diagnosen von MID, keine amtlichen Flugwetterprodukte. Trefferquote gegen Pilotenmeldungen: n/a.
+- Nicht geprüft: echte Geräte, VoiceOver, Windows PowerShell.
+
 ## MID v0.9.85.691 · 2026-12-25 · ICON-Karten bis +180 h, Ausblick nach DWD-Schwellen
 
 - #1405, #1411 (Nachtrag), #1404, #1406.
