@@ -474,15 +474,6 @@ export async function airQualityStation(lat:number,lon:number,signal?:AbortSigna
  throw new Error(`EEA-Messstation nicht verfügbar. ${failures.join(' · ')}`);
 }
 
-export async function mountainForecast(lat:number,lon:number,valleyElevation:number,summitElevation:number,signal?:AbortSignal):Promise<MountainForecast>{
- const elevations=[Math.max(0,Math.round(valleyElevation)),Math.max(1,Math.round(summitElevation))];
- const vars=['temperature_2m','apparent_temperature','relative_humidity_2m','dew_point_2m','precipitation','rain','showers','snowfall','weather_code','cloud_cover','cloud_cover_low','visibility','freezing_level_height','wet_bulb_temperature_2m','wind_speed_10m','wind_gusts_10m','wind_direction_10m','is_day'];
- const p=new URLSearchParams({latitude:`${lat},${lat}`,longitude:`${lon},${lon}`,elevation:elevations.join(','),cell_selection:'nearest',timezone:'auto',forecast_hours:'48',models:'best_match',wind_speed_unit:'kn',current:vars.join(','),hourly:vars.join(',')});
- const result=await j<MountainWeather[]|MountainWeather>(`https://api.open-meteo.com/v1/forecast?${p}`,signal),rows=Array.isArray(result)?result:[result];
- if(rows.length<2)throw new Error('Höhenvergleich konnte nicht geladen werden.');
- return{valley:rows[0],summit:rows[1]};
-}
-
 export type OfficialWaterForecastPoint={valueCm?:number;validAt?:string;initializedAt?:string;forecastType?:'forecast'|'estimate';percentile10?:number;percentile90?:number};
 export type OfficialWaterObservation={available:boolean;provider:string;attribution?:string;measurementKind?:string;unverifiedRaw?:boolean;liveCadenceMinutes?:string;observedAt?:string;stale?:boolean;station?:{uuid:string;stationNo?:string;name:string;water?:string;latitude?:number;longitude?:number;distanceKm?:number;elevationM?:number};current?:{valueCm?:number;levelM?:number;levelUnit?:string;levelMeasuredAt?:string;dischargeM3s?:number;dischargeUnit?:string;dischargeMeasuredAt?:string;waterTemperatureC?:number;waterTemperatureUnit?:string;waterTemperatureMeasuredAt?:string;measuredAt?:string;stateMnwMhw?:string};forecast?:OfficialWaterForecastPoint&{timeseries?:string;official?:boolean;available?:boolean;series?:OfficialWaterForecastPoint[]};error?:string};
 export type GlofasDischargeOutlook={available:boolean;provider:string;modelled:true;measurement:false;officialWarning:false;dischargeM3s?:number;observedAt?:string;series?:unknown[];error?:string};
@@ -1339,15 +1330,17 @@ function skyTrend(hours:Hour[],fallback:string){
  const base=compactSkyFallback(fallback);
  if(!Number.isFinite(early)||!Number.isFinite(late))return base;
  const delta=late-early,earlyLabel=conciseSkyLabel(early),lateLabel=conciseSkyLabel(late).toLocaleLowerCase('de-DE');
+ // „Wolkig“ spans four to six oktas: a real change inside it is named, not repeated („Wolkig, später wolkig“).
+ const sameLabel=earlyLabel.toLocaleLowerCase('de-DE')===lateLabel;
  if(delta>=30){
   const timing=Number.isFinite(midday)&&midday-early>=18?'ab Mittag':'später';
-  const full=`${earlyLabel}, ${timing} ${lateLabel}`;
-  return fitDayLabel(full,timing==='ab Mittag'?'Ab Mittag wolkiger':'Später wolkiger');
+  const change=timing==='ab Mittag'?'Ab Mittag wolkiger':'Später wolkiger';
+  return sameLabel?change:fitDayLabel(`${earlyLabel}, ${timing} ${lateLabel}`,change);
  }
  if(delta<=-30){
   const timing=Number.isFinite(midday)&&early-midday>=18?'ab Mittag':'später';
-  const full=`${earlyLabel}, ${timing} ${lateLabel}`;
-  return fitDayLabel(full,timing==='ab Mittag'?'Ab Mittag auflockernd':'Später auflockernd');
+  const change=timing==='ab Mittag'?'Ab Mittag auflockernd':'Später auflockernd';
+  return sameLabel?change:fitDayLabel(`${earlyLabel}, ${timing} ${lateLabel}`,change);
  }
  return base;
 }

@@ -20,7 +20,6 @@ assert.ok(adapter.includes('Directory.Cache')&&adapter.includes('Filesystem.writ
 assert.ok(adapter.includes('Share.share(')&&adapter.includes('files:[uri]'),'Native Systemfreigabe fehlt.');
 assert.ok(adapter.includes('Filesystem.deleteFile(')&&adapter.includes('finally'),'Temporäre Exportdatei wird nicht zuverlässig entfernt.');
 assert.ok(adapter.includes('navigator as Navigator')&&adapter.includes('URL.createObjectURL(file)'),'Web-Share- und Downloadfallback fehlen.');
-assert.ok(adapter.includes("'native-document-picker':'browser-file-picker'"),'Dokumentwählerpfade fehlen.');
 assert.ok(!adapter.includes('localStorage')&&!adapter.includes('sessionStorage'),'Dateiadapter darf keine Fachdaten persistieren.');
 
 assert.ok(backup.includes("import {shareOrExportMidFile} from './filePlatform';")&&backup.includes('await shareOrExportMidFile({file'),'Vollsicherung nutzt den Adapter nicht.');

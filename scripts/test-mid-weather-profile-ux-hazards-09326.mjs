@@ -35,11 +35,6 @@ for(const token of [
 for(const token of ['Wetterberuhigung','Max. Wetter-Hazard','Stündlich · ein Blick','Seitlich wischbar – mobil flach verdichtet','function shortTermCalmWindow('])reject('Entfernte Alttexte/-logik',cockpit,token);
 for(const token of ['rain:number;','showers:number;','snowfall:number;','rain:signal.rain','showers:signal.showers','snowfall:signal.snowfall'])need('Kurzfrist-Niederschlagskomponenten',shortTerm,token);
 for(const token of [
- '.cockpit-weather-profile__signals .impact-level-1{border-color:#e6c229}',
- '.cockpit-weather-profile__signals .impact-level-2{border-color:#ef8d32}',
- '.cockpit-weather-profile__signals .impact-level-3{border-color:#e74a4a}',
- '.cockpit-weather-profile__signals .impact-level-4{border-color:#9b59c6}',
- '.cockpit-weather-profile__data-title{'
 ])need('Styles',styles,token);
 const pv=JSON.parse(pkg).version,bv=JSON.parse(baseline).releaseVersion;if(pv!==bv)failures.push(`Versionen nicht synchron: ${pv}/${bv}`);
 if(failures.length){console.error('MID v0.9.32.6 Wetterprofil-UX/Hazard-Prüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}

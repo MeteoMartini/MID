@@ -87,5 +87,4 @@ assert.equal(a[0].inCloud,true);assert.equal(a[2].inCloud,false);assert.equal(a[
 const missing=c.mountainCloudLayerAssessment({elevation:3340,weather:{hourly:{}}},0,5,4);assert.ok(Number.isNaN(missing.lowestBase));assert.equal(missing.source,'thermodynamic');
 const unknownTerrain=c.mountainCloudLayerAssessment({elevation:3340,weather:{hourly}},0,5,4);assert.ok(Number.isNaN(unknownTerrain.lowestBase),'Unknown model terrain must not create an underground cloud base');
 assert.ok(app.includes('Lokales Kondensationsniveau (NHN)'));
-for(const file of ['src/weather.ts','src/weather-src/00-types-models-search.tsfrag'])assert.ok(fs.readFileSync(file,'utf8').includes("elevation:elevations.join(','),cell_selection:'nearest'"),'Legacy mountain comparison must use the same cell contract');
 console.log('Mountain atmospheric columns: fixed cells, height-specific surface downscaling, missing-data safety, common lowest cloud base and distinct local cloud risk verified.');

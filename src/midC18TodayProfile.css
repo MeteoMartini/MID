@@ -41,18 +41,6 @@ html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__da
   min-width:0;
   overflow:visible;
 }
-html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content{
-  min-width:0;
-  max-width:100%;
-  overflow-wrap:anywhere;
-}
-html[data-mid-design='next'] .cockpit-weather-profile .profile-detail-secondary{
-  display:block;
-  margin-top:2px;
-  color:var(--muted);
-  font-size:var(--mid-text-micro,9.5px);
-  line-height:1.2;
-}
 
 /* Der Verlauf bleibt auf Tablets/Desktop ohne künstlichen Scrollbedarf vollflächig. */
 @media(min-width:700px){

@@ -18,7 +18,7 @@
 .topTools button[aria-pressed='true'] {background:var(--s2);border-color:var(--primary);}
 .location {display:flex;flex-wrap:wrap;gap:1.5rem;align-items:end;justify-content:space-between;margin:2rem 0;}
 .location h1 {font-size:clamp(2rem,3.4vw,3rem);}
-.location p,.source,.eyebrow,.date small,.temperatures small,.rain small,.wind small {color:var(--muted);}
+.location p,.source,.eyebrow,.note,.temperatures small,.rain small,.wind small {color:var(--muted);}
 .eyebrow {font-size:.8125rem;font-weight:600;margin-bottom:.375rem;letter-spacing:.03em;}
 .notice {border-left:3px solid var(--primary);padding-left:1rem;max-width:28rem;}
 .notice strong {display:block;}
@@ -38,7 +38,7 @@
 .day span {min-width:0;}
 .day :where(strong,small) {display:block;overflow-wrap:anywhere;}
 .symbol {position:relative;}
-.night {position:absolute;bottom:-4px;right:-4px;background:var(--surface);border-radius:50%;}
+.symbol .night {position:absolute;bottom:-.25rem;right:-.5rem;line-height:0;& svg {width:1.25rem;height:1.25rem;}}
 .rotated {transform:rotate(180deg);}
 .rainValue svg {flex-shrink:0;}
 .dayDetail h3 {margin-bottom:1rem;}
@@ -93,22 +93,25 @@
 .primaryChart :global(.card.ensemble) { border: 0; padding: 0; margin: 0; background: transparent; }
 .listHeading { padding: 1.5rem var(--mid-ui-card-pad) .75rem; }
 .dayList { border: 0; padding: 0 var(--mid-ui-card-pad); }
+.listNote { margin: 0; padding: .875rem var(--mid-ui-card-pad) 0; color: var(--muted); font-size: .75rem; line-height: 1.5; }
 .dayEntry { border-bottom: 1px solid var(--border); }
-.day { grid-template-columns: minmax(7rem,1.3fr) 44px minmax(9rem,1.4fr) minmax(7rem,1fr) minmax(5rem,.75fr) 20px; gap: .875rem; padding: 1rem .5rem .625rem; min-height: 88px; border-radius: .75rem; }
+.day { grid-template: 'date symbol temp rain wind more' auto 'note symbol temp rain wind more' auto / minmax(7rem,1.3fr) 44px minmax(9rem,1.4fr) minmax(7rem,1fr) minmax(5rem,.75fr) 20px; gap: .25rem .875rem; padding: .875rem .5rem .5rem; border-radius: .75rem; }
 .day :where(strong) { font-weight: 600; }
-.date strong { font-size: .9375rem; }
-.date small { font-size: .75rem; margin-top: .25rem; line-height: 1.4; }
-.temperatures { display: grid; grid-template-columns: auto minmax(2rem,1fr) auto; gap: .625rem; align-items: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.temperatures strong { font-size: 1.125rem; color: var(--text); }
-.temperatures small { font-size: .875rem; }
+.date { grid-area: date; align-self: end; font-size: .9375rem; }
+.note { grid-area: note; align-self: start; display: flex; flex-wrap: wrap; gap: 0 .75rem; font-size: .75rem; line-height: 1.4; & > span { display: inline-flex; align-items: center; gap: .25rem; overflow-wrap: anywhere; } }
+.symbol { grid-area: symbol; & svg { width: 2.25rem; height: 2.25rem; } }
+.rain { grid-area: rain; }
+.wind { grid-area: wind; }
+.temperatures { grid-area: temp; display: grid; grid-template-columns: 2.25rem minmax(0,1fr) 2.75rem; gap: .625rem; align-items: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.temperatures strong { font-size: 1.125rem; color: var(--text); text-align: right; }
+.temperatures small { font-size: .9375rem; }
 .temperatureTrack { position: relative; display: block; height: 5px; background: var(--s2); border-radius: 10px; }
 .temperatureTrack i { position: absolute; top: 0; height: 100%; max-width: 100%; border-radius: inherit; background: linear-gradient(90deg,var(--param-temperature-min),var(--param-temperature-max)); }
 .rainValue, .wind strong { display: flex !important; align-items: center; gap: .375rem; font-size: .875rem; }
 .rainValue { color: color-mix(in srgb,var(--param-precipitation) 55%,var(--text)); }
 .rainValue b { font-weight: 600; font-size: .875rem; }
 .rain small,.wind small { font-size: .75rem; margin-top: .25rem; }
-.extra { grid-column: 3 / 6; display: flex; align-items: center; gap: .375rem; font-size: .75rem; color: var(--muted); }
-.day > svg { grid-column: 6; grid-row: 1; color: var(--muted); }
+.day > svg { grid-area: more; color: var(--muted); }
 .skyStrip { max-width: 100%; padding: 0 .5rem .625rem; container: day-skybar / inline-size; }
 .dayDetail { border-radius: .875rem; padding: 1.25rem; margin-bottom: 1rem; background: var(--s2); min-width: 0; }
 .dayDetail .metrics { gap: 1rem; margin-top: 1rem; }
@@ -123,42 +126,32 @@
 .professional > p { font-size: .875rem; }
 .source { display: flex; align-items: center; gap: .75rem; padding: 1rem var(--mid-ui-card-pad); margin: 1rem 0 0; border-top: 1px solid var(--border); background: color-mix(in srgb,var(--s2) 35%,var(--surface)); }
 .status { margin: 1rem var(--mid-ui-card-pad); border-radius: .75rem; font-size: .875rem; }
-@media (max-width: 960px) {
- .day { grid-template-columns: minmax(6rem,1.25fr) 36px minmax(8rem,1.4fr) minmax(6rem,1fr) 18px; gap: .625rem; }
- .day > svg { grid-column: 5; }
- .wind { grid-column:3/5;grid-row:3; }
- .extra { grid-column: 1 / 3; grid-row: 2; }
-}
+@media (max-width: 1100px) { .probabilityWord { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 600px) {
  .workspace { border-radius: 1.25rem; }
- .day { grid-template-columns: minmax(0,1.1fr) 32px minmax(0,1.4fr) 16px; padding: 1rem 0 .5rem; gap: .5rem; }
- .date { display:contents; }
- .date strong { grid-column:1;grid-row:1; }
- .date strong { font-size: .8125rem; }
- .date small { grid-column:1/-1;grid-row:2;font-size:.75rem;white-space:normal;overflow-wrap:anywhere; }
- .symbol { grid-column: 2; grid-row: 1; }
- .symbol svg { max-width: 32px; }
- .temperatures { grid-column:3;grid-row:1;display:flex;flex-wrap:wrap;gap:.25rem .375rem; }
- .temperatures small { flex:1 1 max-content;white-space:nowrap; }
- .temperatures strong { flex:1 1 max-content;white-space:nowrap;text-align:right; }
- .temperatureTrack { order:3;flex:1 0 100%; }
+ /* One glance per day: date, sky, rain and the temperature span share a line; wording and wind sit below. */
+ .day { grid-template: 'date symbol rain temp more' auto 'note note note wind wind' auto / 2.75rem 2.25rem 4.25rem minmax(0,1fr) 1rem; gap: .25rem .625rem; padding: .75rem 0 .375rem; }
+ .date { align-self: center; font-size: .875rem; line-height: 1.3; & > span { display: block; &:last-child { color: var(--muted); font-size: .75rem; font-weight: 400; } } }
+ .temperatures { grid-template-columns: 1.875rem minmax(0,1fr) 2.125rem; gap: .375rem; }
  .temperatures strong { font-size: 1rem; }
- .temperatures small { font-size: .75rem; }
- .day > svg { grid-column: 4; }
- .rain { grid-column:1/3;grid-row:3; }
- .wind { grid-column:3/5;grid-row:3; }
- .rainValue b,.wind strong { font-size: .8125rem; }
- .extra { grid-column:1/5;grid-row:4; }
+ .temperatures small { font-size: .875rem; text-align: right; }
+ .rainValue svg { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+ .rainValue b { font-size: .8125rem; }
+ .rain small { margin-top: 0; }
+ .wind { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 .5rem; & strong { font-size: .75rem; } & small { margin-top: 0; } }
  .skyStrip { padding-inline: 0; }
  .dayDetail { padding: 1rem .75rem; }
  .dayDetail .metrics { grid-template-columns: 1fr; }
  .listHeading { padding-top: 1.25rem; }
 }
 @media (max-width: 360px) {
+ .symbol .night { right: -.125rem; }
  .workspace { --mid-ui-card-pad: .75rem; }
- .day { grid-template-columns: minmax(0,1fr) 28px minmax(0,1.3fr) 14px; gap: .375rem; }
- .symbol svg { max-width: 28px; }
- .temperatures { gap: .25rem; }
+ .day { grid-template: 'date symbol rain temp more' auto 'note note note note note' auto 'wind wind wind wind wind' auto / 2.5rem 1.875rem 4rem minmax(0,1fr) .875rem; gap: .25rem .375rem; }
+ .symbol svg { width: 1.875rem; height: 1.875rem; }
+ .temperatures { grid-template-columns: 1fr 2.125rem; gap: .25rem; }
+ .temperatureTrack { display: none; }
+ .wind { justify-content: flex-start; }
 }
 
 /* Long canonical ensemble labels must reflow at enlarged text sizes. */

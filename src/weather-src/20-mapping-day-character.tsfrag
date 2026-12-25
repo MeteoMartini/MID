@@ -273,15 +273,17 @@ function skyTrend(hours:Hour[],fallback:string){
  const base=compactSkyFallback(fallback);
  if(!Number.isFinite(early)||!Number.isFinite(late))return base;
  const delta=late-early,earlyLabel=conciseSkyLabel(early),lateLabel=conciseSkyLabel(late).toLocaleLowerCase('de-DE');
+ // „Wolkig“ spans four to six oktas: a real change inside it is named, not repeated („Wolkig, später wolkig“).
+ const sameLabel=earlyLabel.toLocaleLowerCase('de-DE')===lateLabel;
  if(delta>=30){
   const timing=Number.isFinite(midday)&&midday-early>=18?'ab Mittag':'später';
-  const full=`${earlyLabel}, ${timing} ${lateLabel}`;
-  return fitDayLabel(full,timing==='ab Mittag'?'Ab Mittag wolkiger':'Später wolkiger');
+  const change=timing==='ab Mittag'?'Ab Mittag wolkiger':'Später wolkiger';
+  return sameLabel?change:fitDayLabel(`${earlyLabel}, ${timing} ${lateLabel}`,change);
  }
  if(delta<=-30){
   const timing=Number.isFinite(midday)&&early-midday>=18?'ab Mittag':'später';
-  const full=`${earlyLabel}, ${timing} ${lateLabel}`;
-  return fitDayLabel(full,timing==='ab Mittag'?'Ab Mittag auflockernd':'Später auflockernd');
+  const change=timing==='ab Mittag'?'Ab Mittag auflockernd':'Später auflockernd';
+  return sameLabel?change:fitDayLabel(`${earlyLabel}, ${timing} ${lateLabel}`,change);
  }
  return base;
 }

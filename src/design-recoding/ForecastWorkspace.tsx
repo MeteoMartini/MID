@@ -1,6 +1,6 @@
 import {PrecipitationProbabilityGrid} from '../PrecipitationProbabilityGrid';
 import {useEffect, useId, useMemo, useRef, useState, type ReactNode} from 'react';
-import {ChevronDown, Droplets, Sun, Wind} from 'lucide-react';
+import {ChevronDown, Droplets, Snowflake, Sun, Wind} from 'lucide-react';
 import {DailyPrecipitationValue} from '../DailyPrecipitationValue';
 import {dwdWindWarningLevelKt} from '../dwdWarnings';
 import {formatUvi} from '../format';
@@ -23,6 +23,9 @@ type Props = {
   renderPrimaryChart?: () => ReactNode;
   renderProfessionalAnalysis?: () => ReactNode;
 };
+/** The list repeats the unit fourteen times; the table and the accessible name keep it. */
+const degrees = (label: string) => label.replace(/\s*°C$/, '°');
+
 /** One renderer for both horizons and experiences. The parent owns canonical data and navigation. */
 export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit, horizon, onHorizonChange, experience = 'premium', summary, source, loading, error, contextKey = '', onSelectDay, showHorizonSwitch = true, expandedDate, onExpandedDateChange, ecmwfTemperatureColors = false, renderWindDirection, renderDayStrip, renderDayDetail, renderPrimaryChart, renderProfessionalAnalysis}: Props) {
   const [localExpanded, setLocalExpanded] = useState<string | null>(null);
@@ -56,18 +59,18 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
     {error && <p className={ui.status} role="status">Zusatzdaten nicht verfügbar: {error}</p>}
     {renderPrimaryChart && <section className={ui.primaryChart} data-mid-primary-forecast={horizon === 7 ? 'hourly' : 'ensemble'} aria-label={horizon === 7 ? '7-Tage-Stundenverlauf' : 'Ensemble-Übersicht'}>{renderPrimaryChart()}</section>}
     {!rows.length ? <p role="status">{loading ? 'Prognose wird geladen …' : 'Keine Prognosedaten verfügbar.'}</p> : <>
-      <div className={ui.listHeading}><h3>Tag für Tag</h3><span>Antippen für Details</span></div><p className={ui.source}>Tagesmengen: Spanne aus Modellen (P10–P90) und MID-Punktprognose, seltener auch mehr. Ab Tag 8 nur Orientierung; Wind ab Tag 11 gröber gerundet.</p>
+      <div className={ui.listHeading}><h3>Tag für Tag</h3><span>Antippen für Details</span></div>
       <div className={ui.dayList} aria-label="Tagesprognosen">
         {rows.map(row => {
-          const open = expanded === row.date;
+          const open = expanded === row.date, [weekday, dayMonth] = forecastDate(row.date).split(', ');
           return <div key={row.date} className={ui.dayEntry}>
             <button type="button" data-mid-forecast-day-row="true" className={ui.day} onClick={() => toggleDay(row.date)} aria-expanded={open} aria-controls={open ? id + row.date : undefined}>
-              <span className={ui.date}><strong>{forecastDate(row.date)}</strong><small data-mid-forecast-weather="true">{row.character.label || 'Wetterlage offen'}</small>{row.day.weatherSourceId==='ensemble-fallback'&&<small data-mid-forecast-basis="ensemble">Ensemble-Mittel</small>}</span>
+              <strong className={ui.date}><span>{weekday}</span> <span>{dayMonth}</span></strong>
+              <span className={ui.note}><span data-mid-forecast-weather="true">{row.character.label || 'Wetterlage offen'}</span>{row.snowfall!==null&&row.snowfall>0&&<span><Snowflake size={12} aria-hidden="true"/>Neuschnee {row.labels.snowfall}</span>}{experience==='pro'&&<span><Sun size={12} aria-hidden="true"/>{row.labels.sunshine}</span>}{row.day.weatherSourceId==='ensemble-fallback'&&<span data-mid-forecast-basis="ensemble">Ensemble-Mittel</span>}</span>
               <span className={ui.symbol}>{Number.isFinite(row.character.code) ? <WeatherPictogram {...row.dayVisual} code={row.dayVisual.code} title={row.dayVisual.title} day size={34}/> : '–'}{row.nightVisual.available&&<span className={ui.night}><WeatherPictogram {...row.nightVisual} day={false} size={19} compact/></span>}</span>
-              <span className={ui.temperatures} aria-label={`Tiefstwert ${row.labels.min}, Höchstwert ${row.labels.max}`}><small data-mid-forecast-temperature="min" style={{color:parameterTemperatureTone(row.min??NaN,'min',ecmwfTemperatureColors).textColor}}>{row.labels.min}</small><span className={ui.temperatureTrack} aria-hidden="true">{row.min!==null&&row.max!==null&&row.min<=row.max&&<i style={{left:`${(row.min-low)/span*100}%`,width:`${Math.max(2,(row.max-row.min)/span*100)}%`,...(ecmwfTemperatureColors?{background:`linear-gradient(90deg,${ecmwfTemperatureColor(row.min)},${ecmwfTemperatureColor(row.max)})`}:{})}}/>}</span><strong data-mid-forecast-temperature="max" style={{color:parameterTemperatureTone(row.max??NaN,'max',ecmwfTemperatureColors).textColor}}>{row.labels.max}</strong></span>
-              <span className={ui.rain}><span className={ui.rainValue}><Droplets size={14} aria-hidden="true"/><DailyPrecipitationValue date={row.date} timeZone={forecastContext?.timeZone??'UTC'} point={row.amount} evidence={row.ensemble?.precipitationRange} now={forecastContext?.now} compact/></span><small title={row.labels.probabilityDescription}>{row.labels.probability} Wahrscheinlichkeit</small>{row.snowfall!==null&&row.snowfall>0&&<small>Neuschnee {row.labels.snowfall}</small>}</span>
+              <span className={ui.temperatures} aria-label={`Tiefstwert ${row.labels.min}, Höchstwert ${row.labels.max}`}><small data-mid-forecast-temperature="min" style={{color:parameterTemperatureTone(row.min??NaN,'min',ecmwfTemperatureColors).textColor}}>{degrees(row.labels.min)}</small><span className={ui.temperatureTrack} aria-hidden="true">{row.min!==null&&row.max!==null&&row.min<=row.max&&<i style={{left:`${(row.min-low)/span*100}%`,width:`${Math.max(2,(row.max-row.min)/span*100)}%`,...(ecmwfTemperatureColors?{background:`linear-gradient(90deg,${ecmwfTemperatureColor(row.min)},${ecmwfTemperatureColor(row.max)})`}:{})}}/>}</span><strong data-mid-forecast-temperature="max" style={{color:parameterTemperatureTone(row.max??NaN,'max',ecmwfTemperatureColors).textColor}}>{degrees(row.labels.max)}</strong></span>
+              <span className={ui.rain}><span className={ui.rainValue}><Droplets size={14} aria-hidden="true"/><DailyPrecipitationValue date={row.date} timeZone={forecastContext?.timeZone??'UTC'} point={row.amount} evidence={row.ensemble?.precipitationRange} now={forecastContext?.now} compact/></span><small title={row.labels.probabilityDescription}>{row.labels.probability}<span className={ui.probabilityWord}> Wahrscheinlichkeit</span></small></span>
               <span className={ui.wind} data-wind-level={row.gust===null?undefined:dwdWindWarningLevelKt(row.gust)}><strong>{renderWindDirection?.(row.day)??<Wind size={14} aria-hidden="true"/>}{row.labels.wind}</strong><small>Böen {row.labels.gust}</small></span>
-              {experience==='pro'&&<span className={ui.extra}><Sun size={13} aria-hidden="true"/>{row.labels.sunshine}</span>}
               <ChevronDown size={18} aria-hidden="true" className={open ? ui.rotated : undefined}/>
             </button>
             {renderDayStrip&&<div className={ui.skyStrip}>{renderDayStrip(row.date)}</div>}
@@ -87,6 +90,7 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
           </div>;
         })}
       </div>
+      <p className={ui.listNote}>Tagesmengen: Spanne aus Modellen (P10–P90) und MID-Punktprognose, seltener auch mehr. Ab Tag 8 nur Orientierung; Wind ab Tag 11 gröber gerundet.</p>
       <details className={ui.disclosure}><summary>Werte als Tabelle</summary>
         <div className={ui.tableScroll} role="region" aria-label="Tabellarische Prognosedaten" tabIndex={0}>
           <table><caption>Dieselben Tageswerte · {horizon} Tage</caption><thead><tr><th scope="col">Tag</th><th scope="col">Tief / Hoch</th><th scope="col">Niederschlag</th><th scope="col">Neuschnee</th><th scope="col">Wahrscheinlichkeit</th><th scope="col">Wind / Böen</th><th scope="col">Sonne</th></tr></thead>

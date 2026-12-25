@@ -26,7 +26,7 @@ for(const token of [
   'data-mid-profile-track="shared-24h"',
   "Number.isFinite(Number(row.value))?\`\${Math.round(Number(row.value))} %\`:'nicht verfügbar'",
   'shortTermPrecipitationRateLabel',
-  'Rate {shortTermPrecipitationRateLabel(selectedPoint)}',
+  'Rate ${shortTermPrecipitationRateLabel(point)}',
   'mm/h'
 ]) assert.ok(cockpit.includes(token),`D-Profilvertrag fehlt: ${token}`);
 

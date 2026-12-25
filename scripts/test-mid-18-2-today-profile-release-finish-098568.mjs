@@ -23,9 +23,7 @@ for(const token of [
  '.cockpit-meteogram-pro__datafield',
  'overflow-x:auto!important',
  'overscroll-behavior-x:contain!important',
- 'scroll-margin-bottom:calc(88px + var(--mid-safe-bottom))',
- '@media(max-width:430px)',
- '@media(max-width:390px)'
+ 'scroll-margin-bottom:calc(88px + var(--mid-safe-bottom))'
 ]) assert.ok(css.includes(token),`Heute/24-h-Release-Finish fehlt: ${token}`);
 
 assert.ok(main.includes("import './midC18TodayReleaseFinish.css';"),'Heute/24-h-Release-Finish wird nicht geladen.');

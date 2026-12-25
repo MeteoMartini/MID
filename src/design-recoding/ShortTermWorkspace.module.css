@@ -8,6 +8,7 @@
 .hour{appearance:none;display:grid;grid-template-columns:3rem 28px minmax(0,1.3fr) 3.5rem minmax(0,1fr) minmax(0,1fr);align-items:center;gap:.25rem .75rem;width:100%;min-height:44px;padding:.625rem 0;border:0;border-bottom:1px solid var(--border);background:none;color:var(--text);font:inherit;font-size:.875rem;line-height:1.4;text-align:left;cursor:pointer;touch-action:manipulation}
 .hour[aria-expanded='true']{background:var(--s2);box-shadow:-.5rem 0 var(--s2),.5rem 0 var(--s2)}
 .hour>*{min-width:0;overflow-wrap:anywhere}
+.hour :global(.mid-weather-pictogram){width:28px;height:28px}
 .hour time{font-weight:600;font-variant-numeric:tabular-nums}
 .temperature{justify-self:end;padding:.125rem .375rem;border:1px solid transparent;border-radius:.5rem;font-size:1rem;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .rain,.wind{display:flex;flex-wrap:wrap;align-items:center;gap:.125rem .375rem;font-variant-numeric:tabular-nums}
@@ -58,6 +59,7 @@
  &[aria-expanded='true']{border-color:var(--accent);background:var(--s2)}
  &:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 }
+.now90 :global(.cockpit-now90-slot) :global(.mid-weather-pictogram){width:1.75rem;height:1.75rem}
 .now90 :global(.cockpit-now90-temp){min-width:0;max-width:100%;padding:.125rem .25rem;font-size:1rem;font-weight:600;line-height:1.2}
 .now90 :global(:is(.cockpit-now90-weather,.cockpit-now90-meta,.cockpit-now90-wind)){display:none;min-width:0;max-width:100%;color:var(--muted);overflow-wrap:anywhere}
 .now90 :global(.cockpit-now90-meta) > i{flex:none;width:.5rem;height:.5rem;border-radius:50%}
@@ -85,4 +87,29 @@
 @container(max-width:14rem){
  .now90 :global(.cockpit-now90-grid){grid-template-columns:repeat(3,minmax(0,1fr))}
  .headRow{grid-template-columns:minmax(0,1fr) auto;& > :first-child{grid-column:1/-1}& :global(.mid-we-parameter-controls){grid-row:3;grid-template-columns:repeat(2,minmax(0,1fr))}}
+}
+
+/* Notable conditions of the next 24 hours. The border colour carries the MID level, the wording names it. */
+.signals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr));gap:.5rem;min-width:0;padding-block:.25rem .75rem;
+ & > span{display:grid;align-content:start;gap:.125rem;min-width:0;padding:.625rem .75rem;border:1px solid var(--border);border-radius:.75rem;font-size:.75rem;line-height:1.45;overflow-wrap:anywhere}
+ & :is(small,em){color:var(--muted);font-size:.75rem;font-style:normal}
+ & b{font-size:.875rem;font-weight:600;line-height:1.35}
+ & :global(.signal-time){color:var(--text);font-variant-numeric:tabular-nums}
+ & > :global(.impact-level-1){border-color:#e6c229}& > :global(.impact-level-2){border-color:#ef8d32}& > :global(.impact-level-3){border-color:#e74a4a}& > :global(.impact-level-4){border-color:#9b59c6}
+}
+@media(min-width:960px),(orientation:landscape) and (max-width:1180px) and (max-height:760px){.signals{grid-area:profile-signals}}
+
+/* All values of the selected hour: one line per parameter, label left, value right. */
+.details{display:grid;gap:.75rem;min-width:0;
+ & :global(.cockpit-meteogram-pro__tooltip-head){display:flex;align-items:center;justify-content:space-between;gap:.75rem;& > span{display:grid;gap:.125rem;min-width:0}& small{color:var(--muted);font-size:.75rem;line-height:1.45}& b{font-size:1rem;font-weight:650;line-height:1.35}& > svg{flex:0 0 auto;width:2.25rem;height:2.25rem}}
+ & :global(.cockpit-weather-profile__data-title){display:flex;align-items:center;gap:.5rem}
+ & :global(.cockpit-weather-profile__stepper){display:grid;flex:1;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:.5rem;min-width:0;& > strong{font-size:.875rem;font-weight:600;text-align:center}& > button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--border);border-radius:.75rem;background:var(--s2);color:var(--text);cursor:pointer}& > button:disabled{opacity:.4;cursor:default}}
+ & dl{display:grid;margin:0}
+ & dl > div{display:grid;grid-template-columns:minmax(5.5rem,auto) minmax(0,1fr);align-items:baseline;gap:.125rem .75rem;padding-block:.5rem;border-bottom:1px solid var(--border)}
+ & dl > div:last-child{border-bottom:0}
+ & dt{display:flex;align-items:center;gap:.5rem;color:var(--muted);font-size:.75rem;line-height:1.45}
+ & dd{min-width:0;margin:0;color:var(--text);font-size:.875rem;font-weight:600;line-height:1.4;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ & :global(.profile-detail-secondary){display:block;color:var(--muted);font-size:.75rem}
+ & :global(.temperature-group){grid-template-columns:minmax(0,1fr)}
+ & :global(.profile-temperature-values){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,4.5rem),1fr));gap:.5rem;text-align:left;& > span{display:grid;gap:.125rem;min-width:0;padding:.5rem .625rem;border:1px solid var(--border);border-radius:.625rem}& b{font-size:1rem;font-weight:600;line-height:1.25}& small{color:var(--muted);font-size:.75rem}}
 }

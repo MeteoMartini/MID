@@ -40,7 +40,6 @@ for(const token of [
 ])need('24-h-Wetterprofil',cockpit,token);
 for(const token of ['shortTermCloudBaseApprox','Wolkenbasis*'])reject('24-h-Wetterprofil',cockpit,token);
 for(const token of [
-  '.cockpit-weather-profile__signals',
   '.cloud-opacity-band',
   '.impact-band'
 ])need('Styles',styles,token);

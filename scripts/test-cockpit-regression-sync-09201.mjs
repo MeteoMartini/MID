@@ -23,12 +23,11 @@ for(const token of [
   'const chartSourcePoints=profileDisplayPoints.length?profileDisplayPoints:hourlyPoints.slice(0,25)',
   'chartWidth=Math.max(240,chartViewportWidth)',
   'className="cockpit-meteogram-pro__datafield"',
-  'className="cockpit-weather-profile__signals"'
+  'className={`cockpit-weather-profile__signals ${shortTermStyles.signals}`}'
 ])need('ForecastCockpit',cockpit,token);
 for(const token of [
   '.cockpit-meteogram-pro__stage{width:100%;max-width:100%;overflow:visible',
-  '.cockpit-meteogram-pro__canvas{position:relative;width:100%;min-width:0;max-width:100%;',
-  '.cockpit-weather-profile__signals{'
+  '.cockpit-meteogram-pro__canvas{position:relative;width:100%;min-width:0;max-width:100%;'
 ])need('Styles',styles,token);
 const pkg=JSON.parse(pkgText),baseline=JSON.parse(baselineText);
 if(pkg.version!==baseline.releaseVersion)failures.push(`Versionsabweichung: ${pkg.version} / ${baseline.releaseVersion}`);
