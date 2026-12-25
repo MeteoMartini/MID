@@ -36,7 +36,7 @@ for(const token of [
  'ecmwfTemperatureColor,ecmwfTemperatureTone,hourlyTemperatureTone',
  'climate={climate}',
  'hourlyDetail={cockpitDetails?.sevenDay}',
- 'compactGustLabel(day.gust,unit)',
+ 'G{dailyWindLabel(day.gust,unit,dailyForecastLead(day.date,timezone))}',
  "minTone=parameterTemperatureTone(day.min,'min'),maxTone=parameterTemperatureTone(day.max,'max')",
  'horizon={14}',
  "ensembleAnalysis={cockpitDetails?.fourteenDay}"

@@ -64,14 +64,14 @@ const compile=spawnSync('tsc',['--ignoreConfig','src/precipitation.ts','--target
 if(compile.status!==0)process.exit(compile.status??1);
 const mod=await import(`${pathToFileURL(path.join(outDir,'precipitation.js')).href}?v=${Date.now()}`);
 const sample=(overrides={})=>({precipitation:0,rain:0,showers:0,snowfall:0,probability:0,code:0,...overrides});
-if(mod.precipitationAmountLabel({precipitation:2,snowfall:3.4})!=='2 mm · ❄ 3,4 cm')failures.push(`Schneemenge nicht zusätzlich in cm: ${mod.precipitationAmountLabel({precipitation:2,snowfall:3.4})}`);
+if(mod.precipitationAmountLabel({precipitation:2,snowfall:3.4})!=='2 mm · ❄ 3 cm')failures.push(`Schneemenge nicht zusätzlich in cm: ${mod.precipitationAmountLabel({precipitation:2,snowfall:3.4})}`);
 if(mod.precipitationAmountLabel({precipitation:2,snowfall:0})!=='2 mm')failures.push('Reiner Flüssigniederschlag darf keine cm-Angabe erhalten.');
-if(mod.precipitationAmountLabel({precipitation:1,snowfall:.03})!=='1 mm · ❄ <0,1 cm')failures.push('Positive Neuschneespur muss sichtbar bleiben.');
-if(mod.precipitationAmountLabel({precipitation:1,snowfall:12.7})!=='1 mm · ❄ 13 cm')failures.push('Neuschnee ab 10 cm muss ganzzahlig angezeigt werden.');
+if(mod.precipitationAmountLabel({precipitation:1,snowfall:.03})!=='1 mm · ❄ <1 cm')failures.push('Positive Neuschneespur muss sichtbar bleiben.');
+if(mod.precipitationAmountLabel({precipitation:1,snowfall:12.7})!=='1 mm · ❄ 13 cm')failures.push('Neuschnee muss ganzzahlig angezeigt werden.');
 const snow=mod.precipitationParts(sample({code:75,precipitation:2,snowfall:3.4,probability:90,temperature:-2}));
-if(snow.type!=='snow'||!snow.label.includes('2 mm · ❄ 3,4 cm'))failures.push(`Schneefall nicht phasen-/mengentreu: ${snow.type}/${snow.label}`);
+if(snow.type!=='snow'||!snow.label.includes('2 mm · ❄ 3 cm'))failures.push(`Schneefall nicht phasen-/mengentreu: ${snow.type}/${snow.label}`);
 const sleet=mod.precipitationParts(sample({code:68,precipitation:1.2,rain:.6,snowfall:.8,probability:80,temperature:1}));
-if(sleet.type!=='sleet'||!sleet.label.includes('0,8 cm'))failures.push(`Schneeregen nicht phasen-/mengentreu: ${sleet.type}/${sleet.label}`);
+if(sleet.type!=='sleet'||!sleet.label.includes('<1 cm'))failures.push(`Schneeregen nicht phasen-/mengentreu: ${sleet.type}/${sleet.label}`);
 const dominantSnow=mod.dominantPrecipitationForm([
  sample({code:71,precipitation:.4,snowfall:.7,probability:70,temperature:-1}),
  sample({code:73,precipitation:.8,snowfall:1.4,probability:85,temperature:-2})

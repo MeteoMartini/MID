@@ -61,7 +61,7 @@ Primary references checked 2026-10-12:
 | Precipitation amount | positive <0.1 mm: `<0,1`; <1 mm: 0.1 mm; >=1 mm: whole mm; zero: `0` | FM12 RRR table 3590 inspired display; actual interval retained |
 | Precipitation rate | positive <0.1: `<0,1`; <10: at most 0.1 mm/h; >=10: whole | MID rule, not FM12 RRR |
 | Snow depth | whole cm; positive sub-centimetre values shown as `<1`, never dry zero | FM12 table 3889 inspired display |
-| Snowfall accumulation/rate | at most 0.1 cm below 10; whole above | MID snowfall distinction, not snow depth |
+| Snowfall accumulation | whole cm; positive below 1 cm: `<1` | user decision 24.12.2026; still distinct from snow depth |
 | Visibility | <100 m: `<100 m`; below 1 km: 100 m steps; to 5 km: 0.1 km; above 5 to 30 km: whole km; above 30 to 70 km: 5 km; >70: `>70 km` | FM12 table 4377; lower step at boundaries |
 | Humidity, cloud percentage, rain probability | whole %; cloud oktas remain discrete | DWD humidity resolution; MID probability/cloud rule |
 | Native map scalar contours | same parameter resolution above via shared modelMapValue/weatherValueFormat; isoline labels include the selected unit | derived contour values of the available published raster; no interpolation through missing values |
@@ -93,6 +93,19 @@ This additive presentation rule is the user's explicit viewport-number requireme
 ## MID v0.9.85.524 · Parameterbezogene Auswahl sichtbarer Extremwertmarker (Source-Kandidat)
 
 Die Auswahl der **angezeigten** nativen Rasterextrema folgt einer gemeinsamen Policy für Karte und native PNG-/SVG-Ausgabe: Niederschlag, Windgeschwindigkeit und Böen ausschließlich Maximum; Temperatur, Luftdruck, Theta-E und Bewölkung Minimum und Maximum. Einheitliche bidirektionale Felder erhalten einen neutralen Marker, echte Nullmaxima bleiben gültig. Signifikantes Wetter ist kategorial und erhält keine numerische Extremwertmarkierung. Diese Regel konkretisiert ausschließlich die Marker-Auswahl; mathematische Original-Minima/-Maxima, Isolinien, Skalen, Einheiten, Zeit-/Quellenprovenienz und NoData-Semantik bleiben unverändert. Der sichtbare Kartenausschnitt und die volle Exportausdehnung sind jeweils eigenständige Bezugsflächen. Keine neue Extremwertbehauptung für bildbasierte WMS-Produkte. Sämtliche bisherigen Geräte-, Theme-, Pan-/Zoom-, Export- und Accessibility-Abnahmen bleiben verpflichtend.
+
+## Nutzerentscheidung 24.12.2026 · Schlichte Werte, ganzer Schnee, einheitlicher Tageswind
+
+Dieser Abschnitt geht allen übrigen Abschnitten vor, soweit sie `ca.` vor Mengen- und Windwerten, Zehntel beim Neuschnee oder abweichende Tageswindwerte vorsehen.
+
+- **Regen:** Stunden-, Radar-, Push- und Einzelwerte stehen ohne `ca.` als schlichte gerundete Zahl. Unsicherheit zeigt die zugelassene Spanne der Tages- und Mehrstundensummen; ohne Spanne bleibt der gerundete Einzelwert. Hinweistext und Vorlesetext nennen weiterhin Punktprognose und Rundung.
+- **Neuschnee:** überall ganze Zentimeter, in Übersicht und Detail gleich. Positive Mengen unter 1 cm heißen `<1 cm`, echte Null `0 cm`, fehlend `–`. Spannen werden auf ganze Zentimeter nach außen gerundet.
+- **Wind und Böen kommender Tage:** in Tageskacheln, Kurvenübersicht, Widget und 14-Tage-Ansicht dieselbe Auflösung (5 kt, 10 km/h, 2 m/s, 5 mph), ohne `ca.`. Der heutige Tag, Stundenwerte, die aus Stunden gebildeten Maxima der Tagesdetails und Messwerte behalten ganze Einheiten. Bergstufen behalten vorerst ganze Einheiten.
+- **Einheit:** Prognosewind folgt der gewählten Windeinheit, auch in Szenarien und Favoritenhinweisen. Luftfahrtangaben bleiben in Knoten, Zuggeschwindigkeiten von Gewitterzellen in km/h.
+- **Keine Windspanne als Hauptwert:** P10–P90 trifft an den ersten Tagen deutlich zu selten. Die Spannen bleiben im Modellvergleich.
+- Rohwerte, Schwellen, Warnstufen, Sortierung, Spurgeometrie und Datenexporte bleiben ungerundet. `ca.` bei Entfernungen, Höhen und Zeiten ist nicht betroffen.
+
+Begründung und Nachweise: `docs/meteorology/MID_VALUE_DISPLAY_2026_12_24.md`.
 
 ## Nutzerentscheidung 23.12.2026 · Niederschlagssummen als Spanne
 

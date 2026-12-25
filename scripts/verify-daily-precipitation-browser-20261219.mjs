@@ -37,8 +37,8 @@ try{for(const width of [320,390,844,1440])for(const theme of ['light','dark'])fo
  const controls=kind.startsWith('fourteen')?await assertFourteenReflow(page,{width,theme,scale,kind}):undefined;
  const values=await page.locator('[data-mid-precipitation-display]').evaluateAll(nodes=>nodes.map(el=>{const r=el.getBoundingClientRect();return {kind:el.dataset.midPrecipitationDisplay,text:el.textContent,label:el.getAttribute('aria-label'),scroll:el.scrollWidth,client:el.clientWidth,x:r.x,right:r.right,width:r.width};}));
  assert.equal(values.length,4);assert.deepEqual(values.map(x=>x.kind),['range','range','single','unavailable']);
- for(const [index,expected] of ['1–6 mm','0–112 mm','ca. 3 mm','–'].entries())assert.ok(values[index].text.includes(expected),JSON.stringify({width,theme,scale,kind,index,expected,values}));
- assert.ok(values.slice(0,2).every(v=>v.label.includes('MID-Punktprognose ca. 3 mm')&&v.label.includes('P10–P90 von 40 Ensemblemitgliedern')&&v.label.includes('nicht kalibriert')));
+ for(const [index,expected] of ['1–6 mm','0–112 mm','3 mm','–'].entries())assert.ok(values[index].text.includes(expected),JSON.stringify({width,theme,scale,kind,index,expected,values}));
+ assert.ok(values.slice(0,2).every(v=>v.label.includes('MID-Punktprognose 3 mm')&&v.label.includes('P10–P90 von 40 Ensemblemitgliedern')&&v.label.includes('nicht kalibriert')));
  // Compact places show one amount only; the separate point belongs to details and the accessible name.
  assert.ok(values.slice(0,2).every(v=>!v.text.includes('ca.')),JSON.stringify({kind,values,reason:'second amount'}));
  assert.ok(!values[3].text.includes('0 mm'));

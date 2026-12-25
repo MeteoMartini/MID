@@ -22,11 +22,11 @@ describe('admission of a visible precipitation range (#1147)',()=>{
 });
 
 describe('amount labels',()=>{
- it('preserves independent units and traces',()=>{expect(formatWeatherAmount(.4,'snowDepth')).toBe('<1 cm');expect(formatWeatherAmount(null,'snowDepth')).toBe('–');expect(precipitationAmountLabel({precipitation:1,snowfall:.03})).toContain('<0,1 cm');expect(precipitationAmountLabel({precipitation:1,snowfall:12.7})).toContain('13 cm');});
- it('keeps whole overview snow cm independent from detail precision without inventing dry weather',()=>{
+ it('preserves independent units and traces',()=>{expect(formatWeatherAmount(.4,'snowDepth')).toBe('<1 cm');expect(formatWeatherAmount(null,'snowDepth')).toBe('–');expect(precipitationAmountLabel({precipitation:1,snowfall:.03})).toContain('<1 cm');expect(precipitationAmountLabel({precipitation:1,snowfall:12.7})).toContain('13 cm');});
+ it('shows whole snow cm in overview and detail without inventing dry weather',()=>{
   expect(formatWeatherAmount(.7,'snowfall','overview')).toBe('<1 cm');
   expect(formatWeatherAmount(6.5,'snowfall','overview')).toBe('7 cm');
-  expect(formatWeatherAmount(6.5,'snowfall')).toBe('6,5 cm');
+  expect(formatWeatherAmount(6.5,'snowfall')).toBe('7 cm');
   expect(formatWeatherAmount(0,'snowfall','overview')).toBe('0 cm');
   for(const value of [null,undefined,NaN,-.1])expect(formatWeatherAmount(value,'snowfall','overview')).toBe('–');
  });
