@@ -21,7 +21,7 @@ Fehleinschätzung des Leit-Chats: Nach dem Katalogfehler wurde geprüft, ob ein 
 ## Nachweis
 
 - Prüfung am echten GitHub-Stand: aktives Deployment `8849707901`, Archiv `17869937490`.
-- 159 öffentliche Dateien auf `www.midwx.app` waren bytegleich mit diesem Archiv (25.12.2026, 21:00 UTC).
+- 159 öffentliche Dateien auf `www.midwx.app` waren bytegleich mit diesem Archiv (25.12.2026, 20:45 UTC).
 
 ## Grenzen
 
