@@ -1,6 +1,6 @@
 # Pollenflug: vollständige DWD-Regionen
 
-Stand 25.12.2026, Basis v0.9.85.691, Quelle DWD-Geoserver `dwd:Pollenflug` (Produktstand 25.12.2026).
+Stand 25.12.2026, Basis v0.9.85.692, Quelle DWD-Geoserver `dwd:Pollenflug` (Produktstand 25.12.2026).
 
 ## Befund
 
