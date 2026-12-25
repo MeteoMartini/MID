@@ -71,9 +71,6 @@ forbid('App',app,'sevenDaySummary={cockpitSevenDaySummary} details={{');
 
 for(const token of [
  '.climate-tone{',
- 'grid-template-areas:"date icon" "regime regime" "temps temps" "track track" "rain wind" "hourly hourly"',
- '.cockpit-day-hourly-cue{',
- '.cockpit-day-hourly-accordion{',
  '.cockpit-hourly-detail-source{',
  '.cockpit-hourly-detail-source>.hourdetail{margin:0;padding:0;border:0}'
 ])need('CSS',styles,token);

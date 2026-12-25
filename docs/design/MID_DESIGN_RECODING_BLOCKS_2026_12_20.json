@@ -28,7 +28,7 @@
       "id": "R1",
       "title": "Shell, Navigation und Einstellungen",
       "modules": [],
-      "state": "preference_published_other_shell_navigation_settings_open",
+      "state": "preference_published_sticky_head_place_context_and_phone_header_prepared_20261223_other_shell_settings_open",
       "dependsOn": [
         "R0"
       ]
@@ -52,7 +52,7 @@
       "modules": [
         "short-term"
       ],
-      "state": "shared_frame_type_scale_hour_list_and_extremes_prepared_20261223_chart_label_geometry_open",
+      "state": "shared_frame_type_scale_hour_list_extremes_and_chart_labels_prepared_20261223",
       "dependsOn": [
         "R0",
         "R1"
@@ -65,7 +65,7 @@
         "current",
         "favorites"
       ],
-      "state": "current_places_pollen_published_655_other_health_scope_open",
+      "state": "current_places_pollen_published_655_favourites_type_scale_prepared_20261223_other_health_scope_open",
       "dependsOn": [
         "R0",
         "R1"
@@ -91,7 +91,7 @@
         "warnings",
         "extreme-outlook"
       ],
-      "state": "planned",
+      "state": "type_scale_outlook_frame_and_shared_warning_card_prepared_20261223",
       "dependsOn": [
         "R0",
         "R1"
@@ -104,7 +104,7 @@
         "long-range",
         "climate"
       ],
-      "state": "planned",
+      "state": "type_scale_shared_head_and_single_period_renderer_for_weeks_and_months_prepared_20261223",
       "dependsOn": [
         "R0",
         "R1"
@@ -118,7 +118,7 @@
         "mountain",
         "water"
       ],
-      "state": "planned",
+      "state": "type_scale_value_hierarchy_readable_mountain_temperatures_and_ventilation_head_prepared_20261223_shared_profile_primitives_open",
       "dependsOn": [
         "R0",
         "R1"
@@ -132,7 +132,7 @@
         "event-planner",
         "flight-meteorology"
       ],
-      "state": "planned",
+      "state": "type_scale_shared_head_tabs_fields_and_place_search_prepared_20261223_result_views_open",
       "dependsOn": [
         "R0",
         "R1"
@@ -144,7 +144,7 @@
       "modules": [
         "forecast-verification"
       ],
-      "state": "planned",
+      "state": "type_scale_shared_head_and_evidence_layout_prepared_20261223",
       "dependsOn": [
         "R0",
         "R1"
@@ -156,7 +156,7 @@
       "modules": [
         "widget"
       ],
-      "state": "planned",
+      "state": "widget_editor_scale_and_unreachable_css_removal_prepared_20261223_export_primitives_open",
       "dependsOn": [
         "R0",
         "R1"

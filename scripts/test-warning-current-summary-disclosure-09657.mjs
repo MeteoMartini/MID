@@ -14,11 +14,8 @@ const [app,styleSource,styles,pkgRaw,baselineRaw]=await Promise.all([
 for(const token of [
  "const[closed,setClosed]=useState<Set<string>>(()=>new Set()),[expanded,setExpanded]=useState(true)",
  'hazardCurrentItems(sortedData)',
- 'hazardCurrentLevel(current)',
  'summaryData=current.length?current:sortedData',
- 'className="hazards-responsive-head hazards-responsive-summary"',
- 'onClick={()=>setExpanded(value=>!value)}',
- 'aria-expanded={expanded}',
+ 'expanded={expanded} onToggle={()=>setExpanded(value=>!value)}',
  "return`Aktuell kein MID-Hinweis${future}`",
  'return`Aktuell: ${state}${future}`',
  "if(item.kind==='heat')return/^Extreme\\b/i.test(title)?'extrem':/^Starke\\b/i.test(title)?'stark':'erhöht'"
@@ -28,11 +25,8 @@ assert.ok(!app.includes("<em>{data.length} {data.length===1?'Zeitfenster':'Zeitf
 
 // Inhalte sind standardmäßig offen und weiterhin manuell einklappbar.
 for(const token of [
- '{expanded&&<div className="hazard-day-grid">',
- 'className="hazard-day-group"',
- 'itemExpanded=!closed.has(id)',
- 'itemExpanded&&<div className="hazard-body"',
- 'className={`hazard-origin-badge${supplement?\' supplement\':\'\'}`}',
+ '{expanded&&<div className={warningListClass}',
+ 'expanded={!closed.has(id)} onToggle={()=>toggleItem(id)}',
  'MID · PROGNOSEHINWEIS'
 ])assert.ok(app.includes(token),`Disclosure-/Detailvertrag fehlt: ${token}`);
 
@@ -40,18 +34,10 @@ assert.ok(!app.includes('Automatisch aus der kanonischen MID-Ortsprognose abgele
 assert.ok(!app.includes('Amtliche Warnungen bleiben autoritativ und werden separat gekennzeichnet.'),'Entfernter Warnkarten-Fußtext darf nicht zurückkehren.');
 
 // Amtliche Stufenfarben bleiben exklusiv bei amtlichen Karten; MID-Hinweise nutzen Parameterfarben.
-for(const token of [
- '.official-alert.yellow{--official-level:#e0b92e',
- '.official-alert.orange{--official-level:#ef8d32',
- '.official-alert.red{--official-level:#e74a4a',
- '.official-alert.purple{--official-level:#a866df',
- 'article[data-kind=wind]{--mid-hazard-color:var(--param-wind)}',
- 'article[data-kind=heavyRain]',
- 'background:var(--mid-hazard-color)'
-]){
- assert.ok(styleSource.includes(token),`Hybrid-Farbvertrag fehlt in modularer CSS-Quelle: ${token}`);
- assert.ok(styles.includes(token),`Hybrid-Farbvertrag fehlt im aggregierten CSS: ${token}`);
-}
+const card=await read('src/design-recoding/WarningCard.tsx'),cardCss=await read('src/design-recoding/WarningCard.module.css');
+for(const token of ["&[data-level='yellow']{--level:#e0b92e}","&[data-level='orange']{--level:#ef8d32}","&[data-level='red']{--level:#e74a4a}","&[data-level='purple']{--level:#a866df}","&[data-kind='wind']{--level:var(--param-wind)}","&[data-kind='heavyRain']",'border-left:4px solid var(--level)'])assert.ok(cardCss.includes(token),`Hybrid-Farbvertrag fehlt: ${token}`);
+assert.ok(card.includes('data-level={official?level:undefined}'),'MID-Hinweise dürfen keine amtliche Warnstufe tragen.');
+assert.ok(!/\.(official-alert|hazards)\b[^{]*\{[^}]*(--official-level|--mid-hazard-color)/.test(styles+styleSource),'Der frühere Warnkarten-Stil darf nicht parallel zurückkehren.');
 
 // Amtliche CAP-Warnungen stehen im Hybrid-Zentrum zuerst und bleiben unverändert vollständig.
 assert.ok(app.includes('function WarningCenter('), 'Gemeinsames Hybrid-Warnzentrum fehlt.');

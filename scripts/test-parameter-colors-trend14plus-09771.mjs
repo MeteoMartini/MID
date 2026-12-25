@@ -19,10 +19,6 @@ const checks=[
   ['trend cloud palette wired',css.includes('.subseasonal-trend.metric-cloud{--trend-color:var(--param-cloud)}')],
   ['trend wind palette wired',css.includes('.subseasonal-trend.metric-wind{--trend-color:var(--param-wind)}')],
   ['no subseasonal gust selector remains',!source.includes('wind_gusts_10m_mean')&&!source.includes('Böen')],
-  ['tooltip hit style present',css.includes('.subseasonal-chart .subseasonal-point-hit{position:absolute')],
-  ['tooltip card is readable',css.includes('min-width:220px;max-width:min(340px,82vw)')&&css.includes('.subseasonal-tooltip-series{display:grid!important')],
-  ['outer spread key uses lighter fill',css.includes('.outer-spread i{background:color-mix(in srgb,var(--trend-color) 10%,transparent)}')],
-  ['inner spread key uses stronger fill',css.includes('.inner-spread i{background:color-mix(in srgb,var(--trend-color) 28%,transparent)')]
 ];
 const failed=checks.filter(([,ok])=>!ok);
 if(failed.length){

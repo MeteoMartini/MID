@@ -25,7 +25,7 @@ assert.ok(profile.includes('className="temperature-point active"')&&profile.incl
 
 assert.ok(!trend.includes('<b>Modellstand:</b>'), 'Witterungstrend darf den Modellstand im Header nicht redundant wiederholen.');
 assert.ok(!trend.includes('function modelRunSummary('), 'Redundante Modellstand-Zusammenfassung muss entfernt sein.');
-assert.ok(trend.includes('Datenabruf {formatDateTime(data.fetchedAt)} UTC'), 'Datenabruf-/Cache-Transparenz muss erhalten bleiben.');
+assert.ok(trend.includes('Datenabruf ${formatDateTime(data.fetchedAt)} UTC'), 'Datenabruf-/Cache-Transparenz muss erhalten bleiben.');
 assert.ok(trend.includes('· Lauf ${formatModelRun(model.runInitialisationTime)} UTC'), 'Modelllauf muss weiterhin in den Modell-/Familien-Pills stehen.');
 
 assert.ok(modern.includes('.long-range-chart{width:100%;min-width:0;overflow-x:hidden;'), 'Langfrist-Rauchfahnen dürfen horizontal nicht scrollen.');

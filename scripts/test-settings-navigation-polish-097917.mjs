@@ -19,14 +19,13 @@ assert.ok(app.includes("localStorage.removeItem('mid:navigationMode:v1')"),'Der 
 assert.ok(!app.includes('Bottom-Leiste · Beta'),'Der alte Beta-Schalter muss entfernt sein.');
 assert.ok(!app.includes('<span>Bedienkonzept</span>'),'Bedienkonzept darf nicht mehr als Einstellungs-Unterpunkt angeboten werden.');
 for(const token of [
-  '--settings-switch-width:46px',
-  '.settings-toggle-card input[type=checkbox]::after',
-  'transform:translateX(20px)',
-  '.settings-nav button span{display:block}',
-  '@media(prefers-reduced-motion:reduce)',
-  'min-height:54px!important',
-  'white-space:nowrap!important',
-  '.dashboard-section-quick.dashboard-bottom-tabs.is-scroll-hidden'
+ '--settings-switch-width:46px',
+ '.settings-toggle-card input[type=checkbox]::after',
+ 'transform:translateX(20px)',
+ '.settings-nav button span{display:block}',
+ '@media(prefers-reduced-motion:reduce)',
+ 'min-height:54px!important',
+ 'white-space:nowrap!important'
 ])assert.ok(modern.includes(token),`UI-Polish-Vertrag fehlt: ${token}`);
 assert.ok(styles.endsWith(modern),'Aggregiertes styles.css muss das kanonische Modern-Modul vollständig enthalten.');
 assert.ok(baseline.requiredRegressionTests.includes('scripts/test-settings-navigation-polish-097917.mjs'));

@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "version": "0.9.85.683",
+  "date": "2026-12-25",
+  "title": "Einheitliche Gestaltung, reparierte Kopfleiste, schnellerer Start",
+  "external": [
+    "Ort und Zeithorizonte (Ab jetzt, 7, 14, 46 Tage, Saison) stehen in einer Leiste und verdecken sich nicht mehr. Suche und Knöpfe sind auf dem Handy wieder da.",
+    "Amtliche Warnungen und MID-Hinweise nutzen denselben Kartenaufbau, bleiben aber klar getrennt.",
+    "Schrift ist in Warnungen, Klima, Bergwetter, Wasser, Reise, Events und Prognosegüte einheitlich und größer.",
+    "Wochen- und Saisondiagramme zeigen Werte per Antippen und Tastatur; Datenlücken heißen „keine Daten“.",
+    "Ein Fehler in der Karte legt nicht mehr die ganze App lahm."
+  ],
+  "internal": [
+    "#1325, #1326, #1329, #1331: gemeinsame Bausteine statt Einzellösungen; rund 3.700 ersetzte oder unerreichbare CSS-Regeln entfernt.",
+    "Sieben Prüfungen entfernter Ansichten entfallen, weitere an den neuen Aufbau angepasst; Begründung in docs/design.",
+    "Absturzschutz für den Kartenbereich (Idee aus #868).",
+    "Vier langsame Browserprüfungen laufen mit begrenzter Parallelität statt nacheinander; Fälle, Prüfungen und Zeitlimits unverändert.",
+    "Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.682: Main = mid-stable = Tag 341f3a8240c320af7779ae39f2142754565bbefd."
+  ]
+}

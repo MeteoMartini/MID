@@ -32,10 +32,6 @@ for(const token of [
  "html[data-mid-design='next'] .top.settings-header",
  "grid-template-areas:",
  "html[data-mid-design='next'] .header-favorites",
- "html[data-mid-design='next'] .hero.current-compact",
- "html[data-mid-design='next'] .hero.current-compact .current-weather-thread",
- "grid-template-areas:\n  \"icon statement thread facts\"",
- "html[data-mid-design='next'] .hero.current-compact .current-weather-facts",
  "grid-template-columns:repeat(2,minmax(0,1fr))",
  "@media(min-width:621px) and (max-width:900px)",
  "@media(max-width:620px)",
@@ -45,7 +41,6 @@ for(const token of [
 
 assert.ok(!css.includes('-.07em')&&!css.includes('-.14em'),'Extreme negative Laufweiten dürfen nicht zurückkehren.');
 assert.ok(historicalCSS.includes('letter-spacing:-.008em')&&historicalCSS.includes('letter-spacing:-.015em'),'Nur leichte, lesbare Display-Laufweiten sind erlaubt.');
-assert.ok(c10.includes(".current-weather-facts>.visibility")&&c10.includes("display:none!important"),'Vier Kernwerte müssen weiterhin den Leadbereich begrenzen.');
 
 function nextBrace(text,start){
  let quote='',comment=false;

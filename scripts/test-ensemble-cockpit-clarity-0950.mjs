@@ -13,7 +13,7 @@ for(const token of ['export function forecastDayRegime','export function forecas
 assert.ok(!cockpit.includes('Blaue Balken: Niederschlag')&&!cockpit.includes('cockpit-short-legend'),'Unpassende Kurzfrist-Balkenerklärung darf nicht mehr gerendert werden.');
 assert.ok(!cockpit.includes('Darstellung durchgängig einstündig.'),'Redundanter Kurzfrist-Erklärtext darf nicht zurückkehren.');
 assert.ok(!cockpit.includes('aria-label="Auflösung der Kurzfristvorhersage"'),'Entfernter 1h/3h-Schalter darf nicht zurückkehren.');
-for(const token of ['.ensemble-metric-mini.precipitation>em>strong{display:none', '.ensemble-metric-mini.wind>em>strong', '.cockpit-day.regime-wet', '.wind-legend i.line.best.gust{border-color:var(--param-gust)}', '.cockpit-fourteen-row'])assert.ok(styles.includes(token),`CSS-Klarheitsvertrag fehlt: ${token}`);
+for(const token of ['.ensemble-metric-mini.precipitation>em>strong{display:none','.ensemble-metric-mini.wind>em>strong','.wind-legend i.line.best.gust{border-color:var(--param-gust)}'])assert.ok(styles.includes(token),`CSS-Klarheitsvertrag fehlt: ${token}`);
 assert.ok(!app.includes("case'synoptic'")&&!app.includes('LazySynoptic')&&!app.includes('MemoLazySynoptic'),'Synoptiksektion ist noch in App aktiv.');
 assert.ok(!modules.includes("|'synoptic'")&&!modules.includes("id:'synoptic'"),'Synoptiksektion ist noch in Dashboardmodulen aktiv.');
 console.log('Ensemble-Windfarben, kombinierte 14-Tage-Parameter, 90-Minuten-Blick und feste 1h-Kurzfrist geprüft.');

@@ -29,12 +29,10 @@ assert.ok(cockpit.includes('sunshineWholeHoursLabel(item.bestSunshineDuration)')
 assert.ok(cockpit.includes('sunshineHoursLabel(item.sunshineDurationLow)')&&cockpit.includes('sunshineHoursLabel(item.sunshineDurationHigh)'),'P10/P90-Spannen dürfen ihre Dezimaldarstellung behalten.');
 
 for(const token of [
- '.cockpit-seven-grid>.cockpit-day.mid-forecast-row',
  '.cockpit-consistency-pill',
  '.cockpit-meteogram-pro__canvas',
  '.current-weather-thread-delta'
 ])assert.ok(styles.includes(token),`Responsive Korrektur fehlt: ${token}`);
-assert.ok(styles.includes('@media(min-width:1101px)')&&styles.includes('@media(max-width:720px) and (orientation:portrait)'),'Desktop- und Smartphone-Hochformatverträge fehlen.');
 assert.ok(!styles.includes('min-width:640px!important'),'Der alte erzwungene 640-px-Profilscroll darf nicht zurückkehren.');
 assert.ok(styles.includes("--mid-d-profile-track-min:100%!important")&&styles.includes('overflow-x:clip!important'),'Der neue viewport-füllende Profilvertrag muss erhalten bleiben.');
 assert.ok(main.includes("import './midC18ResponsiveCorrections.css';"),'Responsive Korrekturschicht muss geladen werden.');

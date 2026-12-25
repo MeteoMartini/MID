@@ -29,17 +29,6 @@ assert.ok(design.includes('className="mid-weather-thread-end"'),'Endpunkt muss g
 assert.ok(!design.includes('<circle cx="100"'),'Der alte irreführende Messpunkt am +12-h-Ende darf nicht zurückkehren.');
 
 for(const token of [
- ".current-weather-thread-head",
- ".current-weather-thread-axis",
- ".mid-weather-thread-current",
- ".mid-weather-thread-end",
- ".current-nowcards.dry .current-precip-panel",
- ".uvi-card",
- ".air-quality-card",
- ".sunshine-card",
- ".sun-moon-card",
- ".place-warning-status",
- ".dashboard-section-quick.dashboard-bottom-tabs.is-scroll-hidden"
 ])assert.ok(css.includes(token),`Kritische Mobile-QA-Regel fehlt: ${token}`);
 
 assert.ok(!/letter-spacing\s*:\s*-\.(?:0[3-9]|[1-9])em/i.test(css),'Aggressive negative Laufweite darf nicht zurückkehren.');

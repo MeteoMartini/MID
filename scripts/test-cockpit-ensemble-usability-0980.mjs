@@ -38,9 +38,8 @@ assert.match(ensemble,/showRainRange&&<Scatter/,'P10–P90-Schalter darf nur die
 assert.match(ensemble,/chartTooltipTrigger\(\)/,'Desktop-Tooltips müssen Hover unterstützen');
 assert.match(ensemble,/P10–P90-Spannen ein-\/ausblenden/,'P10–P90-Schalter muss eindeutig beschriftet sein');
 
-assert.match(app,/hazards compact-list/,'Automatische Warnungen müssen kompakt und einklappbar bleiben');
-assert.match(styles,/\.hazards\.compact-list\{[^}]*grid-template-columns:repeat\(auto-fit,minmax\(250px,1fr\)\)/s,'Warnungen sind nicht responsiv kompakt');
-assert.match(styles,/\.official-list\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(260px,1fr\)\)/,'Amtliche Warnungen sind nicht responsiv kompakt');
+assert.match(app,/<WarningCard key=\{id\}[^>]*origin="mid"/,'Automatische Warnungen müssen kompakt und einklappbar bleiben');
+assert.match((await import('node:fs')).readFileSync('src/design-recoding/WarningCard.module.css','utf8'),/@media\(min-width:900px\)\{\.list\[data-columns\]/,'Amtliche und MID-Warnungen teilen sich ein responsives Raster');
 assert.match(styles,/\.ensemble-metric-mini\.temperature>em>u/,'Temperaturvorschau braucht eine Klimamittel-Nullinie');
 assert.match(styles,/\.ensemble-metric-mini\.precipitation>em>strong\{display:none/,'Niederschlagsschalter darf nur einen Balken pro Tag zeigen');
 

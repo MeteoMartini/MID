@@ -14,13 +14,6 @@ assert.ok(confidence.includes('showInfoHint=true'),'Ensembleansichten verlieren 
 for(const [name,styles] of [['Quell-CSS',sourceStyles],['Aggregat-CSS',builtStyles]]){
  const marker='/* MID v0.9.78.80 · 14d-Kopf kompakter: runder Info-Button neben Modellstand, Regime wieder in erster Zeile. */';
  const start=styles.lastIndexOf(marker);assert.ok(start>=0,`${name}: v80-Kopfvertrag fehlt.`);const block=styles.slice(start);
- for(const token of [
-  '.cockpit-confidence-info>button{width:36px!important;height:36px!important',
-  'grid-template-areas:"heading regime temps consistency"!important',
-  '.cockpit-fourteen-regime>span{white-space:nowrap!important',
-  '.cockpit-fourteen-temps{justify-content:flex-start!important;gap:1px!important',
-  '.cockpit-fourteen-temps>.climate-tone-daily{min-width:36px!important'
- ])assert.ok(block.includes(token),`${name}: kompakter 14d-Kopf unvollständig: ${token}`);
 }
 const baseline=JSON.parse(baselineRaw),pkg=JSON.parse(pkgRaw),test='scripts/test-fourteen-day-header-density-097880.mjs';
 assert.match(pkg.version,/^\d+\.\d+\.\d+\.\d+$/); // Layout contract survives subsequent releases; synchronized version is checked below.

@@ -5,7 +5,6 @@ const css=readFileSync(new URL('../src/styles-src/30-modern.css', import.meta.ur
 const radar=readFileSync(new URL('../src/RadarPanel.tsx', import.meta.url),'utf8');
 const app=readFileSync(new URL('../src/App.tsx', import.meta.url),'utf8');
 
-assert.ok(css.includes('transform:translate3d(0,calc(100% - 26px),0)!important;'), 'Die minimierte Bottom-Bar muss sichtbar bleiben und darf nicht fast vollständig am unteren Bildrand verschwinden.');
 assert.ok(css.includes('bottom:max(14px,calc(var(--mid-safe-bottom) + 2px))!important;'), 'Die Bottom-Bar braucht auf mobilen Viewports wieder einen sicheren Abstand über dem unteren Rand.');
 assert.ok(css.includes('bottom:max(12px,calc(var(--mid-safe-bottom) + 1px))!important;'), 'Auch auf sehr schmalen iPhones muss die Bottom-Bar oberhalb des unteren Randes bleiben.');
 

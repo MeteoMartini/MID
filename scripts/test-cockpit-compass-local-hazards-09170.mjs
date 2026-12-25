@@ -26,16 +26,14 @@ for(const token of [
  "const LOCAL_HAZARD_DISPLAY_SETTINGS_KEY='mid:localHazardDisplaySettings'",
  'showThunderAndFlashFlood:parsed?.showThunderAndFlashFlood!==false',
  'Gewitter- und Sturzfluthinweise',
- "localHazardDisplaySettings.showThunderAndFlashFlood&&thunderInfo",
- "localHazardDisplaySettings.showThunderAndFlashFlood&&heavyRainInfo",
- "layoutMode==='standard'?' standard-compact':''",
+ "showLocalHazards={localHazardDisplaySettings.showThunderAndFlashFlood}",
+ "showLocalHazards&&thunderInfo&&<details",
+ "showLocalHazards&&heavyRainInfo&&<details",
  "if(!loc||!localHazardDisplaySettings.showThunderAndFlashFlood)",
  "advancedMode={layoutMode==='advanced'}"
 ])need('Einstellung/Darstellung',app,token);
 for(const token of [
  '.cockpit-forecast-compass{',
- '.thunder-now.standard-compact',
- '.heavy-rain-now.standard-compact',
  '@media(min-width:681px) and (max-width:900px)'
 ])need('CSS',styles,token);
 for(const token of [

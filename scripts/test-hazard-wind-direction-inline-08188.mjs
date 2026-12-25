@@ -18,7 +18,7 @@ for(const token of [
  'formatDwdWarningDetailWithDirection',
  'text:formatDwdWarningDetailWithDirection(signal,unit)'
 ])need('Warnkarten-Daten',weather,token);
-need('Warnkarten-Rendering',app,'<span>{x.displayText||x.text}</span>');
+need('Warnkarten-Rendering',app,'<p>{x.displayText||x.text}</p>');
 for(const forbidden of ['x.windDirectionText','className="hazard-wind-direction"','Modellierte Windrichtung im Warnzeitraum'])if(app.includes(forbidden))failures.push(`Separate Richtungsdarstellung nicht entfernt: ${forbidden}`);
 if(styles.includes('.hazard-wind-direction'))failures.push('CSS der separaten Richtungs-Kapsel ist noch vorhanden.');
 need('Package-Test',pkg,'test:hazard-wind-direction-inline');

@@ -22,7 +22,7 @@ for(const token of [
  'radarCompactSource(radar,precipNow.source,timezone)',
  'data-mid-current-details-toggle'
 ])assert.ok(app.includes(token),`Compact-Kopfvertrag fehlt: ${token}`);
-assert.ok(styles.includes('main>.place>.place-nowcards{display:none!important}'),'Do not duplicate Current nowcards in the place header');
+assert.ok(!app.includes('place-nowcards'),'Do not duplicate Current nowcards in the place header');
 const workspace=await read('src/design-recoding/WeatherWorkspace.module.css');
 for(const token of ['.current.workspace[data-mid-design-workspace]','[data-mid-current-overview]{display:grid','[data-mid-current-source]{display:grid','[data-mid-current-details-toggle]{position:static'])assert.ok(workspace.includes(token),`Current responsive composition missing: ${token}`);
 
@@ -44,28 +44,19 @@ assert.ok(thunderstorm.includes("sectionLabel:'Schauerinformation'|'Gewitterinfo
 // Responsive Warnkarte: Tagesgruppen, eine Zeile pro Zeitfenster und Details direkt unter der Zeile.
 for(const token of [
  'warnings-responsive-shell',
- 'hazards compact-list hazards-responsive-card hazards-current-',
- 'className="hazard-day-grid"',
- 'className="hazard-day-group"',
+ '<WarningSection origin="mid"',
+ 'className={warningListClass}',
+ 'className={warningDayClass}',
  'hazardDayHeading(item.validFrom,timezone)',
- 'aria-expanded={expanded}',
- 'expanded?<ChevronDown',
- ':<ChevronRight',
+ 'expanded={expanded} onToggle={()=>setExpanded(value=>!value)}',
  'metric=x.displayMetric||x.metric',
- 'hazard-origin-badge',
  'MID · PROGNOSEHINWEIS'
 ])assert.ok(app.includes(token),`Responsive Warnkartenvertrag fehlt: ${token}`);
 for(const token of [
  'Automatisch aus der kanonischen MID-Ortsprognose abgeleitet.',
  'Amtliche Warnungen bleiben autoritativ und werden separat gekennzeichnet.'
 ])assert.ok(!app.includes(token),`Entfernter Prompt-/Hilfstext darf nicht wieder in der Warnsektion erscheinen: ${token}`);
-for(const token of [
- '.hazard-day-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))',
- '@media(orientation:portrait) and (max-width:760px)',
- '@media(orientation:landscape) and (max-height:600px)',
- '.hazard-day-grid{grid-template-columns:1fr}',
- '.warnings-responsive-shell>.official-warnings{'
-])assert.ok(styles.includes(token),`Hoch-/Querformat-Warnlayout fehlt: ${token}`);
+assert.match(await read('src/design-recoding/WarningCard.module.css'),/\.list\{display:grid;[\s\S]*@media\(min-width:900px\)\{\.list\[data-columns\]\{grid-template-columns:repeat\(2/,'Hochformat einspaltig, breite Ansicht zweispaltig');
 
 // Amtliche CAP-Texte und Handlungsanweisungen dürfen durch die visuelle Zusammenführung nicht verloren gehen.
 for(const token of ['<p>{a.description}</p>','a.instruction&&<p className="instruction">','officialAlertValidity(a,timezone)','Originaltext: ${language}'])assert.ok(app.includes(token),`Amtlicher Warntextvertrag fehlt: ${token}`);

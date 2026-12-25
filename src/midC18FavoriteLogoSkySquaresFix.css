@@ -62,13 +62,6 @@ html[data-mid-design='next'] .header-favorites .favorite-bubbles>button:active{
   background:color-mix(in srgb,var(--accent) 10%,var(--mid-surface-raised))!important;
   transform:translateY(.5px);
 }
-html[data-mid-design='next'] .header-favorites .favorite-quick-grip{
-  display:grid!important;
-  place-items:center!important;
-  min-width:24px!important;
-  min-height:32px!important;
-  touch-action:none!important;
-}
 html[data-mid-design='next'] .header-favorites .favorite-strip-manage{
   min-width:44px!important;
   width:44px!important;
@@ -98,9 +91,6 @@ html[data-mid-design='next'] .current-weather-thread-sky[data-skybar-display='sq
   max-height:24px!important;
   overflow:visible!important;
 }
-html[data-mid-design='next'] .current-weather-thread:has(.current-weather-thread-sky[data-skybar-display='squares']){
-  grid-template-rows:auto minmax(58px,72px) auto 26px!important;
-}
 html[data-mid-design='next'] .forecast-cockpit .cockpit-now90-sky[data-skybar-display='squares']{
   height:28px!important;
   min-height:28px!important;
@@ -115,16 +105,6 @@ html[data-mid-design='next'] .forecast-cockpit .cockpit-now90-sky[data-skybar-di
 }
 
 /* Tageskarten: 24 Einzelstunden bleiben vollständig, aber als erkennbare Zellen. */
-html[data-mid-design='next'] .forecast-cockpit .cockpit-day-skybar[data-skybar-display='squares']{
-  min-height:18px!important;
-  overflow:visible!important;
-}
-html[data-mid-design='next'] .forecast-cockpit .cockpit-day-skybar[data-skybar-display='squares']>svg{
-  width:100%!important;
-  height:18px!important;
-  max-height:18px!important;
-  overflow:visible!important;
-}
 
 /* Einstellungen/Legenden: Quadratvorschau groß genug zum Erkennen. */
 html[data-mid-design='next'] .settings-skybar-preview.squares svg,

@@ -80,8 +80,7 @@ html[data-mid-design='next'] .top.settings-header .compact-actions{
  justify-content:flex-end!important;
  gap:5px!important;
 }
-html[data-mid-design='next'] .top.settings-header .compact-actions>button,
-html[data-mid-design='next'] .top.settings-header .compact-actions>.pwa-install-button{
+html[data-mid-design='next'] .top.settings-header .compact-actions>button{
  width:44px!important;
  min-width:44px!important;
  height:44px!important;
@@ -167,7 +166,6 @@ html[data-mid-design='next'] .header-favorites .favorite-bubbles>button.active{
  background:color-mix(in srgb,var(--accent) 8%,var(--mid-surface-base))!important;
  box-shadow:inset 0 2px 0 var(--accent)!important;
 }
-html[data-mid-design='next'] .header-favorites .favorite-quick-grip{grid-column:1!important;grid-row:1/3!important;opacity:.48!important}
 html[data-mid-design='next'] .header-favorites .favorite-bubbles>button>svg{grid-column:2!important;grid-row:1/3!important}
 html[data-mid-design='next'] .header-favorites .favorite-profile-icons{grid-column:4!important;grid-row:2!important}
 html[data-mid-design='next'] .header-favorites .favorite-strip-manage{
@@ -181,47 +179,10 @@ html[data-mid-design='next'] .header-favorites .favorite-strip-manage{
 }
 
 /* Standort ist Kontext: kompakt, aber vollständig lesbar. */
-html[data-mid-design='next'] .place{
- width:min(1520px,100%)!important;
- margin-inline:auto!important;
- border:0!important;
- background:transparent!important;
- box-shadow:none!important;
-}
-html[data-mid-design='next'] .place>div:first-child{
- padding:12px 4px 8px!important;
- background:transparent!important;
-}
-html[data-mid-design='next'] .place-title-row h1{
- font-size:clamp(22px,2.25vw,32px)!important;
- line-height:1.08!important;
- letter-spacing:-.008em!important;
-}
-html[data-mid-design='next'] .place-meta{
- font-size:11px!important;
- line-height:1.35!important;
-}
-html[data-mid-design='next'] .place-warning-status{
- min-height:46px!important;
- border:1px solid var(--mid-surface-line)!important;
- border-radius:14px!important;
- background:var(--mid-surface-base)!important;
- box-shadow:none!important;
-}
 
 /* Aktuelles Wetter: eine Atmosphärenfläche statt gleichgewichtiger Karten. */
 
 /* Zusatzwerte bleiben sekundär: ruhige Instrumentzeilen statt Kartenstapel. */
-html[data-mid-design='next'] .hero.current-compact+.metrics:not([hidden]){
- display:grid!important;
- grid-template-columns:repeat(3,minmax(0,1fr))!important;
- gap:1px!important;
- margin-top:10px!important;
- overflow:hidden!important;
- border:1px solid var(--mid-surface-line)!important;
- border-radius:20px!important;
- background:var(--mid-surface-line)!important;
-}
 
 /* Tablet hoch: Hauptaussage und Faden oben, Werte darunter. */
 @media(min-width:621px) and (max-width:900px){
@@ -230,7 +191,6 @@ html[data-mid-design='next'] .hero.current-compact+.metrics:not([hidden]){
   width:calc(100% - 18px)!important;
  }
  html[data-mid-design='next'] .top.settings-header .brand-logo{width:clamp(122px,20vw,174px)!important}
- html[data-mid-design='next'] .hero.current-compact+.metrics:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 
 /* Mobil: kompakter Kopf, Atmosphärenkarte bleibt zuerst erfassbar. */
@@ -257,8 +217,7 @@ html[data-mid-design='next'] .hero.current-compact+.metrics:not([hidden]){
   font-size:8px!important;
  }
  html[data-mid-design='next'] .top.settings-header .compact-actions{gap:3px!important}
- html[data-mid-design='next'] .top.settings-header .compact-actions>button,
- html[data-mid-design='next'] .top.settings-header .compact-actions>.pwa-install-button{
+ html[data-mid-design='next'] .top.settings-header .compact-actions>button{
   width:40px!important;
   min-width:40px!important;
   height:40px!important;
@@ -279,25 +238,16 @@ html[data-mid-design='next'] .hero.current-compact+.metrics:not([hidden]){
   border-radius:11px!important;
  }
  html[data-mid-design='next'] .header-favorites .favorite-strip-manage{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important}
- html[data-mid-design='next'] .place>div:first-child{padding:9px 2px 7px!important}
- html[data-mid-design='next'] .place-title-row h1{font-size:22px!important}
- html[data-mid-design='next'] .place-warning-status{min-height:42px!important}
- html[data-mid-design='next'] .hero.current-compact+.metrics:not([hidden]){
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  border-radius:16px!important;
- }
 }
 
 @media(max-width:390px){
- html[data-mid-design='next'] .top.settings-header .compact-actions>button,
- html[data-mid-design='next'] .top.settings-header .compact-actions>.pwa-install-button{
+ html[data-mid-design='next'] .top.settings-header .compact-actions>button{
   width:38px!important;
   min-width:38px!important;
   height:38px!important;
   min-height:38px!important;
  }
  html[data-mid-design='next'] .header-favorites .favorite-bubbles>button{min-width:98px!important}
- html[data-mid-design='next'] .hero.current-compact+.metrics:not([hidden]){grid-template-columns:1fr!important}
 }
 
 @media(max-width:850px) and (orientation:landscape){

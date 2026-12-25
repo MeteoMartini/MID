@@ -49,8 +49,6 @@ html[data-mid-design='next'] .forecast-cockpit.modern-workspace [data-cockpit-ho
  scrollbar-gutter:stable both-edges;
 }
 
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-seven-grid,
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-fourteen-grid,
 html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-now90-track{
  contain:layout paint;
 }

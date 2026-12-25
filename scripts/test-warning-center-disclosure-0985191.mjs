@@ -8,7 +8,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {createElement} from 'react';
 const app=await readFile('src/App.tsx','utf8'),temp=await mkdtemp(path.join(path.resolve('.'),' .mid-warning-center-'.trim()));
 try{
- const imports=app.split('\n').filter(line=>line.startsWith('import ')&&["from './ForecastDisplayPrimitives'","from 'react'","from 'lucide-react'","from './weather'","from './officialWarningOrder'","from './timeDisplay'","from './forecastPeriods'"].some(token=>line.includes(token))).join('\n');
+ const imports=app.split('\n').filter(line=>line.startsWith('import ')&&["from './ForecastDisplayPrimitives'","from 'react'","from 'lucide-react'","from './weather'","from './officialWarningOrder'","from './timeDisplay'","from './forecastPeriods'","from './design-recoding/WarningCard'"].some(token=>line.includes(token))).join('\n');
  const functions=app.slice(app.indexOf('function hazardSortEpoch('),app.indexOf('const WIND_WARNING_BANDS='));
  const entry=imports+"\nconst warmExtremeWeatherOutlook=()=>{};const MemoOfficialWarnings=memo(OfficialWarnings),MemoHazards=memo(Hazards);\n"+functions+"\nexport {Hazards,OfficialWarnings,WarningCenter,hazardOverviewStatus};";
  const result=await build({stdin:{contents:entry,resolveDir:path.resolve('src'),loader:'tsx'},bundle:true,platform:'node',format:'esm',packages:'external',jsx:'automatic',outfile:path.join(temp,'probe.mjs'),logLevel:'silent'});

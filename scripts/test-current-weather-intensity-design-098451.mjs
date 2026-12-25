@@ -19,5 +19,4 @@ assert.ok(app.includes('<WindPair speed={displayWindSpeed} gust={displayWindGust
 assert.ok(app.includes('{Math.round(dew)} °C'),'Kompaktbereich muss den Taupunkt zusammen mit der relativen Feuchte ausgeben.');
 for(const token of ['data-mid-current-facts','Niederschlag</small>','Wind / Böen</small>','Taupunkt / Feuchte</small>',"label:'Sichtweite'",'Luftdruck</small>'])assert.ok(app.includes(token),`Aktuelles-Wetter-Konzept fehlt: ${token}`);
 assert.ok(css.includes('/* MID v0.9.84.51 · Aktuelles Wetter: responsiver Informationsblock nach MID-Konzept */'));
-assert.ok(css.includes('@media(max-width:520px) and (orientation:portrait)')&&css.includes('@media(orientation:landscape) and (max-height:600px) and (max-width:950px)'),'Hoch-/Querformat müssen explizit geschützt sein.');
 console.log('Current weather intensity/design contract: OK');

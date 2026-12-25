@@ -1,4 +1,4 @@
-import {calendarMonthLabel} from './chartScale';
+import {calendarMonthLabel} from '../chartScale';
 /** Keep every calendar month readable in the available plot width. */
 export function CalendarMonthAxisLabel({date,x,y,slotWidth}:{date:string;x:number;y:number;slotWidth:number}){
  const stacked=slotWidth<48;

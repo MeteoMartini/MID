@@ -6,7 +6,7 @@ const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw),test='scripts/test
 
 // Reise-Center: eigener persistenter Vertrag statt Favoriten-/Event-Speicher.
 assert.ok(center.includes("TRAVEL_CENTER_STORAGE_KEY='mid:travel-center:v1'")&&center.includes('readDurableStorageValue')&&center.includes('writeDurableStorageValue'),'Reise-Center muss dauerhaft und getrennt gespeichert werden.');
-for(const token of ['Festgepinnte Reisen','travel-center-quick-metrics','Tmax / Tmin','Regentage','Sonne/Tag','Windmaximum','Schneehöhe','Wasser','>Details<','Planung bearbeiten','Reise festpinnen'])assert.ok(panel.includes(token),`Reise-Center/Übersicht unvollständig: ${token}`);
+for(const token of ['Festgepinnte Reisen','travel-center-quick-metrics','Tmax / Tmin','Regentage','Sonne/Tag','Windmaximum','Schneehöhe','Wasser',"label:'Details'",'Planung bearbeiten','Reise festpinnen'])assert.ok(panel.includes(token),`Reise-Center/Übersicht unvollständig: ${token}`);
 assert.ok(panel.includes("workspaceView==='detail'&&analysis&&active")&&panel.includes('travel-metrics')&&panel.includes('travel-daily-climate'),'Vollständige bisherige Reiseauswertung muss hinter Details erhalten bleiben.');
 assert.ok(styles.includes('@media(max-width:520px)')&&styles.includes('.travel-center-quick-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}'),'iPhone-Layout der angehefteten Reisen fehlt.');
 

@@ -61,9 +61,8 @@ forbid('Recharts-Resize-Performance',frame,'setSize(');
 
 for(const token of [
  'MID v0.8.26.16 · scrollschonende Darstellung ohne Funktionsverlust',
- '.ensemble-responsive-chart,.ensemble-scenarios,.place-nowcards,.short-term-forecast{contain:layout style}',
- '.top{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}',
- '.chartscroll,.detail-scroll,.trend-scroll,.meteogram-scroll{scroll-snap-type:none}'
+ '.ensemble-responsive-chart,.ensemble-scenarios,.short-term-forecast{contain:layout style}',
+ '.top{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}'
 ])need('Mobile Scroll-CSS',styles,token);
 
 const compileModule=(source,fileName)=>{

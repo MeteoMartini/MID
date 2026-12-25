@@ -24,8 +24,6 @@ for(const token of [
  "[data-cockpit-horizontal-scroll='true']",
  "overflow-x:auto!important",
  "overscroll-behavior-x:contain!important",
- ".cockpit-seven-grid",
- ".cockpit-fourteen-grid",
  ".composite-layer-switches",
  ".composite-focus-layer-switches",
  "overflow-x:clip!important"

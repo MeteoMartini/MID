@@ -1,3 +1,4 @@
+import {browserCases,runBrowserCases} from './lib/browserCasePool.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,realpathSync,mkdirSync,writeFileSync,appendFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
@@ -103,7 +104,7 @@ async function checkWidgetKeyboard(page,width,height,theme,view){
  return {viewport:[width,height],theme,view,previewWidth:before.clientWidth,previewScrollWidth:before.scrollWidth,exportWidth:before.exportWidth,focusScrollLeft,nativeScrollStart,nativeScrollLeft,nativeScrollEnd,lastDayReached,focus};
 }
 try{
- for(const [width,height]of [[320,568],[390,844],[412,915],[430,932],[844,390],[834,1194],[1024,768],[1440,900]])for(const theme of ['light','dark']){
+ await runBrowserCases(browserCases([[320,568],[390,844],[412,915],[430,932],[844,390],[834,1194],[1024,768],[1440,900]],['light','dark']),async([[width,height],theme])=>{
   const current=await openPage(active,width,height,theme),reference=baseline?await openPage(baseline,width,height,theme):null;
   assert.ok(!current.requests.some(url=>/\/src\/(WidgetGenerator|MountainWeather)\.tsx/.test(url)),'Closed optional panels must not request their modules');
   assert.ok(!current.requests.some(url=>url.includes('/src/midC18MountainResponsiveFix.css')),'Closed mountain view must not fetch its deferred CSS');
@@ -158,7 +159,7 @@ try{
   cssCoverage.push(assertCssRuleUsageComplete(await measureCssCoverage(current,width,height,theme),`Module CSS ${width}/${height}/${theme}`));
   await current.context.close();if(reference)await reference.context.close();
   console.log(`${width}×${height} ${theme}: module loading and four feature views passed${reference?' with configured reference parity':''}.`);
- }
+ });
  const report={schema:'mid.css-coverage-diagnostic.v1',sourceSha:process.env.GITHUB_SHA||null,scope:'Vite development fixture only, not whole app or production CSS; ensemblePanel=null tests the preview shell only',cases:cssCoverage,widgetKeyboard};
  mkdirSync(join(root,'artifacts'),{recursive:true});
  writeFileSync(join(root,'artifacts','css-module-coverage.json'),JSON.stringify(report,null,2)+'\n');

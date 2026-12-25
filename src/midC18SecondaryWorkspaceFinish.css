@@ -58,17 +58,13 @@ html[data-mid-design='next'] .warnings-hybrid-head{
 html[data-mid-design='next'] .warnings-hybrid-head>div{
  min-width:0!important;
 }
-html[data-mid-design='next'] .warnings-hybrid-head :is(strong,span,small),
-html[data-mid-design='next'] .warning-event-main :is(strong,small),
-html[data-mid-design='next'] :is(.official-message,.hazard-context,.warning-event-origin){
+html[data-mid-design='next'] .warnings-hybrid-head :is(strong,span,small),html[data-mid-design='next'] .warning-event-main :is(strong,small),html[data-mid-design='next'] :is(.warning-event-origin){
  white-space:normal!important;
  overflow:visible!important;
  text-overflow:clip!important;
  overflow-wrap:anywhere!important;
 }
-html[data-mid-design='next'] .warning-event-tab,
-html[data-mid-design='next'] .official-warnings,
-html[data-mid-design='next'] .hazards-responsive-card{
+html[data-mid-design='next'] .warning-event-tab{
  min-width:0!important;
  max-width:100%!important;
 }
@@ -81,7 +77,7 @@ html[data-mid-design='next'] .warning-event-track{
  -webkit-overflow-scrolling:touch;
 }
 html[data-mid-design='next'] .warnings-extreme-entry{
- min-height:40px!important;
+ min-height:44px!important;
 }
 
 /* Wasser/Tide: Bewertung, Pegel/Tide und Wetter-/Wellen-/Strömungswerte

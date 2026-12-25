@@ -20,7 +20,7 @@ assert.ok(tone.includes('Math.sqrt(Math.abs(signed))')&&tone.includes('backgroun
 // Temperature pigments and readable text now belong to the shared scoped renderer.
 assert.ok(!cockpit.includes('in 7 Tagen keine Klimaabweichungen')&&!cockpit.includes('Weiterentwickelter Wetterstreifen oberhalb'),'Prompt-/Umsetzungsanweisungen dürfen nicht als UI-Text erscheinen.');
 // Temperature pigments and readable text now belong to the shared scoped renderer.
-assert.ok(styles.includes('--model-series-1:')&&styles.includes('.long-range-model-overlay-chart'),'Das gemeinsame Modell-Diagramm braucht ein theme-fähiges Serienfarbsystem und responsive Styles.');
+assert.ok(styles.includes('--model-series-1:'),'Das gemeinsame Modell-Diagramm braucht ein theme-fähiges Serienfarbsystem und responsive Styles.');
 assert.equal(baseline.releaseVersion,pkg.version,'Baseline und Paketversion müssen synchron sein.');
 assert.equal(pkg.scripts?.['test:trend-seasonal-temperature-ui'],`node ${test}`,'Package-Testeintrag fehlt.');
 assert.ok(baseline.requiredRegressionTests?.includes(test),'Neue Regression fehlt im Baseline-Vertrag.');

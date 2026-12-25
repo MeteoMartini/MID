@@ -77,8 +77,6 @@ for(const token of [
  '.detail-resolution-switch{',
  '.forecast-inline-detail{',
  '.forecast-inline-detail-row{',
- '.cockpit-day-weather-pair{',
- '.cockpit-day-night-icon{',
  '@media(max-width:480px)'
 ])need('Responsive Piktogramm-CSS',styles,token);
 

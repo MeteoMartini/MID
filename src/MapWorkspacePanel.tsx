@@ -1,4 +1,5 @@
 import type {SurroundingsBounds} from './CurrentSurroundings';
+import {MapErrorBoundary} from './MapErrorBoundary';
 import {ModuleLoadingState} from './ModuleLoadingState';
 import {lazy,memo,Suspense,useEffect,useState} from 'react';
 import {type WeatherMapFavoriteLocation} from './PrecipitationTotalsMap';
@@ -36,7 +37,9 @@ export default function MapWorkspacePanel(props:MapWorkspacePanelProps){
  },[]);
 
  return <section className={`map-workspace-shell${props.focusMode?' focus':''}`} aria-label="Kartenarbeitsbereich">
+  <MapErrorBoundary>
   <Suspense fallback={<LoadingMapPanel/>}><MemoLazyUnifiedWeatherMap {...props} requestedProductId={requestedProductId}/></Suspense>
+  </MapErrorBoundary>
   <GeoSphereIncaNowcast lat={props.lat} lon={props.lon} timezone={props.timezone}/>
  </section>
 }
