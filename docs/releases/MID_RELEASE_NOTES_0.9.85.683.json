@@ -14,6 +14,7 @@
     "#1325, #1326, #1329, #1331: gemeinsame Bausteine statt Einzellösungen; rund 3.700 ersetzte oder unerreichbare CSS-Regeln entfernt.",
     "Sieben Prüfungen entfernter Ansichten entfallen, weitere an den neuen Aufbau angepasst; Begründung in docs/design.",
     "Absturzschutz für den Kartenbereich (Idee aus #868).",
+    "Vier langsame Browserprüfungen laufen mit begrenzter Parallelität statt nacheinander; Fälle, Prüfungen und Zeitlimits unverändert.",
     "Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät."
   ],
   "sourceOfTruth": [

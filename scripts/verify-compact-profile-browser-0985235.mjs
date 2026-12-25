@@ -1,3 +1,4 @@
+import {browserCases,runBrowserCases} from './lib/browserCasePool.mjs';
 import {currentRadarFixture,currentPrecipFixture,verifyCurrentNowcards,verifyCurrentNowcardTextReflow,verifyCurrentNowcardStates} from './lib/current-nowcards-browser-qa.mjs';
 import {midCssQaBrowserExecutable} from './lib/cssQaBrowserExecutable.mjs';
 import {createServer} from 'vite';
@@ -30,7 +31,7 @@ const entry=`import React from'react';import{createRoot}from'react-dom/client';i
 const server=await createServer({root,cacheDir:join(root,'node_modules/.vite-mid-profile-qa'),server:{host:'127.0.0.1',port:0,watch:null,hmr:false},plugins:[{name:'current-skybar-fixture',enforce:'pre',transform(code,id){if(id.split('?')[0]===join(root,'src/App.tsx'))return code+'\nexport{Current,CurrentNowcards};';if(id.split('?')[0]===join(root,'src/ForecastCockpit.tsx'))return code+'\nexport{ShortTermRibbon};';},configureServer(server){server.middlewares.use('/__sky230',(req,res)=>{res.setHeader('content-type','text/html');res.end(`<!doctype html><html lang='de'><head><meta name='viewport' content='width=device-width,initial-scale=1'>${sheets.map(s=>`<link rel='stylesheet' href='/src/${s}'>`).join('')}</head><body><div id='root'></div><script type='module' src='/__sky230-entry.tsx'></script></body></html>`)});server.middlewares.use('/__sky230-entry.tsx',async(req,res)=>{res.setHeader('content-type','application/javascript');res.end((await server.transformRequest('/__sky230-fixture.tsx'))?.code??'')});},resolveId(id){if(id==='/__sky230-fixture.tsx')return id},load(id){if(id==='/__sky230-fixture.tsx')return entry}}]});
 await server.listen();const browser=await chromium.launch({headless:true,...(executablePath?{executablePath}:{}),args:['--no-sandbox']});console.log('MID browser',browser.version(),executablePath||'Playwright bundled');let cases=0;
 try{
- for(const width of (process.env.MID_PROFILE_QA_WIDTH?[Number(process.env.MID_PROFILE_QA_WIDTH)]:[320,390,412,844,1024,1440,1536,1920]))for(const theme of ['light','dark'])for(const design of ['classic','next'])for(const mode of ['band','squares']){
+ await runBrowserCases(browserCases(process.env.MID_PROFILE_QA_WIDTH?[Number(process.env.MID_PROFILE_QA_WIDTH)]:[320,390,412,844,1024,1440,1536,1920],['light','dark'],['classic','next'],['band','squares']),async([width,theme,design,mode])=>{
   const context=await browser.newContext({viewport:{width,height:width===844?390:1000}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',msg=>{if(msg.type()==='error')console.log(msg.text())});
   await page.addInitScript(({theme,design})=>{localStorage.setItem('mid:current-metrics-open','0');localStorage.setItem('mid:forecastCockpit:profileLegendVisible','0')},{theme,design});
   await page.goto(`http://127.0.0.1:${server.config.server.port}/__sky230?mode=${mode}&theme=${theme}&design=${design}`);await page.waitForSelector('.current-weather-thread-sky svg');await page.waitForSelector('[data-mid-skybar="profile"]');
@@ -72,7 +73,7 @@ try{
   if(mode==='band')await verifyProfileHitlayerInteraction({page,label:`${width}/${theme}/${design}/mouse`,detailedStepper:width===1440&&design==='next'});
   if(mode==='band'&&(width===320||width===390))await recordReflow(page,{width,theme,design});
   await context.close();cases++;console.log(`Profile ${width}/${theme}/${design}/${mode} passed`);
- }
+ });
  // Keep the original desktop-input matrix above; these are additional, explicitly
  // counted touch profiles for the narrow hour-hitlayer regression.
  let touchCases=0;
