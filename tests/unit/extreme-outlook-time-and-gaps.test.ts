@@ -8,7 +8,7 @@ const source=readFileSync(new URL('../../worker-src/25-dach-extreme-outlook.js',
 const number=(value:unknown)=>{if(value===null||value===undefined||value==='')return undefined;const parsed=Number(value);return Number.isFinite(parsed)?parsed:undefined};
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
 function load(fetchWithDeadline:(url:string)=>Promise<Response>){
- return new Function('number','clamp','fetchWithDeadline','OPEN_METEO_ENSEMBLE','WORKER_VERSION','openMeteoRows','distance',`${source};return{outlook:dachExtremeOutlookData,lapse:dachExtremeLapseRate,nowcast:dachExtremeNowcastThunder,signal:dachExtremeSignal,ruc:dachExtremeRucPeriodForOutlook,support:dachExtremeApplyRucSupport,region:dachExtremeRegion}`)(
+ return new Function('number','clamp','fetchWithDeadline','OPEN_METEO_ENSEMBLE','WORKER_VERSION','openMeteoRows','distance',`${source};return{outlook:dachExtremeOutlookData,lapse:dachExtremeLapseRate,nowcast:dachExtremeNowcastThunder,signal:dachExtremeSignal,ruc:dachExtremeRucPeriodForOutlook,support:dachExtremeApplyRucSupport,region:dachExtremeRegion,thresholds:DACH_EXTREME_THRESHOLDS,amounts:dachExtremeAmountLevels}`)(
   number,clamp,fetchWithDeadline,'https://ensemble-api.open-meteo.com/v1/ensemble','test',(data:unknown)=>Array.isArray(data)?data:[data],(a:number,b:number,c:number,d:number)=>Math.hypot(a-c,b-d)*111000);
 }
 const time=Array.from({length:49},(_,hour)=>new Date(Date.UTC(2026,11,25,13+hour)).toISOString().slice(0,16));
@@ -20,6 +20,7 @@ function ensemble(change:Record<string,unknown[]>={}):Row{
 }
 async function run(row:Row,diagnostic?:Row):Promise<ExtremeWeatherOutlook>{
  const api=load(async url=>{const address=new URL(url),count=(address.searchParams.get('latitude')??'').split(',').length;
+  expect(address.pathname.includes('meta')||(address.searchParams.get('elevation')??'').split(',').length===count).toBe(true); // original model height
   if(address.hostname.startsWith('ensemble')&&count&&!address.pathname.includes('meta'))return Response.json(Array.from({length:count},()=>row));
   return diagnostic&&address.pathname.includes('dwd-icon')?Response.json(Array.from({length:count},()=>diagnostic)):Response.json({error:true,reason:'Daily API request limit exceeded'},{status:429})});
  vi.stubGlobal('setTimeout',(callback:()=>void)=>{callback();return 0});
@@ -56,6 +57,35 @@ describe('extreme outlook: hours, gaps and precipitation type',()=>{
   const risky=await run(ensemble({cape:flat(1500,45),cape_spread:flat(300,45),rain:flat(1,45),precipitation:flat(1,45),temperature_2m:flat(-2,45),wet_bulb_temperature_2m:flat(-2,45)}));
   expect(risky.cells[0].periods['0-6'].probabilityFields?.thunderstorm).toBeUndefined();
   expect(risky.cells[0].periods['0-6'].probabilityFields?.ice).toBeUndefined();
+ });
+});
+describe('extreme outlook: DWD levels and long totals',()=>{
+ it('uses the same rain and snow thresholds as the DWD warning logic of the app',()=>{
+  const warnings=readFileSync(new URL('../../src/dwdWarnings.ts',import.meta.url),'utf8'),{rain,snow}=load(async()=>new Response('{}')).thresholds;
+  const blocks=['function rainWindowSignals','mountain?[',']:['].map(marker=>{const start=warnings.indexOf(marker);return[...warnings.slice(start,warnings.indexOf('72,l2',start)).matchAll(/hours:(\d+),l2:(\d+),l3:(\d+),l4:(\d+)/g)].map(match=>match.slice(1).map(Number))});
+  const table=(levels:Array<Record<string,Record<string,number>>>,key:string,windows:number[])=>windows.map(hours=>[hours,...levels.slice(1).map(level=>level[key][hours])]);
+  const official=(rows:number[][],windows:number[])=>rows.filter(row=>windows.includes(row[0]));
+  expect(table(rain.levels,'values',rain.windows)).toEqual(official(blocks[0],rain.windows));
+  expect(table(snow.levels,'mountainValues',snow.windows)).toEqual(official(blocks[1],snow.windows));
+  expect(table(snow.levels,'values',snow.windows)).toEqual(official(blocks[2],snow.windows));
+  expect([rain,snow].every(({levels})=>JSON.stringify(levels[0].values)===JSON.stringify(levels[1].values))).toBe(true);
+ });
+ it('finds steady rain within the first 24 h without repeating it afterwards',async()=>{
+  const steady=(until:number)=>flat(0,45).map((value,hour)=>value!==null&&hour>0&&hour<=until?2.5:value); // 60 mm in 24 h, never 20 mm in 6 h
+  const {periods}=(await run(ensemble({rain:steady(24)}))).cells[0],rain=(id:string)=>periods[id].probabilityFields?.rain;
+  expect(rain('0-6')).toEqual([0,0,0,0]);expect(rain('6-12')?.[1]).toBe(100);
+  expect(rain('12-24')).toEqual([100,100,100,0]);expect(rain('24-48')?.[2]).toBe(0);
+  expect((await run(ensemble({rain:at(flat(0,45),{0:90})}))).cells[0].periods['12-24'].probabilityFields?.rain).toEqual([0,0,0,0]); // fell before now
+ });
+ it('counts original members where they are available',()=>{
+  const api=load(async()=>new Response('{}')),hourly=Object.fromEntries(Array.from({length:40},(_,index)=>[`precipitation_member${String(index).padStart(2,'0')}`,flat(index<6?2.5:0)])); // 6 of 40: 60 mm in 24 h
+  const result=api.amounts({hourly},'precipitation',api.thresholds.rain.levels.map((level:{values:Record<string,number>})=>level.values),1,25,24,1);
+  expect(result.levelProbabilities).toEqual([15,15,15,0]);expect(result.levelEvidence[2]).toMatchObject({mean:9,window:24,threshold:50});
+ });
+ it('uses the DWD mountain values for snow above 800 m',async()=>{
+  const row=ensemble({snowfall:flat(2,45)}),low=await run(row),high=await run({...row,elevation:900}); // 12 cm in 6 h
+  expect(low.cells[0].periods['0-6'].probabilityFields?.snow).toEqual([100,100,100,0]);
+  expect(high.cells[0].periods['0-6'].probabilityFields?.snow).toEqual([100,100,0,0]);
  });
 });
 describe('extreme outlook: map areas',()=>{

@@ -34,7 +34,7 @@ try{
  const full={schema:'mid.synoptic.field.v1',model:'icon-d2-ruc',sampling:'nearest-native-cell',run,time:time(3),resolutionKm:2.2,unit:'°C',scale:.1,lats:axes,lons:longitude,thetae:Array(144).fill(360),height:fc,pressure:fc,humidity:fc,wind:[],cloudWeather:{cloudUnit:'%',weatherUnit:'WMO 4677',cloudScale:.1,cloud:Array(144).fill(750),weather:Array(144).fill(95)}};
  assert.equal(m.validateSynopticField(full,'icon-d2-ruc',model,model.frames[3]),full);
  for(const patch of [{sampling:'linear'},{cloudWeather:undefined},{cloudWeather:{...full.cloudWeather,weather:Array(144).fill(null)}},{cloudWeather:{...full.cloudWeather,weather:Array(144).fill(95.5)}}])assert.throws(()=>m.validateSynopticField({...full,...patch},'icon-d2-ruc',model,model.frames[3]));
- const ui=await readFile('src/UnifiedWeatherMap.tsx','utf8');assert(ui.includes('forecastTimeSummary'));assert(ui.includes('modelAvailableLabel(forecastRun,times)'));
+ const ui=await readFile('src/UnifiedWeatherMap.tsx','utf8');assert(ui.includes('forecastTimeSummary'));assert(ui.includes('modelAvailableLabel(forecastRun,wmsProduct?times.filter(time=>weatherMapRunAt(wmsProduct,metadata,time)===wmsRun):ownTimes)'));
  const python=spawnSync('python3',['-m','unittest','test_ruc_synoptic_fields'],{cwd:'tools/ruc',encoding:'utf8',timeout:90000});assert.equal(python.status,0,python.stdout+python.stderr);
  console.log('RUC composite/native GRIB, nine components, categories, UTC, horizons and Missing: passed');
 }finally{await rm(temp,{recursive:true,force:true})}
