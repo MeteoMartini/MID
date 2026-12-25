@@ -12,7 +12,7 @@ assert.doesNotMatch(presentation,/\.modern-forecast-horizons|(?<!\()\.selected-p
 
 // Its measured height is the only offset for targets and other sticky controls.
 assert.match(bar,/setProperty\('--mid-context-bar'/);assert.match(bar,/removeProperty\('--mid-context-bar'\)/);
-assert.match(presentation,/\.mid-page-grid>\.dashboard-section-anchor\{scroll-margin-top:calc\([^;]*var\(--mid-context-bar,0px\) \+ 12px\)!important\}/);
+assert.match(css,/scroll-padding-top:calc\(env\(safe-area-inset-top,0px\) \+ var\(--mid-context-bar,0px\) \+ 12px\)/);
 assert.match(presentation,/html:root:has\(\.selected-place-bar\)[^{]*\{overflow-x:clip;overflow-y:visible\}/,'Ohne diese Regel bleibt die Leiste nicht fixiert.');
 assert.match(presentation+await read('src/styles.css'),/\.section-sticky-controls\{position:sticky;top:calc\(var\(--mid-safe-top\) \+ var\(--mid-context-bar,0px\) \+ 4px\)/);
 const start=app.indexOf('const navigateToDashboardSection=useCallback('),reveal=app.slice(start,app.indexOf('const navigateModernForecastHorizon=',start));

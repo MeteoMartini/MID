@@ -23,7 +23,7 @@ for(const token of [
  "visualViewport?.removeEventListener('scroll',schedule)"
 ])assert.ok(portal.includes(token),`AppPortalPopover muss den mobilen VisualViewport berücksichtigen: ${token}`);
 for(const token of [
- '--mid-ui-compact-touch:36px',
+ '--mid-ui-compact-touch:44px',
  '--mid-ui-popover-max-height:min(72dvh,620px)',
  '--mid-ui-popover-max-height:min(64dvh,560px)',
  'var(--mid-popover-viewport-max-height,100dvh)',

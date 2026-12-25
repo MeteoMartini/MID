@@ -24,7 +24,7 @@ for(const duration of['30','60','360'])need(heavy,`durationMinutes===${duration}
 need(heavy,'heavyRainFlag','KONRAD3D-Starkregenflag fehlt in der Starkregenbewertung.');
 need(heavy,'amount10m','DWD-Stationsabgleich fehlt.');
 need(heavy,'if(!actualSignal)return null','Starkregenkarte wird nicht konsequent auf tatsächliche Signale begrenzt.');
-need(app,'heavyRainInfo&&<aside','Starkregenkarte wird nicht bedingt eingeblendet.');
+need(app,'showLocalHazards&&heavyRainInfo&&<details','Starkregenkarte wird nicht bedingt eingeblendet.');
 need(app,"loadHeavyRainBase(loc.latitude,loc.longitude,loc.country_code||loc.country",'Starkregenanalyse erhält Standort und Land nicht korrekt.');
 if(/combineHeavyRain\([^)]*official/.test(app))failures.push('Amtliche Warnungen werden unzulässig in die Starkregenbewertung eingespeist.');
 if(/combineThunderstormInformation\([^)]*official/.test(app))failures.push('Amtliche Warnungen überschreiben weiterhin die Gewitterinformation.');

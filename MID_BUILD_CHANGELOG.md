@@ -1,3 +1,107 @@
+## MID v0.9.85.691 · 2026-12-25 · ICON-Karten bis +180 h, Ausblick nach DWD-Schwellen
+
+- #1405, #1411 (Nachtrag), #1404, #1406.
+- Die drei DWD-Originalläufe werden im Source-Gate einmal statt doppelt geprüft und gleichzeitig gerechnet; die Pflichtprüfung bleibt.
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
+## MID v0.9.85.690 · 2026-12-25 · Extremwetter-Ausblick repariert, Warnmengen und Schneemengen richtig
+
+- #1408, #1409, #1411. Warnschwellen unverändert.
+- Kein Nachweis einer besseren Prognosegüte; es sind Einheiten-, Zeit- und Lagefehler behoben.
+- Nicht geprüft: der neue Ausblick-Worker im Dauerbetrieb, echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
+## MID v0.9.85.689 · 2026-12-25 · Lesbare 7-Tage-Kurve, 14-Tage-Ensembles im Widget-Export
+
+- #1401, #1402: rund 290 unbenutzte CSS-Klassen entfernt, Start-CSS etwa 125 kB kleiner.
+- manifest.json des Widget-Exports bleibt rückwärtskompatibel (12 Standardbilder, Ensembles getrennt).
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät, PowerShell-Downloader unter Windows.
+
+## MID v0.9.85.688 · 2026-12-25 · Karten bleiben bei DWD-Ausfall sichtbar, kürzerer Release-Ablauf
+
+- #1397: Kartenausfall, Darstellung und fehlende Termine.
+- #1400: Browserprüfungen laufen nur noch im einzigen erreichbaren Design „next“; der Vergleich einer nicht ausgelieferten Komponente entfällt. Breiten, Hell/Dunkel, Zeitlimits und Gates unverändert.
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
+## MID v0.9.85.687 · 2026-12-25 · Höhenangaben bei amtlichen Warnungen, genauere Windwerte, Satellit neben Radar
+
+- #1390, #1391, #1398. Zwei frühere Kartenfestlegungen (kein Satellit im Nowcast, keine H/T im Synoptik-Komposit) auf Nutzerbefund geändert, Prüfungen angepasst.
+- Datenleser rucDataCatalog.ts wieder exakt auf dem von MID-Data qualifizierten Stand; die Änderung aus .682 ließ dort jede Abnahme scheitern. Ein Test schützt die Datei.
+- Warnstufe, amtlicher Text, Zählung und Sichtbarkeit unverändert; andere Länder ohne Höhenangabe, weil die Einheit nicht geprüft ist.
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
+## MID v0.9.85.686 · 2026-12-25 · Radar-Nowcast außerhalb Deutschlands wieder da, Bergwetter lesbarer
+
+- #1392: neue amtliche OPERA-Adresse mit ECMWF-Sicherung; DWD RV bis 130 km Abstand zu einem DWD-Radar. Die alte Adresse lieferte live HTTP 502.
+- #1387, #1388, #1394: Schwellen und Berechnungen im Bergwetter unverändert, nur die Rangfolge der Symbole; 576 alte CSS-Regeln entfernt.
+- Beide Änderungen an MountainWeather.tsx sind einzeln über Prüfsummen belegt.
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
+## MID v0.9.85.685 · 2026-12-25 · Aktuelle Karten- und Build-Bibliotheken
+
+- #1309, #1318: MapLibre 6.23.1, Vite 8.4.5, TypeScript 7.1.2, PostCSS 8.5.35, Lucide 1.94.0, @types/react 19.3.4.
+- Exakte Versions- und Prüfsummenverträge gemeinsam nachgezogen; Budgets, Security-Overrides und Capacitor unverändert.
+- Kein eigener Leistungsgewinn gemessen. Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
+## MID v0.9.85.684 · 2026-12-25 · Einheitliche Gestaltung für Reise, Flug, Events, Suche und Einstellungen
+
+- #1335, #1340, #1347, #1380, #1381: gemeinsame Bausteine statt Einzellösungen; ersetzte CSS-Regeln entfernt.
+- Die Fokusprüfung der Favoriten misst jetzt das sichtbare Element statt einer ausgeblendeten Altleiste.
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
+## MID v0.9.85.683 · 2026-12-25 · Einheitliche Gestaltung, reparierte Kopfleiste, schnellerer Start
+
+- #1325, #1326, #1329, #1331: gemeinsame Bausteine statt Einzellösungen; rund 3.700 ersetzte oder unerreichbare CSS-Regeln entfernt.
+- Sieben Prüfungen entfernter Ansichten entfallen, weitere an den neuen Aufbau angepasst; Begründung in docs/design.
+- Absturzschutz für den Kartenbereich (Idee aus #868).
+- Vier langsame Browserprüfungen laufen mit begrenzter Parallelität statt nacheinander; Fälle, Prüfungen und Zeitlimits unverändert.
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
+## MID v0.9.85.682 · 2026-12-25 · Fehlende Wetterdaten ehrlich anzeigen, Modelldaten zuverlässiger laden
+
+- Gesamtaudit C1 und C2. Datenkatalog: höchstens drei Versuche, nur bei 404, Prüfsumme unverändert Pflicht.
+- Ohne Windrichtung entsteht kein lokaler Frontkandidat.
+- #1333 und #1376: Rollen von Spezial- und Leit-Chats, Arbeitsprinzipien für Codeänderungen in AGENTS.md.
+- Offen: Fehlen Wettercode und Bewölkung gleichzeitig, bleibt „Bedeckt“.
+
+## MID v0.9.85.681 · 2026-12-25 · Events und Reisen aktuell, klare Wetterlegende, einheitliche Rundung
+
+- #1370 (#1045): Automatik startet bei freier Abrufschlange; fällt eine Quelle aus, bleibt der letzte Stand.
+- #1375: Legende, Farben und Texte nach DWD-Codeliste; nie gezeichnete Wetterzeichen entfernt.
+- #1377: Nutzerentscheidung vom 24.12.2026 zur Anzeige; Rohwerte, Schwellen, Warnstufen und Exporte unverändert.
+- Favoritenleiste: Der vom Browser nachgereichte Klick wird auch an seiner Position erkannt, wenn die Leiste inzwischen gerollt ist.
+- Radar-Browserprüfung leitet App-Importe aus App.tsx ab; fehlende Importe brechen das Gate nicht mehr.
+- Nicht geprüft: echte Geräte, VoiceOver. Bei geschlossener App gibt es keine Aktualisierung.
+
+## MID v0.9.85.680 · 2026-12-25 · Glatteis sichtbar, Regenende erkannt, Modellläufe richtig datiert
+
+- #1369 (#1045): gemeinsame Regel für Tag, Nacht, Kurzwort, Event und Bergwetter; nur Gewitter geht vor.
+- #1374: aktuelle Open-Meteo-Laufverzeichnisse; GEM Global erhielt mit einem Lauf vom Mai zu wenig Gewicht im Konsens.
+- #1378: trockener Rest der laufenden Stunde zählt nur bei lückenlosen 5-Minuten-Werten.
+- Offen: Im Bergwetter kann Glatteis ein schwaches Gewitter knapp überstimmen (Nacharbeit an #1369).
+- Nicht geprüft: echte Geräte, Widgets auf dem Gerät.
+
+## MID v0.9.85.679 · 2026-12-25 · Kein Quellenausfall erscheint mehr als Entwarnung
+
+- #1373: Leere Liste nur bei vollständigen Quellen; DWD-CAP bis 40 Dokumente, Polygon mit Aussparung entscheidet.
+- Eigene Gegenprobe des Leit-Chats: 16 Orte im Normalbetrieb identisch zu .678; bei simuliertem MeteoAlarm-Ausfall Störungsmeldung statt leerer Liste.
+- Folge: Fällt außerhalb Deutschlands eine der beiden MeteoAlarm-Quellen aus, erscheint dort öfter „nicht bestimmbar“.
+- Nicht geprüft: echter Ausfall im Betrieb, echte Geräte.
+
+## MID v0.9.85.678 · 2026-12-25 · Umgebungskarte ohne leere Bilder
+
+- #1319 (#853): Das vorige Bild bleibt nur mit eigener Zeit und Quelle sichtbar, bis das nächste gezeichnet ist.
+- #1336 (#889): Renderer weit entfernter Karten werden freigegeben und rechtzeitig neu gestartet.
+- Kartentest: Der neue Renderer-Test läuft einmal je Durchlauf auf Teil 2/3.
+- Nicht geprüft: Safari, echte Geräte, VoiceOver, echte OPERA-Dateien.
+
+## MID v0.9.85.677 · 2026-12-24 · Bewölkung folgt den Meldungen in der Nähe
+
+- #1360 (#1045): gewichtetes Mittel naher Meldungen statt verschobenem Modellwert; keine Wolkenschicht über der Gesamtbewölkung.
+- 197 DWD-Stationen: mittlerer Fehler der aktuellen Bewölkung -20 % (ICON-EU) und -21 % (ECMWF).
+- Vorab-Kriterium in einer Klasse verfehlt: klare Stunden bei +1 h mit ECMWF 2,5 % schlechter, mit ICON-EU 8 % besser. Vom Projekteigentümer am 24.12. in Kenntnis entschieden.
+- Kartentest: Teil 3/3 riss am 24.12. in 3 von 15 Läufen das 13-min-Limit. Breitenunabhängige Prüfungen laufen jetzt einmal je Durchlauf, das 1440-px-Paar teilt sich einen Browser. Alle Fälle, Prüfungen und Limits bleiben.
+- Nicht geprüft: ICON-D2, METAR/CAVOK, Ausland, echte Geräte.
+
 ## MID v0.9.85.676 · 2026-12-24 · Amtliche Warnungen laden schneller
 
 - #1368: Zweiter DWD-Server nach 1,5 s oder sofort nach einem Fehler; erste gültige Antwort zählt, Gesamtlimit 8 s. Kein Zwischenspeicher.

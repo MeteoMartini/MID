@@ -1,3 +1,104 @@
+# MID v0.9.85.691
+
+- ICON-Global-Karten enden nicht mehr zeitweise bei +120 h: Spätere Tage kommen aus dem längeren vorherigen Lauf und sind so gekennzeichnet. Bei eigenen Kartendateien wirkt das, sobald auch die Datenversorgung angepasst ist.
+- Der Extremwetter-Ausblick bewertet Regen und Schnee nach den DWD-Warnschwellen, mit eigenen Schneewerten über 800 m. Höhere Stufen erscheinen dadurch häufiger.
+- Dauerregen über 12 und 24 Stunden wird schon am ersten Tag erkannt.
+
+# MID v0.9.85.690
+
+- Der Extremwetter-Ausblick fällt nicht mehr aus, wenn nur einer der Prognosedienste sein Kontingent erreicht hat. Gefahrenflächen liegen an der richtigen Stelle, und fehlende Daten heißen „unbekannt“ statt 0 %.
+- Amtliche Regen-, Schnee- und Windwarnungen zeigen die Mengen des DWD vollständig, zum Beispiel „40–60 mm · örtlich bis 80 mm“ oder „38–47 kt“.
+- Schnee- und Regenmengen werden in der Kurzfrist nicht mehr mit vermischten Einheiten berechnet.
+- Hinweise zu Nebel, Frost, Hitze und Seegang nennen genauere Werte.
+
+# MID v0.9.85.689
+
+- Die 7-Tage-Kurve wird in echter Bildschirmbreite gezeichnet und ist auf dem Handy gut lesbar.
+- Temperaturfarben nach ECMWF sind jetzt Standard. Wer früher eine andere Prognose-Einstellung geändert hat, muss sie gegebenenfalls einmal einschalten.
+- Der regelmäßige Widget-Export enthält zusätzlich 14-Tage-Ensembles für Temperatur, Niederschlag und Wind.
+- Widget-Einstellungen gehen nicht mehr verloren, wenn die App direkt nach einer Änderung geschlossen wird.
+
+# MID v0.9.85.688
+
+- Antwortet der DWD-Kartendienst nicht, zeigen Temperatur- und Niederschlagskarten nach acht Sekunden geprüfte Daten desselben Modells, mit Hinweis und Knopf zum erneuten Laden.
+- Die Darstellung „Auto“ zeigt Temperatur, Wind, Böen, Bewölkung und Niederschlag neben dem Radar als farbige Fläche statt nur als dünne Linien.
+- Hat eine Karte für „Jetzt“ keinen Termin, sagt sie das und bietet den nächsten an.
+
+# MID v0.9.85.687
+
+- Amtliche Warnungen des DWD und von MeteoSchweiz nennen den Höhenbereich, zum Beispiel „Nur oberhalb 1500 m“, und ordnen den gewählten Ort ein. Die Warnung bleibt immer sichtbar.
+- Tageswind und Böen stehen bis Tag 10 in ganzen Einheiten statt auf 5 gerundet; ab Tag 11 bleibt es bei gerundeten Werten.
+- Neben dem Radar bleibt das letzte Satellitenbild sichtbar, höchstens 60 Minuten alt und mit eigener Uhrzeit.
+- Winter- und Sommerübersicht: Es werden nur noch Modelle mit vollständiger Übersicht angeboten.
+- Hoch- und Tiefdruckzentren erscheinen in allen Karten mit Isobaren.
+
+# MID v0.9.85.686
+
+- Der Radar-Nowcast erscheint in weiten Teilen der Nachbarländer wieder. Wo Radardaten fehlen, steht „keine Daten“ statt „trocken“.
+- Bergwetter: Wind, Regen und Neuschnee stehen auf dem Handy kompakt nebeneinander; das Diagramm der Schneefallgrenze ist gut lesbar.
+- Bergwetter: Ein Gewitter bestimmt immer das Tagessymbol, auch neben gefrierendem Regen oder starkem Schneefall.
+- Widget: Tage mit gefrierendem Regen heißen jetzt auch so, statt nur Schnee zu nennen.
+- Radar-Nowcast: Die Spannenangabe entfällt, wenn beide Werte 0 mm sind.
+
+# MID v0.9.85.685
+
+- Die Kartenbibliothek ist aktualisiert. Laut Anbieter gibt sie beim Schließen von Karten Speicher frei und zeigt beim Herauszoomen vorhandene Kacheln weiter an.
+
+# MID v0.9.85.684
+
+- Reise-, Flug-, Event- und Wasseransichten nutzen dieselben Karten, Felder und Tabellen wie der Rest der App.
+- Suche, Menü, Glocke und Einstellungen sind einheitlich gestaltet und auch auf kleinen Handys gut bedienbar.
+- In den Einstellungen führen die Bereiche direkt zum Ziel; die doppelte Auswahlliste „Bereich direkt wählen“ entfällt.
+- Automatische Aktualisierung von Reisen, Events und Hinweisen bleibt unverändert erhalten.
+
+# MID v0.9.85.683
+
+- Ort und Zeithorizonte (Ab jetzt, 7, 14, 46 Tage, Saison) stehen in einer Leiste und verdecken sich nicht mehr. Suche und Knöpfe sind auf dem Handy wieder da.
+- Amtliche Warnungen und MID-Hinweise nutzen denselben Kartenaufbau, bleiben aber klar getrennt.
+- Schrift ist in Warnungen, Klima, Bergwetter, Wasser, Reise, Events und Prognosegüte einheitlich und größer.
+- Wochen- und Saisondiagramme zeigen Werte per Antippen und Tastatur; Datenlücken heißen „keine Daten“.
+- Ein Fehler in der Karte legt nicht mehr die ganze App lahm.
+
+# MID v0.9.85.682
+
+- Fehlen Wind oder Windrichtung in den Modelldaten, zeigt MID „–“ statt Windstille oder Nordwind.
+- Fehlt der Wettercode, richtet sich das Symbol nach der bekannten Bewölkung statt immer „Bedeckt“ zu zeigen.
+- Direkt nach einer Datenveröffentlichung lädt MID die hochaufgelösten Modelldaten bei Bedarf von selbst erneut.
+
+# MID v0.9.85.681
+
+- Ein Tipp auf einen Favoriten wählt sicher genau diesen Ort. Bisher konnte auf langsamen Geräten der Nachbar ausgewählt werden.
+- Gespeicherte Events und Reisen aktualisieren sich beim Öffnen, bei der Rückkehr zur App und auf Knopfdruck. Jede Karte nennt ihren Stand.
+- Die Legende der Karte „Signifikantes Wetter“ zeigt nur mögliche Zustände; jede Farbe hat genau eine Bedeutung.
+- Regenmengen erscheinen ohne „ca.“, Neuschnee in ganzen Zentimetern (darunter „<1 cm“).
+- Wind ab morgen ist überall gleich gerundet. Favoritenhinweise und Szenarien nutzen die gewählte Windeinheit.
+
+# MID v0.9.85.680
+
+- Gefrierender Regen bestimmt jetzt das Tages- und Nachtsymbol, auch wenn er nur kurz oder schwach auftritt.
+- Hört der Regen laut Radar auf, sagt MID das sofort und nicht erst zur vollen Stunde. Das Nowcast-Diagramm erscheint auch dann.
+- Endet eine Regenphase erst mit dem Vorhersagefenster, heißt es „bis mindestens“.
+- Widgets nennen gefrierenden Regen und Schneeregen beim Namen.
+
+# MID v0.9.85.679
+
+- Amtliche Warnungen: Fällt eine nötige Quelle aus, zeigt MID „Warnstatus nicht bestimmbar“ statt „keine Warnungen“. Das betraf vor allem Orte außerhalb Deutschlands.
+- Bei teilweisem Ausfall bleiben bekannte Warnungen sichtbar, mit Hinweis auf mögliche weitere.
+- Der Ersatzweg des DWD liefert jetzt alle Warnungen und nur für den richtigen Ort.
+- Warnstufen aus MeteoAlarm-Kurzmeldungen erscheinen nicht mehr eine Stufe zu hoch.
+
+# MID v0.9.85.678
+
+- „Wetter im Umfeld“ wechselt weich zwischen den Zeitschritten, ohne leere oder schwarze Karte.
+- Radar und Satellit füllen dort die ganze Karte.
+- Trockenes Radarbild und fehlende Messung sind jetzt unterscheidbar.
+- Karten außerhalb des Bildschirms geben Grafikspeicher frei.
+
+# MID v0.9.85.677
+
+- Die aktuelle Bewölkung richtet sich genauer nach nahen Wetterstationen. Melden sie klaren Himmel, zeigt MID nicht mehr viele Wolken.
+- Symbol und Gesamtbewölkung passen nach einer Korrektur besser zusammen.
+
 # MID v0.9.85.676
 
 - Amtliche DWD-Warnungen erscheinen auch dann zügig, wenn der Hauptserver des DWD langsam ist.

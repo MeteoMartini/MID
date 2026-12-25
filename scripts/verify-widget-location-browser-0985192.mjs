@@ -2,6 +2,7 @@ import {readFile,realpath} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
+import {browserCases,runBrowserCases} from './lib/browserCasePool.mjs';
 const require=createRequire(path.join(process.cwd(),'package.json')),{build}=require('esbuild');
 const cli=await realpath(execFileSync('npm',['exec','--yes','--package=playwright@1.56.1','--','which','playwright'],{encoding:'utf8'}).trim());
 if(process.env.GITHUB_ACTIONS==='true')execFileSync(process.execPath,[cli,'install','chromium'],{stdio:'inherit',timeout:240000});
@@ -73,7 +74,10 @@ async function verifyTemperatureText(page,expectedCount){
  const results=await page.locator('.widgettemps').evaluateAll(measureTemperatureText);
  if(results.length!==expectedCount||results.some(group=>group.length!==2||group.some(item=>!item.contained||(item.contrast!==null&&item.contrast<4.5))))throw Error('Widget temperature text clipping/contrast: '+JSON.stringify(results));
 }
-try{const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+try{const errors=[],newPage=async()=>{const page=await browser.newPage();page.on('pageerror',e=>errors.push(e.message));return page};
+// Every case owns its page, so bounded parallel cases cannot share viewport, theme or downloads.
+const onFreshPage=async run=>{const page=await newPage();try{await run(page)}finally{await page.close()}};
+const page=await newPage();
 // Calibrate on real DOM text fragments; keep rejection of actual wrapping and clipping.
 await page.setContent('<style>.widgettemps>strong{display:block;width:120px;font:26px/1.2 sans-serif}.wrap>strong{width:24px;overflow-wrap:anywhere}.clip>strong{width:24px;white-space:nowrap}</style><div class="widgettemps pass"><strong><span aria-hidden="true"></span></strong></div><div class="widgettemps wrap"><strong><span aria-hidden="true"></span></strong></div><div class="widgettemps clip"><strong><span aria-hidden="true"></span></strong></div><div class="widgettemps lowcontrast"><strong class="widget-temp-ecmwf" style="color:#777;background:#fff"><span aria-hidden="true"></span></strong></div>');
 await page.locator('.widgettemps [aria-hidden=true]').evaluateAll(labels=>{for(const label of labels)label.append(document.createTextNode('↑'),document.createTextNode(' '),document.createTextNode('-22°'));});
@@ -85,7 +89,7 @@ await page.setContent('<body style="background:white"><div class="seven-day-curv
 const curveControls=await measureCurveBadges(page);
 if(curveControls.length!==5||curveControls[0].contrast<20||curveControls[1].contrast>=4.5||curveControls[2].contrast>=4.5||!curveControls[3].neutral||curveControls[4].contrast<20)throw Error('Real-paint curve contrast calibration: '+JSON.stringify(curveControls));
 
-for(const width of [320,360,393,768,1024,1440])for(const theme of ['light','dark'])for(const location of [0,1,2])for(const profile of [0,1]){
+await runBrowserCases(browserCases([320,360,393,768,1024,1440],['light','dark'],[0,1,2],[0,1]),([width,theme,location,profile])=>onFreshPage(async page=>{
  await page.setViewportSize({width,height:1000});await page.setContent(`<html data-mid-design='next' data-theme='${theme}'><meta name='viewport' content='width=device-width,initial-scale=1'><style>${css}</style><body><div id='root'></div></body></html>`);await page.addScriptTag({content:bundle.outputFiles[0].text});await page.evaluate(([i,p,t])=>window.renderQA(i,p,t),[location,profile,theme]);await page.waitForSelector('.weatherwidget>header');
  const header=page.locator('.weatherwidget>header');if(await header.count()!==1||!await header.isVisible())throw Error('Missing or duplicate export header');
  const name=await header.locator('strong').innerText();if(name!==['Kürecik','Malatya','Ämari'][location])throw Error('Wrong location');
@@ -94,15 +98,17 @@ for(const width of [320,360,393,768,1024,1440])for(const theme of ['light','dark
  if(profile===1){const result=await page.locator('.widgettemps').evaluateAll(groups=>groups.map(group=>{const [high,low]=group.children,rect=group.getBoundingClientRect(),hr=high.getBoundingClientRect(),lr=low.getBoundingClientRect(),day=group.closest('.widgetday').getBoundingClientRect(),inBox=r=>r.left>=rect.left-1&&r.right<=rect.right+1&&r.top>=rect.top-1&&r.bottom<=rect.bottom+1&&r.left>=day.left-1&&r.right<=day.right+1;return{high:high.querySelector('[aria-hidden=true]').textContent.trim(),low:low.querySelector('[aria-hidden=true]').textContent.trim(),highLabel:high.title,lowLabel:low.title,inside:inBox(hr)&&inBox(lr)&&hr.bottom<=lr.top+1,fonts:[parseFloat(getComputedStyle(high).fontSize),parseFloat(getComputedStyle(low).fontSize)],missingTone:high.classList.contains('widget-temp-ecmwf')||low.classList.contains('widget-temp-ecmwf'),layout:getComputedStyle(group).display}}));
  if(result.length!==5||result[0].high!=='↑ -22°'||result[0].low!=='↓ -30°'||result[1].high!=='↑ 0°'||result[2].high!=='↑ 40°'||result[3].high!=='↑ –'||result[3].low!=='↓ –'||result[3].missingTone||result[4].low!=='↓ -1°'||!result.every(x=>x.inside&&x.fonts[0]>=26&&x.fonts[1]>=20&&x.layout==='grid'&&x.highLabel.startsWith('Tageshöchsttemperatur')&&x.lowLabel.startsWith('Tagestiefsttemperatur')))throw Error('Widget temperature values/layout: '+JSON.stringify(result));await verifyTemperatureText(page,5);}
  if(width===1440&&theme==='light'&&location===0&&profile===0)await page.locator('.weatherwidget').screenshot({path:'/tmp/mid-widget-location-192.png'});
-}
-for(const count of [3,4,5,6,7])for(const theme of ['light','dark']){
+}));
+await runBrowserCases(browserCases([3,4,5,6,7],['light','dark']),([count,theme])=>onFreshPage(async page=>{
  await page.setViewportSize({width:320,height:1000});await page.setContent(`<html data-mid-design='next' data-theme='${theme==='light'?'dark':'light'}'><meta name='viewport' content='width=device-width,initial-scale=1'><style>${css}</style><body><div id='root'></div></body></html>`);await page.addScriptTag({content:bundle.outputFiles.find(f=>f.path.endsWith('.js')).text});await page.evaluate(([t,n])=>window.renderQA(0,1,t,n,true),[theme,count]);await page.waitForSelector('.widgettemps');
  const good=await page.locator('.widgettemps').evaluateAll((groups,expected)=>groups.length===expected&&groups.every(group=>{const [hi,lo]=group.children,h=hi.getBoundingClientRect(),l=lo.getBoundingClientRect(),d=group.closest('.widgetday').getBoundingClientRect();return h.bottom<=l.top+1&&h.left>=d.left-1&&h.right<=d.right+1&&l.left>=d.left-1&&l.right<=d.right+1}),count);
  if(!good)throw Error(count+'-day narrow viewport temperature overflow');await verifyTemperatureText(page,count);
  const headerInside=await page.locator('.weatherwidget>header').evaluate(el=>{const a=el.getBoundingClientRect(),b=el.closest('.weatherwidget').getBoundingClientRect();return a.left>=b.left-1&&a.right<=b.right+1&&el.scrollWidth<=el.clientWidth+1;});if(!headerInside)throw Error('Long location header overflow');
-}
+}));
 
-for(const kind of ['contiguous','gap','single','missing','duplicate','spring','autumn','quantile','quantile-gap'])for(const widget of [false,true])for(const theme of ['light','dark'])for(const appTheme of widget?['light','dark']:[theme]){
+const curveCases=browserCases(['contiguous','gap','single','missing','duplicate','spring','autumn','quantile','quantile-gap'],[false,true],['light','dark'],['light','dark']).filter(([,widget,theme,appTheme])=>widget||appTheme===theme);
+if(curveCases.length!==54)throw Error('Curve matrix changed: '+curveCases.length);
+await runBrowserCases(curveCases,([kind,widget,theme,appTheme])=>onFreshPage(async page=>{
  await page.setViewportSize({width:393,height:1100});await page.setContent(`<html data-mid-design='next' data-theme='${appTheme}'><style>${css}</style><body><div id='root'></div></body></html>`);await page.addScriptTag({content:curveBundle.outputFiles.find(f=>f.path.endsWith('.js')).text});await page.evaluate(([k,w,t])=>window.renderCurve(k,w,t),[kind,widget,theme]);await page.waitForSelector('.seven-day-curve-temperature-line',{state:'attached'});
  const badges=await measureCurveBadges(page);
  if(JSON.stringify(badges.map(x=>x.label))!==JSON.stringify(['40°','-30°','0°','-1°','–','–'])||badges.some(x=>x.label==='–'?!x.neutral:x.contrast<4.5))throw Error('Curve temperature badge contrast/missing: '+JSON.stringify({kind,widget,theme,appTheme,badges}));
@@ -115,7 +121,7 @@ for(const kind of ['contiguous','gap','single','missing','duplicate','spring','a
  if(widget&&!await page.locator('.seven-day-curve-meta-row').evaluateAll(rows=>rows.length===2&&rows.every(r=>getComputedStyle(r).display==='grid')))throw Error('Lazy widget curve CSS missing');
  if(widget&&kind==='contiguous'&&appTheme===theme){const event=page.waitForEvent('download');await page.getByRole('button',{name:'PNG herunterladen'}).click();const file=await event;await file.saveAs('/tmp/mid-lc213-production-curve-'+theme+'.png');await page.getByRole('button',{name:'In Zwischenablage kopieren'}).click();await page.waitForSelector('.widget-copy-fallback img');await page.locator('.widget-copy-fallback img').evaluate(async img=>{await img.decode();if(img.naturalWidth<=0)throw Error('Copy fallback image absent')});}
  const png=await page.evaluate(()=>window.captureCurve());if(png.type!=='image/png'||png.width<=0||png.height<=0)throw Error('PNG decode failure');
-}
+}));
 console.log('Curve/PNG: 54 shared App/Widget cases with matching/opposite themes, computed daily badge contrast, neutral missing values, hourly gaps, singleton, duplicates, actual 23h/25h DST days and genuine same-hour quantile bands; PNG decoded.');
 if(errors.length)throw Error(errors.join('\n'));console.log('Widget location browser: 72 profile/location/theme/viewport combinations plus 10 long-name/3–7-day/opposite-theme cases; laid-out temperature text bounds and computed colour contrast.');}finally{await browser.close()}
 

@@ -31,12 +31,11 @@ for(const token of [
  "fetchWorkerJson<CrossSectionData>('flight-cross-section'",
  'Streckenbriefing erstellen',
  'Wann und in welchem größeren Raum ist etwas zu erwarten?',
- 'AMTLICHE / OPERATIVE SIGNALE',
+ 'Amtliche und operative Signale',
  'Flughöhe',
  'Landung'
 ])need('Cross-Section-Streckenbriefing',cross,token);
 if(cross.includes('CrossSectionGraphic')||cross.includes('html-to-image')||cross.includes('<svg'))failures.push('Die Cross Section enthält weiterhin die alte grafische Vertikalschnitt-Darstellung.');
-for(const token of ['.flight-route-briefing{','.flight-route-hazard-list{','.flight-briefing-overview{','@media(max-width:860px)'])need('Streckenbriefing-Design',styles,token);
 for(const token of [
  'const FLIGHT_CROSS_SECTION_ENABLED=true;',
  "mode==='flight-cross-section'",

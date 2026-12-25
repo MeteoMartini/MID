@@ -37,8 +37,7 @@ export function useOverviewComposite(map:OverviewMapId|null,target:number,modelI
    {id:'casing',type:'line',paint:{'line-color':'#fff','line-width':3.6,'line-opacity':.35}},{id:'line',type:'line',paint:{'line-color':['get','color'],'line-width':2.4,'line-opacity':1,'line-dasharray':[5,1.2]}},
    {id:'label',type:'symbol',layout:{'symbol-placement':'line','symbol-spacing':260,'text-field':['get','label'],'text-size':12,'text-font':['Noto Sans Regular']},paint:{'text-color':['get','color'],'text-halo-color':'#fff','text-halo-width':1.6,'text-opacity':1}}]});
   if(gustLines.length)groups.push({id:'gusts',data:scalarLineFeatures(gustLines),hoverProperty:'label',zIndex:672,layers:[{id:'line',type:'line',paint:{'line-color':'#5b1a6e','line-width':1.5,'line-opacity':.9,'line-dasharray':[2,1.4]}},{id:'label',type:'symbol',layout:{'symbol-placement':'line','symbol-spacing':240,'text-field':['get','label'],'text-size':11,'text-font':['Noto Sans Regular']},paint:{'text-color':'#5b1a6e','text-halo-color':'#fff','text-halo-width':1.4,'text-opacity':1}}]});
-  const centers=pressureCenterGroup(field.centers);
-  if(isobars)groups.push({id:'isobars',data:field.pressure,hoverProperty:'label',zIndex:680,layers:adaptiveContourLayers('pressure','#17212b',.9,{width:1.15,halo:'rgba(255,255,255,.5)'})},{...centers,layers:centers.layers.map(layer=>({...layer,layout:{...layer.layout,'text-size':24},paint:{...layer.paint,'text-color':'#0d1a27','text-halo-width':2.4}}))});
+   if(isobars)groups.push({id:'isobars',data:field.pressure,hoverProperty:'label',zIndex:680,layers:adaptiveContourLayers('pressure','#17212b',.9,{width:1.15,halo:'rgba(255,255,255,.5)'})},pressureCenterGroup(field.centers));
   return {key:JSON.stringify([field.model,field.run,field.time,map,isobars,thickness,gustLines.length?unit:'']),raster:{url:picture.url,bounds:picture.bounds,resampling:'nearest',zIndex:300},groups};
  },[field,map,picture,isobars,thickness,gustLines,unit]);
  return {map,frames,ref,field,model,loading,error,frame,ready:Boolean(frame&&frame.key===shown?.key&&field?.time===ref?.time),
@@ -69,6 +68,6 @@ export function OverviewCompositeLegend({state}:{state:OverviewState}){
   {([1,2,3,4] as const).map(p=><Scale key={p} label={PHASE_LABELS[p]} unit="mm/h" stops={PHASE_STOPS[p]} ticks={p===1?[.1,3,10,50]:[.1,3,30]}/>)}
   {winter?<Scale label="Schneehöhe" unit="cm" stops={SNOW_GROUND_STOPS} ticks={[1,15,50,300]}/>:<Scale label="Temperatur 2 m" unit="°C" stops={[-20,-10,0,10,20,30,40].map(v=>[v,ecmwfTemperatureColor(v)])} ticks={[-20,0,20,40]}/>}
   <ul>{winter?<li><i style={{background:SNOW_FREE}}/>Schneefrei</li>:<li><i className="overview-cloud"/>Wolken: je heller, desto dichter</li>}<li><i style={{border:`2px solid ${THUNDER_COLOR}`}}/>Gewitter im Modell</li>{winter&&state.thickness&&<li><i className="overview-line" style={{borderColor:thicknessColor(546)}}/>Schichtdicke in dam, blau = kalt, orange = warm</li>}</ul>
-  <p>{field?`Niederschlag: ${intervalText(field.intervalHours)}, Schnee als Wasseräquivalent. `:''}Gefrierender Regen und Gewitter: Modellwetter zum Termin. Eiskörner gibt ICON nicht gesondert aus. Modellprognose, keine amtliche Warnung. DWD Open Data · CC BY 4.0.</p>
+  <p>{field?`Niederschlag: ${intervalText(field.intervalHours)}, Schnee als Wasseräquivalent. `:''}Gefrierender Regen und Gewitter: Modellwetter der Stunde vor dem Termin. Eiskörner gibt ICON nicht gesondert aus. Modellprognose, keine amtliche Warnung. DWD Open Data · CC BY 4.0.</p>
  </section>;
 }

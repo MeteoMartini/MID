@@ -14,7 +14,6 @@
 /* MID v0.9.85.429 · Kilo UI-P0: canonical touch and safe areas. */
 .favorite-strip button,.favorite-bubbles>button,.favorite-strip-manage,.detail-legend-toggle{min-height:44px}
 .favorite-strip-manage,.detail-legend-toggle{min-width:44px}
-.place-warning-status{min-height:48px}
 @media(max-width:680px){
  .meteogram-day .detail-legend-toolbar{justify-content:flex-start}
 }

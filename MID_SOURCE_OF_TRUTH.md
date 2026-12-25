@@ -1,3 +1,63 @@
+# MID v0.9.85.691 · ICON-Karten bis +180 h, Ausblick nach DWD-Schwellen
+
+- Promovierte v0.9.85.690: Main = mid-stable = Tag 5cd9eadf2fd430540338b88e164ebdad06fba83c.
+
+# MID v0.9.85.690 · Extremwetter-Ausblick repariert, Warnmengen und Schneemengen richtig
+
+- Promovierte v0.9.85.689: Main = mid-stable = Tag 592cf2adf0098e73aeba51522f9b1eef438f4698.
+
+# MID v0.9.85.689 · Lesbare 7-Tage-Kurve, 14-Tage-Ensembles im Widget-Export
+
+- Promovierte v0.9.85.688: Main = mid-stable = Tag 6f94d41b96e6d1bc0b4b4734bad3bfc3b68298bb.
+
+# MID v0.9.85.688 · Karten bleiben bei DWD-Ausfall sichtbar, kürzerer Release-Ablauf
+
+- Promovierte v0.9.85.687: Main = mid-stable = Tag a336f234b8c41c9e19ba62fd8c5c0388a5e5ce92.
+
+# MID v0.9.85.687 · Höhenangaben bei amtlichen Warnungen, genauere Windwerte, Satellit neben Radar
+
+- Promovierte v0.9.85.686: Main = mid-stable = Tag 3a7d67e62913b1242a303b3c8c50868981bc6b1e.
+
+# MID v0.9.85.686 · Radar-Nowcast außerhalb Deutschlands wieder da, Bergwetter lesbarer
+
+- Promovierte v0.9.85.685: Main = mid-stable = Tag 9d26e927b3d2dca7f41a6b0d4ca97712a63d246b.
+
+# MID v0.9.85.685 · Aktuelle Karten- und Build-Bibliotheken
+
+- Promovierte v0.9.85.684: Main = mid-stable = Tag fa8f2d3393ac2848d05f65ce7dcf683b9510397b.
+
+# MID v0.9.85.684 · Einheitliche Gestaltung für Reise, Flug, Events, Suche und Einstellungen
+
+- Promovierte v0.9.85.683: Main = mid-stable = Tag bc8e16896e937f7380b2c13f5e74cd072d6384f1.
+
+# MID v0.9.85.683 · Einheitliche Gestaltung, reparierte Kopfleiste, schnellerer Start
+
+- Promovierte v0.9.85.682: Main = mid-stable = Tag 341f3a8240c320af7779ae39f2142754565bbefd.
+
+# MID v0.9.85.682 · Fehlende Wetterdaten ehrlich anzeigen, Modelldaten zuverlässiger laden
+
+- Promovierte v0.9.85.681: Main = mid-stable = Tag 3f1f2230aab37f55b6042656c7dff3f7977dc5e1.
+
+# MID v0.9.85.681 · Events und Reisen aktuell, klare Wetterlegende, einheitliche Rundung
+
+- Promovierte v0.9.85.680: Main = mid-stable = Tag c7de19d861b7e16c1937a27f131511231895a5a9.
+
+# MID v0.9.85.680 · Glatteis sichtbar, Regenende erkannt, Modellläufe richtig datiert
+
+- Promovierte v0.9.85.679: Main = mid-stable = Tag 45209a165df74994c42107cf941d17c3d81b18c7.
+
+# MID v0.9.85.679 · Kein Quellenausfall erscheint mehr als Entwarnung
+
+- Promovierte v0.9.85.678: Main = mid-stable = Tag 5fa418727db5fade5a9e646db8113ca67a04b045.
+
+# MID v0.9.85.678 · Umgebungskarte ohne leere Bilder
+
+- Promovierte v0.9.85.677: Main = mid-stable = Tag ad3707e6f31eea7735e313da47abc3de931c191a.
+
+# MID v0.9.85.677 · Bewölkung folgt den Meldungen in der Nähe
+
+- Promovierte v0.9.85.676: Main = mid-stable = Tag 5ade8fc6f7548eec09b49b8415f11d230a657659.
+
 # MID v0.9.85.676 · Amtliche Warnungen laden schneller
 
 - Promovierte v0.9.85.675: Main = mid-stable = Tag 9bae185b530f59de3117ecd9497ba9bdcdaec5ba.

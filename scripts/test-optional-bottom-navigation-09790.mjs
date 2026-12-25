@@ -19,9 +19,8 @@ assert.ok(!app.includes('bottom-bar-display-settings')&&!app.includes('setBottom
 for(const token of [
  '--mid18-mobile-nav-reserve',
  '.navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs',
- '.dashboard-section-quick.dashboard-bottom-tabs.is-scroll-hidden',
  'position:fixed!important',
- 'grid-template-columns:repeat(5,minmax(0,1fr))!important',
+ 'grid-template-columns:repeat(5,auto)!important',
  'transform:none!important',
  'visibility:visible!important',
  'overflow-x:auto!important',

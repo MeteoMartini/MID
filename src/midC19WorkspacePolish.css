@@ -2,52 +2,7 @@
    zusammenhängende Instrumente. Datenumfang und meteorologische Farben bleiben gleich. */
 
 /* 7 Tage: ein durchgehendes, horizontal bedienbares Tagesband auch im Hochformat. */
-@media(max-width:900px) and (orientation:portrait){
- html[data-mid-design='next'] .cockpit-seven-grid{
-  grid-template-columns:repeat(var(--cockpit-day-count),minmax(112px,1fr))!important;
-  grid-auto-flow:row!important;
-  overflow-x:auto!important;
-  overflow-y:visible!important;
-  overscroll-behavior-x:contain!important;
-  scroll-snap-type:x mandatory!important;
-  scrollbar-width:none!important;
- }
- html[data-mid-design='next'] .cockpit-seven-grid::-webkit-scrollbar{display:none!important}
- html[data-mid-design='next'] .cockpit-seven-grid>.cockpit-day{
-  grid-column:auto!important;
-  grid-row:auto!important;
-  width:auto!important;
-  min-width:112px!important;
-  min-height:166px!important;
-  padding:9px 8px!important;
-  border-right:1px solid var(--c8-line)!important;
-  border-bottom:0!important;
-  scroll-snap-align:start!important;
- }
- html[data-mid-design='next'] .cockpit-seven-grid>.cockpit-day.active{
-  box-shadow:inset 0 3px 0 var(--primary)!important;
- }
- html[data-mid-design='next'] .cockpit-seven-grid>.cockpit-day-hourly-accordion{
-  position:sticky!important;
-  left:0!important;
-  grid-column:1/-1!important;
-  grid-row:auto!important;
-  justify-self:start!important;
-  width:min(calc(100dvw - 28px),760px)!important;
-  max-width:calc(100dvw - 28px)!important;
- }
-}
 
-@media(max-width:360px) and (orientation:portrait){
- html[data-mid-design='next'] .cockpit-seven-grid{
-  grid-template-columns:repeat(var(--cockpit-day-count),minmax(106px,1fr))!important;
- }
- html[data-mid-design='next'] .cockpit-seven-grid>.cockpit-day{min-width:106px!important}
- html[data-mid-design='next'] .cockpit-seven-grid>.cockpit-day-hourly-accordion{
-  width:calc(100dvw - 20px)!important;
-  max-width:calc(100dvw - 20px)!important;
- }
-}
 
 /* 14 Tage: Parameterwahl als ruhige Tab-Leiste statt drei weiterer Karten. */
 html[data-mid-design='next'] .ensemble-presentation-cockpit .ensemble-metric-deck{
@@ -180,24 +135,21 @@ html[data-mid-design='next'] .ensemble-presentation-cockpit .ensemble-metric-min
  }
  html[data-mid-design='next'] .composite-layer-switches .composite-switch.compact small,
  html[data-mid-design='next'] .composite-focus-layer-switches .composite-switch.compact small{display:none!important}
- html[data-mid-design='next'] .composite-focus-mode .composite-maplibre,
- html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-shell{
+ html[data-mid-design='next'] .composite-focus-mode .composite-maplibre{
   height:clamp(360px,57dvh,600px)!important;
   min-height:360px!important;
  }
 }
 
 @media(max-width:430px){
- html[data-mid-design='next'] .composite-focus-mode .composite-maplibre,
- html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-shell{
+ html[data-mid-design='next'] .composite-focus-mode .composite-maplibre{
   height:clamp(340px,55dvh,520px)!important;
   min-height:340px!important;
  }
 }
 
 @media(max-width:850px) and (orientation:landscape){
- html[data-mid-design='next'] .composite-focus-mode .composite-maplibre,
- html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-shell{
+ html[data-mid-design='next'] .composite-focus-mode .composite-maplibre{
   height:calc(100dvh - max(82px,env(safe-area-inset-top) + 62px))!important;
   min-height:250px!important;
   max-height:520px!important;
@@ -213,6 +165,5 @@ html[data-mid-design='next'] .ensemble-presentation-cockpit .ensemble-metric-min
 }
 
 @media(prefers-reduced-motion:reduce){
- html[data-mid-design='next'] :is(.cockpit-seven-grid,.ensemble-metric-deck),
- html[data-mid-design='next'] :is(.composite-layer-switches,.composite-focus-layer-switches){scroll-behavior:auto!important}
+ html[data-mid-design='next'] :is(.ensemble-metric-deck),html[data-mid-design='next'] :is(.composite-layer-switches,.composite-focus-layer-switches){scroll-behavior:auto!important}
 }

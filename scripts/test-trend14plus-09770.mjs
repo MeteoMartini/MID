@@ -9,7 +9,7 @@ const foundation=fs.readFileSync(path.join(process.cwd(),'src','styles-src','00-
 const features=fs.readFileSync(path.join(process.cwd(),'src','styles-src','10-features.css'),'utf8');
 
 const checks=[
-  ['trend panel title',source.includes('<h3>Wochenentwicklung</h3>')],
+  ['trend panel title',source.includes('title="Wochenentwicklung"')],
   ['week blocks start at day 15 and exclude incomplete 7-day periods',source.includes('for(let start=14;start+7<=time.length;start+=7)')&&source.includes('hasCompleteSubseasonalWeek(time.slice(start,start+7))')&&source.includes('if(!hasConsecutiveSubseasonalDates(time))return weeks')],
   ['ecmwf seasonal endpoint',source.includes("const SEASONAL_ENDPOINT='https://seasonal-api.open-meteo.com/v1/seasonal'")],
   ['ecmwf model explicit',source.includes("models:'ecmwf_ec46'")],
@@ -29,17 +29,13 @@ const checks=[
   ['default metric resolves to temperature',source.includes("return 'temperature';")&&source.includes("catch{return 'temperature';}")],
   ['last selected metric is persisted',source.includes("localStorage.setItem('mid:subseasonal-trend:metric',metric)")],
   ['equal-weight multi-model resampling retained',source.includes('contributors.flatMap(samples=>resample(samples))')],
-  ['point tooltip hit areas present',source.includes('subseasonal-point-hit')],
-  ['point tooltip content present',source.includes('subseasonal-point-tooltip')&&source.includes('<AppPortalPopover')],
-  ['tooltip separates core and outer spread',source.includes('P25–P75')&&source.includes('P10–P90')&&source.includes('subseasonal-tooltip-series')],
-  ['spread legend differentiates outer and inner bands',source.includes('outer-spread')&&source.includes('inner-spread')],
+  ['tooltip separates core and outer spread',source.includes('<PeriodChart')&&source.includes('low:display(value?.p10),q25:display(value?.p25)')],
   ['tmin uncertainty uses Tmin series color',source.includes("color:'var(--param-temperature-min)'")],
   ['tmax/tmin climate colors match 14d contract',source.includes("climateColor:'var(--param-temperature-max-climate)'")&&source.includes("climateColor:'var(--param-temperature-min-climate)'" )],
-  ['scalar climate line uses parameter color',features.includes('stroke:color-mix(in srgb,var(--trend-color) 72%,var(--muted))')],
   ['ec46-only tail-period note present',source.includes('Ab Tag 36 steht derzeit nur EC46 zur Verfügung')],
   ['model metadata api present',source.includes("MODEL_METADATA_BASE='https://api.open-meteo.com/data'")&&source.includes("fetchModelMetadata('ecmwf_ec46'")&&source.includes("fetchModelMetadata('ncep_gefs05'")],
   ['real model run initialisation shown in model pills without redundant header',!source.includes('<b>Modellstand:</b>')&&source.includes('runInitialisationTime')&&source.includes('Lauf ${formatModelRun(model.runInitialisationTime)} UTC')],
-  ['fetch time is labelled separately from model run',source.includes('Datenabruf {formatDateTime(data.fetchedAt)} UTC')],
+  ['fetch time is labelled separately from model run',source.includes('Datenabruf ${formatDateTime(data.fetchedAt)} UTC')],
   ['dark theme parameter colors are concrete values',!foundation.includes('--param-precipitation:var(--param-precipitation)')&&!foundation.includes('--param-wind:var(--param-wind)')&&!foundation.includes('--param-gust:var(--param-gust)')],
   ['comparison list label reflects metric',source.includes('<h4>{def.label} je Wochenblock</h4>')]
 ];

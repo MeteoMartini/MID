@@ -1,8 +1,7 @@
 import {readFile} from 'node:fs/promises';
 
-const [water,styles,pkg,baseline]=await Promise.all([
+const [water,pkg,baseline]=await Promise.all([
   readFile(new URL('../src/WaterSportsPanel.tsx',import.meta.url),'utf8'),
-  readFile(new URL('../src/styles.css',import.meta.url),'utf8'),
   readFile(new URL('../package.json',import.meta.url),'utf8'),
   readFile(new URL('../MID_BASELINE.json',import.meta.url),'utf8')
 ]);
@@ -12,20 +11,15 @@ for(const token of [
   'function tideEventsFromSeries(series:TideSeries,startIndex=0,limit=36)',
   'function tideSeriesForDate(data:MarineForecast|undefined,date:string)',
   'function tideEventsForDate(data:MarineForecast|undefined,date:string)',
-  'function WaterTideRow({points,events}',
-  '>Gezeiten<',
+  'function tideTurns(events:TideEvent[])',
   "event.kind==='high'?'Flut':'Ebbe'",
   'timeLabel(event.time)} · {seaLevelText(event.level)',
-  '<WaterTideRow points={points} events={tideEventsForDate(marine,window.date)}/>',
+  "label:'Gezeiten',cells:{span:tideTurns(tideEventsForDate(marine,window.date))}",
   'Gezeiten werden unabhängig vom angezeigten Aktivitätszeitfenster für den gesamten jeweiligen Kalendertag aufgeführt.',
-  '<h3>Gezeiten</h3>',
+  '<PlanSection title="Gezeiten"',
   'if(windows.length>=3)break'
 ])need('Wasserwetter-Tidenmatrix',water,token);
-for(const token of [
-  '.water-matrix-tide-row>.water-matrix-tide-events{grid-column:2/-1!important',
-  '.water-matrix-tide-events>span.high b{color:#38bdf8}',
-  '.water-matrix-tide-events>span.low b{color:#60a5fa}'
-])need('Wasserwetter-Tidenstil',styles,token);
+need('Tiden über alle Spalten',(await import('node:fs')).readFileSync('src/design-recoding/ProfileTable.tsx','utf8'),'<td colSpan={columns.length}>{row.cells.span}</td>');
 need('Package-Test',pkg,'test:water-tide-matrix');
 need('Baseline-Test',baseline,'scripts/test-water-tide-matrix-081815.mjs');
 if(failures.length){console.error('Gezeiten-/Wasserstandsmatrix-Prüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}

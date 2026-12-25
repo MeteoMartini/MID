@@ -17,33 +17,6 @@ html[data-mid-design='next'] .app.navigation-bottom-tabs{
   radial-gradient(900px 480px at 18% -10%,color-mix(in srgb,var(--primary) 12%,transparent),transparent 72%),
   radial-gradient(760px 420px at 100% 15%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 74%),var(--bg);
 }
-html[data-mid-design='next'] .place{
- max-width:1540px;margin-inline:auto;padding:clamp(12px,1.8vw,24px);
-}
-html[data-mid-design='next'] .hero.current-compact{
- position:relative;isolation:isolate;padding:clamp(14px,2.2vw,28px)!important;overflow:hidden!important;
- border:1px solid var(--c7c-line)!important;border-radius:28px!important;
- background:linear-gradient(130deg,color-mix(in srgb,var(--c7c-panel) 94%,#fff),var(--c7c-panel) 52%,color-mix(in srgb,var(--c7c-raised) 86%,transparent))!important;
- box-shadow:var(--c7c-shadow)!important;
-}
-html[data-mid-design='next'] .hero.current-compact::before{
- content:"";position:absolute;z-index:-1;inset:auto -10% -45% 38%;height:250px;border-radius:50%;
- background:radial-gradient(closest-side,color-mix(in srgb,var(--primary) 16%,transparent),transparent);pointer-events:none;
-}
-html[data-mid-design='next'] .hero.current-compact .current-weather-overview{gap:clamp(10px,1.6vw,22px)!important;align-items:center}
-html[data-mid-design='next'] .hero.current-compact .current-weather-icon{filter:drop-shadow(0 12px 18px color-mix(in srgb,var(--primary) 19%,transparent));transform:scale(1.08)}
-html[data-mid-design='next'] .hero.current-compact .current-weather-overview>article>strong{color:var(--c7c-ink);letter-spacing:-.055em}
-html[data-mid-design='next'] .hero.current-compact .current-weather-overview>article>b{font-size:clamp(13px,1.2vw,17px);line-height:1.3}
-html[data-mid-design='next'] .hero.current-compact .current-weather-facts{gap:8px!important}
-html[data-mid-design='next'] .hero.current-compact .current-weather-facts>span{
- border:1px solid color-mix(in srgb,var(--c7c-line) 58%,transparent)!important;border-radius:16px!important;
- background:color-mix(in srgb,var(--c7c-raised) 82%,transparent)!important;box-shadow:none!important;
-}
-html[data-mid-design='next'] .hero.current-compact .current-weather-overview>.hero-day-range,
-html[data-mid-design='next'] .hero.current-compact :is(.current-nowcards aside,.current-compact-source>aside){
- border-color:color-mix(in srgb,var(--c7c-line) 62%,transparent)!important;background:color-mix(in srgb,var(--surface) 78%,transparent)!important;
- box-shadow:0 8px 22px rgba(8,36,59,.06)!important;
-}
 html[data-mid-design='next'] .metrics{gap:12px!important;margin-top:14px!important}
 html[data-mid-design='next'] .metrics .card{border:1px solid color-mix(in srgb,var(--c7c-line) 45%,transparent)!important;border-radius:18px!important;background:var(--c7c-panel)!important;box-shadow:0 8px 20px rgba(8,36,59,.055)!important}
 html[data-mid-design='next'] :is(.modern-map-focus-shell,.modern-planner-hub,.forecast-cockpit){
@@ -79,7 +52,7 @@ html[data-mid-design='next'] .modern-map-focus-shell .composite-switch.compact{
  background:color-mix(in srgb,var(--surface) 80%,transparent)!important;
 }
 html[data-mid-design='next'] .modern-map-focus-shell .composite-switch.active{background:color-mix(in srgb,var(--primary) 12%,var(--c7c-raised))!important}
-html[data-mid-design='next'] .modern-map-focus-shell :is(.radarmap,.composite-map-frame){border-radius:21px!important;overflow:hidden}
+html[data-mid-design='next'] .modern-map-focus-shell :is(.radarmap){border-radius:21px!important;overflow:hidden}
 html[data-mid-design='next'] .modern-map-focus-shell .composite-data-state{
  border-radius:999px!important;border-color:color-mix(in srgb,var(--c7c-line) 62%,transparent)!important;
  background:color-mix(in srgb,var(--surface) 86%,transparent)!important;box-shadow:0 7px 18px rgba(8,36,59,.12)!important;
@@ -139,9 +112,6 @@ html[data-mid-design='next'] .composite-frame-markers>i.forecast{background:#735
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{width:72px!important;padding:7px!important}
 }
 @media (max-width:850px){
- html[data-mid-design='next'] .place{padding:12px 10px 106px}
- html[data-mid-design='next'] .hero.current-compact{padding:14px!important;border-radius:22px!important}
- html[data-mid-design='next'] .hero.current-compact .current-weather-facts>span{border-radius:13px!important}
  html[data-mid-design='next'] :is(.modern-map-focus-shell,.modern-planner-hub,.forecast-cockpit){border-radius:22px!important}
  html[data-mid-design='next'] .modern-map-focus-shell .composite-view-tabs>button{min-height:48px!important;justify-content:center!important;padding:6px!important}
  html[data-mid-design='next'] .modern-map-focus-shell .composite-view-tabs>button small{display:none!important}
@@ -152,4 +122,3 @@ html[data-mid-design='next'] .composite-frame-markers>i.forecast{background:#735
  html[data-mid-design='next'] .short-term-strip{grid-auto-columns:86px!important}
  html[data-mid-design='next'] .short-term-strip>button{min-width:86px;min-height:170px;padding-inline:5px!important}
 }
-@media (prefers-reduced-motion:reduce){html[data-mid-design='next'] .hero.current-compact .current-weather-icon{transform:none}}

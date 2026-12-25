@@ -13,7 +13,6 @@ html[data-mid-design='next']{
 
 /* Shared labels and metadata: readable, less mechanical. */
 html[data-mid-design='next'] :is(
- .mid-metric-label,
  .mid-data-status small,
  .mid-insight small,
  .forecast-date small,
@@ -22,11 +21,7 @@ html[data-mid-design='next'] :is(
  .warning-event-tab-head small,
  .warning-event-main small,
  .warning-event-origin,
- .water-profile-eyebrow,
- .water-metric-copy small,
- .meteogram-block>header small,
  .composite-presets>span,
- .cockpit-brief small,
  .cockpit-model-run-row small
 ){
  font-size:var(--mid18-text-label)!important;
@@ -37,9 +32,6 @@ html[data-mid-design='next'] :is(
 html[data-mid-design='next'] :is(
  .mid-data-status b,
  .mid-insight footer,
- .current-compact-source,
- .water-source,
- .meteogram-source-disclosure,
  .cockpit-footer-info,
  .forecast-source-diagnostics>summary
 ){
@@ -50,12 +42,7 @@ html[data-mid-design='next'] :is(
 
 html[data-mid-design='next'] :is(
  .mid-insight p,
- .water-metric-detail,
- .official-message,
- .hazard-context,
- .precip-now-info,
- .meteogram-source-disclosure p,
- .water-info small
+ .precip-now-info
 ){
  font-size:var(--mid18-text-body)!important;
  line-height:1.42!important;
@@ -65,8 +52,6 @@ html[data-mid-design='next'] :is(
 html[data-mid-design='next'] :is(
  .forecast-entry-head strong,
  .warnings-hybrid-head strong,
- .water-assessment>div>strong,
- .meteogram-block>header strong,
  .warning-event-tab-head strong
 ){
  font-size:var(--mid18-text-subhead)!important;
@@ -82,13 +67,10 @@ html[data-mid-design='next'] .mid-insight strong{
 
 /* Controls and chips: compact but not tiny. */
 html[data-mid-design='next'] :is(
- .mid-layer-chips button,
  .composite-presets button,
  .warnings-extreme-entry,
  .dashboard-bottom-tabs button span,
  .module-inline-segmented button,
- .meteogram-option,
- .water-inline-options label,
  .detail-resolution-switch button
 ){
  font-size:var(--mid18-text-control)!important;
@@ -97,8 +79,6 @@ html[data-mid-design='next'] :is(
 }
 
 html[data-mid-design='next'] :is(
- .meteogram-controls select,
- .water-inline-options select,
  .composite-advanced select
 ){
  font-size:.75rem!important;
@@ -107,11 +87,7 @@ html[data-mid-design='next'] :is(
 
 /* Avoid important weather and status information being squeezed into ellipsis. */
 html[data-mid-design='next'] :is(
- .mid-metric-label,
  .mid-data-status b,
- .water-metric-detail,
- .water-source,
- .current-compact-source,
  .forecast-meta small,
  .warnings-hybrid-head>div>span,
  .warning-event-main small
@@ -122,10 +98,6 @@ html[data-mid-design='next'] :is(
  overflow-wrap:anywhere;
 }
 
-html[data-mid-design='next'] .mid-metric>strong{
- font-size:1rem!important;
- line-height:1.15!important;
-}
 
 html[data-mid-design='next'] .forecast-meta b{
  font-size:.875rem!important;
@@ -140,23 +112,15 @@ html[data-mid-design='next'] .warning-event-main strong{
  text-overflow:clip!important;
 }
 
-html[data-mid-design='next'] .official-alert-head>strong{
- line-height:1.28!important;
-}
 
-html[data-mid-design='next'] .water-metric-copy strong{
- line-height:1.15!important;
-}
 
 /* Reduce shouty all-caps feeling while keeping semantic eyebrows. */
 html[data-mid-design='next'] :is(
- .mid-metric-label,
  .mid-data-status small,
  .mid-insight small,
  .forecast-date small,
  .warnings-hybrid-head small,
  .warning-event-tab-head small,
- .water-profile-eyebrow,
  .composite-presets>span
 ){
  letter-spacing:var(--mid18-track-label)!important;
@@ -164,9 +128,6 @@ html[data-mid-design='next'] :is(
 
 /* Mobile readability: preserve density without micro typography. */
 @media(max-width:620px){
- html[data-mid-design='next'] .dashboard-bottom-tabs button span{
-  font-size:.75rem!important;
- }
  html[data-mid-design='next'] .mid-data-status{
   align-items:flex-start!important;
  }
@@ -185,23 +146,13 @@ html[data-mid-design='next'] :is(
  html[data-mid-design='next'] .warning-event-main{
   gap:4px!important;
  }
- html[data-mid-design='next'] .water-source{
-  font-size:.75rem!important;
-  line-height:1.38!important;
- }
- html[data-mid-design='next'] .current-compact-source{
-  font-size:.75rem!important;
-  line-height:1.35!important;
- }
 }
 
 /* iOS focus: avoid Safari auto-zoom on the main responsive selectors. */
 @media(max-width:850px) and (pointer:coarse){
  html[data-mid-design='next'] :is(
-  .meteogram-controls select,
-  .water-inline-options select,
-  .composite-advanced select
- ){
+ .composite-advanced select
+){
   font-size:max(16px,1rem)!important;
  }
 }
@@ -211,7 +162,16 @@ html[data-mid-design='next'] :is(
  html[data-mid-design='next'] .warning-event-origin{
   padding-inline:4px!important;
  }
- html[data-mid-design='next'] .water-metric-card{
-  min-width:0!important;
- }
 }
+
+/* App frame: one font size per element. Tab labels take the control size above. */
+html[data-mid-design='next'] .brand-version{font-size:.75rem;font-weight:600;line-height:1.35}
+html[data-mid-design='next'] .header-favorites .favorite-bubbles>button b{font-size:.75rem;font-weight:400}
+html[data-mid-design='next'] .app>footer,html[data-mid-design='next'] .app>footer>:is(.footer-legal-link,.mode-info)>:is(button,span),html[data-mid-design='next'] .app>footer>.footer-legal-link{font-size:.75rem}
+html[data-mid-design='next'] .app>footer>.footer-legal-link,html[data-mid-design='next'] .app>footer>.mode-info>button{min-height:44px!important;padding-inline:.875rem;font-size:.75rem;font-weight:600}
+html[data-mid-design='next'] .dashboard-bottom-tabs button span{font-weight:600!important}
+@media(max-width:620px){html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button>b{display:none!important}}
+/* Ensemble axes: one size for days and values, on screen and in exported pictures.
+   Pixels like the plot itself: enlarged text would push neighbouring days into each other. */
+:is(.ensemble-date-axis-tick,.ensemble-temperature-canvas .recharts-cartesian-axis-tick tspan,.ensemble-rain-chart-core .recharts-cartesian-axis-tick tspan,.ensemble-wind-chart-core .recharts-cartesian-axis-tick tspan){font-size:12px}
+@media(max-width:620px){:is(.ensemble-date-axis-tick,.ensemble-temperature-canvas .recharts-cartesian-axis-tick tspan,.ensemble-rain-chart-core .recharts-cartesian-axis-tick tspan,.ensemble-wind-chart-core .recharts-cartesian-axis-tick tspan){font-size:10px}}

@@ -35,6 +35,6 @@ for(const token of ['Unabhängige Wetterwahrheit','Systemgüte {Math.round(repor
 requireTokens('Systemeinstellungen',settings,['Lokaler Wetterzwilling','Best Match lokal nachkorrigieren','Radar-/Nowcast im Lernkreis']);
 requireTokens('App-Integration',app,['WeatherTwinSettingsPanel','finalizedHours=useMemo(()=>{const core=finalizeForecastHours(','displayHours=finalizedHours.hours','displayDays=useMemo','recordForecastCapture(','recordLiveTwinObservation(','twinActive={twinForecastActive}']);
 requireTokens('Ensembleparameter',weather,['gust?:number','sunshineDuration?:number','wind_gusts_10m','sunshine_duration']);
-requireTokens('Wetterzwilling-Styling',styles,['.weather-twin-panel','.weather-twin-health','.weather-twin-spatial','.weather-twin-personal','.weather-twin-active-badge']);
+requireTokens('Wetterzwilling-Styling',styles,['.weather-twin-panel','.weather-twin-active-badge']);
 if(failures.length){console.error('Lokaler-Wetterzwilling-Stufenprüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Lokaler Wetterzwilling Stufen 1–4 geprüft: Wahrheitskern, Lernen, aktive Assimilation und persönliche Entscheidungen sind integriert.');

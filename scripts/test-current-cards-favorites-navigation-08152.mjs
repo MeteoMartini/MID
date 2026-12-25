@@ -47,8 +47,7 @@ for(const token of [
   '.metrics .air-quality-card header>.mode-info,',
   '.metrics .sun-moon-card header>.mode-info',
   'width:22px;',
-  'height:22px;',
-  '.favorite-manager-list>article.current-favorite-row'
+  'height:22px;'
 ])need('Aktuelle-Daten-Info und Favoritenmarkierung',styles,token);
 
 

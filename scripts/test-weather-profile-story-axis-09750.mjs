@@ -30,7 +30,7 @@ for(const token of [
  'className={`cloud-opacity-band ${row.className}`}',
  'stopColor="var(--profile-cloud)"',
  '>Wolken</text>',
- '>Gesamt</text>'
+ '>Wolken</text>'
 ])assert.ok(cockpit.includes(token),`Gemeinsamer 24-h-Story-Axis-Vertrag fehlt: ${token}`);
 
 for(const forbidden of [

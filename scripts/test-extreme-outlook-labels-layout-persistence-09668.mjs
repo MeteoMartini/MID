@@ -22,7 +22,7 @@ assert.ok(modelledAreas.includes('overlapsStronger'),'Stärkere eingebettete Ker
 for(const token of ["type:'MultiPolygon'",'FeatureCollection<MultiPolygon','contourPolygons'])assert.ok(geojsonSource.includes(token),`Nativer GeoJSON-Kartenlayer fehlt: ${token}`);
 assert.ok(overlay.includes('fallback&&contours.length>0?<CanvasOverlay')&&overlay.includes('render={drawFallback}'),'Canvas darf ausschließlich als dokumentierter Notfall-Ersatz für nicht gerenderte native Flächen erscheinen.');
 assert.ok(!overlay.includes('<CanvasOverlay id="extreme-outlook-areas"'),'Unbedingte ältere DOM-Canvas-Layer dürfen die MapLibre-Kartenbeschriftungen nicht überdecken.');
-for(const token of ['.extreme-map .maplibregl-popup-content','background:#fff','font-size:11px','.extreme-validity b{font-size:13px','.extreme-period-tabs small{max-width:190px'])assert.ok(styles.includes(token),`Lesbarkeitsregel fehlt: ${token}`);
+for(const token of ['.extreme-map .maplibregl-popup-content','background:#fff','font-size:11px','.extreme-validity b{font-size:.75rem','.extreme-period-tabs small{max-width:190px'])assert.ok(styles.includes(token),`Lesbarkeitsregel fehlt: ${token}`);
 
 for(const token of ['DashboardModuleSettingsUpdater','onChange(current=>moveDashboardModule','onChange(current=>({...current'])assert.ok(settings.includes(token),`Funktionale Sektionsänderung fehlt: ${token}`);
 for(const token of ['updateDashboardModuleSettings=useCallback','writeDashboardModuleSettings(typeof update', 'setDashboardModuleSettings={updateDashboardModuleSettings}'])assert.ok(app.includes(token),`Synchrone App-Persistenz fehlt: ${token}`);

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Five same-cycle native GRIB fields through the immutable DWD totals pipeline."""
-import gzip,hashlib,json,re,tempfile,time
+import copy,gzip,hashlib,json,re,tempfile,time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
@@ -13,7 +13,7 @@ from build_model_map_fields import theta_e
 from dwd_icon_v1 import LOCK,_get,available_hours,fetch,load_grid,remap
 from independent_endpoint import BASE
 from pressure_centers import pressure_centers
-from synoptic_inventory import frame_references
+from synoptic_inventory import PREVIOUS,continuation,frame_references
 from pressure_contour_spacing import pressure_spacing,line_spacing
 CORE_HOURS=(0,3,6,9,12,18,24,36,48)
 HOURS=(0,3,6,9,12,15,18,21,24,30,36,42,48)
@@ -215,14 +215,22 @@ def restore_cache(output):
             try:
                 stamp=datetime.fromisoformat(p['run']);age=datetime.now(timezone.utc)-stamp
                 if model not in (*MODELS,'gfs','ifs') or age<timedelta(hours=-1) or age>timedelta(hours=24) or not set(CORE_HOURS).issubset(f['hour'] for f in p['frames']) or any(f['hour'] not in ALLOWED_HOURS for f in p['frames']) or len({f['hour'] for f in p['frames']})!=len(p['frames']):continue
-                references=list(frame_references(p))
-                for prefix,f in references:
-                    if f['file']!=f"{model}-{prefix}{f['hour']:03d}.bin" or not re.fullmatch('[a-f0-9]{64}',f['sha256']) or not 0<f['bytes']<=12_000_000:raise ValueError('cached reference')
+                def named(part,start=''):
+                    for prefix,f in frame_references(part):
+                        if f['file']!=f"{start}{model}-{prefix}{f['hour']:03d}.bin" or not re.fullmatch('[a-f0-9]{64}',f['sha256']) or not 0<f['bytes']<=12_000_000:raise ValueError('cached reference')
+                        yield prefix,f
+                references=list(named(p))
                 def load(reference):
                     f=reference[1];content=_get(BASE+key.rsplit('/',1)[0]+'/'+f['file'],25).content
                     if len(content)!=f['bytes'] or hashlib.sha256(content).hexdigest()!=f['sha256']:raise ValueError('cached digest')
                     return f['file'],content
-                with ThreadPoolExecutor(max_workers=8) as pool:pending=list(pool.map(load,references))
+                def load_all(references):
+                    with ThreadPoolExecutor(max_workers=8) as pool:return list(pool.map(load,references))
+                pending=load_all(references)
+                # The kept terms of the longer run are an addition: they never cost the model itself.
+                if previous:=p.pop('previous',None):
+                    try:pending+=load_all(list(named(previous,PREVIOUS)));p['previous']=previous
+                    except (requests.RequestException,ValueError,KeyError):print(f'::notice::{model}: earlier longer run not reusable',flush=True)
                 output.mkdir(parents=True,exist_ok=True)
                 for name,data in pending:(output/name).write_bytes(data)
                 cached[model]=p
@@ -232,6 +240,9 @@ def restore_cache(output):
 
 def build(output):
     products={};errors={};cached=restore_cache(output);optional_deadline=None
+    # Held before a new run reuses the same file names.
+    def held(part):return copy.deepcopy(part),{f['file']:(output/f['file']).read_bytes() for _,f in frame_references(part)}
+    earlier={model:[held(part) for part in (p,p.get('previous')) if part] for model,p in cached.items()}
     builders={model:(model_product if model in MODELS else global_product) for model in ('icon-d2','icon-eu','gfs','ifs','icon')}
     # Established cores first. The new ICON product is optional and sparse.
     for model,builder in builders.items():
@@ -262,6 +273,12 @@ def build(output):
     build_overview(products,output)
     from build_flight_area_fields import build as build_flight_area
     build_flight_area(products,output)
+    for model,product in products.items():
+        product.pop('previous',None)
+        if earlier.get(model) and (kept:=continuation(product,earlier[model],datetime.now(timezone.utc))):
+            product['previous'],files=kept
+            for name,data in files.items():(output/name).write_bytes(data)
+            print(f"{model}: {len(product['previous']['frames'])} later terms kept from run {product['previous']['run']}",flush=True)
     if not products:raise RuntimeError('no complete synoptic model')
     payload={'schema':'mid.synoptic.fields.v1','generatedAt':datetime.now(timezone.utc).isoformat(),'algorithm':ALGORITHM,'models':products,'unavailable':errors};(output/'index.json').write_text(json.dumps(payload,separators=(',',':'),ensure_ascii=False)+'\n');return payload
 if __name__=='__main__':

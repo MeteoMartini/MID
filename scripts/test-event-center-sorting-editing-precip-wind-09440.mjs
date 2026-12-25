@@ -13,12 +13,12 @@ assert.match(planner,/<option value="favorites">Favoriten zuerst<\/option>/,'Fav
 assert.match(planner,/<option value="updated">Zuletzt geändert<\/option>/,'Änderungssortierung fehlt.');
 assert.match(planner,/<option value="title">Titel A–Z<\/option>/,'Titelsortierung fehlt.');
 assert.match(planner,/const \[sortMode,setSortMode\]=useState<EventSortMode>\(\(\)=>storedSortMode\(\)\)/,'Persistente Sortierauswahl fehlt.');
-assert.match(styles,/\.event-center-sort\{/,'Sortiersteuerung ist nicht gestaltet.');
+assert.match(planner,/<Field label="Sortierung">/,'Sortiersteuerung ist nicht gestaltet.');
 
 assert.match(planner,/const \[editingRecordId,setEditingRecordId\]=useState\(''\)/,'Bearbeitungszustand fehlt.');
 assert.match(planner,/const id=editingRecordId\|\|currentSavedRecord\?\.id\|\|buildEventCenterId/,'Bearbeitete Events müssen ihre bestehende ID behalten.');
 assert.match(planner,/setEditingRecordId\(record\.id\)/,'Geladenes Event wird nicht in den Bearbeitungsmodus übernommen.');
-assert.match(planner,/<Pencil size=\{15\}\/> Bearbeiten/,'Explizite Bearbeiten-Aktion fehlt.');
+assert.match(planner,/<Pencil size=\{16\}\/>Bearbeiten/,'Explizite Bearbeiten-Aktion fehlt.');
 assert.match(planner,/editingRecordId\?'Änderungen prüfen':'Wetter prüfen'/,'Bearbeitungs-CTA fehlt.');
 
 assert.match(engine,/compactPrecipitationTypeLabel/,'Appweite Niederschlagsart-Beschriftung wird in der Event-Engine nicht verwendet.');
@@ -27,7 +27,7 @@ assert.match(eventCenter,/precipitationProbabilityRelevant\?:number\|null/,'Rele
 assert.match(eventCenter,/precipitationTypeLabel\?:string/,'Niederschlagsart-Label fehlt im EventSummary.');
 assert.match(planner,/eventPrecipLabel\(plan\.summary\).*eventPrecipProbability\(plan\.summary\).*%/s,'Niederschlagsart und passende Wahrscheinlichkeit werden nicht gemeinsam ausgegeben.');
 
-assert.match(planner,/Wind \$\{wind\(plan\.summary\.windMax[\s\S]*?· G \$\{wind\(plan\.summary\.gustMax/,'Event-Kompaktzeile muss Wind und Böen gemeinsam mit G-Kennzeichnung nennen.');
+assert.match((await import('node:fs')).readFileSync('src/EventSummaryValues.tsx','utf8'),/\{wind\(summary\.windMax[\s\S]*?· G \{wind\(summary\.gustMax/,'Event-Kompaktzeile muss Wind und Böen gemeinsam mit G-Kennzeichnung nennen.');
 assert.match(planner,/\{wind\(point\.wind[\s\S]*?· G \{wind\(point\.gust/,'Stündlicher Eventverlauf muss Wind und Böen gemeinsam mit G-Kennzeichnung nennen.');
 assert.match(eventCenter,/rounded\(summary\.gustMax\)/,'Böen fehlen im Änderungs-Signaturvertrag.');
 assert.match(eventCenter,/gustDelta/,'Böenänderungen werden im Event-Center nicht bewertet.');

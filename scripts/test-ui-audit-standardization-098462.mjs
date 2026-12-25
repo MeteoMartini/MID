@@ -22,9 +22,6 @@ for(const token of [
 ])assert.ok(css.includes(token),`Semantische Typografiestandardisierung fehlt: ${token}`);
 
 assert.ok(css.includes('/* MID v0.9.84.62 · UI-Audit: lesbare Informationshierarchie ohne Funktionsverlust */'));
-assert.ok(css.includes('.current-weather-facts>.visibility,\n  .current-weather-facts>.pressure{\n    display:grid!important;'),'Sicht und Luftdruck müssen mobil sichtbar bleiben.');
-assert.ok(css.includes('grid-template-columns:repeat(6,minmax(0,1fr))'),'Mobile Istwetter-Fakten müssen ohne Ausblendung responsiv umbrechen.');
-assert.ok(css.includes('.current-weather-facts b{\n  font-size:max(12px,var(--mid-text-sm));'),'Istwetter-Hauptwerte dürfen nicht auf historische Mikrogröße zurückfallen.');
 assert.ok(css.includes('.ensemble-hazard-tooltip>.ensemble-hazard-compact-row>.mode-info>button{\n  width:28px;'),'14d-Infoziel muss kompakt, aber besser bedienbar sein.');
 // MID .433 intentionally strengthens the former 36px coarse-pointer target.
 assert.ok(css.includes('@media(pointer:coarse)')&&css.includes('min-width:44px;\n    min-height:44px;'),'Touchgeräte benötigen mindestens 44px Trefferflächen.');

@@ -50,9 +50,9 @@ window.__negativeReports=negativeCases.map(([name,mutate])=>{
  return {name,rainScorable:Number.isFinite(report.rainBrier),temperatureScorable:Number.isFinite(report.temperatureMae),probabilitySamples:best?.parameterMetrics.probability?.samples??0,pairedDays:report.weightedValidationDays,pairedCases:report.weightedValidationCases};
 });
 createRoot(document.getElementById('root')).render(<main className="app"><Panel locationKey={key} location={location} days={[]} ensemble={[]} hours={[]}/></main>);`;
-await build({stdin:{contents:entry,loader:'tsx',resolveDir:process.cwd()},outfile:join(out,'qa.js'),bundle:true,jsx:'automatic',format:'iife',define:{'import.meta.env':'{}'},loader:{'.css':'empty'},logLevel:'silent'});
+await build({stdin:{contents:entry,loader:'tsx',resolveDir:process.cwd()},outfile:join(out,'qa.js'),bundle:true,jsx:'automatic',format:'iife',define:{'import.meta.env':'{}'},logLevel:'silent'});
 const sheets=[...readFileSync('src/main.tsx','utf8').matchAll(/import '\.\/([^']+\.css)'/g)].map(m=>m[1]);
-const server=createServer(fixtureRequestHandler({html:`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">${sheets.map(s=>`<link rel="stylesheet" href="/src/${s}">`).join('')}<style>body{margin:0;padding:12px}.app{display:block!important;max-width:1100px;margin:auto}</style></head><body><div id="root"></div><script src="/qa.js"></script></body></html>`,javascript:readFileSync(join(out,'qa.js')),styles:loadFixtureStyles(process.cwd(),sheets)}));
+const server=createServer(fixtureRequestHandler({html:`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">${sheets.map(s=>`<link rel="stylesheet" href="/src/${s}">`).join('')}<style>${readFileSync(join(out,'qa.css'),'utf8')}</style><style>body{margin:0;padding:12px}.app{display:block!important;max-width:1100px;margin:auto}</style></head><body><div id="root"></div><script src="/qa.js"></script></body></html>`,javascript:readFileSync(join(out,'qa.js')),styles:loadFixtureStyles(process.cwd(),sheets)}));
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.MID_BROWSER_EXECUTABLE?{executablePath:process.env.MID_BROWSER_EXECUTABLE}:{})});let cases=0;
 try{
@@ -74,7 +74,7 @@ try{
   }
   const control=page.locator('.forecast-verification-kpis article').last();
   assert.ok((await control.innerText()).includes('6 Tage / 6 Fälle'));
-  assert.ok((await control.getAttribute('title')).includes('gemeinsam verfügbare Parameter'));
+  await control.locator('summary').click();assert.ok((await control.locator('details p').innerText()).includes('gemeinsam verfügbare Parameter'));
   const rainKpi=page.locator('.forecast-verification-kpis article').nth(1);
   assert.equal((await rainKpi.locator('strong').innerText()).trim(),'Brier 0,00','A perfect archived Brier score is not a relative skill claim');
   assert.ok((await rainKpi.innerText()).includes('7 unabhängige Vergleichstage'),'Independent sample count must stay visible');

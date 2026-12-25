@@ -10,7 +10,7 @@ const [ensemble,climate,widgetSettings,widgetImage,widgetUrls,styles,main]=await
   read('src/widgetImageExport.ts'),
   read('src/widgetUrlExports.ts'),
   read('src/midC18WorkPackageG.css'),
-  readPresentationEntrySources(),
+  readPresentationEntrySources()
 ]);
 
 // Ensemble: bestehende 14-Tage-Fachlogik bleibt erhalten; jeder Mini-Datenpunkt besitzt
@@ -29,7 +29,7 @@ for(const token of [
 for(const token of [
   'fetchTravelClimatology',
   'climate-panel',
-  'climate-head',
+  'Modellierte Klimareferenz · 1991–2020',
   'climate-controls',
   'climate-summary',
   'climate-cloud-card',
@@ -63,15 +63,12 @@ for(const token of [
   '.climate-visual-grid',
   '.climate-month-grid',
   '.climate-chart',
-  '.apple-widget-readiness-grid > article',
-  '.apple-widget-feed-card code',
   'min-height: 44px',
   'overflow-wrap: anywhere',
   '@media (max-width: 900px)',
   '@media (max-width: 720px)',
   '@media (max-width: 430px)',
   '@media (max-width: 850px) and (orientation: landscape)',
-  'overflow-x: clip'
 ]) assert.ok(styles.includes(token),`G-Responsivevertrag fehlt: ${token}`);
 
 assert.ok(!styles.includes('min-width: 640px'), 'G darf keine starre Smartphone-Mindestbreite einführen.');

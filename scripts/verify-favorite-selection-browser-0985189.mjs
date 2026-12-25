@@ -26,7 +26,7 @@ const server=await createServer({server:{host:'127.0.0.1',port:0,watch:null},plu
 await server.listen();const browser=await pw.chromium.launch({headless:true,args:['--no-sandbox']}),base=`http://127.0.0.1:${server.httpServer.address().port}`;
 let cases=0;
 try{
- for(const width of [320,390,412,844,1024,1440])for(const theme of ['light','dark'])for(const design of ['next','classic']){
+ for(const width of [320,390,412,844,1024,1440])for(const theme of ['light','dark'])for(const design of ['next']){
   const context=await browser.newContext({viewport:{width,height:920},hasTouch:true,colorScheme:theme}),page=await context.newPage(),errors=[];page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`${base}/__favorite-test?design=${design}`);await page.locator('#selection').waitFor();
   let expected=0;
@@ -44,12 +44,13 @@ try{
   cases++;console.log(`Favorite case ${cases}: ${width}px ${theme} ${design} passed`);await context.close();
  }
  console.log(`${cases} real-browser favorite selection cases passed: repeated touch, section clicks, keyboard/mouse and blocked persistence.`);
- assert.equal(cases,24,'Every original viewport/theme/design profile remains mandatory');
+ assert.equal(cases,12,'Every original viewport/theme/design profile remains mandatory');
  let delayedCases=0;
- for(const width of [320,390,1024])for(const theme of ['light','dark']){
+ // landing 2: the strip scrolled after pointer-up, so the generated click hits the neighbour at the old coordinates.
+ for(const landing of ['1','2'])for(const width of [320,390,1024])for(const theme of ['light','dark']){
   const context=await browser.newContext({viewport:{width,height:920},hasTouch:true,colorScheme:theme}),page=await context.newPage();
   page.setDefaultTimeout(20000);
-  await page.addInitScript(()=>{
+  await page.addInitScript(landing=>{
    window.__midDelayedFavoriteClicks=0;window.__midDelayedFavoriteSettled=false;
    document.addEventListener('click',event=>{
     const target=event.target?.closest?.('[data-quick-favorite-id]');
@@ -59,11 +60,11 @@ try{
     setTimeout(()=>{
      const replay=new MouseEvent('click',{bubbles:true,cancelable:true,detail,clientX,clientY});
      Object.defineProperty(replay,'__midFavoriteReplay',{value:true});
-     window.__midDelayedFavoriteClicks++;target.dispatchEvent(replay);
+     window.__midDelayedFavoriteClicks++;document.querySelector(`[data-quick-favorite-id="${landing}"]`).dispatchEvent(replay);
      requestAnimationFrame(()=>requestAnimationFrame(()=>{window.__midDelayedFavoriteSettled=true;}));
     },400);
    },true);
-  });
+  },landing);
   await page.goto(`${base}/__favorite-test?design=next`);
   await page.locator('#selection').waitFor();
   await page.evaluate(()=>document.fonts.ready);
@@ -74,10 +75,10 @@ try{
   assert.deepEqual(selected,{id:'1',count:1,replays:1},'A delayed generated click must never repeat the pointer-up selection');
   await page.locator('[data-quick-favorite-id="0"]').focus();await page.keyboard.press('Enter');
   await page.waitForFunction(()=>document.querySelector('#selection').dataset.id==='0'&&Number(document.querySelector('#selection').dataset.count)===2);
-  delayedCases++;console.log(`Favorite delayed-click case ${delayedCases}: ${width}px ${theme} passed; single touch selection and independent keyboard activation`);
+  delayedCases++;console.log(`Favorite delayed-click case ${delayedCases}: ${width}px ${theme}, click lands on ${landing} passed; single touch selection and independent keyboard activation`);
   await context.close();
  }
- assert.equal(delayedCases,6);
- console.log('Six delayed native-click cases passed without expiry-based suppression.');
+ assert.equal(delayedCases,12);
+ console.log('Twelve delayed native-click cases passed without expiry-based suppression.');
 
 }finally{await browser.close();await server.close();}

@@ -24,7 +24,7 @@ assert.ok(app.includes("type SkybarDisplayMode='band'|'squares'")&&app.includes(
 assert.ok(app.includes("detailSkyBarHourCells(allDayHours)")&&!app.includes("allDayHours.slice(0,24)")&&app.includes("xEndPositions={allDayHours.map(hour=>xEpoch(hour.epoch+3600000))}"),'Quadratmodus muss die unveränderte Einzelstundenfolge und alle 23/24/25 realen Stundenpositionen verwenden.');
 assert.ok(app.includes('24 Stundenquadrate')&&app.includes('Eine gleich große Zelle je Einzelstunde'),'Persistente Einstellungsoption für die Stundenquadrate fehlt.');
 assert.ok(app.includes('data-skybar-display={skybarDisplayMode}')&&app.includes('data-mid-skybar="squares"'),'Forecast muss den gewählten Darstellungsmodus sichtbar rendern.');
-assert.ok(polish.includes("[data-skybar-display='squares'] .mid-skybar-note")&&polish.includes('.settings-skybar-preview.squares'),'Quadratmodus braucht passende Legenden-/Einstellungspolitur.');
+assert.ok(polish.includes("[data-skybar-display='squares'] .mid-skybar-note"),'Quadratmodus braucht passende Legenden-/Einstellungspolitur.');
 assert.ok(cockpit.includes('shortTermNinetyMinutePoints(adjusted,profileNow)')&&cockpit.includes('now90SkyCells=detailSkyBarHourCells(now90)'),'90-Minuten-Kurzfrist muss dieselbe Wetterzustandslogik in sechs 15-Minuten-Zellen verwenden.');
 assert.ok(cockpit.includes('data-skybar-display={skybarDisplayMode}')&&cockpit.includes('profileSkyBarHourCells=detailSkyBarHourCells')&&cockpit.includes('skyBarHourCells=detailSkyBarHourCells(skyBarSamples)')&&cockpit.includes('skybarPositionEnds=skyBarHours.map(')&&cockpit.includes('xEndPositions={skybarPositionEnds}'),'Quadratmodus muss Profil und 7-Tage-Wetterstreifen aus derselben Skybar-Logik ableiten.');
 verifyForecastDaySkyContract();
@@ -41,7 +41,6 @@ assert.ok(app.includes('currentThreadPlotInset=2/120*100')&&app.includes('positi
 assert.ok(app.includes('horizontalInset={currentThreadPlotInset}')&&app.includes('temperatureColorMode="ecmwf"')&&app.includes('markers="none"'),'Aktuell-Temperaturfaden muss auf gemeinsamer Zeitbasis ECMWF-farbig und ohne verzerrte Endpunkt-Linsen rendern.');
 assert.ok(midDesign.includes("temperatureColorMode='solid'")&&midDesign.includes("ecmwfTemperatureColor((current+next)/2)")&&midDesign.includes("markers?:'none'|'start'|'both'"),'MidWeatherThread muss die kanonische ECMWF-Temperaturfarbe segmentweise und explizite Markersteuerung unterstützen.');
 assert.ok(temperatureTone.includes('export function ecmwfTemperatureColor(value:number)'),'ECMWF-Farben müssen aus der bestehenden kanonischen Temperaturpalette kommen.');
-assert.ok(unifiedThread.includes('.mid-weather-thread-temperature-ecmwf line')&&unifiedThread.includes('position:absolute!important')&&unifiedThread.includes('transform:translateX(-50%)!important'),'Gemeinsame Achse und ECMWF-Temperaturfaden brauchen die responsive Darstellungsregeln.');
 assert.ok(footerRhythm.includes('--mid18-footer-nav-clearance')&&footerRhythm.includes('margin-bottom:var(--mid18-footer-nav-clearance)!important'),'Bottom-Bar-Clearance muss weiterhin genau einmal am Footer reserviert werden.');
 assert.ok(app.includes('verticalGridDivisions={Math.max(1,currentThreadHorizon)}'),'12-h-Temperaturtrend muss je Stunde eine vertikale Hilfslinie erhalten.');
 assert.ok(app.includes('index%3===0||index===currentThreadSeries.length-1'),'12-h-Zeitachse muss mindestens alle drei Stunden beschriftet sein.');
@@ -63,7 +62,7 @@ const currentCurveIndex=app.indexOf('<MidWeatherThread',currentSkyIndex);
 const currentAxisIndex=app.indexOf('data-mid-time-axis="current-12h"',currentCurveIndex);
 assert.ok(currentSkyIndex>=0&&currentCurveIndex>currentSkyIndex&&currentAxisIndex>currentCurveIndex,'12-h-Wetterstreifen muss oberhalb der Temperaturkurve liegen; die gemeinsame Zeitachse folgt darunter.');
 assert.ok(cockpit.includes('className="cockpit-now90-track" data-cockpit-horizontal-scroll="true"')&&cockpit.includes('data-mid-time-axis="now90"')&&cockpit.includes("'--now90-count':Math.max(1,now90.length)"),'90-Minuten-Wetterstreifen, Zeitachse und Karten müssen einen gemeinsamen horizontalen Raster-/Scrollraum verwenden.');
-for(const token of ['grid-template-columns:repeat(var(--now90-count),minmax(0,1fr))!important','min-width:max(100%,calc(var(--now90-count) * var(--now90-slot-width)))!important','grid-template-columns:minmax(0,1fr)!important','overflow-x:hidden!important'])assert.ok(axisFix.includes(token),`Zeitachsen-/7-Tage-Layoutvertrag fehlt: ${token}`);
+for(const token of ['grid-template-columns:repeat(var(--now90-count),minmax(0,1fr))!important','min-width:max(100%,calc(var(--now90-count) * var(--now90-slot-width)))!important'])assert.ok(axisFix.includes(token),`Zeitachsen-/7-Tage-Layoutvertrag fehlt: ${token}`);
 
 for(const token of ['data-mid-skybar="react"','data-mid-skybar="profile"','data-mid-skybar="seven-day"','data-mid-skybar="forecast-day"'])assert.ok((app+cockpit).includes(token),`Appweite Skybar-Einbindung fehlt: ${token}`);
 assert.ok((app.match(/<SkyBarSegmentsSvg/g)||[]).length>=1&&(cockpit.match(/<SkyBarSegmentsSvg/g)||[]).length>=3,'Alle sichtbaren Skybars müssen denselben zentralen Renderer nutzen.');

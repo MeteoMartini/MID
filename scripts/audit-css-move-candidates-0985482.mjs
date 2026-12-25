@@ -26,13 +26,13 @@ const crossOwnerCandidate='src/midC18FourteenReplitFluidGrid.css';
 const reviewedOwners=Object.fromEntries(await Promise.all([
  'src/App.tsx','src/MountainWeather.tsx','src/ForecastCockpit.tsx'
 ].map(async file=>[file,await readFile(resolve(process.argv[2]??'.',file),'utf8')])));
-const mountainCssFile=resolve(process.argv[2]??'.','src/midC18MountainResponsiveFix.css');
+const mountainCssFile=resolve(process.argv[2]??'.','src/design-recoding/Mountain.module.css');
 const mountainCssText=await (await import('node:fs/promises')).readFile(mountainCssFile,'utf8');
 const mountainModuleText=await (await import('node:fs/promises')).readFile(resolve(process.argv[2]??'.','src/MountainWeather.tsx'),'utf8');
-if(parsed.some(e=>e.file==='src/midC18MountainResponsiveFix.css')||
- !mountainModuleText.startsWith("import './midC18MountainResponsiveFix.css';"))
+if(parsed.some(e=>e.file==='src/design-recoding/Mountain.module.css')||
+ !mountainModuleText.startsWith("import mountainStyles from './design-recoding/Mountain.module.css';"))
  throw Error('Mountain styles must be owned by the deferred MountainWeather module, not the eager CSS manifest');
-results.push({file:'src/midC18MountainResponsiveFix.css',sourceBytes:Buffer.byteLength(mountainCssText),
+results.push({file:'src/design-recoding/Mountain.module.css',sourceBytes:Buffer.byteLength(mountainCssText),
  ruleSelectors:0,sameSelectorPropertyCollisions:null,examples:[],
  status:'MOVED_PENDING_BROWSER_PARITY'});
 for(const candidate of desired){

@@ -13,7 +13,7 @@ for(const token of [
  'buildAvailableCompositeTimeline(referenceSeconds,timelineContract,modelNeedsHistory?180:90,unified?availableCompositeFutureMinutes(referenceSeconds,modelForecastTimes):120)',
  "showPxAtTime=showRadar&&pxDisplayAvailable&&liveFollow&&viewMode==='radar'",
  'showWarningsAtTime=showWarnings&&liveFollow',
- 'targetSeconds>referenceSeconds+90?[]:satelliteUntimed?',
+ "satelliteBlend=satelliteFramesAt(",
  'targetMs>referenceMs+90*1000)return false',
  'requestedDwdFrame&&loadedRadarFrames.has(requestedDwdFrame.time)',
  'stableRadarTime',
@@ -36,7 +36,7 @@ for(const token of [
 ])assert.ok(panel.includes(token),`Echogebundene Zugspur fehlt: ${token}`);
 assert.ok(!panel.includes('label="Zeitpfeil"'),'Der irreführende Zeitpfeil-Schalter darf nicht zurückkehren.');
 assert.ok(settings.includes("export type CompositeViewMode='radar'|'satellite'|'synoptic'"),'Persistierter Darstellungsmodus fehlt.');
-for(const token of ['.composite-view-tabs','.composite-layer-switches{display:grid!important','.composite-timeline-card','.composite-site-summary','.mid-approach-eta'])assert.ok(styles.includes(token),`Modernes Komposit-Layout fehlt: ${token}`);
+for(const token of ['.composite-view-tabs','.composite-layer-switches{display:grid!important','.composite-timeline-card','.mid-approach-eta'])assert.ok(styles.includes(token),`Modernes Komposit-Layout fehlt: ${token}`);
 
 const directory=await mkdtemp(join(tmpdir(),'mid-composite-timeline-'));
 try{

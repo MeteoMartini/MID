@@ -22,11 +22,8 @@ assert.ok(!app.includes('hz:dailyHazards(d,hours,elevation??0,unit,1).slice(0,3)
 
 for(const token of [
  '/* MID v0.9.16.1 · kollisionsfreie 14-Tage-Karten und besser lesbares Export-Widget */',
- '.cockpit-fourteen-card>header{display:grid;grid-template-columns:minmax(0,1fr) max-content',
  'white-space:nowrap',
  '@media(max-width:900px)',
- '.cockpit-fourteen-grid{grid-template-columns:repeat(14,minmax(178px,1fr))',
- '.cockpit-fourteen-row>.cockpit-anomaly-track,.cockpit-fourteen-row>.cockpit-rain-track,.cockpit-fourteen-row>.cockpit-wind-track{grid-column:1/-1;grid-row:2',
  '.weatherwidget.modern.compact>header strong{font-size:21px}',
  '.weatherwidget.modern.compact .widgetlabel{min-height:2.55em;font-size:10px',
  '.weatherwidget.modern.compact .widgetmeta span{padding:4px 5px;border-radius:9px;font-size:9px',

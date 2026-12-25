@@ -17,14 +17,13 @@ const releaseVersion=String(JSON.parse(pkg).version||'');
 
 assert.ok(main.includes("import './midC12ForecastRedesign.css';\nimport './midC13MobileDensity.css';\nimport './midC13MobileTouch.css';"),'C13 und sein Touch-Schutz müssen nach C12 geladen werden.');
 assert.ok(app.includes('<WeatherWorkspace id="current-weather-metrics" className="current-weather-metrics" layout="metrics" hidden={!metricsOpen}'),'Aktuell muss seine bestehende Mehr/Weniger-Semantik behalten.');
-assert.ok(styles.includes(".mid-page-grid>.place{order:-2!important}"),'Orts-/Warnkontext muss vor Aktuell stehen.');
+assert.ok(/\.root\{order:-2;/.test((await import('node:fs')).readFileSync('src/design-recoding/PlaceHeading.module.css','utf8')),'Orts-/Warnkontext muss vor Aktuell stehen.');
 assert.ok(styles.includes(".dashboard-section-anchor[data-dashboard-section='current']{order:-1!important}"),'Aktuell muss direkt nach dem Ortskontext stehen.');
 assert.ok(workspace.includes('.workspace[hidden]{display:none!important}'),'Geschlossene Zusatzwerte müssen tatsächlich verborgen sein.');
 assert.ok(styles.includes('position:relative!important;\n  top:auto!important'),'Der große mobile Kopf darf nicht als Vollflächen-Sticky im Viewport verbleiben.');
 for(const token of [
  "grid-template-areas:'brand actions' 'search search' 'favorites favorites'!important",
  'width:30px!important;\n  height:30px!important',
- '.place-title-row h1{font-size:17px!important',
  'min-height:50px!important',
  'env(safe-area-inset-bottom)',
  '@media(max-width:850px)',

@@ -1,0 +1,68 @@
+/* Sole owner of the place context: region, coordinates, favourite, warning state and profile shortcuts. */
+.root{order:-2;min-width:0;margin:0;padding:.25rem .5rem}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;min-width:0}
+.text{
+ display:grid;
+ flex:1 1 12rem;
+ gap:.125rem;
+ min-width:0;
+ overflow-wrap:anywhere;
+
+ & > span{color:var(--muted);font-size:.75rem;font-weight:650;line-height:1.45}
+ & > h1{margin:0;color:var(--text);font-size:1.25rem;font-weight:650;line-height:1.3;letter-spacing:-.015em}
+ & > p{margin:0;color:var(--muted);font-size:.75rem;line-height:1.45;font-variant-numeric:tabular-nums}
+}
+.favorite{
+ display:grid;
+ flex:none;
+ place-items:center;
+ width:44px;
+ height:44px;
+ margin:0;
+ padding:0;
+ border:0;
+ border-radius:.75rem;
+ background:none;
+ color:var(--muted);
+
+ &[aria-pressed='true']{color:#e0a72e}
+}
+.warning{
+ --tone:#48a96f;
+ display:flex;
+ flex:0 1 auto;
+ align-items:center;
+ gap:.625rem;
+ min-width:0;
+ min-height:48px;
+ margin:0;
+ padding:.375rem .75rem;
+ border:1px solid var(--mid-surface-line,var(--border));
+ border-radius:.875rem;
+ background:var(--mid-surface-base,var(--surface));
+ color:var(--text);
+ font:inherit;
+ text-align:left;
+
+ &[data-tone='official'],&[data-tone='advisory']{--tone:#e6a23c;border-color:color-mix(in srgb,var(--tone) 55%,var(--border))}
+ &[data-tone='unavailable']{--tone:var(--muted);border-style:dashed}
+ &[data-tone='loading']{--tone:var(--accent)}
+ & > svg{flex:none;color:var(--tone)}
+ & > span{display:grid;flex:1;gap:.0625rem;min-width:0}
+ & small{color:var(--muted);font-size:.75rem;line-height:1.35}
+ & strong{font-size:.875rem;font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+ & em{flex:none;color:var(--muted);font-size:.875rem;font-style:normal;font-variant-numeric:tabular-nums}
+}
+.shortcuts{
+ display:flex;
+ flex-wrap:wrap;
+ gap:.5rem;
+ min-width:0;
+
+ & > button{display:inline-flex;align-items:center;gap:.375rem;min-height:44px;margin:0;padding:0 .75rem;border:1px solid var(--mid-surface-line,var(--border));border-radius:999px;background:none;color:var(--text);font:inherit;font-size:.875rem}
+ & svg{color:var(--primary)}
+}
+.root :is(button):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:620px){.warning{flex:1 1 100%}}
+@media(prefers-reduced-motion:no-preference){.warning[data-tone='loading'] > svg{animation:pulse 1.1s ease-in-out infinite}}
+@keyframes pulse{50%{opacity:.35}}

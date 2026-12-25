@@ -21,18 +21,13 @@ for(const token of [
   'renderDayDetail={date=>',
   'horizon={7}',
   'horizon={14}',
-  'compactGustLabel(day.gust,unit)'
+  'G{dailyWindLabel(day.gust,unit,dailyForecastLead(day.date,timezone))}'
 ])need('ForecastCockpit.tsx',cockpit,token);
 
 for(const token of [
-  'MID v0.9.14.5 – besser lesbare Nachtpiktogramme',
-  '.cockpit-day-main-icon{',
-  '.cockpit-day-night-icon{position:static',
-  'background:transparent',
-  'box-shadow:none',
-  '.cockpit-day-night-glyph{',
-  '.cockpit-day-wind{display:grid!important',
-  '.cockpit-day-wind small{justify-self:end;max-width:none;white-space:nowrap;overflow:visible'
+ 'MID v0.9.14.5 – besser lesbare Nachtpiktogramme',
+ 'background:transparent',
+ 'box-shadow:none'
 ])need('styles.css',styles,token);
 
 need('package.json',pkg,'test:forecast-cockpit-daynight-wind');

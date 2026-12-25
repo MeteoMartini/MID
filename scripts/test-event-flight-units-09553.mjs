@@ -10,8 +10,8 @@ for(const token of [
   "`${Math.round(n/100)*100} ft AGL`",
   "function flightHazardDetail(",
   "wind(gust,unit)",
-  "Sicht / Wolkenuntergrenze",
-  "Wolkenuntergrenze {aviationCeiling(renderedFlightHazards?.ceilingMinFt)}",
+  "id:'ceiling'",
+  "value:aviationCeiling(renderedFlightHazards?.ceilingMinFt)",
   "if(value===null||value===undefined)return'–'"
 ])assert.ok(panel.includes(token),`Flug-Event-Einheitenvertrag fehlt im Panel: ${token}`);
 for(const token of [

@@ -29,7 +29,7 @@ for(const token of [
 need('Kompakte Gewitterkarte · Cache',thunderCache,"const THUNDER_PLACE_CACHE_KEY='mid:thunder-place-cache:v3'");
 for(const token of ['resolveThunderPlace(cell.latitude,cell.longitude,controller.signal)','resolveThunderPlace(cell.forecastLatitude,cell.forecastLongitude,controller.signal)','.slice(0,4)'])need('Kompakte Gewitterkarte',app,token);
 if(app.includes('<span>{thunderInfo.summary}</span>'))failures.push('Die doppelte freie Gewitter-Zusammenfassung wird weiterhin außerhalb der Unterfelder angezeigt.');
-for(const token of ['.place-nowcards .thunder-now{padding:11px 12px!important', '.thunder-fact-grid:not(.thunder-fact-grid-expanded)', '.thunder-status{margin-top:6px'])need('Kompakt-CSS',styles,token);
+for(const token of ['.thunder-fact-grid:not(.thunder-fact-grid-expanded)', '.thunder-status{margin-top:6px'])need('Kompakt-CSS',styles,token);
 for(const token of [
  'function sentenceStartText(value:string)',
  'return sentenceStartText(clean.length<=DAY_LABEL_MAX?clean:fallback)',

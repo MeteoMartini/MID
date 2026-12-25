@@ -26,8 +26,13 @@ describe('"Ab jetzt" shares the 7/14-day type and spacing scale',()=>{
   expect(pick(own,['--mid-ui-card-pad','border-radius'])).toEqual(pick(shared,['--mid-ui-card-pad','border-radius']));
  });
  it('keeps section text scalable and never below 12 px',()=>{
-  content.walkDecls('font-size',declaration=>{expect(declaration.value).toMatch(/^[\d.]+rem$/);expect(parseFloat(declaration.value)).toBeGreaterThanOrEqual(.75)});
-  content.walkDecls('font-weight',declaration=>expect(['600','650']).toContain(declaration.value));
+  const inPlot=(node:postcss.ChildNode|postcss.Container|undefined):boolean=>Boolean(node&&node.type==='rule'&&(node as postcss.Rule).selector.includes('.plot'));
+  content.walkDecls('font-size',declaration=>{
+   // SVG user units: one unit is one CSS pixel in the measured chart.
+   if(inPlot(declaration.parent as postcss.Container)){expect(parseFloat(declaration.value)).toBeGreaterThanOrEqual(10);return}
+   expect(declaration.value).toMatch(/^[\d.]+rem$/);expect(parseFloat(declaration.value)).toBeGreaterThanOrEqual(.75);
+  });
+  content.walkDecls('font-weight',declaration=>expect(inPlot(declaration.parent as postcss.Container)?['400','600','650']:['600','650']).toContain(declaration.value));
  });
  it('uses the current-weather scale for the precipitation risk card',()=>{
   const current=readFileSync(new URL('../../src/design-recoding/WeatherWorkspace.module.css',import.meta.url),'utf8'),card=readFileSync(new URL('../../src/design-recoding/CurrentNowcards.module.css',import.meta.url),'utf8');

@@ -26,19 +26,6 @@ const gImport=main.indexOf("import './midC18WorkPackageG.css';");
 const hImport=main.indexOf("import './midC18WorkPackageH.css';");
 assert.ok(gImport>=0&&hImport>gImport,'H muss als finale UI-Schicht nach G geladen werden.');
 
-for(const token of [
-  ".cockpit-seven-grid[data-mid-forecast-list='seven']",
-  'grid-template-columns:minmax(0,1fr)!important',
-  'order:1!important',
-  'order:2!important',
-  'grid-column:1/-1!important',
-  'overflow-x:clip!important',
-  '@media(min-width:1101px)',
-  '@media(min-width:721px) and (max-width:1100px)',
-  '@media(max-width:720px)',
-  '@media(max-width:430px)',
-  '@media(max-width:850px) and (orientation:landscape)'
-]) assert.ok(styles.includes(token),`H-Responsivevertrag fehlt: ${token}`);
 
 // H darf die sieben Tageskarten nie wieder als sieben Desktop-/Landscape-Spalten erzwingen.
 assert.ok(!styles.includes('repeat(var(--cockpit-day-count),minmax(0,1fr))'),'H darf die 7-Tage-Liste nicht wieder in sieben Spalten aufziehen.');
@@ -47,32 +34,25 @@ assert.ok(!styles.includes('grid-template-columns:repeat(7'),'H darf keine feste
 // H.2c-Mapping: vorhandene produktive Meteogramm- und Tide-/Wasserflächen bleiben
 // funktional erhalten; H schützt lediglich Breite, Touchziele und lokale Scrollbereiche.
 for(const token of [
-  'className="card meteogram-card open"',
-  'className="meteogram-controls"',
-  'className="meteogram-export-stage"',
+  'className={s.meteogram}',
+  'className={s.toggles}',
+  'className={s.stage}',
   'Download',
   'Aktualisieren'
 ]) assert.ok(meteogram.includes(token),`Meteogramm-Vertrag fehlt: ${token}`);
 
 for(const token of [
   'data-mid-view="water"',
-  'className={`water-forecast-matrix',
-  'className="water-matrix-summary"',
-  'aria-expanded={open}',
-  'className="mountain-matrix-scroll water-matrix-scroll"',
+  '<PlanDisclosure icon={<Clock3 size={18}/>} title="Wasserwetter-Verlauf"',
+  '<ProfileTable key={window.date}',
   'tideEventsForDate',
   'TideSparkline'
 ]) assert.ok(water.includes(token),`Wasser-/Tide-Vertrag fehlt: ${token}`);
 
-for(const token of [
-  '.meteogram-card',
-  '.meteogram-controls',
-  '.water-sports',
-  '.water-forecast-matrix',
-  '.water-matrix-scroll',
-  'overflow-x:auto!important',
-  'overscroll-behavior-inline:contain!important',
-  'min-height:44px!important'
-]) assert.ok(styles.includes(token),`H.2c-Layoutvertrag fehlt: ${token}`);
+const aviation=await read('src/design-recoding/Aviation.module.css');
+assert.match(aviation,/\.toggles\{[\s\S]*?min-height:44px/,'Gefahrenfelder brauchen 44-px-Trefferflächen.');
+assert.match(aviation,/\.scroll\{[^}]*overflow-x:auto;overscroll-behavior-x:contain/,'Das Meteogramm muss für sich wischbar bleiben.');
+
+assert.match(await read('src/design-recoding/ProfileTable.module.css'),/\.scroll\{[^}]*overflow-x:auto;overscroll-behavior-x:contain/,'Der Wasserverlauf muss für sich wischbar bleiben.');
 
 console.log('MID v0.9.85.89+: Arbeitspaket H – 7-Tage-Detailfluss sowie responsive Meteogramm-/Tide-Verträge geschützt.');

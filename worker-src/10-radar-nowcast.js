@@ -14,7 +14,12 @@ const RADAR_RATE_LIMIT=400;
 function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
 function dwdWorkspaceEndpoint(base){return /\/geoserver\/dwd\/wms(?:$|\?)/i.test(String(base||''))}
 function dwdLayerForEndpoint(layer,base){return dwdWorkspaceEndpoint(base)?String(layer||'').replace(/^dwd:/i,''):String(layer||'')}
-function dwdRadarApplies(lat,lon,country=''){return directCountryCode(country)==='DE'}
+// DWD weather radars. Within 130 km the RV analysis has no gaps; forecasts lose coverage at the edge first.
+const DWD_RADAR_SITES=[[54.0043,10.0468],[51.1246,13.7686],[49.5407,12.4028],[53.3387,7.0237],[51.4056,6.9671],[47.8736,8.0036],[51.3112,8.802],[52.4601,9.6945],[48.1747,12.1018],[48.0421,10.2192],[50.5001,11.135],[50.1097,6.5485],[49.9847,8.7129],[52.6487,13.8582],[54.1757,12.0581],[48.5853,9.7827],[52.1601,11.1761],[47.8015,11.0092]];
+// [distance km, minutes]: longest lead with at most about 2 % of the cells without data (96 runs, 22.–24.12.2026).
+const DWD_DRY_LEADS=[[60,115],[70,110],[80,100],[90,90],[100,80],[110,70],[120,55],[130,45]];
+function dwdRadarDryLeadMinutes(lat,lon){const km=Math.min(...DWD_RADAR_SITES.map(site=>distance(lat,lon,site[0],site[1])))/1000;return DWD_DRY_LEADS.find(row=>km<=row[0])?.[1]??0}
+function dwdRadarApplies(lat,lon,country=''){return directCountryCode(country)==='DE'||dwdRadarDryLeadMinutes(lat,lon)>0}
 function operaRadarApplies(lat,lon){return lat>=31.5&&lat<=72.5&&lon>=-30.5&&lon<=50.5}
 function isoFloor5(epochMs=Date.now()){return new Date(Math.floor(epochMs/300000)*300000).toISOString().replace('.000Z','Z')}
 function mmhFromDbz(dbz){const z=10**(dbz/10);return Math.max(0,(z/200)**(1/1.6))}
@@ -159,15 +164,21 @@ function brightSkyRvFrames(data,now=Date.now()){
  }
  return [...frames.values()].sort((a,b)=>a.time-b.time);
 }
+// Bright Sky encodes cells without radar data as 0. Beyond the established lead a zero is therefore unknown, not dry.
+function dwdFramesWithinReach(frames,dryLeadMinutes){
+ const base=Math.max(...frames.filter(frame=>!frame.future).map(frame=>frame.time));
+ return frames.map(frame=>frame.future&&frame.center===0&&frame.time-base>dryLeadMinutes*60000?{...frame,validPoints:0,rateSource:'radar-edge',dataAvailable:false}:frame);
+}
 async function brightSkyRvPointSeries(lat,lon,now=Date.now()){
  const bucket=Math.floor(now/300000)*300000,u=new URL('https://api.brightsky.dev/radar');u.searchParams.set('lat',String(lat));u.searchParams.set('lon',String(lon));u.searchParams.set('distance','1000');u.searchParams.set('format','plain');u.searchParams.set('date',new Date(bucket-90*60000).toISOString());u.searchParams.set('last_date',new Date(bucket+125*60000).toISOString());
  const response=await fetchWithDeadline(u.toString(),{headers:{Accept:'application/json','Accept-Encoding':'gzip'},cf:{cacheTtl:60,cacheEverything:true}},7000);
  if(!response.ok)throw new Error(`Bright Sky RV HTTP ${response.status}`);
  const frames=brightSkyRvFrames(await response.json(),now);if(!frames.some(frame=>!frame.future&&frame.dataAvailable)||!frames.some(frame=>frame.future&&frame.dataAvailable))throw new Error('Bright Sky RV ohne frische Beobachtungs-/Prognosereihe');return frames;
 }
-async function dwdRadarNowcast(lat,lon,fast=false){
- const now=Date.now(),nativeFrames=await brightSkyRvPointSeries(lat,lon,now).catch(()=>[]),nativeByTime=new Map(nativeFrames.map(frame=>[frame.time,frame]));
- if(nativeFrames.length&&(fast||nativeFrames.filter(frame=>frame.future&&frame.dataAvailable!==false).length>=24)){const result=radarResultFromFrames('dwd','DWD RV · native 5-Minuten-Werte via Bright Sky','high',nativeFrames,'Daten: Deutscher Wetterdienst · Bereitstellung: Bright Sky',{rateApproximate:false,latitude:lat});return{...result,timeline:nativeFrames.map(frame=>new Date(frame.time).toISOString()),diagnostics:{...result.diagnostics,fast:false,detailLimited:true,nativePointSeries:true,pointProvider:'Bright Sky / DWD RV'}}}
+async function dwdRadarNowcast(lat,lon,fast=false,dryLeadMinutes=Infinity){
+ const now=Date.now(),abroad=dryLeadMinutes<Infinity,series=await brightSkyRvPointSeries(lat,lon,now).catch(()=>[]),nativeFrames=abroad?dwdFramesWithinReach(series,dryLeadMinutes):series,nativeByTime=new Map(nativeFrames.map(frame=>[frame.time,frame]));
+ if(abroad&&!nativeFrames.length)throw new Error('DWD RV außerhalb Deutschlands ohne native Punktreihe.');
+ if(nativeFrames.length&&(abroad||fast||nativeFrames.filter(frame=>frame.future&&frame.dataAvailable!==false).length>=24)){const result=radarResultFromFrames('dwd','DWD RV · native 5-Minuten-Werte via Bright Sky',abroad?'medium':'high',nativeFrames,'Daten: Deutscher Wetterdienst · Bereitstellung: Bright Sky',{rateApproximate:false,latitude:lat});return{...result,timeline:nativeFrames.map(frame=>new Date(frame.time).toISOString()),diagnostics:{...result.diagnostics,fast:false,detailLimited:true,nativePointSeries:true,pointProvider:'Bright Sky / DWD RV'}}}
  const query=await findDwdQuery(lat,lon,now),selectedTimes=selectDwdTimes(query.times,now),mapTimes=dwdAnalysisTimes(selectedTimes,now,query.validatedTime),observed=mapTimes.filter(time=>time<=now+90000),future=mapTimes.filter(time=>time>now+90000),analysisTimes=fast?[...observed.slice(-3),...future.slice(0,4)]:mapTimes;let featureInfoHits=0,mapFallbacks=0,exactPointFrames=0;
  const mapRows=await Promise.all(analysisTimes.map(async time=>{let sample;if(time===query.validatedTime)sample=query.validatedSample;else{try{sample=await dwdMapFrame(query.base,query.layer,lat,lon,time)}catch{return null}}let precise;const native=nativeByTime.get(time);if(native?.dataAvailable){precise={rate:native.center,source:'feature-info',intervalStartAt:native.intervalStartAt,intervalEndAt:native.intervalEndAt}}else if(fast){precise={rate:validRadarRate(sample.center)??0,source:'map-fast'}}else{try{precise=await dwdPointRate(query.base,query.layer,lat,lon,time,sample.center,false)}catch{precise={rate:validRadarRate(sample.center)??0,source:'map-fallback'}}}if(precise.source==='feature-info')featureInfoHits++;else mapFallbacks++;return{time,intervalStartAt:precise.intervalStartAt,intervalEndAt:precise.intervalEndAt,center:precise.rate,nearby:sample.nearby,nearestWetKm:sample.nearestWetKm,siteSupport:sample.siteSupport,centroidEastKm:sample.centroidEastKm,centroidNorthKm:sample.centroidNorthKm,precipMass:sample.precipMass,motionAnchors:sample.motionAnchors,future:time>now+90000,validPoints:19,rateSource:precise.source}}));
  const mapped=new Map(mapRows.filter(Boolean).map(row=>[row.time,row]));for(const frame of nativeFrames){const context=mapped.get(frame.time)||{};mapped.set(frame.time,{...context,...frame,nearby:context.nearby??0})}const missing=nativeFrames.length?[]:fast?[]:selectedTimes.filter(time=>!mapped.has(time));for(let offset=0;offset<missing.length;offset+=12){const batch=missing.slice(offset,offset+12),exact=await Promise.all(batch.map(async time=>{try{const precise=await dwdPointRate(query.base,query.layer,lat,lon,time,undefined,false);if(precise.source!=='feature-info')return null;exactPointFrames++;featureInfoHits++;return{time,intervalStartAt:precise.intervalStartAt,intervalEndAt:precise.intervalEndAt,center:precise.rate,nearby:0,nearestWetKm:undefined,siteSupport:precise.rate>0?1:0,future:time>now+90000,validPoints:1,rateSource:'feature-info'}}catch{return null}}));for(const row of exact)if(row)mapped.set(row.time,row)}
@@ -313,7 +324,7 @@ async function mrmsRadarNowcast(lat,lon,env){const endpoint=adapterEndpoint(env,
 
 async function radarNowcastForPoint(lat,lon,country='',stage='all',fast=false,env){
  const errors=[],countryCode=String(country||'').toUpperCase(),dwdExpected=dwdRadarApplies(lat,lon,country),operaExpected=operaRadarApplies(lat,lon),dwdOnly=stage==='dwd',rainViewerOnly=stage==='rainviewer';
- if(!rainViewerOnly&&dwdExpected){try{return await dwdRadarNowcast(lat,lon,fast)}catch(error){errors.push(`DWD: ${'Wetterquelle vorübergehend nicht verfügbar.'}`)}}
+ if(!rainViewerOnly&&dwdExpected){try{return await dwdRadarNowcast(lat,lon,fast,directCountryCode(country)==='DE'?Infinity:dwdRadarDryLeadMinutes(lat,lon))}catch(error){errors.push(`DWD: ${'Wetterquelle vorübergehend nicht verfügbar.'}`)}}
  // Das echte OPERA-CIRRUS-HDF5 wird im Frontend strikt zwischen der DWD-Stufe
  // und der RainViewer-Stufe dekodiert und für die Niederschlagswahrscheinlichkeit ausgewertet.
  if(!dwdOnly&&countryCode==='US'&&adapterEndpoint(env,'MID_NOAA_MRMS_POINT_ENDPOINT'))try{const mrms=await mrmsRadarNowcast(lat,lon,env);if(mrms)return{...mrms,diagnostics:{...(mrms.diagnostics||{}),requestedStage:stage,regionalPrimary:'NOAA MRMS'}}}catch(error){errors.push(`MRMS: ${'Wetterquelle vorübergehend nicht verfügbar.'}`)}

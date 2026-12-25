@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 const [app,mountain,styles]=await Promise.all([
  readAppFeatureSources(),
  readFile(new URL('../src/mountainSports.ts',import.meta.url),'utf8'),
- readFile(new URL('../src/styles.css',import.meta.url),'utf8')
+ readFile(new URL('../src/design-recoding/Mountain.module.css',import.meta.url),'utf8')
 ]);
 const failures=[];
 const need=(text,token,message)=>{if(!text.includes(token))failures.push(message)};
@@ -19,8 +19,8 @@ need(app,'<tr><th scope="row">Tiefe Wolken</th>','Tiefe Wolken fehlen als sekund
 need(app,'const pair=validateWindPair(row.wind,row.gust)','Stündliche Wind-/Böenwerte werden nicht plausibilisiert.');
 need(app,'<WindDirectionArrow direction={row.direction} gust={pair.gust}/>','Windrichtung und plausibilisierte Böe werden nicht gemeinsam dargestellt.');
 need(app,'mountainPrecipitationClass(row.precipitation)','Stündlicher Niederschlag verliert seine Intensitätsklasse.');
-need(styles,'.mountain-hourly-precip.mountain-precip-trace','blasse stündliche Niederschlagseinfärbung fehlt.');
-need(styles,'.mountain-hourly-precip.mountain-precip-heavy','starke stündliche Niederschlagseinfärbung fehlt.');
-need(styles,'.mountain-hourly-precip.mountain-precip-heavy>small{color:rgba(255,255,255,.88)}','Textkontrast bei starkem Niederschlag ist nicht abgesichert.');
+need(styles,'.mountain-precip-trace){--tint:','blasse stündliche Niederschlagseinfärbung fehlt.');
+need(styles,'.mountain-precip-heavy){--tint:#0b4f91;--on:#fff}','starke stündliche Niederschlagseinfärbung fehlt.');
+need(styles,'& > small{color:var(--on,var(--muted))}','Textkontrast bei starkem Niederschlag ist nicht abgesichert.');
 if(failures.length){console.error('Höhenwetter-Stundenansicht/Wolkenplausibilität fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Höhenwetter geprüft: Wolkenprofil/Sichtkorrektur, plausibilisierte Wind/Böen und Niederschlagsdarstellung der stündlichen Höhenansicht.');

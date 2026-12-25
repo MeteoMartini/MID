@@ -169,7 +169,6 @@ html:root .app [data-fourteen-development] .mid-we-fourteen-charts>article{backg
 
 html:root .app [data-fourteen-development] .mid-we-fourteen-symbol{display:flex;align-items:center;justify-content:flex-start;min-height:24px;color:var(--text)}
 
-html:root .app .cockpit-fourteen-card[id^='mid-fourteen-detail-']{scroll-margin-block:96px}
 
 /* MID v0.9.85.416 · align 14-day type, card edges and buttons with native
    MID surfaces without touching authentic meteorological ranges or two week scrolls. */

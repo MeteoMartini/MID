@@ -11,11 +11,11 @@ const [pkgText,lockText,baselineText,core,compat,weather,app,fusion,cockpit,rada
 const pkg=JSON.parse(pkgText),lock=JSON.parse(lockText),baseline=JSON.parse(baselineText),failures=[];
 const need=(area,text,token)=>{if(!text.includes(token))failures.push(`${area}: ${token}`)};
 const forbid=(area,text,token)=>{if(text.includes(token))failures.push(`${area}: unerlaubt ${token}`)};
-if(pkg.dependencies?.['maplibre-gl']!=='6.22.0')failures.push('Package: maplibre-gl 6.22.0 ist nicht fest gepinnt.');
+if(pkg.dependencies?.['maplibre-gl']!=='6.23.1')failures.push('Package: maplibre-gl 6.23.1 ist nicht fest gepinnt.');
 for(const name of ['leaflet','react-leaflet'])if(pkg.dependencies?.[name])failures.push(`Package: ${name} ist weiterhin Runtime-Abhängigkeit.`);
 if(pkg.devDependencies?.['@types/leaflet'])failures.push('Package: @types/leaflet ist weiterhin Dev-Abhängigkeit.');
 if(lock.packages?.['node_modules/leaflet']||lock.packages?.['node_modules/react-leaflet']||lock.packages?.['node_modules/@react-leaflet/core'])failures.push('Lockfile enthält weiterhin Leaflet-Pakete.');
-if(lock.packages?.['node_modules/maplibre-gl']?.version!=='6.22.0')failures.push('Lockfile enthält nicht MapLibre GL JS 6.22.0.');
+if(lock.packages?.['node_modules/maplibre-gl']?.version!=='6.23.1')failures.push('Lockfile enthält nicht MapLibre GL JS 6.23.1.');
 need('MapLibre-Kern',core,"import * as maplibregl from 'maplibre-gl'");
 need('MapLibre-WMS',core,"'{bbox-epsg-3857}'");
 need('MapLibre-Layerreihenfolge',core,'registerMapLayerOrder');
@@ -35,7 +35,6 @@ need('Tages-PoP-Fusion',fusion,"day.probabilitySource==='ensemble-members-dwd'?d
 need('Tages-PoP-UI',app,'dailyPrecipitationProbabilityTitle(d,allDayHoursForDate)');
 need('Shared full-calendar PoP',await read('src/design-recoding/forecastModel.ts'),'dailyPrecipitationProbabilityTitle(day, hours.filter(hour => hour.time.startsWith(day.date)))');
 need('Kompakte PoP-Darstellung',styles,'/* MID v0.9.39.4 · keine abgeschnittenen Wetterwerte');
-need('Kompakte PoP-Darstellung',styles,'.cockpit-day-pop{');
 need('Kompakte PoP-Darstellung',styles,'text-overflow:clip!important');
 forbid('Kompakte PoP-Darstellung',styles,'.cockpit-day-rain,.forecast-meta-rain,.widgetmeta>span{min-width:0;max-width:100%}');
 need('Radar-Modell-Phase',radar,"import('./RadarModelPrecipTypeOverlay')");

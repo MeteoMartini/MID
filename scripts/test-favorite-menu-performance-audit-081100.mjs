@@ -20,7 +20,7 @@ for(const token of [
  "useActiveItemReveal(Boolean(activeFavoriteId)",
  'ref={active?activeBubbleRef:undefined}'
 ])need('Aktiver Favorit im Lesezeichenmenü',app,token);
-need('Aktiver Favorit visuell markiert',styles,'.search>section button.current-favorite-result');
+need('Aktiver Favorit visuell markiert',await readFile(new URL('../src/design-recoding/Overlays.module.css',import.meta.url),'utf8'),'& button[aria-current]{box-shadow:inset 3px 0 0 var(--accent)}');
 for(const token of [
  'function writeStorageIfChanged',
  'if(locationsShallowEqual(item.location,merged))return item',

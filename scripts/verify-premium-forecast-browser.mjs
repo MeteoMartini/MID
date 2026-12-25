@@ -1,4 +1,4 @@
-import {availableParallelism} from 'node:os';
+import {browserCaseLimit} from './lib/browserCasePool.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync,mkdirSync,writeFileSync,realpathSync,mkdtempSync} from 'node:fs';
@@ -66,8 +66,8 @@ let count=0,controlTransitions=0;const results=[],fallbackResults=[];
 try{
  const scopes=[];for(const width of (legacyMatrix?[320,390,402,844,1024,1440]:[320,390,768,844,1440]))for(const theme of ['light','dark'])for(const unit of (legacyMatrix?['kn','kmh','ms','mph']:['kn'])){scopes.push({width,theme,unit});}
  // The existing SVG-only scenarios are independent. Bound CPU work to two
- // fresh browser processes; native-map/WebGL stages and their limits stay unchanged.
- const contextWorkers=Math.min(2,availableParallelism()),contextTimings=[];
+ // or, with a spare core, three fresh browser processes; native-map/WebGL stages and their limits stay unchanged.
+ const contextWorkers=browserCaseLimit(),contextTimings=[];
  async function runForecastContext({width,theme,unit}){
   const scopeStarted=performance.now(),browser=await launchBrowser();let context,setupFinished=null;const started=performance.now();
   try{
@@ -121,7 +121,7 @@ try{
     assert.equal(await shared.locator('[data-mid-forecast-day-row]').nth(1).getAttribute('aria-expanded'),'true','7/14 retains the actual expanded date');
     assert.equal(await shared.locator('[data-mid-forecast-chart][open]').count(),0,'Each horizon has independent optional chart choices');
     const fourteenAmount=shared.locator('[data-mid-forecast-chart="precipitation"]');await fourteenAmount.locator('summary').click();await fourteenAmount.locator('[data-horizon-signal]').waitFor();
-    await fourteenAmount.locator('[data-signal-series="amount"] [role="button"]').nth(1).click();assert.match(await fourteenAmount.locator('[role="status"]').innerText(),/ca\. 6 mm.*Punktprognose.*keine Unsicherheitsgrenzen/s);
+    await fourteenAmount.locator('[data-signal-series="amount"] [role="button"]').nth(1).click();assert.match(await fourteenAmount.locator('[role="status"]').innerText(),/(?:^|\D)6 mm.*Punktprognose.*keine Unsicherheitsgrenzen/s);
     await page.getByRole('navigation',{name:'Testnavigation'}).getByRole('button',{name:'7 Tage',exact:true}).click();await page.getByRole('heading',{name:'Die nächsten 7 Tage',exact:true}).waitFor();assert.equal(await workspace.locator('[data-mid-forecast-chart="precipitation"]').getAttribute('open'),'','7d restores its own disclosure choice');
     await page.locator('#qa-context').click();await page.waitForFunction(()=>!document.querySelector('[data-mid-forecast-day-row][aria-expanded="true"]')&&!document.querySelector('[data-mid-forecast-chart][open]'));
     await page.locator('#qa-context').click();controlTransitions++;

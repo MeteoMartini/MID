@@ -1,10 +1,10 @@
 import {formatWeatherAmount} from './weatherValueFormat';
 export {compactPrecipitationAmount} from './precipitation';
 
-/** Presentation rounding only. A point forecast must not look like a percentile interval. */
+/** Presentation rounding only. A point forecast must not look like a percentile interval,
+ * and hourly or radar amounts stay plain numbers without an approximation prefix. */
 export function formatForecastAmount(value:unknown,parameter:'precipitation'|'snowfall'='precipitation'){
- const label=formatWeatherAmount(value,parameter).replace(/,0 (mm|cm)$/,' $1');
- return typeof value==='number'&&Number.isFinite(value)&&value>=.1?'ca. '+label:label;
+ return formatWeatherAmount(value,parameter).replace(/,0 mm$/,' mm');
 }
 
 /** Compact string/SVG consumer; total water and known new snow retain their own units. */

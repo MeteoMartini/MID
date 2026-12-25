@@ -1,0 +1,66 @@
+/* Sole owner of planner inputs and the shared place search. */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));align-items:start;gap:.75rem;min-width:0}
+.field{
+ display:grid;
+ gap:.375rem;
+ min-width:0;
+
+ &[data-wide]{grid-column:1/-1}
+ & > span{color:var(--muted);font-size:.75rem;font-weight:650;line-height:1.45}
+ & > small{color:var(--muted);font-size:.75rem;line-height:1.45}
+ & > :is(input,select),& > .control{
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  margin:0;
+  border:1px solid var(--mid-surface-line,var(--border));
+  border-radius:.75rem;
+  background:var(--mid-surface-base,var(--surface));
+  color:var(--text);
+ }
+ /* 16 px keeps iOS from zooming into the field. */
+ & :is(input,select){font:inherit;font-size:1rem}
+ & > :is(input,select){padding:.5rem .75rem}
+}
+:global(:root[data-theme='dark']) .field :is(input,select){color-scheme:dark}
+.control{
+ display:flex;
+ align-items:center;
+ gap:.5rem;
+ padding:0 .75rem;
+
+ & > input{flex:1;width:100%;min-width:0;min-height:42px;margin:0;padding:0;border:0;outline:0;background:none;box-shadow:none;color:var(--text)}
+ & > b{flex:none;color:var(--muted);font-size:.875rem;font-weight:400}
+ & > svg{flex:none;color:var(--muted)}
+ & > input:focus-visible{outline:0!important;box-shadow:none!important}
+ & > input::placeholder{text-overflow:ellipsis}
+ &:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+}
+.place{display:grid;gap:.75rem;min-width:0;padding:.875rem 1rem;border:1px solid var(--mid-surface-line,var(--border));border-radius:1rem;background:var(--mid-surface-base,var(--surface))}
+.selected{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:.5rem .75rem;
+ min-width:0;
+
+ & > svg{flex:none;color:var(--accent)}
+ & > div:first-of-type{display:grid;flex:1 1 12rem;gap:.125rem;min-width:0;overflow-wrap:anywhere}
+ & small,& span{color:var(--muted);font-size:.75rem;line-height:1.45}
+ & strong{color:var(--text);font-size:1rem;font-weight:650;line-height:1.3}
+}
+.actions{display:flex;gap:.5rem}
+.actions > button,.search > button{display:inline-flex;align-items:center;justify-content:center;gap:.375rem;min-width:44px;min-height:44px}
+.search{display:flex;flex-wrap:wrap;align-items:end;gap:.5rem;min-width:0;margin:0}
+.search > .field{flex:1 1 9rem}
+.error{color:var(--mid-status-caution,#b3261e);font-size:.75rem}
+.results{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));
+ gap:.5rem;
+
+ & > button{display:flex;align-items:center;gap:.5rem;min-width:0;min-height:44px;padding:.5rem .75rem;border:1px solid var(--mid-surface-line,var(--border));border-radius:.75rem;background:none;color:var(--text);font:inherit;text-align:left;touch-action:manipulation}
+ & > button > span{display:grid;min-width:0;overflow-wrap:anywhere}
+ & strong{font-size:.875rem;font-weight:650}
+ & small{color:var(--muted);font-size:.75rem}
+}

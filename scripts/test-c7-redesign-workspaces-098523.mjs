@@ -26,11 +26,8 @@ for(const token of [
 ])assert.ok(styles.includes(token),`C7-Redesign-Regel fehlt: ${token}`);
 for(const token of [
  ".forecast-cockpit.modern-workspace",
- ".meteogram-card.open",
  ".radarmap",
  ".warnings-responsive-shell",
- ".official-warnings",
- ".water-overview",
  "@media(max-width:620px)"
 ])assert.ok(hierarchy.includes(token),`MID-18-Hierarchie-Regel fehlt: ${token}`);
 assert.ok(JSON.parse(pkg).scripts['test:c7-redesign-workspaces'],'Der C7-Regressionstest muss einzeln ausführbar bleiben.');

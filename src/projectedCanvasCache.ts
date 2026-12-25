@@ -25,5 +25,3 @@ export function setProjectedCanvas(key:string,source:HTMLCanvasElement){
  const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;const context=canvas.getContext('2d',{alpha:true});if(!context)return;context.drawImage(source,0,0);
  const pixels=canvas.width*canvas.height;projectedCanvasCache.set(key,{canvas,pixels,lastUsed:Date.now()});projectedCanvasPixels+=pixels;trimProjectedCanvasCache();
 }
-
-export function projectedCanvasCacheStats(){return{entries:projectedCanvasCache.size,pixels:projectedCanvasPixels,maxEntries:MAX_PROJECTED_CANVAS_ENTRIES,maxPixels:MAX_PROJECTED_CANVAS_PIXELS}}

@@ -16,8 +16,7 @@ for(const token of [
  '.navigation-bottom-tabs .modern-planner-actions>button{',
  'appearance:none;',
  'grid-template-columns:42px minmax(0,1fr) 18px;',
- '.navigation-bottom-tabs .dashboard-planner-section.modern-planner-section>.dashboard-planner-section-head{display:none}',
- '.navigation-bottom-tabs .modern-more-quick-actions{'
+ '.navigation-bottom-tabs .dashboard-planner-section.modern-planner-section>.dashboard-planner-section-head{display:none}'
 ]) assert.ok(modern.includes(token),`Planen-/Kurzfrist-Designvertrag fehlt: ${token}`);
 assert.ok(styles.includes('MID v0.9.84.98 · einheitlicher Kurzfrist-Horizont'),'Styles-Aggregat enthält den neuen Desktop-/Planen-Vertrag nicht.');
 

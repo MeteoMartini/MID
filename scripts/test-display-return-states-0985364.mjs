@@ -66,8 +66,8 @@ try{
  assert.equal(readForecastOpen(false,()=> '0'),false,'legacy closed');
  assert.equal(readForecastOpen(false,()=> null),false,'missing is closed');
  assert.ok(app.includes('initialForecastDetailsOpen(hourlyDetailOnly)'),'Actual Forecast must use safe reader');
- assert.ok(comparison.includes('strokeDasharray={item.dash||undefined}'),'legend must reuse exact line dash');
- assert.ok(comparison.includes('<svg aria-hidden="true" focusable="false" viewBox="0 0 27 10"'),'legend SVG should be decorative');
+ assert.ok(comparison.includes('dash:item.dash')&&(await import('node:fs')).readFileSync('src/design-recoding/PeriodChart.tsx','utf8').match(/strokeDasharray=\{source\.dash\|\|undefined\}/g).length===2,'legend must reuse exact line dash');
+ assert.ok((await import('node:fs')).readFileSync('src/design-recoding/PeriodChart.tsx','utf8').includes('<svg aria-hidden="true" focusable="false"'),'legend SVG should be decorative');
 
 
  const layoutStart=app.indexOf('function initialLayoutMode():LayoutMode{'),layoutEnd=app.indexOf('\nfunction collapseStoredStandardModules()',layoutStart);
@@ -144,7 +144,7 @@ try{
  assert.ok(metSource.includes('<select value={effectiveModel}'),'visible option must exist for the current location');
  assert.ok(metSource.includes('response=visibleMeteogramResponse(responseRecord,requestKey)'),'old forecasts must be hidden for an unrelated place or model');
  assert.ok(metSource.includes('setResponseRecord({key:requestKey,value:result})'),'only the successful request identity can be displayed');
- assert.ok(metSource.includes('model!==effectiveModel&&<small role="status">'),'temporary model fallback must be communicated accessibly');
+ assert.ok(metSource.includes('model!==effectiveModel?<span role="status">'),'temporary model fallback must be communicated accessibly');
  const modelStart=metSource.indexOf('type ModelOption='),modelEnd=metSource.indexOf('const SURFACE_VARS=',modelStart);
  const helperStart=metSource.indexOf('function parseMeteogramBoolean('),helperEnd=metSource.indexOf('function directEndpoint(',helperStart);
  assert.ok(modelStart>=0&&modelEnd>modelStart&&helperStart>=0&&helperEnd>helperStart,'actual Meteogram preference helpers located');

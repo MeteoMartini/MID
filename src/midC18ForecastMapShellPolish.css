@@ -49,8 +49,6 @@ html[data-mid-design='next'] .forecast-cockpit.modern-workspace [data-cockpit-ho
  scrollbar-gutter:stable both-edges;
 }
 
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-seven-grid,
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-fourteen-grid,
 html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-now90-track{
  contain:layout paint;
 }
@@ -60,11 +58,7 @@ html[data-mid-design='next'] .modern-map-focus-shell :is(
  .composite-layer-switches,
  .composite-focus-layer-switches,
  .composite-maplibre,
- .composite-timeline-card,
- .composite-status-rail,
- .composite-source-status,
- .c14-map-workspace,
- .weather-maps-map-shell
+ .composite-timeline-card
 ){
  max-width:100%!important;
  min-width:0!important;
@@ -80,9 +74,7 @@ html[data-mid-design='next'] .modern-map-focus-shell :is(
 
 html[data-mid-design='next'] .modern-map-focus-shell :is(
  .composite-layer-toolbar,
- .composite-timeline-card,
- .composite-status-rail,
- .composite-source-status
+ .composite-timeline-card
 ){
  border-color:var(--mid-surface-line)!important;
 }

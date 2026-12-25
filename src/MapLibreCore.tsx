@@ -9,6 +9,7 @@ import './mapPopupTheme.css';
 import './MapAvailability.css';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type {MapRendererStatus} from './mapRendererReadiness';
+import {observeMapLifecycle} from './mapGpuLifecycle';
 
 // MapLibre GL JS 6 is ESM-only. Vite must emit its module worker as a
 // self-contained asset; without this boundary raster/HTML layers can mount
@@ -27,13 +28,23 @@ function readMapCamera(map:MidMap|null):maplibregl.CameraOptions|null{
 }
 
 export function MidMapLibre({center,zoom,minZoom=2,maxZoom=14,className,scrollZoom=false,interactive=true,attributionControl=true,navigationControl=true,onClick,onZoomStart,onZoomEnd,onMoveEnd,onStatus,children}:{center:[number,number];zoom:number;minZoom?:number;maxZoom?:number;className?:string;scrollZoom?:boolean;interactive?:boolean;attributionControl?:boolean;navigationControl?:boolean;onClick?:(latitude:number,longitude:number)=>void;onZoomStart?:()=>void;onZoomEnd?:()=>void;onMoveEnd?:()=>void;onStatus?:(status:MapRendererStatus)=>void;children?:ReactNode}){
- const containerRef=useRef<HTMLDivElement|null>(null),mapRef=useRef<MidMap|null>(null),[loaded,setLoaded]=useState(false),[mapError,setMapError]=useState<string|null>(null),[attempt,setAttempt]=useState(0),statusRef=useRef(onStatus);
- statusRef.current=onStatus;
+ const containerRef=useRef<HTMLDivElement|null>(null),mapRef=useRef<MidMap|null>(null),[loaded,setLoaded]=useState(false),[mapError,setMapError]=useState<string|null>(null),[attempt,setAttempt]=useState(0),statusRef=useRef(onStatus),interactiveRef=useRef(interactive);
+ statusRef.current=onStatus;interactiveRef.current=interactive;
  const retryCamera=useRef<maplibregl.CameraOptions|null>(null);
- const [styleRevision,setStyleRevision]=useState(0);
+ const [styleRevision,setStyleRevision]=useState(0),[released,setReleased]=useState(false);
+ useEffect(()=>{const container=containerRef.current;return container?observeMapLifecycle(container,{
+  release:()=>{
+   if(!mapRef.current||container.contains(document.activeElement))return false;
+   // Fixed views are fitted again by their own bounds; only a moved map has a camera to keep.
+   if(interactiveRef.current)retryCamera.current=readMapCamera(mapRef.current);
+   setMapError(null);setReleased(true);return true;
+  },
+  resume:()=>setReleased(false)
+ }):undefined},[]);
  useEffect(()=>{
   const container=containerRef.current;if(!container)return;
   statusRef.current?.('loading');
+  if(released)return;
   try{
   const map=new maplibregl.Map({container,style:EMPTY_STYLE,center:[center[1],center[0]],zoom,...retryCamera.current,minZoom,maxZoom,attributionControl:false,interactive,scrollZoom,dragRotate:false,pitchWithRotate:false,fadeDuration:0,validateStyle:false,locale:{'NavigationControl.ZoomIn':'Vergrößern','NavigationControl.ZoomOut':'Verkleinern'}});
   mapRef.current=map;map.touchZoomRotate.disableRotation();map.touchPitch.disable();
@@ -74,7 +85,7 @@ export function MidMapLibre({center,zoom,minZoom=2,maxZoom=14,className,scrollZo
   // to true), including CSS hide/show. map.remove() disconnects it.
   return()=>{active=false;map.off('load',handleLoad);map.off('webglcontextlost',handleContextLost);map.off('webglcontextrestored',handleContextRestored);map.off('style.load',handleStyleLoad);map.off('error',handleGpuError);setLoaded(false);mapRef.current=null;map.remove()};
   }catch(error){try{mapRef.current?.remove()}catch{}container.replaceChildren();mapRef.current=null;setLoaded(false);setMapError(error instanceof Error?error.message:'Karte konnte nicht gestartet werden');statusRef.current?.('error')}
- },[attempt]);
+ },[attempt,released]);
  // Child centering/bounds effects also run on a new map. Replay the explicit
  // user's retry camera after those mount effects, once; later navigation wins.
  useEffect(()=>{const map=mapRef.current,camera=retryCamera.current;if(!loaded||!map||!camera)return;retryCamera.current=null;map.jumpTo(camera)},[loaded,styleRevision]);
@@ -84,7 +95,6 @@ export function MidMapLibre({center,zoom,minZoom=2,maxZoom=14,className,scrollZo
  return <MapContext.Provider value={value}><div ref={containerRef} className={className}>{mapError&&<div className="map-availability-error" role="status"><strong>Interaktive Karte nicht verfügbar</strong><p>{/(?:context.*lost|kontext.*verloren)/i.test(mapError)?"Die Grafikverbindung wurde unterbrochen. Starten Sie die Karte erneut.":/WebGL is not supported/i.test(mapError)?"Dieser Browser stellt die benötigte Grafikunterstützung nicht bereit.":"Die Karte konnte auf diesem Gerät nicht gestartet werden."} Die übrigen MID-Ansichten bleiben verfügbar.</p><button type="button" onClick={()=>{retryCamera.current=readMapCamera(mapRef.current);setMapError(null);setAttempt(value=>value+1)}}>Karte erneut starten</button></div>}</div>{loaded?<Fragment key={styleRevision}>{children}</Fragment>:null}</MapContext.Provider>;
 }
 
-export function MapInteraction({enabled}:{enabled:boolean}){const map=useMidMap();useEffect(()=>{if(!map)return;const actions=[map.dragPan,map.touchZoomRotate,map.doubleClickZoom,map.boxZoom,map.keyboard];for(const action of actions)enabled?action.enable():action.disable();map.touchZoomRotate.disableRotation()},[map,enabled]);return null}
 export function MapCenter({latitude,longitude,zoom,fly=false,revision=0}:{latitude:number;longitude:number;zoom?:number;fly?:boolean;revision?:number}){const map=useMidMap();useEffect(()=>{if(!map)return;const options={center:[longitude,latitude] as [number,number],...(zoom!==undefined?{zoom}:{})};if(fly)map.flyTo({...options,duration:650});else map.jumpTo(options)},[map,latitude,longitude,zoom,fly,revision]);return null}
 export function MapFitBounds({south,west,north,east,maxZoom,padding=22}:{south:number;west:number;north:number;east:number;maxZoom?:number;padding?:number}){const map=useMidMap();useEffect(()=>{if(!map)return;map.fitBounds([[west,south],[east,north]],{padding,...(maxZoom!==undefined?{maxZoom}:{}),duration:0})},[map,south,west,north,east,maxZoom,padding]);return null}
 

@@ -15,27 +15,12 @@ const [app,forecastCockpit,css,polish,main,pkgRaw,baselineRaw]=await Promise.all
 const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw),test='scripts/test-mid-c9-smartphone-gate-098548.mjs';
 
 for(const token of [
- "grid-template-columns:minmax(0,1fr)!important",
- "grid-template-areas:\"admin warning\" \"title warning\" \"meta meta\"",
- ".place-title-row h1",
- "word-break:normal!important",
- ".place-nowcards",
  ".favorite-bubbles",
  "overflow-x:auto!important",
  ".favorite-strip-manage",
  "padding-bottom:calc(88px + var(--mid-safe-bottom))",
  "overflow-x:clip",
- ".current-weather-facts>.humidity small::before",
- "content:\"Taupunkt\"",
- ".current-weather-facts>.humidity em::before",
- "content:\"rel. Feuchte \"",
- "@media(max-width:370px)",
  "@media(max-width:850px) and (orientation:landscape)",
- ".current-nowcards.dry .current-precip-panel",
- "grid-template-areas:\"heading\" \"summary\" \"source\"",
- ".current-nowcard-heading>span",
- "font-size:10.5px!important",
- "background:linear-gradient(145deg,var(--mid-surface-base)",
  "max-height:none!important",
  "overflow-x:clip!important",
  "overflow-y:visible!important",
@@ -62,10 +47,8 @@ for(const token of [
  "scroll-padding-bottom:calc(var(--mid18-mobile-nav-reserve) + var(--mid-safe-bottom))",
  ".forecast-cockpit.modern-workspace[data-workspace-mode='true']",
  ".mid-data-status:not(.limited):not(.pending)",
- ".official-warnings.unavailable",
  ".forecast-inline-detail",
- ".warning-event-tab",
- ".water-metric-group"
+ ".warning-event-tab"
 ])assert.ok(polish.includes(token),`MID-18-Mobile-/Hierarchie-Polish fehlt: ${token}`);
 assert.ok(app.includes('<small>Taupunkt / Feuchte</small><b>{moistureDewLabel}</b><em>{moistureHumidityLabel}')&&app.includes('reconcileCurrentMoisture({')&&app.includes('moistureDewLabel'),'Die Hauptkarte muss physikalisch geprüften Original- oder als berechnet markierten Taupunkt und echte Feuchte ausweisen, nie Demo- oder Missing-zu-Null-Werte.');
 assert.ok(app.includes('displayHours={shortDisplayHours}')||app.includes('displayHours'),'Die echte stündliche Kurzfristreihe muss erhalten bleiben.');

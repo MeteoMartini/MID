@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.682",
+  "date": "2026-12-25",
+  "title": "Fehlende Wetterdaten ehrlich anzeigen, Modelldaten zuverlässiger laden",
+  "external": [
+    "Fehlen Wind oder Windrichtung in den Modelldaten, zeigt MID „–“ statt Windstille oder Nordwind.",
+    "Fehlt der Wettercode, richtet sich das Symbol nach der bekannten Bewölkung statt immer „Bedeckt“ zu zeigen.",
+    "Direkt nach einer Datenveröffentlichung lädt MID die hochaufgelösten Modelldaten bei Bedarf von selbst erneut."
+  ],
+  "internal": [
+    "Gesamtaudit C1 und C2. Datenkatalog: höchstens drei Versuche, nur bei 404, Prüfsumme unverändert Pflicht.",
+    "Ohne Windrichtung entsteht kein lokaler Frontkandidat.",
+    "#1333 und #1376: Rollen von Spezial- und Leit-Chats, Arbeitsprinzipien für Codeänderungen in AGENTS.md.",
+    "Offen: Fehlen Wettercode und Bewölkung gleichzeitig, bleibt „Bedeckt“."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.681: Main = mid-stable = Tag 3f1f2230aab37f55b6042656c7dff3f7977dc5e1."
+  ]
+}

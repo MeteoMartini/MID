@@ -165,6 +165,9 @@ def fit_synoptic_budget(payload,available):
     payload['cloudWeatherBudget']={'availableBytes':available,'pruned':pruned,'prunedSynoptic':pruned_synoptic,'optionalD2':optional_budget}
     def synoptic_size():
         return len((json.dumps(payload,separators=(',',':'),ensure_ascii=False)+'\n').encode())+sum(frame['bytes'] for product in payload['models'].values() for frame in all_frames(product))
+    # Terms kept from an earlier, longer run leave before anything of the current run.
+    for model,product in payload['models'].items():
+        if synoptic_size()>available and product.pop('previous',None):pruned.append({'model':model,'kind':'previous','reason':'pages-storage-budget'})
     # Surface maps are additions: they leave first, most distant terms before near ones.
     surface_candidates=sorted([(-frame['hour'],model,kind) for model,product in payload['models'].items() for kind,field in product.get('surface',{}).items() for frame in field['frames']]+[(-frame['hour'],model,key) for model,product in payload['models'].items() for key in ADDITION_KEYS for frame in product.get(key,[])])
     while synoptic_size()>available and surface_candidates:
@@ -334,7 +337,7 @@ def prepare(source:Path,target:Path,data_chunk_points:int=DEFAULT_DATA_CHUNK_POI
             if model not in ('icon-d2','icon-eu','icon','gfs','ifs'):raise ValueError('unknown synoptic model')
             for frame in all_frames(product):
                 name=frame['file']
-                if not FILENAME_RE.fullmatch(name) or not re.match(re.escape(model)+r'-(?:[a-z]+-)?\d',name):raise ValueError('unsafe synoptic file')
+                if not FILENAME_RE.fullmatch(name) or not re.match(r'(?:prev-)?'+re.escape(model)+r'-(?:[a-z]+-)?\d',name):raise ValueError('unsafe synoptic file')
                 file=fields_dir/name
                 if digest(file)!=frame['sha256'] or file.stat().st_size!=frame['bytes']:raise ValueError('synoptic digest mismatch')
                 files.append(file)

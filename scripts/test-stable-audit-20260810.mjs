@@ -24,7 +24,7 @@ need('Seasonal-Refresh',seasonal,'refresh:refresh?1:undefined');
 need('Seasonal-UI',longRange,'load(true)');
 need('Seasonal-UI',longRange,'Saisonvorhersagen ausdrücklich aktualisieren');
 need('Seasonal-UI',longRange,'seasonal-forecast-subsection');
-need('Seasonal-UI',longRange,'SAISONVORHERSAGEN');
+need('Seasonal-UI',longRange,'Saisonvorhersagen');
 reject('Seasonal-API',seasonal,"cache:'no-store'");
 need('Seasonal-Worker',worker,"refresh=url.searchParams.get('refresh')==='1'");
 need('Seasonal-Worker',worker,'seasonalTtl=refresh?0:21600');
@@ -38,7 +38,7 @@ need('Meteogramm-Refresh',meteogram,"cache:force?'reload':'default'");
 need('Meteogramm-Memo',meteogram,'const MeteogramPanel=memo(');
 reject('Meteogramm-Direktabruf',meteogram,"cache:'no-store'");
 need('Flugmeteorologie Lazy',flight,"lazy(()=>import('./MeteogramPanel'))");
-need('Flugmeteorologie geschlossen',flight,'defaultOpen=false');
+need('Flugmeteorologie geschlossen',flight,'storedOpen(id,false)');
 need('Flugmeteorologie Viewport',app,'className="flight-meteorology-gate" rootMargin="450px"');
 need('Meteogramm Offscreen',styles,'content-visibility:auto');
 need('Meteogramm Worker TTL',worker,"max-age=900, stale-while-revalidate=2700");
@@ -52,10 +52,10 @@ for(const token of ['getProjectedCanvas','projectedViewportCacheKey','setProject
 
 // P3 – Stable-Abhängigkeiten bleiben fest; Upgrades werden isoliert statt ungeprüft übernommen.
 const policy=files['scripts/check-dependency-upgrade-policy.mjs'],policyDoc=files['MID_DEPENDENCY_UPGRADE_POLICY.md'];
-for(const token of ["react:'19.3.1'","recharts:'3.11.3'","typescript:'7.0.2'","vite:'8.4.2'","'@vitejs/plugin-react':'6.3.1'"])need('Dependency-Policy',policy,token);
+for(const token of ["react:'19.3.1'","recharts:'3.11.3'","typescript:'7.1.2'","vite:'8.4.5'","'@vitejs/plugin-react':'6.3.1'"])need('Dependency-Policy',policy,token);
 need('Dependency-Dokumentation',policyDoc,'Recharts');
 need('Dependency-Dokumentation',policyDoc,'React / React DOM / react-is: 19.3.1');
-need('Dependency-Dokumentation',policyDoc,'TypeScript 7.0.2');
+need('Dependency-Dokumentation',policyDoc,'TypeScript 7.1.2');
 need('Dependency-Dokumentation',policyDoc,'Vite 8');
 
 // Scheduled Release-/Auditjobs müssen explizit Stable prüfen.

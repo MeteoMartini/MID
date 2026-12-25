@@ -26,7 +26,7 @@ requireTokens('Push-Client',push,['push-subscribe','push-unsubscribe','syncPushN
 requireTokens('Push-Panel',pushPanel,['PushSettingsPanel','Benachrichtigungen aktivieren','Aktueller Standort']);
 requireTokens('Push-Service-Worker',serviceWorker,["addEventListener('push'","addEventListener('notificationclick'",'showNotification']);
 requireTokens('Push-Worker',worker,['pushConfigured','pushSubscribe','runPushSchedule','async scheduled','pushForecastState','pushForecastChangeEvents','mid-model-change-']);
-requireTokens('Modelllauf-Änderungsradar',app,['MODEL_CHANGE_SETTINGS_KEY','Änderungsradar für die nächsten drei Tage anzeigen','forecastMaterialChange:true']);
+requireTokens('Modelllauf-Änderungsradar',app,['MODEL_CHANGE_SETTINGS_KEY','<strong>Modelllauf-Änderungsradar</strong>','forecastMaterialChange:true']);
 requireTokens('Modelllauf-Benachrichtigung',pushPanel,['Bei materieller Änderung benachrichtigen','onModelChangeNotificationChange']);
 requireTokens('Modelllauf-Vergleich',modelChanges,['buildModelChangeSnapshot','compareModelChangeSnapshots','updateModelChangeRadar',"metric:'onset'"]);
 requireTokens('Web Analytics',analytics,['VITE_CLOUDFLARE_WEB_ANALYTICS_TOKEN','static.cloudflareinsights.com/beacon.min.js','mid:web-analytics-status']);

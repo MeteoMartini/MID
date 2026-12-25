@@ -46,7 +46,7 @@ export type ExtremeOutlookThresholds={
  intensity:{levels:Array<{id:number;label:string}>};
  rain:{unit:string;windows:number[];levels:Array<{intensity:number;values:Record<string,number>}>};
  wind:{unit:string;terrainBands:Array<{id:string;label:string;maxElevationM:number|null;levels:number[]}>};
- snow:{unit:string;windows:number[];terrainMultipliers:Record<string,number>;levels:Array<{intensity:number;values:Record<string,number>}>};
+ snow:{unit:string;windows:number[];terrainMultipliers:Record<string,number>;mountainAboveM?:number;levels:Array<{intensity:number;values:Record<string,number>;mountainValues?:Record<string,number>}>};
  ice:{unit:string;levels:Array<{intensity:number;value:number;durationHours?:number}>};
  thunderstorm:{capeJkg:number[];lapseRateKkm:number[];shearMs:number[];hailCm:number[];note:string};
 };
@@ -76,10 +76,10 @@ export type ResolvedExtremeSignal=ExtremeOutlookSignal&{hazard:ExtremeHazardKind
 export const EXTREME_HAZARDS:Array<{id:ExtremeHazardId;label:string;shortLabel:string;description:string}>=[
  {id:'overall',label:'Gesamtlage',shortLabel:'Gesamt',description:'Je Rasterfeld das stärkste Signal'},
  {id:'thunderstorm',label:'Gewitter',shortLabel:'Gewitter',description:'Konvektion, Hagel, Downburst und Gewitterregen'},
- {id:'rain',label:'Stark-/Dauerregen',shortLabel:'Regen',description:'1-, 6- und 24-Stunden-Niederschlag'},
+ {id:'rain',label:'Stark-/Dauerregen',shortLabel:'Regen',description:'Regen in 1, 6, 12 und 24 Stunden'},
  {id:'wind',label:'Sturm',shortLabel:'Sturm',description:'Böen mit höhenabhängiger Exposition'},
- {id:'snow',label:'Schnee',shortLabel:'Schnee',description:'Neuschnee in 6 und 24 Stunden'},
- {id:'ice',label:'Glätte/Eisregen',shortLabel:'Eisregen',description:'Gefrierender Niederschlag und Glatteiswirkung'}
+ {id:'snow',label:'Schnee',shortLabel:'Schnee',description:'Neuschnee in 6, 12 und 24 Stunden'},
+ {id:'ice',label:'Eisregen',shortLabel:'Eisregen',description:'Gefrierender Regen mit Glatteis; überfrierende Nässe und Schneeglätte sind nicht enthalten'}
 ];
 
 export const EXTREME_INTENSITY_COLORS:Record<1|2|3|4,string>={1:'#f4d03f',2:'#f08a24',3:'#d9363e',4:'#8f174f'};
@@ -95,6 +95,8 @@ const OUTLOOK_STALE_MS=12*60*60*1000;
 const EXTENDED_CACHE_KEY='mid:extreme-outlook:extended-payload:v4';
 const EXTENDED_FRESH_MS=3*60*60*1000;
 const EXTENDED_STALE_MS=24*60*60*1000;
+/** The shared Worker result is up to 30 min old by design; only later is it really outdated. */
+const SHORT_WORKER_STALE_MS=60*60*1000;
 const SHORT_WORKER_TIMEOUT_MS=18000,EXTENDED_WORKER_TIMEOUT_MS=24000;
 
 function browserStorage(){try{return typeof localStorage==='undefined'?undefined:localStorage}catch{return undefined}}
@@ -154,8 +156,8 @@ export async function loadExtremeWeatherOutlook(signal?:AbortSignal):Promise<Ext
    const worker=await fetchWorkerJson<ExtremeWeatherOutlook>('dach-extreme-outlook',{phase_schema:'freezing-liquid-v1'}, {purpose:'general',signal,timeoutMs:SHORT_WORKER_TIMEOUT_MS,maxAgeMs:30*60*1000,staleIfErrorMs:6*60*60*1000,cacheKey:'dach-extreme-outlook:v6'});
    if(worker.error)throw new Error(worker.error);if(!validOutlook(worker))throw new Error('Der MID-Datendienst lieferte keinen vollständigen Mitteleuropa-Ausblick über das ICON-D2-Gebiet.');
    const age=Date.now()-Date.parse(worker.checkedAt);if(!Number.isFinite(age)||age< -10*60*1000)throw new Error('Der MID-Datendienst lieferte keine gültige Berechnungszeit.');
-   const stale=Boolean(worker.stale)||age>OUTLOOK_FRESH_MS;
-   const result={...worker,delivery:'worker' as const,stale,staleReason:stale?'Der letzte vollständige Kurzfristausblick ist älter als 20 Minuten; keine aktuelle Entwarnung.':undefined};clearWorkerLimit();writeOutlookCache(result);return result;
+   const stale=Boolean(worker.stale)||age>SHORT_WORKER_STALE_MS;
+   const result={...worker,delivery:'worker' as const,stale,staleReason:stale?'Der letzte vollständige Kurzfristausblick ist älter als eine Stunde; keine aktuelle Entwarnung.':undefined};clearWorkerLimit();writeOutlookCache(result);return result;
   }catch(error){throwIfAborted(signal);workerError=error;if(dailyWorkerLimit(error))rememberWorkerLimit()}
  }
  try{
@@ -180,7 +182,7 @@ export function extremeThresholdMetricsForSignal(thresholds:ExtremeOutlookThresh
    metrics.thresholdMm=window===null?undefined:thresholds.rain.levels[intensity-1]?.values?.[String(window)];
   }else{
    metrics.snowCm=levelEvidence(kind,'Mean','snowCm');metrics.snowSpreadCm=levelEvidence(kind,'Spread','snowSpreadCm');
-   const threshold=window===null?undefined:thresholds.snow.levels[intensity-1]?.values?.[String(window)],multiplier=thresholds.snow.terrainMultipliers[String(metrics.terrain??'lowland')];
+   const level=thresholds.snow.levels[intensity-1],mountain=thresholds.snow.mountainAboveM!==undefined&&Number(metrics.elevationM)>thresholds.snow.mountainAboveM,threshold=window===null?undefined:(mountain?level?.mountainValues:level?.values)?.[String(window)],multiplier=thresholds.snow.terrainMultipliers[String(metrics.terrain??'lowland')];
    metrics.thresholdSnowCm=typeof threshold==='number'&&Number.isFinite(threshold)&&typeof multiplier==='number'&&Number.isFinite(multiplier)?threshold*multiplier:undefined;
   }
  }else if(signal.hazard==='wind'){
@@ -248,6 +250,21 @@ export function extremeProbabilityLevelsForCell(cell:ExtremeOutlookCell,periodId
  // Only positive legacy evidence can supply a render fallback; a zero summary
  // cannot prove a complete original all-clear probability field.
  return[1,2,3,4].map(level=>level<=signal.intensity?signal.probability:0) as [number,number,number,number];
+}
+
+export type ExtremeSignalSummary={intensity:1|2|3|4;probability:number}|'missing'|null;
+/** Strongest signal the map would show; "missing" when no cell has data for this hazard. */
+export function strongestExtremeSignal(data:ExtremeWeatherOutlook,periodId:string,hazard:ExtremeHazardId):ExtremeSignalSummary{
+ let best:Exclude<ExtremeSignalSummary,'missing'>=null,known=false;
+ for(const cell of data.cells){
+  const levels=extremeProbabilityLevelsForCell(cell,periodId,hazard);if(!levels)continue;
+  known=true;
+  const intensity=([4,3,2,1] as const).find(level=>extremeSignalVisible({intensity:level,probability:levels[level-1]},hazard,data.thresholds));
+  if(!intensity)continue;
+  const probability=Math.max(5,Math.round(levels[intensity-1]/5)*5); // same 5-point steps as the map labels
+  if(!best||intensity>best.intensity||intensity===best.intensity&&probability>best.probability)best={intensity,probability};
+ }
+ return known?best:'missing';
 }
 
 export function extremeProbabilityOpacity(probability:number){return probability>=80?.82:probability>=60?.7:probability>=30?.54:probability>=10?.4:.3}

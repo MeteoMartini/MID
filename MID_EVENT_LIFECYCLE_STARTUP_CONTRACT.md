@@ -11,6 +11,11 @@ Verbindlicher App-Vertrag ab MID v0.9.53.34.
 - Abgelaufene Events müssen ohne Vergrößerung der Karten leicht entfernbar sein. In der Hauptübersicht ist dafür eine direkte kompakte Löschen-Aktion zulässig; im Glocken-Popover muss beim Aufklappen ebenfalls eine direkte Entfernen-Aktion vorhanden sein.
 - Das Entfernen eines Events verändert keine normalen Ortsfavoriten.
 
+### Aktualisierung (v0.9.85.674, #1045)
+- Aktive Events, deren Stand älter als 60 min ist, werden beim Öffnen von Planer oder Glocke, beim App-Start, bei der Rückkehr zur App und alle 15 min geprüft und neu bewertet. Bei geschlossener App findet keine Aktualisierung statt; die Oberfläche verspricht nichts anderes.
+- Automatikläufe starten erst nach dem sichtbaren Ortsabruf und bei freier Abrufschlange, höchstens vier Events je Lauf. Ein Fehlversuch pausiert das Event 10 min, der gespeicherte Stand bleibt.
+- „Aktualisieren“ lädt sofort neue Daten ohne Zwischenspeicher. Jede Karte nennt ihren Stand.
+
 ## 2. Splashscreen / Startphase
 - Der Splashscreen folgt vor dem React-Mount bereits dem gespeicherten Designmodus bzw. der Systemdarstellung: Light bleibt hell, Dark bleibt dunkel.
 - Das vollständige MID-Logo (Symbol + Wortmarke + Unterzeile) wird prominent und ohne Verzerrung dargestellt. Es darf nicht auf ein kleines quadratisches Symbol reduziert werden.

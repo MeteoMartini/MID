@@ -13,7 +13,7 @@ assert.ok(radar.includes('className="composite-timeline-card"'),'Gemeinsame Zeit
 assert.ok(radar.includes('onToggle={event=>setCompactLinesOpen(event.currentTarget.open)}')&&radar.includes('composite-line-toolbar-summary'),'Linienstile dürfen nicht permanent über der Karte liegen');
 assert.ok(radar.includes('composite-map-status'),'Produkt-/Phasenstatus muss sichtbar bleiben');
 assert.ok(radar.includes("modelLines==='isoheights'?'Isohypsen'"),'Konturen-Auswahl braucht kurze Bezeichnungen');
-assert.ok(unified.includes('Isobaren · {modelLabel}')&&unified.includes('Isohypsen · gleicher Lauf und Termin'));
+assert.ok(unified.includes('Isobaren mit Hoch- und Tiefzentren · {modelLabel}')&&unified.includes('Isohypsen · gleicher Lauf und Termin'));
 assert.ok(!unified.includes('MSL-Isobaren (hPa)'),'Keine Einheit im Isobaren-Schalter');
 assert.ok(!unified.includes('500 hPa (gpdm) · gleicher Lauf'),'Keine Einheit im Isohypsen-Schalter');
 assert.ok(native.includes('Isobaren · gleicher ICON-D2-Lauf und Termin'));

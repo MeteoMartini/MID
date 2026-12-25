@@ -7,24 +7,6 @@ html[data-mid-design='next'] .forecast-cockpit{
  --d201-profile-raised:color-mix(in srgb,var(--surface) 90%,var(--accent) 10%);
  gap:12px!important;
 }
-html[data-mid-design='next'] .forecast-cockpit .cockpit-brief{
- margin:0!important;
- padding:10px 13px!important;
- border:1px solid var(--d201-profile-line)!important;
- border-radius:16px!important;
- background:var(--d201-profile-paper)!important;
- box-shadow:none!important;
-}
-html[data-mid-design='next'] .forecast-cockpit .cockpit-brief small{
- font-size:8px!important;
- font-weight:850!important;
- letter-spacing:.08em!important;
-}
-html[data-mid-design='next'] .forecast-cockpit .cockpit-brief strong{
- font-size:clamp(13px,1.25vw,17px)!important;
- line-height:1.25!important;
- letter-spacing:-.004em!important;
-}
 
 /* 90 Minuten bleiben Kontext, das 24-h-Profil ist die dominante Arbeitsfläche. */
 html[data-mid-design='next'] .forecast-cockpit .cockpit-now90-grid{
@@ -107,18 +89,11 @@ html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile__toolbar
  margin:0!important;
  padding:0 12px!important;
 }
-html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile__resolution,
-html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile__toggle,
-html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile__icon-toggle{
+html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile__toggle,html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile__icon-toggle{
  min-height:32px!important;
  border-color:var(--d201-profile-line)!important;
  background:color-mix(in srgb,var(--surface) 96%,transparent)!important;
  box-shadow:none!important;
-}
-html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile__resolution button{
- min-height:32px!important;
- padding:5px 10px!important;
- font-size:9px!important;
 }
 html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile__info-card{
  margin:0 12px!important;
@@ -230,10 +205,6 @@ html[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__tooltip-h
 
 /* Smartphone hoch: kein abgeschnittenes Diagramm, keine Tooltip-Wolken, sichere Bottom-Bar-Zone. */
 @media(max-width:620px){
- html[data-mid-design='next'] .forecast-cockpit .cockpit-brief{
-  padding:8px 9px!important;
-  border-radius:13px!important;
- }
  html[data-mid-design='next'] .forecast-cockpit .cockpit-now90-grid{grid-auto-columns:minmax(96px,31vw)!important}
  html[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__head{
   min-height:52px!important;
@@ -253,7 +224,6 @@ html[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__tooltip-h
   flex-wrap:wrap!important;
   padding:0 7px!important;
  }
- html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile__resolution{flex:0 0 auto!important}
  html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile__toggle{flex:1 1 auto!important}
  html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile__info-card{margin-inline:7px!important;font-size:8px!important}
  html[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__stage{padding:0 5px!important}
@@ -276,12 +246,10 @@ html[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__tooltip-h
  html[data-mid-design='next'] .forecast-cockpit .cockpit-now90-grid{grid-auto-columns:minmax(92px,38vw)!important}
  html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile__signals{grid-template-columns:1fr 1fr!important}
  html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile__signals b{font-size:9px!important}
- html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile__resolution button{padding-inline:8px!important}
 }
 
 /* Tablet/Phone quer: Profilbreite priorisieren, vertikale Nebenflächen reduzieren. */
 @media(max-width:1024px) and (orientation:landscape){
- html[data-mid-design='next'] .forecast-cockpit .cockpit-brief{padding-block:7px!important}
  html[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__head{min-height:48px!important;padding-block:8px 6px!important}
  html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile__signals{
   grid-template-columns:repeat(4,minmax(0,1fr))!important;

@@ -65,7 +65,6 @@ if(!routePanel.includes('function RouteMap'))failures.push('Das deaktivierte Rou
 if(app.includes("lazy(()=>import('./RouteWeatherPanel'))")||app.includes("from './RouteWeatherPanel'"))failures.push('Das deaktivierte Routenwetter wird unerwartet in den aktiven App-Bundlepfad aufgenommen.');
 
 for(const token of [
-  '.favorite-manager-list{display:grid;gap:10px;overflow-y:auto;overscroll-behavior:contain',
   'touch-action:pan-x;-webkit-overflow-scrolling:touch'
 ])need('Touch-Scrollbereiche',styles,token);
 

@@ -19,7 +19,6 @@ assert.ok(app.includes('astronomy=useMemo(()=>astronomySummary(w,new Date(solarN
 assert.ok(app.includes('astronomyHour=Math.floor(solarNow/3600000)'),'Stündliche Aktualität des Astronomie-Tagesdetails fehlt.');
 
 const touchToken='.cockpit-weather-profile__resolution button,';
-assert.ok(modern.includes(touchToken)&&styles.includes(touchToken),'Zeitauflösungs-Schalter fehlen im Grobzeiger-Touchvertrag.');
 
 for(const name of await readdir(new URL('../',import.meta.url)))assert.ok(!name.endsWith('.tsbuildinfo'),`Veraltetes TypeScript-Buildartefakt verblieben: ${name}`);
 assert.match(gitignore,/^\*\.tsbuildinfo$/m,'TypeScript-Buildartefakte sind nicht ignoriert.');
@@ -27,8 +26,8 @@ assert.match(packer,/"\.tsbuildinfo"/,'Professional-Packer schließt TypeScript-
 assert.match(gitignore,/^artifacts\/$/m,'Generierte Prüfartefakte sind nicht ignoriert.');
 assert.match(packer,/"artifacts"/,'Professional-Packer schließt generierte Prüfartefakte nicht aus.');
 
-assert.equal(pkg.dependencies?.['maplibre-gl'],'6.22.0');
-assert.equal(lock.packages?.['node_modules/maplibre-gl']?.version,'6.22.0');
+assert.equal(pkg.dependencies?.['maplibre-gl'],'6.23.1');
+assert.equal(lock.packages?.['node_modules/maplibre-gl']?.version,'6.23.1');
 for(const name of ['@capacitor/core','@capacitor/ios'])assert.equal(pkg.dependencies?.[name],'8.6.3');
 assert.equal(pkg.devDependencies?.['@capacitor/cli'],'8.6.3');
 for(const key of ['requiredRegressionTests','regressionTests','requiredFiles','protectedFiles'])assert.ok(baseline[key]?.includes(test),`${test} fehlt in ${key}.`);

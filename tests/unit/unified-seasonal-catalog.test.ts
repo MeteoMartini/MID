@@ -39,7 +39,7 @@ describe('seasonal WXCharts-inspired cards stay inside the original MID map sele
   const repoRoot=fileURLToPath(new URL('../../',import.meta.url));
   const result=spawnSync(process.execPath,['scripts/verify-unified-map-browser-0985167.mjs'],{
    cwd:repoRoot,encoding:'utf8',timeout:540_000,maxBuffer:12*1024*1024,
-   env:{...process.env,GITHUB_ACTIONS:'false',MID_MAP_QA_PILOT_CASE:'390/light/next,320/dark/classic,844/light/next,1440/dark/classic'},
+   env:{...process.env,GITHUB_ACTIONS:'false',MID_MAP_QA_PILOT_CASE:'390/light/next,320/dark/next,844/light/next,1440/dark/next'},
   });
   if(result.error||result.status!==0)throw new Error('Seasonal Chromium integration failed: '+String(result.error||'')+
    '\\n'+String(result.stdout||'').slice(-5200)+'\\n'+String(result.stderr||'').slice(-4200));

@@ -13,7 +13,7 @@ const forbid=(label,text,token)=>{if(text.includes(token))failures.push(`${label
 for(const token of [
  "const SAMPLES_KEY='mid:flightCrossSection:samples';",
  "Math.max(17,Math.min(49,Number(storageGet(SAMPLES_KEY,'25'))||25))",
- '<span>Streckendichte</span>',
+ 'label="Streckendichte"',
  '17 · schnell',
  '25 · ausgewogen',
  '33 · detailliert',

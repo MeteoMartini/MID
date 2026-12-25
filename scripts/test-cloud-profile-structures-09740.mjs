@@ -29,10 +29,8 @@ for(const token of [
  'x={cloudBand.x}',
  'width={cloudBand.width}',
  'stopColor="var(--profile-cloud)"',
- '>Gesamt</text>',
- '>H</text>',
- '>M</text>',
- '>L</text>',
+ '>Wolken</text>',
+ '>H / M / L</text>',
  'Wolken Gesamt · H/M/L',
  'Wolken gesamt / hoch / mittel / tief + UVI'
 ])assert.ok(cockpit.includes(token),`24-h-Wolkenband fehlt: ${token}`);

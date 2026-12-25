@@ -35,8 +35,8 @@ describe('MID Audit 1.0 · Brier Score ohne unbelegte Skill-Einstufung',()=>{
  it('wires the actual React KPI to the immutable best-match independent case count',()=>{
   expect(source).toContain('rainBrierPresentation(report.rainBrier,report.models.find(row=>row.id===\'best_match\')?.parameterMetrics.probability?.samples)');
   expect(source).toContain('Güte der Regenwahrscheinlichkeit');
-  expect(source).toContain('{rainVerification.value}');
-  expect(source).toContain('{rainVerification.detail}');
+  expect(source).toContain('value:rainVerification.value');
+  expect(source).toContain('meta:rainVerification.detail');
   expect(source).not.toContain('rainReliability=');
   expect(source).toContain('keinen Vorhersage-Skill');
  });

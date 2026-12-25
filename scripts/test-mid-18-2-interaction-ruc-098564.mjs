@@ -27,14 +27,11 @@ for(const token of [
  '#current-weather-metrics>article',
  'grid-template-columns:minmax(0,1fr)!important',
  '#current-weather-metrics>article>header>.mode-info',
- '#current-weather-metrics>article>strong',
- '.mid-weather-thread-temperature-area',
- 'stroke-width:2.85!important',
- '--mid-current-range-tone'
+ '#current-weather-metrics>article>strong'
 ])assert.ok(css.includes(token),`Responsive/Graph-Polish fehlt: ${token}`);
 assert.ok(main.includes("import './midC18InteractionCurrentPolish.css';"),'Finaler MID-18.2-Polish-Layer wird nicht geladen.');
 assert.ok(main.indexOf("midC18InteractionCurrentPolish.css")>main.indexOf("midC18UnifiedThreadTimeline.css"),'Polish-Layer muss nach der bisherigen Timeline-Schicht laden.');
-assert.ok(midDesign.includes('mid-weather-thread-temperature-area')&&midDesign.includes('<linearGradient')&&midDesign.includes('areaStops'),'ECMWF-Temperaturtrend benötigt die neue dezente Flächenbehandlung.');
+assert.ok(midDesign.includes('<linearGradient')&&midDesign.includes('areaStops'),'ECMWF-Temperaturtrend benötigt die neue dezente Flächenbehandlung.');
 
 for(const token of ["'CLCT'","'CLCL'","SPECIALIST_HOURLY_OPTIONAL=('CAPE_MU','CIN_MU','VIS','CEILING'"])assert.ok(rucFetch.includes(token),`RUC-Preprocessor fehlt: ${token}`);
 for(const token of ["'CLCT':'cloud_cover'","'CLCL':'cloud_cover_low'","'VIS':'visibility'","'CEILING':'ceiling'","'CLCM':'cloud_cover_mid'","'CLCH':'cloud_cover_high'"])assert.ok(rucBuild.includes(token),`RUC-Mapping fehlt: ${token}`);

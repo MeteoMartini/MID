@@ -31,16 +31,11 @@ for(const token of [
  'Clock3',
  '<MemoHazards data={hz} timezone={displayTimezone}/>',
  'function hazardValidityLabel(',
- "{x.conditional?'Schwerpunkt: ':'Fenster: '}{validity}",
- 'className="hazard-validity"',
+ "`${x.conditional?'Schwerpunkt: ':'Fenster: '}${validity}`",
  'Probabilistisch abgeleitetes Zeitfenster des Warnindikators; der Schwerpunkt kann innerhalb dieses Fensters variieren.'
 ])need('Warnzeit-Darstellung',app,token);
 
-for(const token of [
- '.hazard-validity{display:inline-flex!important;',
- '.hazard-validity time{min-width:0;white-space:normal}',
- '@media(max-width:760px){.hazard-validity{'
-])need('Warnzeit-CSS',styles,token);
+need('Warnzeit-Karte',await readFile(new URL('../src/design-recoding/WarningCard.tsx',import.meta.url),'utf8'),'dateTime={start} title={validityHint}>{validity}</time>');
 
 need('Package-Test',pkg,'test:hazard-validity');
 need('Baseline-Test',baseline,'scripts/test-hazard-validity-08185.mjs');

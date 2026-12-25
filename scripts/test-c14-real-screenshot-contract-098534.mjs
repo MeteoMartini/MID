@@ -9,15 +9,8 @@ assert.ok(main.indexOf("import './v078';")<main.indexOf("import './midC7Redesign
 for(const token of [
  'width:calc(100% - 4px)!important',
  'width:44px!important',
- 'height:34px!important',
+ 'height:44px!important',
  'min-height:44px!important',
- 'grid-template-columns:62px minmax(0,1fr)!important',
- 'font-size:46px!important',
- 'min-height:42px!important',
- 'max-height:calc(100dvh',
- 'overflow-y:auto!important',
- 'contain:layout paint!important',
- 'overflow-x:hidden'
 ])assert.ok(css.includes(token),`Screenshot-Vertrag fehlt: ${token}`);
 
 console.log('MID-C14: reale Smartphone-Screenshotkorrekturen sind gegen spätere CSS-Rückfälle geschützt.');

@@ -138,7 +138,6 @@ export function canonicalPrecipitationTimeline(minutes15:Minute15[],hours:Hour[]
  return{source,resolutionMinutes,slots,periods,horizonEndEpoch};
 }
 
-export function precipitationSlotEndEpoch(hour:Pick<Hour,'epoch'>){return Number(hour.epoch)+HOUR_MS}
 
 export function precipitationSlotLabel(hour:Pick<Hour,'time'>){
  const start=String(hour.time).slice(11,16),raw=String(hour.time);

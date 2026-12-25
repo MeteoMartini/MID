@@ -77,14 +77,7 @@ for(const token of [
  "const DAILY_VARIABLES_WITHOUT_GUST=DAILY_VARIABLES_BASE.join(',');"
 ])need('Reiseplaner-Logik',logic,token);
 
-for(const token of [
- '.travel-planner{',
- '.travel-mode-switch{',
- '.travel-constraints{',
- '.travel-metrics{',
- '.travel-day-strip{',
- '@media(max-width:520px)'
-])need('Reiseplaner-Design',styles,token);
+for(const token of ['<PlanChoices label="Planungsart"','<PlanDisclosure title="Eigene Bedingungen"','<EvidenceValues items={[','<PlanStrip label="Tage im Reisezeitraum">'])need('Reiseplaner-Bausteine',panel,token);
 need('Package-Test',pkg,'test:travel-planner');
 need('Baseline-Test',baseline,'scripts/test-travel-planner-08190.mjs');
 

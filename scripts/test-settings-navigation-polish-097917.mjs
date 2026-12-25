@@ -18,16 +18,8 @@ assert.ok(app.includes("document.documentElement.dataset.midDesign='next'"),'Der
 assert.ok(app.includes("localStorage.removeItem('mid:navigationMode:v1')"),'Der veraltete NavigationMode-Schlüssel muss migriert/entfernt werden.');
 assert.ok(!app.includes('Bottom-Leiste · Beta'),'Der alte Beta-Schalter muss entfernt sein.');
 assert.ok(!app.includes('<span>Bedienkonzept</span>'),'Bedienkonzept darf nicht mehr als Einstellungs-Unterpunkt angeboten werden.');
-for(const token of [
-  '--settings-switch-width:46px',
-  '.settings-toggle-card input[type=checkbox]::after',
-  'transform:translateX(20px)',
-  '.settings-nav button span{display:block}',
-  '@media(prefers-reduced-motion:reduce)',
-  'min-height:54px!important',
-  'white-space:nowrap!important',
-  '.dashboard-section-quick.dashboard-bottom-tabs.is-scroll-hidden'
-])assert.ok(modern.includes(token),`UI-Polish-Vertrag fehlt: ${token}`);
+const owner=await readFile('src/design-recoding/Settings.module.css','utf8');
+for(const token of ['appearance:none','width:46px','height:28px','translateX(18px)','min-height:56px','@media(prefers-reduced-motion:reduce)','focus-visible{outline:3px'])assert.ok(owner.includes(token),`UI-Polish-Vertrag fehlt: ${token}`);
 assert.ok(styles.endsWith(modern),'Aggregiertes styles.css muss das kanonische Modern-Modul vollständig enthalten.');
 assert.ok(baseline.requiredRegressionTests.includes('scripts/test-settings-navigation-polish-097917.mjs'));
 assert.ok(implementation.includes('Mitigation'),'Umsetzungsnachweis muss die bewussten Mitigations dokumentieren.');

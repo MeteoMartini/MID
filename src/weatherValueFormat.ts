@@ -9,7 +9,7 @@ export function formatWeatherValue(value:unknown,parameter:WeatherDisplayParamet
  if(['precipitation','precipitationRate','snowfall','snowDepth','visibility','height','energy','radiation','uvi','waveHeight','wavePeriod','currentSpeed'].includes(parameter)&&value<0)return '–';
  if(parameter==='visibility')return formatVisibility(value);
  if(parameter==='precipitation')return compactPrecipitationAmount(value);
- if(parameter==='snowfall')return context==='overview'?(value===0?'0':value<1?'<1':formatDecimal(Math.round(value),0)):compactSnowfallAmount(value);
+ if(parameter==='snowfall')return compactSnowfallAmount(value);
  if(parameter==='windDirection')return formatDecimal((Math.round(((value%360+360)%360)/10)*10)%360,0);
  let digits=0;
  if(['temperature','dewPoint','pressure','pressureChange'].includes(parameter))digits=context==='overview'&&parameter==='temperature'?0:1;

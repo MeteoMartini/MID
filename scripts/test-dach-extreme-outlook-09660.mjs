@@ -37,7 +37,7 @@ for(const token of ['.extreme-main-grid{','.extreme-map{','.extreme-map-legend{'
 
 for(const token of [
  "models','dwd_icon_d2_eps_ensemble_mean'","models','dwd_icon_d2'",'ensembleMembers:20',"id:'0-6'","id:'6-12'","id:'12-24'","id:'24-48'",'overviewMin:40','hazardMin:10','extremeExceptionMin:5',
- "values:{1:15,6:20,24:40}","values:{1:60,6:90,24:140}",'levels:[70,90,110,140]','levels:[90,110,140,170]',"values:{6:5,24:10}","values:{6:30,24:50}","value:.1","value:.5","value:2,durationHours:3","value:5",'hailCm:[1,2,5,10]',
+ "values:{1:15,6:20,12:25,24:30}","values:{1:40,6:60,12:70,24:80}",'levels:[70,90,110,140]','levels:[90,110,140,170]',"values:{6:5,12:10,24:15}","mountainValues:{6:30,12:50,24:60}","value:.1","value:.5","value:2,durationHours:3","value:5",'hailCm:[1,2,5,10]',
  'cape,cape_spread','convective_inhibition','temperature_500hPa','temperature_850hPa','relative_humidity_700hPa','wind_speed_850hPa','wind_direction_850hPa','wind_speed_500hPa','wind_direction_500hPa','lightning_potential','updraft','freezing_level_height','wet_bulb_temperature_2m',
  'dachExtremeShear','dachExtremeRolling','dachExtremeBelow','CAPE is evaluated only together with CIN','officialWarning:false','stale:true'
 ])assert.ok(workerSource.includes(token),`Worker-Fachvertrag fehlt: ${token}`);

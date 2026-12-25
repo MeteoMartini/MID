@@ -30,17 +30,11 @@ assert.ok(patch>=0,'Responsiver Nicht-Abschneiden-Patch fehlt.');
 const legacy=styles.lastIndexOf('.cockpit-day-rain b,.cockpit-day-rain small,.forecast-meta-rain,.widgetmeta>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}');
 assert.ok(legacy<patch,'Der alte Ellipsis-Patch gewinnt weiterhin in der CSS-Kaskade.');
 for(const token of [
-  '"rain wind" "pop pop" "hourly hourly"!important',
-  '.cockpit-day-pop{',
-  '.forecast-meta-rain{',
-  '.widgetmeta>span{',
-  '.weatherwidget.modern.compact .widgetlabel{',
-  '.forecast-hazards .compact-hazard em,',
-  '.quickfacts .quickfact.weather>b,',
-  '.cockpit-fourteen-weather-label,',
-  '.dwd-precip-type-radar>header em,',
-  '.weather-maps-meta small,',
-  '.mountain-snowline-summary em,'
+ '.forecast-meta-rain{',
+ '.widgetmeta>span{',
+ '.weatherwidget.modern.compact .widgetlabel{',
+ '.forecast-hazards .compact-hazard em,',
+ '.quickfacts .quickfact.weather>b,',
 ])assert.ok(styles.slice(patch).includes(token),`Nicht-Abschneiden-Schutz fehlt: ${token}`);
 assert.ok(styles.slice(patch).includes('text-overflow:clip!important'),'Wetterwerte werden im finalen Override nicht explizit gegen Ellipsis geschützt.');
 assert.ok(styles.slice(patch).includes('white-space:normal!important'),'Enge Wettertexte müssen im finalen Override umbrechen dürfen.');

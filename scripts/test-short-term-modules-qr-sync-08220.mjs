@@ -97,9 +97,7 @@ for(const token of [
 
 for(const token of [
  '.short-term-strip{display:flex;',
- 'overflow-x:auto',
- '.dashboard-module-item.dragging',
- '.device-sync-qr-code svg{display:block'
+ 'overflow-x:auto'
 ])need('Responsive Gestaltung',styles,token);
 need('Package-Test',pkg,'test:short-term-modules-qr');
 need('Baseline-Test',baseline,'scripts/test-short-term-modules-qr-sync-08220.mjs');

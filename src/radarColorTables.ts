@@ -53,3 +53,5 @@ export const PRECIPITATION_TYPE_LEGEND=[
  {phase:'hail',label:'Hagel',color:PRECIPITATION_TYPE_COLORS.hail,symbol:'Hagel'},
  {phase:'freezing',label:'gefrierender Niederschlag',color:PRECIPITATION_TYPE_COLORS.freezing,symbol:'Gefrierend'}
 ] as const;
+/** Area without radar data. Neutral grey, never a colour of the echo scale. */
+export const RADAR_NO_DATA_RGBA=[126,134,143,96] as const;

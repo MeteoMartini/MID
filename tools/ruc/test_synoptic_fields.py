@@ -155,7 +155,62 @@ class ReuseTests(unittest.TestCase):
                 else:self.files[name]=change
                 self.assertEqual(set(self.restore(site,Path(td))),{'gfs'})
                 self.assertFalse([p for p in Path(td).iterdir() if not p.name.startswith('gfs')])
+    def test_kept_terms_are_restored_and_never_cost_the_model(self):
+        for damaged in (False,True):
+            with self.subTest(damaged),tempfile.TemporaryDirectory() as td:
+                import hashlib,json
+                stamp=datetime.now(timezone.utc).replace(microsecond=0);models,site=self.published(stamp);data=b'kept';name='prev-gfs-384.bin';self.files[name]=data
+                models['gfs']['previous']={'run':(stamp-timedelta(hours=6)).isoformat(),'frames':[{'hour':384,'file':name,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()}]}
+                index=json.dumps({**json.loads(site[self.prefix+'index.json']),'models':models}).encode();self.prefix=f"runs/x__synoptic_{hashlib.sha256(index).hexdigest()[:16]}/synoptic-fields/"
+                site={'latest.json':json.dumps({'synopticFields':{'key':self.prefix+'index.json'}}).encode(),self.prefix+'index.json':index}
+                if damaged:self.files[name]=b'bad!'
+                restored=self.restore(site,Path(td));self.assertEqual('previous' in restored['gfs'],not damaged);self.assertEqual((Path(td)/name).is_file(),not damaged);self.assertEqual(len(restored),2)
     def test_expired_cycle_is_never_reused(self):
         _,site=self.published(datetime.now(timezone.utc)-timedelta(hours=25))
         with tempfile.TemporaryDirectory() as td:self.assertEqual(self.restore(site,Path(td)),{});self.assertEqual(len(self.urls),2)
+class LongerRunTests(unittest.TestCase):
+    """ICON Global: 00/12 UTC reach +180 h, 06/18 UTC only +120 h."""
+    def product(self,run,hours,output,tag):
+        import gzip,hashlib
+        def ref(prefix,h):
+            name=f'icon-{prefix}{h:03d}.bin';data=gzip.compress(f'{tag}:{name}'.encode(),mtime=0);(output/name).write_bytes(data)
+            return {'hour':h,'time':(run+timedelta(hours=h)).isoformat(),'file':name,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()}
+        return {'label':'DWD ICON Global','run':run.isoformat(),'resolutionKm':28,'license':'CC BY 4.0','origins':[],'frames':[ref('',h) for h in hours],'cloudWeatherFrames':[ref('cw-',h) for h in hours if h>=60],'overviewFrames':[ref('ov-',h) for h in hours if h>=60],'surface':{'gust':{'unit':'km/h','frames':[ref('gust-',h) for h in hours if h>=60]},'precipitation':{'unit':'mm/1 h','frames':[ref('precipitation-',72)]}}}
+    def build(self,cached_run,cached_hours,new_run,new_hours,out,cached_previous=None):
+        import build_synoptic_fields as module
+        from unittest.mock import patch
+        cached=self.product(cached_run,cached_hours,out,'old')
+        if cached_previous:cached['previous']=cached_previous
+        def builder(model,output,now=None,hours=HOURS,cached=None,strict_run=False):
+            if model!='icon' or strict_run:raise RuntimeError('not part of this test')
+            return cached if cached and cached['run']==new_run.isoformat() else self.product(new_run,new_hours,out,'new')
+        with patch.object(module,'restore_cache',return_value={'icon':cached}),patch('build_cloud_weather_fields.build'),patch('build_icon_surface_fields.build'),patch('build_icon_overview_fields.build'),patch.object(module,'model_product',side_effect=builder),patch.object(module,'global_product',side_effect=builder):
+            return module.build(out)['models']['icon']
+    LONG=CORE_HOURS+(60,72,96,120,144,168,180);SHORT=CORE_HOURS+(60,72,96,120)
+    def setUp(self):self.run0=datetime.now(timezone.utc).replace(minute=0,second=0,microsecond=0)-timedelta(hours=10)
+    def test_shorter_run_keeps_the_later_terms_of_the_longer_one(self):
+        import hashlib
+        from synoptic_inventory import FILENAME_RE,all_frames
+        with tempfile.TemporaryDirectory() as td:
+            out=Path(td);product=self.build(self.run0,self.LONG,self.run0+timedelta(hours=6),self.SHORT,out);previous=product['previous']
+            self.assertEqual(product['run'],(self.run0+timedelta(hours=6)).isoformat());self.assertEqual([f['hour'] for f in product['frames']],list(self.SHORT))
+            self.assertEqual(previous['run'],self.run0.isoformat());self.assertNotIn('origins',previous)
+            for frames in (previous['frames'],previous['cloudWeatherFrames'],previous['overviewFrames'],previous['surface']['gust']['frames']):self.assertEqual([f['hour'] for f in frames],[144,168,180])
+            self.assertNotIn('precipitation',previous['surface']);names=[f['file'] for f in all_frames(product)];self.assertEqual(len(names),len(set(names)))
+            for f in all_frames(product):self.assertRegex(f['file'],FILENAME_RE);self.assertEqual(hashlib.sha256((out/f['file']).read_bytes()).hexdigest(),f['sha256'])
+            # Next hour, same 06 UTC run: the kept terms stay.
+            again=self.build(self.run0+timedelta(hours=6),self.SHORT,self.run0+timedelta(hours=6),self.SHORT,out,previous);self.assertEqual(again['previous'],previous)
+    def test_partial_run_replaces_only_what_it_reaches(self):
+        with tempfile.TemporaryDirectory() as td:
+            previous=self.build(self.run0,self.LONG,self.run0+timedelta(hours=6),CORE_HOURS+(60,72,144),Path(td))['previous'];self.assertEqual([f['hour'] for f in previous['frames']],[168,180])
+    def test_full_run_ends_the_continuation(self):
+        with tempfile.TemporaryDirectory() as td:self.assertNotIn('previous',self.build(self.run0,self.LONG,self.run0+timedelta(hours=6),self.LONG,Path(td)))
+    def test_expired_run_is_not_kept(self):
+        with tempfile.TemporaryDirectory() as td:self.assertNotIn('previous',self.build(self.run0-timedelta(hours=14),self.LONG,self.run0+timedelta(hours=6),self.SHORT,Path(td)))
+    def test_storage_budget_drops_kept_terms_first(self):
+        from prepare_ruc_pages import fit_synoptic_budget
+        frames=lambda hours:[{'hour':h,'bytes':1000,'file':'x'} for h in hours]
+        payload={'models':{'icon-eu':{'frames':frames(CORE_HOURS)},'icon':{'frames':frames(CORE_HOURS+(120,)),'previous':{'frames':frames((144,180))}}}}
+        result=fit_synoptic_budget(payload,21500);self.assertNotIn('previous',result['models']['icon']);self.assertIn(120,[f['hour'] for f in result['models']['icon']['frames']])
+        self.assertEqual(result['cloudWeatherBudget']['pruned'],[{'model':'icon','kind':'previous','reason':'pages-storage-budget'}])
 if __name__=='__main__':unittest.main()

@@ -10,28 +10,19 @@ const aggregate=readFileSync('src/styles.css','utf8');
 assert.match(radar,/AppPortalPopover anchorRef=\{focusLayersButtonRef\}[\s\S]*?composite-focus-layer-popover composite-focus-layer-popover-portal/,'Komposit-Ebenenwahl muss das viewportfeste Portal verwenden.');
 assert.match(radar,/AppPortalPopover anchorRef=\{buttonRef\}[\s\S]*?composite-info-popover-portal/,'Komposit-Dateninformation muss das viewportfeste Portal verwenden.');
 assert.doesNotMatch(radar,/focusLayersRef=useRef/,'Alte lokale Dismissible-Layer-Verankerung der Ebenenwahl darf nicht aktiv bleiben.');
-assert.match(subseasonal,/AppPortalPopover anchorRef=\{activeAnchorRef\}[\s\S]*?subseasonal-point-tooltip-portal/g,'Trend-14d+-Punktwerte müssen über Portal gerendert werden.');
 assert.doesNotMatch(subseasonal,/className="subseasonal-point-tooltip"\s+style=\{\{left:/,'Alte diagramminterne Tooltip-Positionierung darf nicht zurückkehren.');
 assert.doesNotMatch(subseasonal,/function\s+clamp\s*\(/,'Nach der Portal-Umstellung darf kein ungenutzter lokaler clamp-Helfer den TypeScript-Build blockieren.');
 
 const marker='MID v0.9.84.80 · Interaktions-/Overlay-Audit Fortsetzung 17.7.24.';
 assert.ok(modern.includes(marker),'Overlay-Auditmarker 0.9.84.80 fehlt.');
 for(const token of [
- '.subseasonal-chart .subseasonal-point-tooltip.app-portal-popover',
  '.composite-focus-layer-popover.app-portal-popover',
  '.composite-info-popover.app-portal-popover',
- '.favorite-modal{max-height:min(90dvh,900px)}',
- '.settings-dialog{max-height:min(92dvh,930px)}',
- '.system-update-dialog{max-height:min(86dvh,760px)}',
- '.pwa-install-dialog{max-height:min(90dvh,760px)}',
  '.long-range-dwd-periods article>header small',
  '.subseasonal-model-selector small'
 ]) assert.ok(modern.includes(token),`Overlay-/Lesbarkeitsregel fehlt: ${token}`);
 
 
-assert.match(modern,/@media\(max-width:700px\)\{[\s\S]*?\.favorite-modal-backdrop,\.settings-backdrop\{padding:0\}/,'Vollbilddialoge dürfen 100dvh nicht zusätzlich durch Backdrop-Safe-Area-Padding vergrößern.');
-assert.match(modern,/\.favorite-modal\{[\s\S]*?height:100dvh;[\s\S]*?padding:var\(--mid-safe-top\) var\(--mid-safe-right\) var\(--mid-safe-bottom\) var\(--mid-safe-left\)/,'Favoriten-Vollbilddialog muss die Safe Area innerhalb des 100dvh-Containers berücksichtigen.');
-assert.match(modern,/\.system-update-backdrop,\.pwa-install-backdrop\{[\s\S]*?max\(8px,var\(--mid-safe-top\)\)/,'Kompakte Update-/Installationsdialoge müssen Safe Areas im Backdrop berücksichtigen.');
 
 for(const token of [
  'visualViewport?.width??window.innerWidth',

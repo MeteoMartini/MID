@@ -1,4 +1,3 @@
-/* MID C27: compact persistent location context, shared by both design modes. */
 /* Keep legend and help inside the existing profile header without a spare row. */
 html:root .forecast-cockpit .cockpit-weather-profile>.cockpit-meteogram-pro__head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important}
 html:root .forecast-cockpit .cockpit-weather-profile>.cockpit-meteogram-pro__head>span{min-width:0!important;flex:1!important}
@@ -20,5 +19,4 @@ html:root:has(.selected-place-bar),html:root body:has(.selected-place-bar),html:
 
 /* The scrolling search dock must never blur the selected place beneath it. */
 html:root .app.has-selected-place-bar>.top{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-/* Opaque, untransformed sticky text plane, also while WebKit scrolls. */
 html:root .app.has-selected-place-bar>.top{background:var(--surface)!important;isolation:isolate}

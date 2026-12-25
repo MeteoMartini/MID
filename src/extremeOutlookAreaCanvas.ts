@@ -48,8 +48,9 @@ function probabilityOpacity(probability:number){return probability>=80?.82:proba
 function indexField(areas:ExtremeAreaPaintCell[],grid:ExtremeAreaCanvasGrid):IndexedField|null{
  if(!areas.length||!(grid.latStep>0)||!(grid.lonStep>0))return null;
  const indexed=areas.every(area=>Number.isInteger(area.row)&&Number.isInteger(area.col));
- const north=grid.bounds?.north??(indexed?areas.reduce((sum,area)=>sum+area.lat+finite(area.row)*grid.latStep,0)/areas.length:Math.max(...areas.map(area=>area.lat)));
- const west=grid.bounds?.west??(indexed?areas.reduce((sum,area)=>sum+area.lon-finite(area.col)*grid.lonStep,0)/areas.length:Math.min(...areas.map(area=>area.lon)));
+ // Indexed cells carry their own origin; `bounds` is the wider model domain and would shift every area.
+ const north=indexed?areas.reduce((sum,area)=>sum+area.lat+finite(area.row)*grid.latStep,0)/areas.length:grid.bounds?.north??Math.max(...areas.map(area=>area.lat));
+ const west=indexed?areas.reduce((sum,area)=>sum+area.lon-finite(area.col)*grid.lonStep,0)/areas.length:grid.bounds?.west??Math.min(...areas.map(area=>area.lon));
  const cells=areas.map(area=>({...area,row:indexed?finite(area.row):Math.round((north-area.lat)/grid.latStep),col:indexed?finite(area.col):Math.round((area.lon-west)/grid.lonStep)})).filter(area=>area.row>=0&&area.col>=0);
  if(!cells.length)return null;
  const rows=Math.max(grid.rows||0,...cells.map(area=>area.row+1)),cols=Math.max(grid.cols||0,...cells.map(area=>area.col+1));
@@ -99,8 +100,12 @@ export function buildExtremeOutlookContours(areas:ExtremeAreaPaintCell[],grid:Ex
   for(const cell of indexed.cells)nodeValues[cell.row][cell.col]=probabilityForLevel(cell,level,explicitLevels);
   if(!indexed.cells.some(cell=>probabilityForLevel(cell,level,explicitLevels)>=threshold))continue;
   const values=Array.from({length:fineRows},()=>Array(fineCols).fill(0)),mask=Array.from({length:fineRows},()=>Array(fineCols).fill(false));
-  for(let row=0;row<fineRows;row++)for(let col=0;col<fineCols;col++){const fieldRow=-FIELD_PADDING_STEPS+(row+.5)/subdivisions,fieldCol=-FIELD_PADDING_STEPS+(col+.5)/subdivisions,coverageValue=bilinear(coverage,fieldRow,fieldCol);if(coverageValue<COVERAGE_THRESHOLD)continue;const probability=bilinear(nodeValues,fieldRow,fieldCol)/coverageValue;values[row][col]=probability;mask[row][col]=probability>=threshold&&probability<maximumProbability}
-  for(const component of fieldComponents(mask,values)){const rings=componentRings(component,globalWest,globalNorth,fineLonStep,fineLatStep);if(!rings.length)continue;const roundedProbability=Math.min(100,Math.round(component.probability/5)*5),probability=Math.max(threshold,maximumProbability<101?Math.min(maximumProbability-1,roundedProbability):roundedProbability),color=options.colors?.[level]||DEFAULT_COLORS[level];contours.push({intensity:level,color,probability,opacity:Math.max(.34,Math.min(.7,probabilityOpacity(probability)-.04)),rings})}
+  // Interpolation never exceeds its corner points: only blocks beside a point at the threshold can hold an area.
+  const active=new Set<number>();for(const cell of indexed.cells)if(nodeValues[cell.row][cell.col]>=threshold)for(const row of[cell.row,cell.row+1])for(const col of[cell.col,cell.col+1])active.add(row*fineCols+col);
+  for(let row=0;row<fineRows;row++)for(let col=0;col<fineCols;col++){if(!active.has(Math.floor(row/subdivisions)*fineCols+Math.floor(col/subdivisions)))continue;const fieldRow=-FIELD_PADDING_STEPS+(row+.5)/subdivisions,fieldCol=-FIELD_PADDING_STEPS+(col+.5)/subdivisions,coverageValue=bilinear(coverage,fieldRow,fieldCol);if(coverageValue<COVERAGE_THRESHOLD)continue;const probability=bilinear(nodeValues,fieldRow,fieldCol)/coverageValue;values[row][col]=probability;mask[row][col]=probability>=threshold&&probability<maximumProbability}
+  // Fine cells never hit a grid point exactly; the original peak names the area, not its interpolated neighbour.
+  const peaks=indexed.cells.map(cell=>({key:`${(cell.col+FIELD_PADDING_STEPS)*subdivisions}:${(cell.row+FIELD_PADDING_STEPS)*subdivisions}`,probability:probabilityForLevel(cell,level,explicitLevels)})).filter(peak=>peak.probability>=threshold&&peak.probability<maximumProbability);
+  for(const component of fieldComponents(mask,values)){const rings=componentRings(component,globalWest,globalNorth,fineLonStep,fineLatStep);if(!rings.length)continue;const members=new Set(component.cells.map(pointKey)),peak=Math.max(component.probability,...peaks.filter(item=>members.has(item.key)).map(item=>item.probability)),roundedProbability=Math.min(100,Math.round(peak/5)*5),probability=Math.max(threshold,maximumProbability<101?Math.min(maximumProbability-1,roundedProbability):roundedProbability),color=options.colors?.[level]||DEFAULT_COLORS[level];contours.push({intensity:level,color,probability,opacity:Math.max(.34,Math.min(.7,probabilityOpacity(probability)-.04)),rings})}
  }
  return contours.sort((a,b)=>a.intensity-b.intensity||a.probability-b.probability);
 }

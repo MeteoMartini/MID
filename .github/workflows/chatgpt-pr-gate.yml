@@ -26,9 +26,9 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
-    # RUC admission and source build/iOS/packaging stay here; disjoint
-    # regression tests run in four independent, required core_regressions jobs.
-    timeout-minutes: 60
+    # Source build/iOS/packaging stay here. The original DWD runs are admitted once, in
+    # ruc_native_full_admission; regressions run in the required core_regressions jobs.
+    timeout-minutes: 30
     permissions:
       contents: read
 
@@ -165,48 +165,6 @@ jobs:
 
       - name: RUC-Originaldaten-Zulassung offline regressionsprüfen
         run: node --test tools/ci/ruc-source-admission-classifier.test.mjs
-
-      - name: Änderungen am nativen RUC-Kartenpfad erkennen
-        id: ruc_native_changes
-        shell: bash
-        env:
-          EXPECTED_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          EXPECTED_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse 'HEAD^1')" = "$EXPECTED_PR_BASE_SHA"
-          test "$(git rev-parse 'HEAD^2')" = "$EXPECTED_PR_HEAD_SHA"
-          if git diff --quiet HEAD^1 HEAD -- tools/ci/ruc-source-admission-classifier.mjs tools/ci/ruc-source-admission-classifier.test.mjs tests/unit/mid-ruc-source-admission-classifier.test.ts scripts/test-github-workflow-bootstrap-08263.mjs ci/github/workflows/chatgpt-pr-gate.yml .github/workflows/chatgpt-pr-gate.yml; then
-            enabled="$(node tools/ci/ruc-source-admission-classifier.mjs)"
-          else
-            result=$?
-            test "$result" = 1
-            enabled=true
-          fi
-          case "$enabled" in true|false) ;; *) exit 1 ;; esac
-          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
-
-      - name: Drei native RUC-Läufe und Kartenaufnahme bis +27 h prüfen
-        if: steps.ruc_native_changes.outputs.enabled == 'true'
-        # Bounded three-run original GRIB/full-map/composite proof. The extra
-        # native codec/contour admission runs as an additional, required
-        # parallel source-gate job; it is never removed or treated as optional.
-        # Original 49337209597: one complete run took 937.05s. Three real
-        # runs on two workers require at least two waves (~31.3m); 35m matches
-        # the existing independent native admission. All assertions remain.
-        timeout-minutes: 35
-        run: |
-          python tools/ruc/ruc_horizon_probe.py --output ruc-horizon-evidence --runs 3 --candidate-count 6
-          node scripts/verify-ruc-composites.mjs ruc-horizon-evidence
-
-      - name: Numerische RUC-Prüfnachweise sichern
-        if: always() && steps.ruc_native_changes.outputs.enabled == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: mid-ruc-horizon-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ruc-horizon-evidence/
-          if-no-files-found: error
-          retention-days: 2
 
       - name: Gemeinsame MID-Build-Eingaben laden
         shell: bash

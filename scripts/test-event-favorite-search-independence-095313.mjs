@@ -25,9 +25,8 @@ assert.doesNotMatch(center,/mid:favorites/,'Event-Favoriten dürfen den normalen
 assert.match(panel,/Event-Favoriten sind vollständig unabhängig von den normalen Ortsfavoriten/,'Die UI erklärt die unabhängigen Favoritenarten.');
 assert.match(panel,/debounceMs=\/\^\\d\{2,8\}\$\/\.test\(value\)\?45:80/,'Event-Ortssuche verwendet denselben kurzen PLZ-/Text-Debounce wie die appweite Suche.');
 assert.match(panel,/searchController\.current\?\.abort\(\)/,'Veraltete Event-Ortssuchen müssen abgebrochen werden.');
-assert.match(panel,/type="search" inputMode="search" enterKeyHint="search"/,'Event-Ortssuche verwendet mobile Suchfeldsemantik.');
+assert.match((await import('node:fs')).readFileSync('src/design-recoding/PlannerFields.tsx','utf8'),/type="search" inputMode="search" enterKeyHint="search"/,'Event-Ortssuche verwendet mobile Suchfeldsemantik.');
 assert.match(panel,/placeholder="Ort, PLZ, ICAO oder POI"/,'Event-Ortssuche deckt die appweiten Sucharten ab.');
-assert.match(styles,/event-location-search-panel \.travel-search-results button\{[^}]*min-height:var\(--mid-ui-touch,40px\);touch-action:manipulation/,'Event-Suchergebnisse müssen appweite Touchgrößen verwenden.');
-assert.match(styles,/@media\(max-width:520px\)[\s\S]*event-location-search-panel \.travel-search-results\{grid-template-columns:1fr/,'Mobile Event-Suchergebnisse müssen einspaltig und touchfreundlich sein.');
+assert.match((await import('node:fs')).readFileSync('src/design-recoding/PlannerFields.module.css','utf8'),/\.results\{[\s\S]*min-height:44px[\s\S]*touch-action:manipulation/,'Event-Suchergebnisse müssen appweite Touchgrößen verwenden.');
 assert.ok(baseline.requiredRegressionTests.includes('scripts/test-event-favorite-search-independence-095313.mjs'));
 console.log('MID v0.9.53.13: Event-Favoriten bleiben von Ortsfavoriten unabhängig; Sync und responsive Live-Ortssuche sind geschützt.');

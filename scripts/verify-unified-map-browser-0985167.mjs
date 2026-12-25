@@ -5,7 +5,7 @@ import {gzipSync,gunzipSync} from 'node:zlib';
 import {appendFile,writeFile} from 'node:fs/promises';
 import {installMapBrowserProbe,snapshotMapBrowserProbe} from './lib/mapBrowserPerformanceProbe.mjs';
 import {summarizePhases} from './lib/mapBaselineStatistics.mjs';
-import {mapBrowserMemoryProbe,mapBrowserCases,mapBrowserCaseConcurrency,mapBrowserSurroundingsCases} from './map-browser-shards.mjs';
+import {mapBrowserMemoryProbe,mapBrowserSingleChecks,mapBrowserCases,mapBrowserCaseConcurrency,mapBrowserSurroundingsCases} from './map-browser-shards.mjs';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
@@ -62,7 +62,8 @@ for(const [id,label,resolutionKm] of [['icon-d2','DWD ICON-D2',2.2],['icon-eu','
 for(const id of ['icon-d2','icon-eu','icon']){const model=synopticModels[id];model.cloudWeatherFrames=[];for(const h of [...Array.from({length:13},(_,i)=>i),...(id==='icon-d2'?[13,14,16,17]:[]),15,18,21,24,30,36,42,48]){const time=new Date(runMs+h*hour).toISOString(),raw=Buffer.from(JSON.stringify({schema:'mid.cloud-weather.field.v1',model:id,run,time,resolutionKm:model.resolutionKm,lats:synLats,lons:synLons,cloudUnit:'%',weatherUnit:'WMO 4677',cloudScale:.1,cloud:Array(144).fill(id==='icon-d2'?150:750),weather:Array(144).fill(61)})),bytes=gzipSync(raw),file=`${id}-cw-${String(h).padStart(3,'0')}.bin`;synopticObjects.set(file,bytes);model.cloudWeatherFrames.push({hour:h,time,file,encoding:'gzip-json',decodedBytes:raw.length,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});}}
 // ICON-EU / ICON Global surface maps without a DWD WMS layer. One cell is missing and must stay empty.
 for(const [id,kinds] of [['icon-d2',['snowdepth','snowlimit']],['icon-eu',['wind','gust','precipitation','temperature','snowdepth','snowlimit']],['icon',['gust','precipitation','temperature','snowdepth']]]){const surface={};for(const kind of kinds){surface[kind]={unit:{snowdepth:'cm',snowlimit:'m'}[kind]??units[kind],frames:[]};for(const h of [1,2,3,4,5,6,12,24,48]){const time=new Date(runMs+h*hour).toISOString(),raw=Buffer.from(JSON.stringify({schema:'mid.icon.surface-field.v1',modelId:id,run,time,kind,unit:surface[kind].unit,scale:.1,sampling:'nearest-native-cell',lats:synLats,lons:synLons,values:Array.from({length:144},(_,i)=>i?(kind==='snowlimit'?6000+i*100:200+i*3):null),isobars:[]})),bytes=gzipSync(raw),file=`${id}-${kind}-${String(h).padStart(3,'0')}.bin`;synopticObjects.set(file,bytes);surface[kind].frames.push({hour:h,time,file,encoding:'gzip-json',decodedBytes:raw.length,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),intervalHours:kind==='gust'||kind==='precipitation'?1:0});}}synopticModels[id].surface=surface;}
-// The complete seasonal overview of one model; the other models keep the established field pair.
+// First no model has the complete overview, so the established field pair stands in. Later one model has it.
+const pairIndex=Buffer.from(JSON.stringify({schema:'mid.synoptic.fields.v1',models:synopticModels})),pairKey=`runs/qa__synoptic_${createHash('sha256').update(pairIndex).digest('hex').slice(0,16)}/synoptic-fields/index.json`;
 {const id='icon-eu',model=synopticModels[id];model.overviewFrames=[];for(const h of [1,2,3,4,5,6,12,24,48]){const time=new Date(runMs+h*hour).toISOString(),flat=value=>Array(144).fill(value),lines=level=>fc(level,[[7,49],[9,50],[11,51]]),raw=Buffer.from(JSON.stringify({schema:'mid.icon.overview.v1',model:id,run,time,intervalHours:1,sampling:'nearest-native-cell',units:{rate:'mm/h',temperature:'°C',cloud:'%',gust:'km/h',snowDepth:'cm',pressure:'hPa',thickness:'dam'},lats:synLats,lons:synLons,rate:Array.from({length:144},(_,i)=>i?i%4*7:null),phase:Array.from({length:144},(_,i)=>i?i%4:null),temperature:flat(-12),cloud:flat(70),gust:flat(66),snowDepth:flat(150),pressure:lines(1010),thickness:lines(540),centers:[]})),bytes=gzipSync(raw),file=`${id}-ov-${String(h).padStart(3,'0')}.bin`;synopticObjects.set(file,bytes);model.overviewFrames.push({hour:h,time,file,encoding:'gzip-json',decodedBytes:raw.length,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),intervalHours:1})}}
 const synopticIndex=Buffer.from(JSON.stringify({schema:'mid.synoptic.fields.v1',models:synopticModels})),synopticKey=`runs/qa__synoptic_${createHash('sha256').update(synopticIndex).digest('hex').slice(0,16)}/synoptic-fields/index.json`;
 // Separate immutable RUC sidecar, including all five synoptic and both cloud/WW components.
@@ -123,9 +124,9 @@ async function waitForHeldSynoptic(pending){
 }
 async function verifyCase(width,theme,design='next',profileMemory=false){
  let memoryProfile=null,failGdps=false;
- const viewportRaceProbe=width===1440&&theme==='light'&&design==='classic'&&!profileMemory;
+ const viewportRaceProbe=width===1440&&theme==='light'&&!profileMemory;
  let viewportReleased=false,metadataRequests=0;
- const timelineArrivalProbe=width===844&&theme==='dark'&&design==='classic'&&!profileMemory;
+ const timelineArrivalProbe=width===844&&theme==='dark'&&!profileMemory;
  const caseClockOffsetMs=mapBrowserFixtureClockOffset(runMs,Date.now());
  let releaseTimelineArrival;
  const timelineArrival=timelineArrivalProbe?new Promise(resolve=>{releaseTimelineArrival=resolve}):Promise.resolve();
@@ -151,7 +152,8 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
   }
   return {...pointers,pages:{objects:inventory,publishedBytes:inventory.reduce((sum,row)=>sum+row.bytes,0)}};
  };
- await page.route('**/*',async route=>{const url=new URL(route.request().url());if(url.origin===base&&!url.pathname.startsWith('/ruc/')&&!url.pathname.startsWith('/__qa-worker')&&!url.pathname.endsWith('.pbf'))return route.continue();if(url.pathname==='/ruc/latest.json')return route.fulfill({json:{schema:'mid.dwd.ruc.grid.v2',storageProfile:'pages-lossless-v1',run:run.slice(0,16),rucModelFields:{key:rucKey,bytes:rucIndex.length,sha256:createHash('sha256').update(rucIndex).digest('hex')},...(!synopticMissing?{synopticFields:{key:omitIcon?missingIconKey:synopticKey},rucSynopticFields:{key:rucCompositeKey,bytes:rucCompositeIndex.length,sha256:createHash('sha256').update(rucCompositeIndex).digest('hex')}}:{}),modelFields:{key:'runs/qa/model-fields/index.json'},...catalogTotals()}});if(url.pathname===`/ruc/${rucCompositeKey}`)return route.fulfill({body:rucCompositeIndex,contentType:'application/json'});if(url.pathname===`/ruc/${rucKey}`)return route.fulfill({body:rucIndex,contentType:'application/json'});if(url.pathname.includes('/ruc-model-fields/')&&rucObjects.has(url.pathname.split('/').at(-1)))return route.fulfill({body:rucObjects.get(url.pathname.split('/').at(-1)),contentType:'application/octet-stream'});if(url.pathname===`/ruc/${omitIcon?missingIconKey:synopticKey}`){if(holdCatalog)await new Promise(resolve=>{releaseCatalog=resolve;catalogBlocked?.()});return route.fulfill({body:omitIcon?missingIconIndex:synopticIndex,contentType:'application/json'})}if(synopticObjects.has(url.pathname.split('/').at(-1))){if(url.pathname.endsWith(heldSynoptic)){await new Promise(resolve=>{releaseSynoptic=resolve;synopticReached?.()});if(failSynoptic)return route.fulfill({body:Buffer.from('corrupt successor fixture'),contentType:'application/octet-stream'})}return route.fulfill({body:synopticObjects.get(url.pathname.split('/').at(-1)),contentType:'application/octet-stream'})}if(url.pathname.endsWith('/index.json'))return route.fulfill({json:{schema:'mid.icon-d2.fields.v1',run,products}});if(objects.has(url.pathname.split('/').at(-1)))return route.fulfill({body:objects.get(url.pathname.split('/').at(-1)),contentType:'application/json'});if(totalsObjects.has(url.pathname))return route.fulfill({body:totalsObjects.get(url.pathname),contentType:'application/json'});if(url.pathname.includes('/__qa-worker')){const mode=url.searchParams.get('mode');if(mode==='basemap-vector-tile'||mode==='basemap-glyph')return route.fulfill({body:Buffer.alloc(0),contentType:'application/x-protobuf'});if(mode==='weather-map-wms'&&failGdps&&url.searchParams.get('request')?.toLowerCase()==='getmap'&&url.searchParams.get('layers')==='GDPS_15km_PrecipType-Instant')return route.fulfill({status:502,body:'GDPS fixture unavailable'});if(mode==='composite-wms'||mode==='weather-map-wms')return route.fulfill({body:png,contentType:'image/png'});if(mode==='weather-map-point')return route.fulfill({json:{available:true,value:12.4,unit:'°C',layer:url.searchParams.get('layer'),latitude:Number(url.searchParams.get('lat')),longitude:Number(url.searchParams.get('lon')),time:url.searchParams.get('time'),referenceTime:url.searchParams.get('reference_time'),...(url.searchParams.has('elevation')?{elevation:Number(url.searchParams.get('elevation'))}:{})}});if(mode==='weather-map-metadata')return route.fulfill({json:{layer:url.searchParams.get('layer'),times:[new Date(runMs+hour).toISOString(),new Date(runMs+3*hour).toISOString()],referenceTimes:[run],elevations:[1000,850,500,300],...(url.searchParams.get('layer')?.startsWith('GDPS_')?{}:{pointUnit:'°C'}),styles:[{name:'qa_isoarea',title:'Field'},{name:'qa_isoline_label',title:'Lines'},{name:'CLOUD',title:'Cloud',rendering:'fill'},{name:'INSTPRECIPITATIONTYPE',title:'Instant precipitation type',rendering:'fill'}]}});if(mode==='composite-times'){metadataRequests++;if(viewportRaceProbe&&metadataRequests===2)await new Promise(r=>setTimeout(r,1500));await timelineArrival;return route.fulfill({json:{serverTime:new Date(Date.now()+caseClockOffsetMs).toISOString(),dwdRadar:[observedTime],satelliteDayProduct:{provider:'eumetsat',layer:'mtg_fd:vis06_hrfi',label:'MTG FCI',resolutionKm:.5,times:[new Date(runMs+hour).toISOString()]}}})};return route.fulfill({json:{available:false,points:[],frames:[],nativeResolutionM:250}})}if(url.pathname.endsWith('/planet'))return route.fulfill({json:{tilejson:'3.0.0',tiles:[base+'/__qa-empty/{z}/{x}/{y}.pbf'],minzoom:0,maxzoom:14,attribution:'OpenStreetMap'}});if(url.pathname.endsWith('.pbf'))return route.fulfill({body:Buffer.alloc(0),contentType:'application/x-protobuf'});return route.fulfill({body:png,contentType:'image/png'})});
+ let overviewPublished=false;
+ await page.route('**/*',async route=>{const url=new URL(route.request().url());if(url.origin===base&&!url.pathname.startsWith('/ruc/')&&!url.pathname.startsWith('/__qa-worker')&&!url.pathname.endsWith('.pbf'))return route.continue();if(url.pathname==='/ruc/latest.json')return route.fulfill({json:{schema:'mid.dwd.ruc.grid.v2',storageProfile:'pages-lossless-v1',run:run.slice(0,16),rucModelFields:{key:rucKey,bytes:rucIndex.length,sha256:createHash('sha256').update(rucIndex).digest('hex')},...(!synopticMissing?{synopticFields:{key:omitIcon?missingIconKey:overviewPublished?synopticKey:pairKey},rucSynopticFields:{key:rucCompositeKey,bytes:rucCompositeIndex.length,sha256:createHash('sha256').update(rucCompositeIndex).digest('hex')}}:{}),modelFields:{key:'runs/qa/model-fields/index.json'},...catalogTotals()}});if(url.pathname===`/ruc/${rucCompositeKey}`)return route.fulfill({body:rucCompositeIndex,contentType:'application/json'});if(url.pathname===`/ruc/${rucKey}`)return route.fulfill({body:rucIndex,contentType:'application/json'});if(url.pathname.includes('/ruc-model-fields/')&&rucObjects.has(url.pathname.split('/').at(-1)))return route.fulfill({body:rucObjects.get(url.pathname.split('/').at(-1)),contentType:'application/octet-stream'});if(url.pathname===`/ruc/${omitIcon?missingIconKey:overviewPublished?synopticKey:pairKey}`){if(holdCatalog)await new Promise(resolve=>{releaseCatalog=resolve;catalogBlocked?.()});return route.fulfill({body:omitIcon?missingIconIndex:overviewPublished?synopticIndex:pairIndex,contentType:'application/json'})}if(synopticObjects.has(url.pathname.split('/').at(-1))){if(url.pathname.endsWith(heldSynoptic)){await new Promise(resolve=>{releaseSynoptic=resolve;synopticReached?.()});if(failSynoptic)return route.fulfill({body:Buffer.from('corrupt successor fixture'),contentType:'application/octet-stream'})}return route.fulfill({body:synopticObjects.get(url.pathname.split('/').at(-1)),contentType:'application/octet-stream'})}if(url.pathname.endsWith('/index.json'))return route.fulfill({json:{schema:'mid.icon-d2.fields.v1',run,products}});if(objects.has(url.pathname.split('/').at(-1)))return route.fulfill({body:objects.get(url.pathname.split('/').at(-1)),contentType:'application/json'});if(totalsObjects.has(url.pathname))return route.fulfill({body:totalsObjects.get(url.pathname),contentType:'application/json'});if(url.pathname.includes('/__qa-worker')){const mode=url.searchParams.get('mode');if(mode==='basemap-vector-tile'||mode==='basemap-glyph')return route.fulfill({body:Buffer.alloc(0),contentType:'application/x-protobuf'});if(mode==='weather-map-wms'&&failGdps&&url.searchParams.get('request')?.toLowerCase()==='getmap'&&url.searchParams.get('layers')==='GDPS_15km_PrecipType-Instant')return route.fulfill({status:502,body:'GDPS fixture unavailable'});if(mode==='composite-wms'||mode==='weather-map-wms')return route.fulfill({body:png,contentType:'image/png'});if(mode==='weather-map-point')return route.fulfill({json:{available:true,value:12.4,unit:'°C',layer:url.searchParams.get('layer'),latitude:Number(url.searchParams.get('lat')),longitude:Number(url.searchParams.get('lon')),time:url.searchParams.get('time'),referenceTime:url.searchParams.get('reference_time'),...(url.searchParams.has('elevation')?{elevation:Number(url.searchParams.get('elevation'))}:{})}});if(mode==='weather-map-metadata')return route.fulfill({json:{layer:url.searchParams.get('layer'),times:[new Date(runMs+hour).toISOString(),new Date(runMs+3*hour).toISOString()],referenceTimes:[run],elevations:[1000,850,500,300],...(url.searchParams.get('layer')?.startsWith('GDPS_')?{}:{pointUnit:'°C'}),styles:[{name:'qa_isoarea',title:'Field'},{name:'qa_isoline_label',title:'Lines'},{name:'CLOUD',title:'Cloud',rendering:'fill'},{name:'INSTPRECIPITATIONTYPE',title:'Instant precipitation type',rendering:'fill'}]}});if(mode==='composite-times'){metadataRequests++;if(viewportRaceProbe&&metadataRequests===2)await new Promise(r=>setTimeout(r,1500));await timelineArrival;return route.fulfill({json:{serverTime:new Date(Date.now()+caseClockOffsetMs).toISOString(),dwdRadar:[observedTime],satelliteDayProduct:{provider:'eumetsat',layer:'mtg_fd:vis06_hrfi',label:'MTG FCI',resolutionKm:.5,times:[new Date(runMs+hour).toISOString()]}}})};return route.fulfill({json:{available:false,points:[],frames:[],nativeResolutionM:250}})}if(url.pathname.endsWith('/planet'))return route.fulfill({json:{tilejson:'3.0.0',tiles:[base+'/__qa-empty/{z}/{x}/{y}.pbf'],minzoom:0,maxzoom:14,attribution:'OpenStreetMap'}});if(url.pathname.endsWith('.pbf'))return route.fulfill({body:Buffer.alloc(0),contentType:'application/x-protobuf'});return route.fulfill({body:png,contentType:'image/png'})});
  if(perfEnabled)await installMapBrowserProbe(page);
  await page.addInitScript(()=>{const originalError=console.error;console.error=(...args)=>originalError(...args,...args.map(value=>value?.stack||''),new Error('Browser console callsite').stack);const fetchImage=window.fetch;window.__qaDataImageFetches=0;window.fetch=function(input,...args){if(String(input instanceof Request?input.url:input).startsWith('data:image/'))window.__qaDataImageFetches++;return fetchImage.call(this,input,...args)};const original=HTMLCanvasElement.prototype.toDataURL;window.__qaRasterEncodes=0;HTMLCanvasElement.prototype.toDataURL=function(...args){window.__qaRasterEncodes++;return original.apply(this,args)}});
  async function openMapLayers(){
@@ -474,7 +476,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  await page.waitForFunction(()=>window.__qaMap?.getStyle().layers.some(l=>l.id.startsWith('cloud-weather-icon-d2-ruc')&&l.type==='raster'));
  assert.equal(await page.getByRole('button',{name:'Modell-Wolkenbild',exact:true}).count(),0,'Sole pseudo mode has no obsolete selector');
  await page.waitForFunction(()=>window.__qaMap?.getStyle().layers.some(l=>l.id.includes('cloud-weather-icon-d2-ruc')&&l.id.includes('pseudo')));
- await page.getByLabel(/Isobaren · DWD ICON-D2-RUC · gleicher Lauf/).check();
+ await page.getByLabel(/Isobaren mit Hoch- und Tiefzentren · DWD ICON-D2-RUC · gleicher Lauf/).check();
  await page.getByLabel('Isohypsen · gleicher Lauf und Termin').check();
  await page.waitForFunction(()=>{const t=document.querySelector('.unified-layer-status')?.textContent||'';return t.includes('Isohypsen 500 hPa')&&t.includes('Isobaren desselben Modelltermins')});
  // One real GPU transition on the compact phone layout. Sample every rendered
@@ -498,7 +500,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
   await page.waitForFunction(()=>{const t=document.querySelector('.unified-layer-status')?.textContent||'';return t.includes('Isobaren desselben Modelltermins')&&t.includes('Isohypsen 500 hPa')});
  }
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'RUC composite/pseudo time labels wrap on every viewport');
- await page.getByLabel(/Isobaren · DWD ICON-D2-RUC · gleicher Lauf/).uncheck();
+ await page.getByLabel(/Isobaren mit Hoch- und Tiefzentren · DWD ICON-D2-RUC · gleicher Lauf/).uncheck();
  await page.getByLabel('Isohypsen · gleicher Lauf und Termin').uncheck();
  assert.equal(await page.getByRole('button',{name:'Standard',exact:true}).count(),0,'No alternate standard weather rendering remains');
  await page.getByLabel('Parameter-Layer').selectOption('temperature');
@@ -647,7 +649,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  await page.waitForFunction(()=>window.__qaMap.getStyle().layers.some(l=>l.id.includes('synoptic-theta-contours')&&l.type==='line'));
  assert.ok(await page.evaluate(()=>{const layers=window.__qaMap.getStyle().layers;return !layers.some(l=>l.id.includes('synoptic-humidity')&&l.type==='symbol')&&layers.filter(l=>l.id.includes('synoptic-theta-contours')&&l.type==='line').every(l=>window.__qaMap.getPaintProperty(l.id,'line-color')==='#666666')}),'RH700 has no labels; Theta-E uses neutral grey contours');
 
- assert.equal(await page.evaluate(()=>window.__qaMap.getStyle().layers.some(l=>l.id.includes('pressure-centers'))),false,'Composite excludes T/H even when producer supplies centres');
+ assert.equal(await page.evaluate(()=>window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('synoptic-pressure-centers'))),true,'Composite shows the producer centres together with its isobars');
  const density=await page.evaluate(()=>{const m=window.__qaMap,dash=m.getPaintProperty('synoptic-pressure-line-dashed','line-dasharray');m.jumpTo({zoom:4});const low=m.getZoom();m.jumpTo({zoom:7});return {dash,low,high:m.getZoom(),fine:m.getStyle().layers.find(l=>l.id==='synoptic-pressure-line-dashed'),coarse:m.getStyle().layers.find(l=>l.id==='synoptic-pressure-line-dashed-coarse')};});assert.deepEqual(density.dash,[3,2]);assert.deepEqual(density.fine.filter[2],['<',['get','level'],1013]);assert.equal(density.fine.minzoom,7);assert.equal(density.coarse.maxzoom,5);assert.equal(density.low,4);assert.equal(density.high,7);
  for(const [zoom,expected] of [[4,[1000,1005,1010]],[7,[1000,1005,1006,1007,1008,1010,1012,1016,1024]],[9,[1000,1005,1006,1007,1008,1010,1012,1016,1024]]]){await page.evaluate(z=>window.__qaMap.jumpTo({zoom:z,center:[8,51]}),zoom);await page.waitForFunction(levels=>{const m=window.__qaMap,ids=m.getStyle().layers.filter(l=>l.id.startsWith('synoptic-pressure-line')).map(l=>l.id);return JSON.stringify([...new Set(m.queryRenderedFeatures({layers:ids}).map(f=>f.properties.level))].sort((a,b)=>a-b))===JSON.stringify(levels)},expected);}
  assert.ok(requests.some(u=>u.endsWith('icon-d2-000.bin')||u.endsWith('icon-d2-003.bin')),'Integrity-bound five-component object loaded');
@@ -694,13 +696,18 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  await page.getByLabel('Parameter-Layer').selectOption('geopotential');await page.waitForFunction(()=>document.querySelector('.unified-layer-status')?.textContent.includes('INIT')&&!document.querySelector('.unified-layer-status')?.textContent.includes('Rohdaten laden')&&window.__qaMap.getStyle().layers.some(layer=>layer.id.startsWith('synoptic-height')));await verifyPresentationHint('Höhenlinien');assert.equal(await page.getByRole('button',{name:'Flächen',exact:true}).isDisabled(),true);assert.ok(!requests.some(u=>u.includes('layers=dwd%3AIcon_reg025_fd_pl_GH')),'500hPa uses native contours, never stepped WMS');
  const timeline=timelineRange;await timeline.fill(await timeline.getAttribute('max'));await timeline.dispatchEvent('change');await page.waitForFunction(()=>document.querySelector('.composite-map-status')?.textContent.includes('Modellprognose'));
  await page.getByRole('button',{name:'Jetzt',exact:true}).click();
+ // A stored RUC pair gives way as soon as one model publishes the complete overview.
+ await page.getByLabel('Parameter-Layer').selectOption('winter-berge');await page.getByLabel('Modell für Parameter').selectOption('icon-d2-ruc');overviewPublished=true;await measuredReload();
+ await page.waitForFunction(()=>document.querySelector('select[aria-label="Modell für Parameter"]')?.value==='icon-eu');assert.equal(await page.getByLabel('Parameter-Layer').inputValue(),'winter-berge');
+ assert.deepEqual(await page.getByLabel('Modell für Parameter').locator('option').evaluateAll(options=>options.filter(o=>!o.disabled).map(o=>o.value)),['icon-eu'],'Only models with the complete overview are offered');
+ await page.locator('.maplibregl-map').evaluate(el=>{el.dataset.qaIdentity='original'});
  await page.getByLabel('Parameter-Layer').selectOption('wind');await page.getByRole('button',{name:'Flächen',exact:true}).click();
- for(const [parameterId,modelId,label,file] of [['wind','icon-eu','ICON-EU','icon-eu-wind-'],['gust','icon-eu','ICON-EU','icon-eu-gust-'],['gust','icon','ICON Global','icon-gust-'],['precipitation','icon','ICON Global','icon-precipitation-'],['cloud','icon','ICON Global','icon-cw-'],['cloud','icon-eu','ICON-EU','icon-eu-cw-'],['winter-berge','icon-eu','ICON-EU','icon-eu-ov-'],['sommer-gewitter','icon-eu','ICON-EU','icon-eu-ov-'],['sommer-gewitter','icon','ICON Global','icon-gust-'],['snowdepth','icon-d2','ICON-D2','icon-d2-snowdepth-'],['snowlimit','icon-d2','ICON-D2','icon-d2-snowlimit-'],['snowdepth','icon-eu','ICON-EU','icon-eu-snowdepth-'],['snowlimit','icon-eu','ICON-EU','icon-eu-snowlimit-'],['snowdepth','icon','ICON Global','icon-snowdepth-']]){
+ for(const [parameterId,modelId,label,file] of [['wind','icon-eu','ICON-EU','icon-eu-wind-'],['gust','icon-eu','ICON-EU','icon-eu-gust-'],['gust','icon','ICON Global','icon-gust-'],['precipitation','icon','ICON Global','icon-precipitation-'],['cloud','icon','ICON Global','icon-cw-'],['cloud','icon-eu','ICON-EU','icon-eu-cw-'],['winter-berge','icon-eu','ICON-EU','icon-eu-ov-'],['sommer-gewitter','icon-eu','ICON-EU','icon-eu-ov-'],['snowdepth','icon-d2','ICON-D2','icon-d2-snowdepth-'],['snowlimit','icon-d2','ICON-D2','icon-d2-snowlimit-'],['snowdepth','icon-eu','ICON-EU','icon-eu-snowdepth-'],['snowlimit','icon-eu','ICON-EU','icon-eu-snowlimit-'],['snowdepth','icon','ICON Global','icon-snowdepth-']]){
   await page.getByLabel('Parameter-Layer').selectOption(parameterId);await page.getByLabel('Modell für Parameter').selectOption(modelId);
   await page.waitForFunction(name=>{const text=document.querySelector('.unified-layer-status')?.textContent||'';return text.includes(name)&&text.includes('Rastertermin')&&!text.includes('lädt')},label).catch(async error=>{console.error('ICON surface map',{width,theme,parameterId,modelId,status:await page.locator('.unified-layer-status').innerText()});throw error});
   assert.ok(requests.some(url=>url.split('/').at(-1).startsWith(file)),`${label} ${parameterId}: verified original field is loaded`);
   if(file.endsWith('-ov-')){const winter=parameterId==='winter-berge';await page.waitForFunction(()=>window.__qaMap.getStyle().layers.some(layer=>layer.id.startsWith('overview-composite')&&layer.type==='raster'));assert.equal(await page.locator('.overview-legend').getByText(winter?'Schneehöhe':'Temperatur 2 m').count(),1,'Each overview names its ground layer');assert.equal(await page.getByLabel(winter?'Schichtdicke 500–1000 hPa':'Böen-Linien ab 50 km/h').isChecked(),winter)}
-  assert.equal(await page.getByText('Zusätzliche Isobaren desselben Modelltermins').count(),0,'No isobar switch without a pressure field of the same catalogue');
+  assert.equal(await page.getByText('Zusätzliche Isobaren mit Hoch- und Tiefzentren desselben Modelltermins').count(),0,'No isobar switch without a pressure field of the same catalogue');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,`${label} ${parameterId}: no overflow`);
  }
  await page.getByLabel('Parameter-Layer').selectOption('cloud');await page.getByLabel('Modell für Parameter').selectOption('gdps');
@@ -751,7 +758,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  await page.getByLabel('Modell-Deckkraft').fill('43');await measuredReload();await page.waitForFunction(()=>document.querySelector('.unified-layer-status')?.textContent.includes('RADOLAN'));assert.equal(await page.getByLabel('Modell-Deckkraft').inputValue(),'43','Immediate reload preserves layer settings');
  // One existing case on the measured spare shard covers the actual product
  // subtree, source acknowledgement and camera across native restoration.
- if(width===844&&theme==='light'&&design==='classic'){
+ if(width===844&&theme==='light'){
   await page.waitForFunction(()=>window.__qaMap?.loaded()&&window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('unified-model-field')));
   await page.evaluate(()=>window.__qaMap.jumpTo({center:[8.4,50.7],zoom:6.25,bearing:5,pitch:10}));
   const camera=await page.evaluate(()=>{const m=window.__qaMap;return[m.getCenter().toArray(),m.getZoom(),m.getBearing(),m.getPitch()]}),label=await page.locator('.unified-layer-status').innerText();
@@ -779,6 +786,16 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  }
  await page.getByRole('button',{name:'Modell / Messraster'}).click();await measuredReload();await page.getByRole('button',{name:'Modell / Messraster'}).waitFor();assert.equal(await page.getByRole('button',{name:'Modell / Messraster'}).getAttribute('aria-pressed'),'false');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'No page overflow');assert.equal(await page.evaluate(()=>window.__qaDataImageFetches),0,'Decoded native images never cause a fetch that can race layer removal');assert.deepEqual(errors,[],'No browser runtime errors');assert.ok(!requests.some(u=>/mode=model-contours|mode=synoptic-analysis/.test(u)),'No obsolete synoptic/map fetch');assert.ok(!requests.some(u=>/https?:\/\/[^/]*rainviewer\.com/.test(u)),'RainViewer fallback must use the existing worker proxy, not external browser requests');
+ // DWD's map service stays silent: the verified file of the same model takes over and is named as such.
+ if(width===390){
+  const silent=url=>/weather-map-(?:wms|metadata)/.test(url.href);await page.route(silent,()=>{});
+  await page.evaluate(()=>{const key='mid:unified-map:v1',d=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...d,enabled:true,parameter:'temperature',modelId:'icon-eu',presentation:'auto'}))});await measuredReload();
+  await page.getByText('Der DWD-Kartendienst antwortet nicht.').waitFor({timeout:25000});
+  await page.waitForFunction(()=>window.__qaMap?.getStyle().layers.some(l=>l.id.startsWith('unified-model-field')&&l.type==='raster'));
+  assert.match(await page.locator('.unified-layer-status').innerText(),/ICON-EU · Rastertermin/);assert.ok(requests.some(url=>url.split('/').at(-1).startsWith('icon-eu-ov-')),'The stand-in is the published overview field');
+  assert.ok(await page.getByRole('button',{name:'DWD-Karte erneut laden'}).evaluate(b=>b.getBoundingClientRect().height>=44),'Touch target of the retry');
+  await page.unroute(silent);await page.getByRole('button',{name:'DWD-Karte erneut laden'}).click();await page.getByText('Der DWD-Kartendienst antwortet nicht.').waitFor({state:'detached'});
+ }
  omitIcon=true;await page.evaluate(()=>{const key='mid:unified-map:v1',d=JSON.parse(localStorage.getItem(key));localStorage.setItem(key,JSON.stringify({...d,enabled:true,parameter:'synoptic',modelId:'icon'}))});await measuredReload();await page.getByLabel('Modell für Parameter').waitFor();await page.waitForFunction(()=>document.querySelector('.unified-layer-status')?.textContent.includes('nicht verfügbar'));assert.equal(await page.getByLabel('Modell für Parameter').inputValue(),'icon');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mid:unified-map:v1')).modelId),'icon','Unavailable model preference survives reopen');
  // .368: exercise the actual RadarPanel, not a synthetic checkbox. PX metadata
  // in this fixture is deliberately unavailable; the saved choice must survive it.
@@ -804,6 +821,50 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
    const last=await snapshotMapBrowserProbe(page,'end-case');if(last)perfPhases.push(last);
    perfRows.push({width,theme,design,caseKind:profileMemory?'isolated-memory-cycles':'functional-matrix',memoryProfile,readyMs:readyMs===null?null:Math.round(readyMs*100)/100,...summarizePhases(perfPhases)});
   }cases++;console.log(`Map case ${cases}: ${width}px ${theme} ${design} passed · ${((performance.now()-caseStarted)/1000).toFixed(1)} s`);await context.close();
+}
+/** #889: a visited map far away gives its WebGL renderer back while another is in use. */
+async function verifyMapGpuLifecycle(){
+ for(const real of [false,true])for(const [width,height] of [[390,844],[1024,768]]){
+  const context=await browser.newContext({viewport:{width,height}});
+  try{
+   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
+   await page.addInitScript(()=>{
+    const contexts=new Set(),original=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...rest){const value=original.call(this,type,...rest);if(value&&/^webgl/.test(type))contexts.add(value);return value};
+    window.__qaLiveGl=()=>[...contexts].filter(gl=>!gl.isContextLost()&&gl.canvas.isConnected).map(gl=>gl.drawingBufferWidth*gl.drawingBufferHeight);
+   });
+   await page.route('**/__qa-image-good.png',route=>route.fulfill({body:png,contentType:'image/png'}));
+   await page.route('**/__qa-worker?**',route=>route.fulfill({json:{error:'No external source in lifecycle fixture'}}));
+   await page.route('**/ruc/**',route=>route.fulfill({status:404,body:'No catalogue in lifecycle fixture'}));
+   await page.goto(base+'/__map-qa?map-lifecycle-probe'+(real?'&real':''));
+   const canvases=name=>page.locator(`[data-qa-map="${name}"] canvas.maplibregl-canvas`).count();
+   const until=async(name,count)=>{for(let i=0;i<120&&await canvases(name)!==count;i++)await page.waitForTimeout(100);assert.equal(await canvases(name),count,`${name}: ${count} map renderer(s) at ${width}px, real=${real}`)};
+   await until('compact',1);await until('large',1);
+   // The distant second map starts, then rests while only the first is in use.
+   await until('large',0);assert.equal((await page.evaluate(()=>window.__qaLiveGl())).length,1,'Exactly one live WebGL context');
+   const events=async()=>JSON.parse(await page.getByTestId('qa-lifecycle-events').textContent());
+   if(!real){
+    await page.waitForFunction(()=>document.querySelector('[data-testid="qa-lifecycle-events"]').textContent.includes('painted'));
+    await page.evaluate(()=>window.__qaMap.jumpTo({center:[9.5,51.5],zoom:8.25}));
+   }
+   await page.locator('[data-qa-map="large"]').scrollIntoViewIfNeeded();await until('large',1);await until('compact',0);
+   assert.equal((await page.evaluate(()=>window.__qaLiveGl())).length,1,'Still one live WebGL context after changing maps');
+   const paints=real?0:(await events()).filter(event=>event==='painted').length;
+   await page.evaluate(()=>scrollTo(0,0));await until('compact',1);
+   if(!real){
+    await page.waitForFunction(count=>JSON.parse(document.querySelector('[data-testid="qa-lifecycle-events"]').textContent).filter(event=>event==='painted').length>count,paints,{timeout:15000});
+    const camera=await page.evaluate(()=>({...window.__qaMap.getCenter(),zoom:window.__qaMap.getZoom()}));
+    assert.ok(Math.abs(camera.lng-9.5)<1e-6&&Math.abs(camera.lat-51.5)<1e-6&&Math.abs(camera.zoom-8.25)<1e-6,'The chosen map section survives: '+JSON.stringify(camera));
+    // Keyboard focus inside the map keeps it, wherever the page is scrolled.
+    await page.locator('[data-qa-map="compact"] canvas.maplibregl-canvas').focus();
+    await page.locator('[data-qa-map="large"]').scrollIntoViewIfNeeded();await until('large',1);await page.waitForTimeout(6500);
+    assert.equal(await canvases('compact'),1,'A focused map is never released');
+   }
+   assert.equal(await page.getByText('Interaktive Karte nicht verfügbar').count(),0,'A resting map is not reported as failed');
+   assert.deepEqual(errors,[]);
+   console.log(`Map GPU lifecycle ${width}px ${real?'production panels':'renderer pair'}: two mounted maps, one live WebGL context, restart passed`);
+  }finally{await context.close()}
+ }
 }
 async function verifyImageDecodeDeadline(){
  const context=await browser.newContext({viewport:{width:390,height:844}});
@@ -832,11 +893,12 @@ async function verifyImageDecodeDeadline(){
  }finally{await context.close()}
 }
 
+const transparentPng=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=','base64');
 async function verifySurroundings(width,theme,height=780){
  const context=await browser.newContext({viewport:{width,height},colorScheme:theme});
  try{
   const page=await context.newPage();
-  const now=Date.now(),observed=new Date(now-5*60000).toISOString(),future=new Date(now+15*60000).toISOString();
+  const now=Date.now(),observed=new Date(now-5*60000).toISOString(),future=new Date(now+15*60000).toISOString(),dry=new Date(now+30*60000).toISOString();
   const errors=[],requests=[],aborted=[];let holdRadarCatalogue=false,heldRadarCatalogue;
   page.on('pageerror',error=>errors.push(error.message));
   page.on('requestfailed',request=>aborted.push(request.url()));
@@ -844,8 +906,10 @@ async function verifySurroundings(width,theme,height=780){
   await page.route('**/__qa-worker?**',async route=>{
    const url=new URL(route.request().url()),mode=url.searchParams.get('mode');
    if(mode==='composite-times'&&holdRadarCatalogue){heldRadarCatalogue=route;return}
-   if(mode==='composite-times')return route.fulfill({json:{dwdRadar:[observed],dwdRadarNowcast:[future]}});
-   if(mode==='composite-wms')return route.fulfill({body:png,contentType:'image/png'});
+   if(mode==='composite-times')return route.fulfill({json:{dwdRadar:[observed],dwdRadarNowcast:[future,dry]}});
+   // A decoded but fully transparent original: no echo, not a failed image.
+   if(mode==='composite-wms'&&url.searchParams.get('time')===dry&&url.searchParams.get('layers')?.startsWith('dwd:Radar_rv'))return route.fulfill({body:transparentPng,contentType:'image/png'});
+   if(mode==='composite-wms'){if(slowRadar)await new Promise(resolve=>setTimeout(resolve,600));return route.fulfill({body:png,contentType:'image/png'})}
    return route.fulfill({json:{error:'Unavailable in surroundings fixture'}});
   });
   // A sparse, hash-bound original inventory: the intermediate hour is absent.
@@ -862,7 +926,15 @@ async function verifySurroundings(width,theme,height=780){
   const cloudReads=[];
   // Hold wall-clock validity fixed within this profile; timers/RAF still run.
   await page.clock.setFixedTime(new Date(now));
-  let noCloudCatalogue=false,failSelectedCloudFrame=false;
+  let noCloudCatalogue=false,failSelectedCloudFrame=false,slowCloud=false,slowRadar=false;
+  // Smallest summed opacity of one weather layer across all painted map frames.
+  const watchLayer=prefix=>page.evaluate(prefix=>{
+   const map=window.__qaMap,record=window.__qaLayer={minimum:Infinity,frames:0};window.__qaLayerStop?.();
+   const sample=()=>{const layers=map.getStyle().layers.filter(l=>l.id.startsWith(prefix+'-layer-'));record.frames++;record.minimum=Math.min(record.minimum,layers.reduce((sum,l)=>sum+map.getPaintProperty(l.id,'raster-opacity'),0))};
+   const timer=setInterval(sample,16);map.on('render',sample);window.__qaLayerStop=()=>{clearInterval(timer);map.off('render',sample)};
+  },prefix);
+  const layerRecord=()=>page.evaluate(()=>{window.__qaLayerStop();return window.__qaLayer});
+  const assertContinuous=(record,opacity,label)=>{assert.ok(record.frames>10&&record.minimum>=opacity-.02,label+' must never blank the weather image: '+JSON.stringify(record))};
   await page.route('**/ruc/**',async route=>{
    const url=new URL(route.request().url()),path=url.pathname;
    if(path==='/ruc/latest.json')return noCloudCatalogue?route.fulfill({status:404,body:'No catalogue'}):route.fulfill({json:{schema:'mid.dwd.ruc.grid.v2',run,synopticFields:{key:sparseKey},...(rucOnly?{rucSynopticFields:{key:rucCompositeKey,bytes:rucCompositeIndex.length,sha256:createHash('sha256').update(rucCompositeIndex).digest('hex')}}:{})}});
@@ -872,6 +944,7 @@ async function verifySurroundings(width,theme,height=780){
    if(!noCloudCatalogue&&path.startsWith('/ruc/'+(rucOnly?rucCompositeKey:sparseKey).slice(0,-10))&&originalRefs.some(ref=>ref.file===file)){
     cloudReads.push(file);
     if(failSelectedCloudFrame&&file===originalRefs[1].file)return route.fulfill({status:503,body:'Temporary original fetch failure'});
+    if(slowCloud)await new Promise(resolve=>setTimeout(resolve,600));
     return route.fulfill({body:synopticObjects.get(file),contentType:'application/octet-stream'});
    }
    return route.fulfill({status:404,body:'No original'});
@@ -891,10 +964,10 @@ async function verifySurroundings(width,theme,height=780){
   const cloudPrev=page.getByRole('button',{name:'Wolkenprognose vorheriger Originaltermin',exact:true});
   const cloudNext=page.getByRole('button',{name:'Wolkenprognose nächster Originaltermin',exact:true});
   const timeFormat=new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'});
-  // Inspect the actual MapLibre paint state. The same canonical palette is
-  // used by both view sizes; mode/time changes must not recreate its source.
-  async function waitBasemap(_cloud){
-   const expected=theme==='dark'?{land:'#26343f',landcover:'#263842',water:'#132a39',opacity:.7}:{land:'#e9eef0',landcover:'#e9eef0',water:'#c9e1ec',opacity:.7};
+  // Inspect the actual MapLibre paint state. Like the main map, PseudoSat uses its
+  // own light palette (user decision 23.12.2026); the vector source is never recreated.
+  async function waitBasemap(pseudo){
+   const expected=theme==='dark'?{land:'#26343f',landcover:'#263842',water:'#132a39',opacity:.7}:pseudo?{land:'#bcb8ad',landcover:'#a6b1a8',water:'#6d8a9d',opacity:.35}:{land:'#e9eef0',landcover:'#e9eef0',water:'#c9e1ec',opacity:.7};
    await page.waitForFunction(expected=>{
     const map=window.__qaMap;
     if(!map?.getLayer('unified-vector-base-land')||!map.getLayer('unified-vector-base-water'))return false;
@@ -947,8 +1020,12 @@ async function verifySurroundings(width,theme,height=780){
   await waitOriginal(1);
   assert.deepEqual([...new Set(cloudReads)].sort(),originalRefs.slice(0,2).map(ref=>ref.file).sort(),'Do not eagerly load the +06 original');
   const last=validTimes.length-1;
+  // Uncached slow original: every painted frame in between must keep a full image.
+  slowCloud=true;await watchLayer('surroundings-model-cloud-weather');
   await quarter.fill(String(last));
+  await page.waitForFunction(()=>document.querySelector('.current-surroundings-data-status')?.textContent?.includes('Noch sichtbar: '),null,{timeout:10000});
   await waitOriginal(last);
+  slowCloud=false;assertContinuous(await layerRecord(),.68,'Cloud step');
   assert.equal(await cloudNext.isDisabled(),true,'Stop at the +06 original, not an invented 15-minute slot');
   assert.deepEqual([...new Set(cloudReads)].sort(),[originalRefs[0],originalRefs[1],originalRefs.at(-1)].map(ref=>ref.file).sort(),'Only the three selected original files were requested');
   await page.getByRole('button',{name:'Karte öffnen',exact:true}).click();
@@ -984,7 +1061,7 @@ async function verifySurroundings(width,theme,height=780){
    assert.equal(await cloudNext.isDisabled(),true);
    assert.equal(await page.locator('.current-surroundings-city-marker').count(),0,'No temperature-only frame is shown');
    assert.ok(!(await page.locator('.current-surroundings-center-dot').innerText()).includes('°'),'No stale current site temperature on a missing cloud frame');
-   await waitBasemap(true);
+   await waitBasemap(false);
    // Geography is allowed while NoData is explicit; it must never be treated
    // as an admitted weather raster.
    assert.equal(await page.evaluate(()=>window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('surroundings-model-cloud-weather-'))),false);
@@ -1062,12 +1139,47 @@ async function verifySurroundings(width,theme,height=780){
   const radarBounds=await radarTimeline.evaluate(el=>({overflow:el.scrollWidth>el.clientWidth+1}));
   assert.equal(radarBounds.overflow,false,'Radar timeline must not overflow small screens');
   const map=page.locator('.current-surroundings-map');
+  // #853: the actual MapLibre camera, not the component's own arithmetic, decides
+  // whether the weather image leaves uncovered ground beside the focus area.
+  const coverage=()=>page.evaluate(()=>{
+   const camera=window.__qaMap,view=camera.getBounds(),style=camera.getStyle();
+   const id=Object.keys(style.sources).filter(name=>name.startsWith('surroundings-radar-source-')).at(-1);
+   if(!id)return null;
+   const [topLeft,,bottomRight]=style.sources[id].coordinates,a=camera.project(topLeft),b=camera.project(bottomRight),{clientWidth:width,clientHeight:height}=camera.getContainer();
+   return {left:a.x,top:a.y,right:b.x-width,bottom:b.y-height,view:view.toArray()};
+  });
+  const covers=value=>value&&value.left<=0&&value.top<=0&&value.right>=0&&value.bottom>=0&&value.left>=-12&&value.top>=-12&&value.right<=12&&value.bottom<=12;
+  const covered=await coverage();
+  assert.ok(covers(covered),'Radar image must exactly cover the visible map: '+JSON.stringify(covered));
+  const wms=new URL(requests.filter(value=>new URL(value).searchParams.get('mode')==='composite-wms').at(-1)).searchParams;
+  assert.equal(wms.get('srs'),'EPSG:3857','Source pixels use the map projection');
+  if(width===390){
+   // Rotation keeps MapLibre's old zoom unless the focus is fitted again.
+   await page.setViewportSize({width:height,height:width});
+   for(let attempt=0;attempt<60&&!(await page.evaluate(()=>window.__qaMap.getContainer().clientWidth)>500&&covers(await coverage()));attempt++)await page.waitForTimeout(100);
+   const rotated=await coverage();
+   assert.ok(covers(rotated),'Radar image must cover the map after rotation: '+JSON.stringify(rotated));
+   await page.setViewportSize({width,height});
+   for(let attempt=0;attempt<60&&!(await page.evaluate(()=>window.__qaMap.getContainer().clientWidth)<500&&covers(await coverage()));attempt++)await page.waitForTimeout(100);
+   await page.getByRole('status').filter({hasText:'DWD-Radar · Beobachtung'}).waitFor();
+  }
   const before=await map.boundingBox();
+  slowRadar=true;await watchLayer('surroundings-radar');
   await radarNext.click();
   assert.equal(await radarRange.inputValue(),'1','Exactly +15 min radar step');
   assert.match(await radarTimeline.locator('output').innerText(),/in 15 min/);
-  await page.getByRole('status').filter({hasText:'DWD-Radar · Nowcast'}).waitFor();
+  await page.getByRole('status').filter({hasText:/^DWD-Radar · Nowcast/}).waitFor();
+  slowRadar=false;assertContinuous(await layerRecord(),1,'Radar step');
+  // Future steps continue with a labelled model cloud image, as on the main map.
+  await page.getByRole('status').filter({hasText:'PseudoSat · Modellprognose'}).waitFor();
+  assert.ok(await page.evaluate(()=>window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('surroundings-clouds-layer-'))),'PseudoSat backdrop is actually on the map');
   assert.deepEqual(await map.boundingBox(),before,'Nowcast preserves surroundings map extent');
+  await radarNext.click();
+  await page.getByRole('status').filter({hasText:/^DWD-Radar · Nowcast .* keine Echos dargestellt, Abdeckung nicht bestätigt/}).waitFor();
+  await page.waitForFunction(()=>!window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('surroundings-radar-layer-')),null,{timeout:10000});
+  assert.equal(await page.getByRole('button',{name:'Wetterbilder erneut laden',exact:true}).count(),0,'An echo-free original is not offered as a failure');
+  await radarPrev.click();
+  await page.getByRole('status').filter({hasText:/^DWD-Radar · Nowcast/}).filter({hasNotText:'keine Echos'}).waitFor();
   await page.getByRole('button',{name:'Karte öffnen',exact:true}).click();
   const handoff=await page.evaluate(()=>JSON.parse(document.body.dataset.surroundingsHandoff));
   assert.equal(handoff.time,Date.parse(future),'Main map receives true NOWCAST source timestamp');
@@ -1200,7 +1312,7 @@ async function verifyCanonicalTimelineSelection(){
 }
 const focusedCases=process.env.GITHUB_ACTIONS!=='true'&&process.env.MID_MAP_QA_FOCUSED==='1'?[320,390,430,1024,1440].flatMap(width=>['light','dark'].map(theme=>({width,theme,design:'next'}))):null;
 const assignedCases=seasonalDraftPilot?seasonalDraftKeys.map(key=>seasonalDraftAllowed.get(key)):focusedCases??mapBrowserCases(process.env.MID_MAP_QA_SHARD);
-try{await verifySurroundingsOperaCleanup(browser,base);await verifyImageDecodeDeadline();await verifyCanonicalTimelineSelection();await verifyHomeEndControlledSeek();await verifyCloudFrameCallbacks();for(const {width,theme} of mapBrowserSurroundingsCases(assignedCases))await verifySurroundings(width,theme);for(const width of [...new Set(assignedCases.map(row=>row.width))]){const variants=assignedCases.filter(row=>row.width===width),concurrency=mapBrowserCaseConcurrency(width);/* Bound synthetic MapLibre software-GPU contention; all cases and all assertions remain mandatory. */for(let offset=0;offset<variants.length;offset+=concurrency){await freshBrowserBatch();const results=await Promise.allSettled(variants.slice(offset,offset+concurrency).map(({theme,design})=>verifyCase(width,theme,design)));for(const result of results)if(result.status==='rejected')throw result.reason;}}assert.equal(cases,assignedCases.length,'Complete assigned viewport/theme/design coverage');if(perfEnabled&&mapBrowserMemoryProbe(process.env.MID_MAP_QA_SHARD)){await freshBrowserBatch();await verifyCase(390,'light','next',true);}if(perfRows.length){
+try{if(mapBrowserSingleChecks(process.env.MID_MAP_QA_SHARD)){await verifySurroundingsOperaCleanup(browser,base);await verifyImageDecodeDeadline();await verifyMapGpuLifecycle();await verifyCanonicalTimelineSelection();await verifyHomeEndControlledSeek();await verifyCloudFrameCallbacks();}for(const {width,theme} of mapBrowserSurroundingsCases(assignedCases))await verifySurroundings(width,theme);for(const width of [...new Set(assignedCases.map(row=>row.width))]){const variants=assignedCases.filter(row=>row.width===width),concurrency=mapBrowserCaseConcurrency(width);/* Bound synthetic MapLibre software-GPU contention; all cases and all assertions remain mandatory. */for(let offset=0;offset<variants.length;offset+=concurrency){await freshBrowserBatch();const results=await Promise.allSettled(variants.slice(offset,offset+concurrency).map(({theme,design})=>verifyCase(width,theme,design)));for(const result of results)if(result.status==='rejected')throw result.reason;}}assert.equal(cases,assignedCases.length,'Complete assigned viewport/theme/design coverage');if(perfEnabled&&mapBrowserMemoryProbe(process.env.MID_MAP_QA_SHARD)){await freshBrowserBatch();await verifyCase(390,'light','next',true);}if(perfRows.length){
  const rows=perfRows.sort((a,b)=>a.width-b.width||a.theme.localeCompare(b.theme)||a.design.localeCompare(b.design));
  const report={schema:'mid.map.runtime.fixture.v2',version:JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version,commit:process.env.GITHUB_SHA||null,shard:process.env.MID_MAP_QA_SHARD||'all',kind:'synthetic-Vite-MapLibre-fixture-not-user-CWV',cases:rows};
  const serialized=JSON.stringify(report),safeShard=String(report.shard).replace(/[^A-Za-z0-9_-]/g,'_');

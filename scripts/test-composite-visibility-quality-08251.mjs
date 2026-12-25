@@ -8,7 +8,7 @@ for(const token of ['motionTrackGraphicIcon','function motionTrackCompositeIcon(
 for(const token of ['const DWD_PX250_ROOTS=[',"'https://opendatao.dwd.de/weather/radar/sites/px250'",'item.ageMinutes>45','ageMinutes>55','for(let row=1;row<rows-1;row++)','for(let column=1;column<columns-1;column++)'])need('Worker',worker,token);
 for(const token of ['function findDataset(file:H5File):DatasetSelection',"for(let dataset=1;dataset<=5;dataset++)","for(let data=1;data<=6;data++)",'ImageQuadLayer id="px250-image"','zIndex={430}','canvas.toDataURL'])need('PX250',px,token);
 need('PX250-Projektion',projection,'const match=definition.match');
-for(const token of ['.maplibre-mid-lightning-points-pane','.mid-echo-approach-track','.mid-approach-node{','.radar-selected-place-marker','.composite-view-tabs{','.composite-site-summary{'])need('Darstellung',styles,token);
+for(const token of ['.maplibre-mid-lightning-points-pane','.mid-echo-approach-track','.mid-approach-node{','.radar-selected-place-marker','.composite-view-tabs{'])need('Darstellung',styles,token);
 need('Package-Test',pkg,'test:composite-visibility-quality');need('Baseline-Test',baseline,'scripts/test-composite-visibility-quality-08251.mjs');
 if(failures.length){console.error('Komposit-Sichtbarkeits-/Qualitätsprüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Standortmarker, Modelllinien, PX250 nur bei Jetzt, sichtbare Blitzpunkte, echogebundene Zugspur und responsive Übersicht geprüft.');

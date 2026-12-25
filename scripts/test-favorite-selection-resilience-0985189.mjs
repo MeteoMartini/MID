@@ -8,7 +8,7 @@ const line=prefix=>{const value=app.split('\n').find(row=>row.trimStart().starts
 const persistence=line('function persistSelectedLocation('),stored=line('function storedLocation('),selection=line('function setLoc(');
 const quick=app.slice(app.indexOf('function FavoriteQuickStrip('),app.indexOf('function HeightInput('));
 const handlers=quick.slice(quick.indexOf(' const quickTapStart='),quick.indexOf(' return <nav'));
-const click=quick.match(/onClick=\{(event=>\{const duplicate=suppressClick.current;[^\n]*?onSelect\(item.location\)\})\}/)?.[1];
+const click=quick.match(/onClick=\{(event=>\{if\(!consumeTapClick\(event,item\.id\)\)onSelect\(item\.location\)\})\}/)?.[1];
 assert.ok(click,'Favorite click must distinguish its own compatibility event');
 let clock=1000,selectCalls=0,selected=null,aborts=0,writes=[];
 const DateAt=class extends Date{static now(){return clock;}};
@@ -43,7 +43,9 @@ for(let index=0;index<100;index++){
 assert.equal(aborts,102,'Each real location selection invalidates previous requests');
 const before=selectCalls;scope.click({...event(),detail:0});assert.equal(selectCalls,before+1,'Keyboard activation is not swallowed by a touch duplicate');
 scope.start(event(),scope.item.id);scope.end(event(),scope.item);
-scope.item={id:'another',location:{id:999,latitude:51,longitude:8}};scope.click(event());assert.equal(selected.id,999,'A different favorite is not globally blocked');
+const own=scope.item,tapped=selected.id;scope.item={id:'another',location:{id:999,latitude:51,longitude:8}};scope.click(event());assert.equal(selected.id,tapped,'The generated click of the same tap must not select a neighbour that scrolled under it');
+scope.item=own;scope.start(event(),own.id);scope.end(event(),own);scope.item={id:'another',location:{id:999,latitude:51,longitude:8}};scope.click(event('touch',1,80,20));assert.equal(selected.id,999,'A different favorite is not globally blocked');
+scope.start(event(),scope.item.id);scope.end(event(),scope.item);const repeated=selectCalls;scope.start(event('touch',2),scope.item.id);scope.end(event('touch',2),scope.item);assert.equal(selectCalls,repeated+1,'A new tap at the same place always counts');
 scope.start(event(),scope.item.id);scope.end(event(),scope.item);const mouseBefore=selectCalls;scope.start(event('mouse'),scope.item.id);scope.click(event('mouse'));assert.equal(selectCalls,mouseBefore+1,'A new mouse gesture clears the old touch token');
 
 scope.onSelect=()=>{throw new Error('injected callback failure');};scope.start(event(),scope.item.id);assert.throws(()=>scope.end(event(),scope.item),/injected/);

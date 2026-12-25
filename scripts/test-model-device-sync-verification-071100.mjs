@@ -19,7 +19,7 @@ const reject=(label,text,token)=>{if(text.includes(token))failures.push(`${label
 
 for(const token of ['models:string[]','modelsForMetric(','current.days.slice(0,3)','snapshotDays=days.slice(0,3)'])need('3-Tage-Modelländerungsradar',modelChanges,token);
 need('Modellangabe je Änderung',ensemble,"Modell: {item.models.join(' · ')}");
-need('3-Tage-Einstellung',app,'Änderungsradar für die nächsten drei Tage anzeigen');
+need('3-Tage-Einstellung',app,'<strong>Modelllauf-Änderungsradar</strong>');
 for(const token of [
  "async function pushForecastState(favorite,env)",
  "new URL('https://mid.internal/?mode=forecast-fusion')",
@@ -41,7 +41,7 @@ need('Worker-Sync-Dienst',worker,"'device-sync'");
 need('Systemeinstellungen',app,"<DeviceSyncSettings advancedMode={layoutMode==='advanced'}/>");
 
 for(const token of ['recordForecastCapture','refreshForecastReferences','buildForecastVerificationReport','modelSummaries','weightingReady','predictionDayScore','reanalysisReferenceRequest','retrospectiveBestMatchRequest'])need('Prognosegüte-Logik',verification,token);
-for(const token of ['Prognosegüte und Rückblick','Was wurde vorhergesagt – was zeigt der Rückblick?','Lokale Modellgüte','Lokale Modellgewichtung'])need('Prognosegüte-Panel',verificationPanel,token);
+for(const token of ['Lokaler Wetterzwilling','Was wurde vorhergesagt – was zeigt der Rückblick?','Lokale Modellgüte','Lokale Modellgewichtung'])need('Prognosegüte-Panel',verificationPanel,token);
 need('Modellsummaries-Typ',weather,'modelSummaries?:EnsembleModelDay[]');
 need('Modellsummaries-Aufbau',weather,'modelSummaries.push');
 need('Erweiterter Modus',app,'title="Prognosegüte und Rückblick"');

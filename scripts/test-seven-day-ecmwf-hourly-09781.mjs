@@ -146,9 +146,11 @@ assert.ok(storedSource,'Persisted forecast settings parser exists.');
 const parser=(await transform(storedSource,{loader:'ts'})).code;
 const readStored=new Function('readForecastDisplaySettingsRaw','DEFAULT_FORECAST_DISPLAY_SETTINGS','normalizeConfidenceDisplayMode',parser+';return storedForecastDisplaySettings()');
 for(const value of [undefined,false,true,'true',1]){
- const restored=readStored(()=>JSON.stringify({ecmwfTemperatureColors:value}),{ecmwfTemperatureColors:false},()=> 'signal');
- assert.equal(restored.ecmwfTemperatureColors,value===true,'Only the explicit saved boolean enables ECMWF.');
+ const restored=readStored(()=>JSON.stringify({ecmwfTemperatureColors:value}),{ecmwfTemperatureColors:true},()=> 'signal');
+ assert.equal(restored.ecmwfTemperatureColors,value!==false,'ECMWF is the default; only an explicitly saved false switches it off.');
 }
+assert.equal(readStored(()=>null,{ecmwfTemperatureColors:true},()=> 'signal').ecmwfTemperatureColors,true,'The very first app start uses ECMWF colours.');
+assert.equal(readStored(()=>'{broken',{ecmwfTemperatureColors:true},()=> 'signal').ecmwfTemperatureColors,true,'Unreadable storage falls back to the default.');
 assert.ok(app.includes('checked={forecastDisplaySettings.ecmwfTemperatureColors}'),'The saved option is user-selectable.');
 assert.ok(cockpit.includes('ecmwfTemperatureColors?temperaturePoints.map'),'Curve uses actual hourly values when the palette is enabled.');
 assert.ok(cockpit.includes('id={`seven-day-temperature-gradient-${curveId}`}'),'Multiple app/widget instances cannot share gradient IDs.');
@@ -182,7 +184,7 @@ const forecastRows=app.slice(app.indexOf('const forecastRowContents='),app.index
 assert.ok(forecastRows.includes("minTone=parameterTemperatureTone(d.min,'min',ecmwfTemperatureColors),maxTone=parameterTemperatureTone(d.max,'max',ecmwfTemperatureColors)"),'Klassische 7-Tage-Karten müssen ECMWF-Farbton verwenden.');
 assert.ok(!forecastRows.includes('<small>Min</small>')&&!forecastRows.includes('<small>Max</small>'),'Klassische 7-Tage-Karten zeigen seit v0.9.78.4 nur noch die Tmin/Tmax-Werte ohne zusätzliche Min/Max-Labels.');
 assert.ok(!forecastRows.includes('dailyTemperatureAnomalyLabel'),'Klassische 7-Tage-Karten dürfen keine Klimadelta-Beschriftung anzeigen.');
-for(const token of ['.cockpit-day-wind small.calm','.seven-day-curve-time-label','.seven-day-curve-day-label','.seven-day-curve-night-band{',':root[data-theme=light] .cockpit-meteogram-pro,:root[data-theme=light] .seven-day-curve-overview{','min-height:0!important']){assert.ok(styleSource.includes(token),`7-Tage-Stylequelle fehlt: ${token}`);assert.ok(styleAggregate.includes(token),`7-Tage-Styleaggregat fehlt: ${token}`)}
+for(const token of ['.seven-day-curve-time-label','.seven-day-curve-day-label','.seven-day-curve-night-band{',':root[data-theme=light] .cockpit-meteogram-pro,:root[data-theme=light] .seven-day-curve-overview{','min-height:0!important']){assert.ok(styleSource.includes(token),`7-Tage-Stylequelle fehlt: ${token}`);assert.ok(styleAggregate.includes(token),`7-Tage-Styleaggregat fehlt: ${token}`)}
 for(const token of ['ersetzt für die 7-Tage-Ansicht','keine Abweichungen zum Klimamittel','absoluten 2-m-Temperatur','gemeinsame Stundenachse'])assert.ok(colorContract.includes(token),`Farbvertrag unvollständig: ${token}`);
 assert.ok(sourceOfTruth.includes('7-Tage-Stundenkurve')&&sourceOfTruth.includes('Die 14-Tage-Klimaabweichungslogik bleibt bestehen.'),'Source of Truth muss die 7d-Supersession und den 14d-Erhalt festschreiben.');
 assert.equal(pkg.scripts?.['test:seven-day-ecmwf-hourly'],`node ${test}`,'Package-Testeintrag fehlt.');

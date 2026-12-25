@@ -5,12 +5,11 @@ export function compactPrecipitationAmount(value:number,_digits=1){
  if(value<.1)return '<0,1';
  return value<1?formatDecimalFixed(value,1):formatDecimalFixed(value,0);
 }
-/** Shared Neuschnee presentation: positive traces remain visible. */
+/** Shared Neuschnee presentation in whole centimetres; positive traces remain visible. */
 export function compactSnowfallAmount(value:unknown){
  if(typeof value!=='number'||!Number.isFinite(value)||value<0)return '–';
  if(value===0)return '0';
- if(value<.1)return '<0,1';
- return new Intl.NumberFormat('de-DE',{useGrouping:false,maximumFractionDigits:value<10?1:0}).format(value);
+ return value<1?'<1':formatDecimalFixed(value,0);
 }
 function formatDecimalFixed(value:number,fractionDigits=1){return new Intl.NumberFormat('de-DE',{useGrouping:false,minimumFractionDigits:fractionDigits,maximumFractionDigits:fractionDigits}).format(value)}
 
@@ -128,7 +127,7 @@ export type ForecastPrecipitationConsistency={
 const UNSUPPORTED_FORECAST_MAX_PROBABILITY=5;
 const WEAK_FORECAST_AMOUNT_MAX_MM=.35;
 
-function dryForecastWeatherCode(code:number,cloud:unknown){
+export function dryForecastWeatherCode(code:number,cloud:unknown){
  if([45,48].includes(code))return code;
  const cover=Number(cloud);
  if(!Number.isFinite(cover))return 3;
@@ -319,20 +318,21 @@ const PRECIP_LABEL:Record<Exclude<PrecipType,'none'>,string>={
  */
 function finiteOrNaN(value:unknown){if(value==null||value==='')return Number.NaN;const number=Number(value);return Number.isFinite(number)?number:Number.NaN}
 
-function estimatedCloudBaseHft(h:PrecipSample){
+function estimatedCloudBaseFt(h:PrecipSample){
+ // Messwerte stehen in Hundert Fuß (hft), Näherung und Schwelle in Fuß.
  const observed=[finiteOrNaN(h.ceilingHft),finiteOrNaN(h.cloudBaseHft)].filter(Number.isFinite);
- if(observed.length)return Math.min(...observed);
+ if(observed.length)return Math.min(...observed)*100;
  const temperature=finiteOrNaN(h.temperature),dewPoint=finiteOrNaN(h.dewPoint);
  // Näherung für die konvektive Kondensationshöhe: ca. 400 ft je Kelvin T−Td.
  return Number.isFinite(temperature)&&Number.isFinite(dewPoint)?Math.max(0,(temperature-dewPoint)*400):Number.NaN;
 }
 
 function lowStratusSignal(h:PrecipSample,{humidityMinimum,lowCloudMinimum}:{humidityMinimum:number;lowCloudMinimum:number}){
- const humidity=finiteOrNaN(h.humidity),lowCloud=finiteOrNaN(h.lowCloud),cloud=finiteOrNaN(h.cloud),baseHft=estimatedCloudBaseHft(h);
+ const humidity=finiteOrNaN(h.humidity),lowCloud=finiteOrNaN(h.lowCloud),cloud=finiteOrNaN(h.cloud),baseFt=estimatedCloudBaseFt(h);
  const humidEnough=Number.isFinite(humidity)&&humidity>=humidityMinimum;
  const lowCloudEnough=Number.isFinite(lowCloud)?lowCloud>=lowCloudMinimum:Number.isFinite(cloud)&&cloud>=92;
  const lowCloudDominant=Number.isFinite(lowCloud)&&Number.isFinite(cloud)?lowCloud>=Math.max(lowCloudMinimum,cloud*.72):lowCloudEnough;
- const sufficientlyLow=Number.isFinite(baseHft)?baseHft<=3000:humidEnough&&humidity>=97&&lowCloudEnough;
+ const sufficientlyLow=Number.isFinite(baseFt)?baseFt<=3000:humidEnough&&humidity>=97&&lowCloudEnough;
  return humidEnough&&lowCloudEnough&&lowCloudDominant&&sufficientlyLow;
 }
 
@@ -601,6 +601,19 @@ export function compactPrecipitationTypeLabel(type:PrecipType){
  return'Kein Niederschlag';
 }
 
+/**
+ * Glatteis entsteht schon aus Spuren. In Tages- und Nachtsymbolen zählt
+ * gefrierender Niederschlag deshalb unabhängig von Menge und Dauer, sobald ein
+ * messbarer Betrag oder mindestens 30 % Wahrscheinlichkeit vorliegt. Nur Gewitter
+ * geht vor. Warme Fehlcodes sind durch precipitationParts bereits ausgeschlossen.
+ * Das ist ein Symbolhinweis der Modellprognose, keine amtliche Warnung.
+ */
+export function freezingPrecipitationSamples<T extends PrecipSample>(samples:T[]){
+ return samples.map(sample=>({sample,part:precipitationParts(sample)}))
+  .filter(({sample,part})=>(part.type==='freezingRain'||part.type==='freezingDrizzle')&&(Number(sample.precipitation)>=.01||Number(sample.probability)>=30))
+  .sort((a,b)=>b.part.displayCode-a.part.displayCode||b.part.total-a.part.total);
+}
+
 export function dominantPrecipitationForm(samples:PrecipSample[]){
  const scored=new Map<Exclude<PrecipType,'none'>,{score:number;code:number}>();
  for(const sample of samples){
@@ -612,6 +625,7 @@ export function dominantPrecipitationForm(samples:PrecipSample[]){
   if(current)current.score+=score;else scored.set(type,{score,code:part.displayCode});
  }
  const winner=[...scored.entries()].sort((a,b)=>b[1].score-a[1].score)[0];
+ if(winner?.[0]!=='thunderstorm'&&winner?.[0]!=='thunderstormHail'){const freezing=freezingPrecipitationSamples(samples)[0]?.part;if(freezing)return{type:freezing.type as Exclude<PrecipType,'none'>,label:compactPrecipitationTypeLabel(freezing.type as Exclude<PrecipType,'none'>),code:freezing.displayCode}}
  if(!winner)return null;
  return{type:winner[0],label:compactPrecipitationTypeLabel(winner[0]),code:winner[1].code};
 }

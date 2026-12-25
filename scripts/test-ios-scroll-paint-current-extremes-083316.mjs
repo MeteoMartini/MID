@@ -40,7 +40,6 @@ for(const token of [
  'overscroll-behavior-y:none;',
  'body,#root{',
  'background:var(--bg)!important;',
- '.hero>.hero-day-range,',
  'backdrop-filter:none!important;'
 ])need('Paint-CSS',css,token);
 need('Tagespille',v078,'mobile Tagesbereich ohne eigene Blur-Compositor-Ebene');

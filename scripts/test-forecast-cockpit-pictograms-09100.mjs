@@ -9,10 +9,9 @@ for(const token of ['function InlineWindArrow','renderWindDirection={day=>','<In
  if(!source.includes(token))failures.push('Forecast direction/pictogram source: '+token);
 }
 
-for(const token of ['.cockpit-inline-wind-arrow{','.cockpit-fourteen-heading{']){
+for(const token of ['.cockpit-inline-wind-arrow{']){
  if(!styles.includes(token))failures.push(`Styles fehlen: ${token}`);
 }
-if(!finalFourteenStyles.includes('.cockpit-fourteen-compact-meta'))failures.push('Finaler 14d-Style fehlt: .cockpit-fourteen-compact-meta');
 if(failures.length){
  console.error('Forecast-Cockpit-Piktogramm/Wind-Regression fehlgeschlagen:\n- '+failures.join('\n- '));
  process.exit(1);
