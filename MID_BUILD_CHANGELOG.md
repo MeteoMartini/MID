@@ -1,3 +1,15 @@
+## MID v0.9.85.690 · 2026-12-25 · Extremwetter-Ausblick repariert, Warnmengen und Schneemengen richtig
+
+- #1408, #1409, #1411. Warnschwellen unverändert.
+- Kein Nachweis einer besseren Prognosegüte; es sind Einheiten-, Zeit- und Lagefehler behoben.
+- Nicht geprüft: der neue Ausblick-Worker im Dauerbetrieb, echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
+## MID v0.9.85.689 · 2026-12-25 · Lesbare 7-Tage-Kurve, 14-Tage-Ensembles im Widget-Export
+
+- #1401, #1402: rund 290 unbenutzte CSS-Klassen entfernt, Start-CSS etwa 125 kB kleiner.
+- manifest.json des Widget-Exports bleibt rückwärtskompatibel (12 Standardbilder, Ensembles getrennt).
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät, PowerShell-Downloader unter Windows.
+
 ## MID v0.9.85.688 · 2026-12-25 · Karten bleiben bei DWD-Ausfall sichtbar, kürzerer Release-Ablauf
 
 - #1397: Kartenausfall, Darstellung und fehlende Termine.

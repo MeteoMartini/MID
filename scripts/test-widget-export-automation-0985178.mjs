@@ -51,7 +51,7 @@ for(const token of ['createHash','sha256','PNG-IHDR','manifest.json','SHA256SUMS
 for(const token of [
  'const captureAttempts=3',
  'const captureTimeoutSeconds=180',
- 'for(let attempt=1;attempt<=captureAttempts;attempt++)',
+ 'for(let attempt=1;attempt<=captureAttempts;attempt++)','runCaptureOnce(first.item.url,first.target,more.map','ensembleVariants.length!==18','ensemble:{days:14,expected:ensembleVariants.length',
  'Widget-Rendering endgültig fehlgeschlagen'
 ])assert.ok(renderer.includes(token),`Renderer-Retryvertrag fehlt: ${token}`);
 assert.ok(!renderer.includes('await rm(target,{force:true})'),'Ein alter erfolgreicher Screenshot darf vor einem Retry nicht entfernt werden.');
@@ -64,7 +64,7 @@ assert.ok(atomicSource.includes('await mkdtemp(')&&atomicSource.includes('await 
 assert.ok(canonical.includes('timeout-minutes: 45'),'Widget-Workflow lässt den begrenzten Retryspielraum nicht zu.');
 
 assert.ok(downloader.includes('releases/download/widget-latest/mid-widget-export-latest.zip'),'Windows-Downloader nutzt nicht den festen rollierenden Download.');
-for(const token of ['Get-FileHash','Expand-Archive','Manifest.count -ne 12','ConvertFrom-Json','USERPROFILE'])assert.ok(downloader.includes(token),`Windows-Downloader fehlt: ${token}`);
+for(const token of ['Get-FileHash','Expand-Archive','Manifest.count -ne 12','Manifest.ensemble','ensemble.missing','ConvertFrom-Json','USERPROFILE'])assert.ok(downloader.includes(token),`Windows-Downloader fehlt: ${token}`);
 
 assert.ok(sync.includes("['workflows/widget-export.yml','workflows/widget-export.yml']"),'Widget-Workflow ist nicht Teil der kanonischen Workflow-Synchronisierung.');
 assert.ok(runtimeTest.includes("'widget-export.yml'"),'Allgemeine Actions-Runtime-Prüfung umfasst den Widget-Workflow nicht.');

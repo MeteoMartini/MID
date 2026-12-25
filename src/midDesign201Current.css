@@ -47,9 +47,7 @@ html[data-mid-design='next'] .top.settings-header .brand-version{
  border-radius:999px!important;
  background:var(--mid-surface-raised)!important;
  color:var(--muted)!important;
- font-size:9px!important;
  font-weight:800!important;
- letter-spacing:.01em!important;
  white-space:nowrap!important;
 }
 html[data-mid-design='next'] .top.settings-header .brand-expanded{display:none!important}
@@ -159,7 +157,6 @@ html[data-mid-design='next'] .header-favorites .favorite-bubbles>button>b{
  border-radius:999px!important;
  background:var(--mid-surface-base)!important;
  color:var(--muted)!important;
- font-size:8px!important;
 }
 html[data-mid-design='next'] .header-favorites .favorite-bubbles>button.active{
  border-color:color-mix(in srgb,var(--accent) 40%,var(--d201-header-line))!important;
@@ -214,7 +211,6 @@ html[data-mid-design='next'] .header-favorites .favorite-strip-manage{
  }
  html[data-mid-design='next'] .top.settings-header .brand-version{
   padding:2px 5px!important;
-  font-size:8px!important;
  }
  html[data-mid-design='next'] .top.settings-header .compact-actions{gap:3px!important}
  html[data-mid-design='next'] .top.settings-header .compact-actions>button{

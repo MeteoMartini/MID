@@ -29,7 +29,7 @@ assert.equal(initial('seven-day','short-term'),'seven-day','Heute → Karten →
 assert.equal(initial('fourteen-day','short-term'),'fourteen-day','Explizite 14-Tage-Navigation muss gespeichertes Kurzfristziel übersteuern.');
 
 for(const token of [
-  'grid-template-columns:repeat(5,minmax(0,1fr))!important;',
+  'grid-template-columns:repeat(5,auto)!important;',
   'min-height:48px!important;',
   'bottom:max(6px,var(--mid-safe-bottom))!important;',
   'right:max(8px,var(--mid-safe-right))!important;',

@@ -25,7 +25,6 @@ assert.match(water,/aria-label="Gewässertyp"/,'Gewässer-Untermodus fehlt im Wa
 assert.match(water,/aria-label="Wassersportaktivität"/,'Aktivitäts-Untermodus fehlt im Wassersportbereich');
 assert.match(app,/updateCurrentWater=useCallback[\s\S]*setFavorites/,'Wassersport-Untermodi müssen das Favoritenprofil aktualisieren');
 assert.match(css,/\.module-inline-segmented/,'Dezentes Segment-Steuerelement fehlt');
-assert.match(css,/\.module-inline-options/,'Dezente Moduloptionen fehlen');
 
 assert.ok(workspaceCss.includes('@container(max-width:760px)'),'Current layout responds to its own available width');
 assert.ok(workspaceCss.includes('@container(max-width:18rem)')&&workspaceCss.includes('grid-row:4'),'Narrow enlarged panels retain a separate full-width today range');
