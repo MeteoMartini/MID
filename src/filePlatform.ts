@@ -30,9 +30,3 @@ export async function shareOrExportMidFile(options:MidShareFileOptions):Promise<
  if(isMidNativeRuntime()){try{return await nativeShareFile(options)}catch(reason){if(!pluginFallbackAllowed(reason))throw reason}}
  return browserShareOrDownload(options);
 }
-
-/** WKWebView maps the file input to the native iOS document picker; browsers keep their regular chooser. */
-export function openMidFilePicker(input:HTMLInputElement|null):MidFilePickerMode{
- if(!input)throw new Error('Dateiauswahl ist derzeit nicht verfügbar.');
- input.click();return isMidNativeRuntime()?'native-document-picker':'browser-file-picker';
-}

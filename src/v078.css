@@ -35,10 +35,7 @@
 
 
 /* MID v0.7.50 – symbolgestützte mobile Detailansicht */
-.label-short{display:none}
 @media(max-width:760px){
- .quickfacts .label-wide,.detaillegend .label-wide{display:none}
- .quickfacts .label-short,.detaillegend .label-short{display:inline}
  .quickfacts span{white-space:nowrap}
  .detaillegend{gap:5px}
  .detaillegend span{gap:5px;padding:4px 6px;white-space:nowrap}
@@ -67,67 +64,14 @@
 .ensemble-info-popover{display:grid;gap:10px}
 .ensemble-info-content{min-width:0}
 .ensemble-info-close{justify-self:end;min-height:44px;padding:6px 10px;border:1px solid var(--border);border-radius:9px;background:var(--s2);color:var(--text);font-weight:750}
-.hero-kicker-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
-.hero-kicker-row>span:first-child{color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
-.hero-day-range{display:inline-flex;flex:0 0 auto;align-items:center;gap:7px;padding:5px 8px;border:1px solid color-mix(in srgb,var(--border) 78%,var(--primary));border-radius:999px;background:color-mix(in srgb,var(--surface) 72%,transparent);box-shadow:0 5px 18px rgba(0,0,0,.08);font-variant-numeric:tabular-nums;backdrop-filter:blur(10px)}
-.hero-day-range>span{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}
-.hero-day-range small{color:var(--muted);font-size:8px;font-weight:750;letter-spacing:.02em;text-transform:none}
-.hero-day-range b{font-size:13px;line-height:1}
-.hero-day-range .min b{color:#63b4ff}.hero-day-range .max b{color:#ff8a67}
-.hero-day-range>i{width:1px;height:16px;background:var(--border)}
 @media(max-width:620px){
  .ensemble-help-toolbar{justify-content:flex-start;margin:-5px 0 9px}
  .ensemble-portal-popover{right:auto!important;bottom:auto!important}
- .hero-kicker-row{gap:7px}
- .hero-day-range{gap:5px;padding:4px 6px}
- .hero-day-range small{font-size:7px}.hero-day-range b{font-size:11px}
-}
-@media(max-width:390px){
- .hero-kicker-row{align-items:flex-start;flex-direction:column;gap:4px}
- .hero-day-range{align-self:flex-start}
 }
 
 /* MID v0.7.106.3 – hochwertigere Tages-Min/Max-Anzeige */
-.hero-day-range>em{font-style:normal}
-@media(min-width:851px){
- .hero-kicker-row{align-items:center}
- .hero-day-range{display:grid;grid-template-columns:auto auto 48px auto;align-items:center;gap:10px;min-width:225px;padding:9px 12px;border-radius:15px;background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 86%,transparent),color-mix(in srgb,var(--primary) 7%,var(--surface)));box-shadow:0 8px 22px rgba(0,0,0,.1)}
- .hero-day-range>em{color:var(--muted);font-size:8px;font-weight:850;letter-spacing:.08em;text-transform:uppercase}
- .hero-day-range>span{display:grid;gap:1px;align-items:center}
- .hero-day-range small{font-size:7px;letter-spacing:.06em;text-transform:uppercase}
- .hero-day-range b{font-size:17px}
- .hero-day-range>i{width:48px;height:5px;border:0;border-radius:999px;background:linear-gradient(90deg,#63b4ff 0%,#b8d7d0 42%,#f0c85f 68%,#ff8a67 100%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--border) 75%,transparent)}
-}
-@media(max-width:850px){.hero-day-range>em{display:none}}
 
 /* MID v0.7.108.0 – geordnetes Aktuell-Wetter-Layout, kompakte Moduloptionen und umbrechungsfeste Windwerte */
-@media(min-width:1101px){
- .hero{grid-template-columns:115px minmax(260px,1fr) minmax(225px,245px) minmax(280px,400px)}
-}
-.hero-kicker-row{justify-content:flex-start}
-.hero>.hero-day-range{
- display:grid;
- grid-template-columns:minmax(48px,1fr) 48px minmax(48px,1fr);
- grid-template-areas:"caption caption caption" "min scale max";
- align-self:center;
- width:100%;
- min-width:0;
- min-height:86px;
- padding:11px 13px;
- border:1px solid var(--border);
- border-radius:14px;
- background:color-mix(in srgb,var(--surface) 84%,transparent);
- box-shadow:none;
- backdrop-filter:none;
- font-variant-numeric:tabular-nums;
-}
-.hero>.hero-day-range>em{grid-area:caption;align-self:start;justify-self:start;color:var(--muted);font-size:8px;font-weight:850;letter-spacing:.08em;text-transform:uppercase}
-.hero>.hero-day-range>.min{grid-area:min;justify-self:start}
-.hero>.hero-day-range>.max{grid-area:max;justify-self:end;text-align:right}
-.hero>.hero-day-range>span{display:grid;gap:2px;align-self:end}
-.hero>.hero-day-range small{font-size:7px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-.hero>.hero-day-range b{font-size:17px;line-height:1}
-.hero>.hero-day-range>i{grid-area:scale;align-self:end;width:48px;height:5px;margin-bottom:5px;border:0;border-radius:999px;background:linear-gradient(90deg,#63b4ff 0%,#b8d7d0 42%,#f0c85f 68%,#ff8a67 100%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--border) 75%,transparent)}
 .metrics .wind-gust-card>strong{font-size:clamp(12px,1.12vw,18px);letter-spacing:-.035em;white-space:nowrap}
 .wind-value-nowrap{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .module-inline-segmented{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--border);border-radius:10px;background:color-mix(in srgb,var(--s2) 88%,transparent)}
@@ -135,115 +79,15 @@
 .module-inline-segmented button{min-height:27px;padding:4px 8px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-weight:650;cursor:pointer}
 .module-inline-segmented button:hover{color:var(--text);background:color-mix(in srgb,var(--primary) 8%,transparent)}
 .module-inline-segmented button.active{background:color-mix(in srgb,var(--primary) 16%,var(--surface));color:var(--primary);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 35%,var(--border))}
-.module-inline-options{display:flex;align-items:end;justify-content:flex-end;gap:7px;flex-wrap:wrap}
-.module-inline-options label{display:grid;gap:3px;min-width:112px}
-.module-inline-options label>span{color:var(--muted)!important;font-weight:650!important;letter-spacing:.06em!important;text-transform:uppercase!important}
-.module-inline-options select{height:31px;min-width:112px;padding:4px 24px 4px 8px;border:1px solid var(--border);border-radius:9px;background:var(--s2);color:var(--text);font-size:8px;font-weight:750}
-@media(max-width:1100px) and (min-width:851px){
- .hero{grid-template-columns:95px minmax(0,1fr) minmax(220px,250px)}
- .hero>.hero-day-range{grid-column:3}
- .hero>aside{grid-column:1/-1;max-width:none}
-}
-@media(max-width:850px){
- .hero>.hero-day-range{grid-column:2;justify-self:start;width:min(100%,235px);min-height:68px;padding:8px 10px}
- .hero>.hero-day-range>em{display:block}
- .module-inline-options{width:100%;justify-content:flex-start}
-}
 @media(max-width:520px){
- .hero>.hero-day-range{grid-column:1/-1;width:100%;min-height:62px}
  .module-inline-segmented{width:100%}.module-inline-segmented button{flex:1}
- .module-inline-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
- .module-inline-options label,.module-inline-options select{min-width:0;width:100%}
 }
 
 /* MID v0.7.108.2 – mobile, platzsparende Tmin-/Tmax-Pille */
-@media(max-width:520px){
- .hero>.hero-day-range{
-  position:absolute;
-  z-index:2;
-  top:10px;
-  right:10px;
-  display:inline-flex;
-  grid-template-columns:none;
-  grid-template-areas:none;
-  align-items:center;
-  width:auto;
-  min-width:0;
-  min-height:0;
-  padding:4px 7px;
-  gap:5px;
-  border-color:color-mix(in srgb,var(--border) 88%,transparent);
-  border-radius:999px;
-  background:color-mix(in srgb,var(--surface) 76%,transparent);
-  box-shadow:none;
-  backdrop-filter:blur(8px);
- }
- .hero>.hero-day-range>em,
- .hero>.hero-day-range>i{display:none}
- .hero>.hero-day-range>span{
-  display:inline-flex;
-  align-items:baseline;
-  gap:3px;
- }
- .hero>.hero-day-range>.min,
- .hero>.hero-day-range>.max{
-  justify-self:auto;
-  text-align:left;
- }
- .hero>.hero-day-range>.max::before{
-  content:"·";
-  margin-right:2px;
-  color:var(--muted);
- }
- .hero>.hero-day-range small{
-  font-size:6.5px;
-  font-weight:750;
-  letter-spacing:.03em;
-  text-transform:none;
- }
- .hero>.hero-day-range b{font-size:10px}
-}
 
 /* MID v0.7.108.3 – mobile Tmin/Tmax vertikal zentrieren und kompakt halten */
-@media(max-width:520px){
- .hero>.hero-day-range{
-  top:8px;
-  right:8px;
-  height:28px;
-  min-height:28px;
-  padding:0 8px;
-  gap:5px;
-  align-items:center;
-  justify-content:center;
-  line-height:1;
- }
- .hero>.hero-day-range>span{
-  align-self:center;
-  align-items:center;
-  justify-content:center;
-  gap:3px;
-  min-height:0;
-  line-height:1;
- }
- .hero>.hero-day-range small,
- .hero>.hero-day-range b{
-  display:inline-flex;
-  align-items:center;
-  height:16px;
-  line-height:16px;
- }
- .hero>.hero-day-range>.max::before{
-  display:inline-flex;
-  align-items:center;
-  height:16px;
-  line-height:16px;
- }
-}
 
 /* MID v0.8.33.16 · mobile Tagesbereich ohne eigene Blur-Compositor-Ebene */
-@media(max-width:850px),(hover:none),(pointer:coarse){
- .hero>.hero-day-range{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-}
 
 /* MID v0.9.84.65 · Suchergebnis-Badges folgen der semantischen MID-Mikrotypografie. */
 
@@ -255,14 +99,8 @@
 .model-run-row>span{font-size:var(--mid-text-xs);line-height:1.3}
 .model-run-row>small,.model-run-empty{font-size:var(--mid-text-micro);line-height:1.4;white-space:normal}
 .model-run-close{min-height:36px;font-size:var(--mid-text-xs)}
-.module-inline-segmented>span,.module-inline-options label>span{font-size:var(--mid-text-micro)!important;line-height:1.15!important}
+.module-inline-segmented>span{font-size:var(--mid-text-micro)!important;line-height:1.15!important}
 .module-inline-segmented button{min-height:36px;padding:6px 9px;font-size:var(--mid-text-xs)}
-.module-inline-options select{height:36px;min-height:36px;padding:6px 28px 6px 9px;font-size:var(--mid-text-xs)}
-@media(max-width:520px){
- .hero>.hero-day-range{height:32px;min-height:32px;padding-inline:9px}
- .hero>.hero-day-range small{font-size:10px!important;line-height:1!important}
- .hero>.hero-day-range b{font-size:12px!important;line-height:1!important}
-}
 @media(any-pointer:coarse){
- .model-run-details>button,.model-run-close,.module-inline-segmented button,.module-inline-options select{min-height:44px}
+ .model-run-details>button,.model-run-close,.module-inline-segmented button{min-height:44px}
 }

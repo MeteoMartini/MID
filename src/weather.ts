@@ -474,14 +474,6 @@ export async function airQualityStation(lat:number,lon:number,signal?:AbortSigna
  throw new Error(`EEA-Messstation nicht verfügbar. ${failures.join(' · ')}`);
 }
 
-export async function mountainForecast(lat:number,lon:number,valleyElevation:number,summitElevation:number,signal?:AbortSignal):Promise<MountainForecast>{
- const elevations=[Math.max(0,Math.round(valleyElevation)),Math.max(1,Math.round(summitElevation))];
- const vars=['temperature_2m','apparent_temperature','relative_humidity_2m','dew_point_2m','precipitation','rain','showers','snowfall','weather_code','cloud_cover','cloud_cover_low','visibility','freezing_level_height','wet_bulb_temperature_2m','wind_speed_10m','wind_gusts_10m','wind_direction_10m','is_day'];
- const p=new URLSearchParams({latitude:`${lat},${lat}`,longitude:`${lon},${lon}`,elevation:elevations.join(','),cell_selection:'nearest',timezone:'auto',forecast_hours:'48',models:'best_match',wind_speed_unit:'kn',current:vars.join(','),hourly:vars.join(',')});
- const result=await j<MountainWeather[]|MountainWeather>(`https://api.open-meteo.com/v1/forecast?${p}`,signal),rows=Array.isArray(result)?result:[result];
- if(rows.length<2)throw new Error('Höhenvergleich konnte nicht geladen werden.');
- return{valley:rows[0],summit:rows[1]};
-}
 
 export type OfficialWaterForecastPoint={valueCm?:number;validAt?:string;initializedAt?:string;forecastType?:'forecast'|'estimate';percentile10?:number;percentile90?:number};
 export type OfficialWaterObservation={available:boolean;provider:string;attribution?:string;measurementKind?:string;unverifiedRaw?:boolean;liveCadenceMinutes?:string;observedAt?:string;stale?:boolean;station?:{uuid:string;stationNo?:string;name:string;water?:string;latitude?:number;longitude?:number;distanceKm?:number;elevationM?:number};current?:{valueCm?:number;levelM?:number;levelUnit?:string;levelMeasuredAt?:string;dischargeM3s?:number;dischargeUnit?:string;dischargeMeasuredAt?:string;waterTemperatureC?:number;waterTemperatureUnit?:string;waterTemperatureMeasuredAt?:string;measuredAt?:string;stateMnwMhw?:string};forecast?:OfficialWaterForecastPoint&{timeseries?:string;official?:boolean;available?:boolean;series?:OfficialWaterForecastPoint[]};error?:string};
@@ -1060,9 +1052,6 @@ export function dayEffectiveUvMax(day:Day,hours:Hour[]){
  const vals=(hours??[]).map(x=>x.uvIndex).filter(v=>Number.isFinite(v)&&v>=0);
  return vals.length?Math.max(...vals):(Number.isFinite(day.uvMax)&&day.uvMax>=0?Number(day.uvMax):NaN);
 }
-export function coreForecastSourceLabel(_w:Weather){return'Open-Meteo Best Match'}
-/** Legacy helper kept for compatibility with older consumers; the core forecast no longer enters provider-fallback display mode. */
-export function coreForecastUsesIndependentFallback(_w:Weather){return false}
 function knownForecastPrecipitation(value:unknown){return typeof value==='number'&&Number.isFinite(value)&&value>=0?value:NaN}
 function knownForecastProbability(value:unknown){return typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=100?value:NaN}
 export function knownOriginalUvi(value:unknown){return typeof value==='number'&&Number.isFinite(value)&&value>=0?value:NaN}

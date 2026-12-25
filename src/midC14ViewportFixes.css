@@ -41,59 +41,6 @@ html[data-mid-design='next'] .app.navigation-bottom-tabs>footer{
 /* Impressum bleibt in jeder Orientierung vollständig schließbar. */
 
 /* Das amtliche DWD-Original darf beim Zoomen nur IN seinem Viewport wachsen. */
-html[data-mid-design='next'] .dwd-precip-type-radar,
-html[data-mid-design='next'] .dwd-precip-type-radar>header,
-html[data-mid-design='next'] .dwd-precip-type-radar__timestamps,
-html[data-mid-design='next'] .dwd-precip-type-radar__viewport-shell,
-html[data-mid-design='next'] .dwd-precip-type-radar__original-viewport{
- min-width:0!important;
- width:100%!important;
- max-width:100%!important;
-}
-html[data-mid-design='next'] .dwd-precip-type-radar{
- overflow:hidden!important;
-}
-html[data-mid-design='next'] .dwd-precip-type-radar>header{
- flex-wrap:wrap!important;
-}
-html[data-mid-design='next'] .dwd-precip-type-radar>header>span{
- min-width:0!important;
- flex:1 1 260px!important;
-}
-html[data-mid-design='next'] .dwd-precip-type-radar>header strong,
-html[data-mid-design='next'] .dwd-precip-type-radar>header em{
- overflow-wrap:anywhere!important;
-}
-html[data-mid-design='next'] .dwd-precip-type-radar__timestamps{
- display:flex!important;
- flex-wrap:wrap!important;
- gap:5px!important;
- overflow:hidden!important;
-}
-html[data-mid-design='next'] .dwd-precip-type-radar__point-strip{
- min-width:0!important;
- max-width:100%!important;
- overflow:hidden!important;
- text-overflow:ellipsis!important;
- white-space:nowrap!important;
-}
-html[data-mid-design='next'] .dwd-precip-type-radar__zoom-toolbar{
- max-width:100%!important;
- flex-wrap:wrap!important;
-}
-html[data-mid-design='next'] .dwd-precip-type-radar__viewport-shell{
- position:relative!important;
- overflow:hidden!important;
- contain:layout paint!important;
-}
-html[data-mid-design='next'] .dwd-precip-type-radar__original-viewport{
- overflow:auto!important;
- overscroll-behavior:contain!important;
- -webkit-overflow-scrolling:touch;
-}
-html[data-mid-design='next'] .dwd-precip-type-radar__original-canvas{
- max-width:none!important;
-}
 
 /* Breite Diagramme bleiben innerhalb ihrer eigenen Scroll-/Skalierfläche. */
 html[data-mid-design='next'] .short-term-forecast,html[data-mid-design='next'] .short-term-matrix,html[data-mid-design='next'] .short-term-strip,html[data-mid-design='next'] .forecast-cockpit,html[data-mid-design='next'] .forecast-cockpit-content,html[data-mid-design='next'] .forecast-inline-detail,html[data-mid-design='next'] .weather-profile,html[data-mid-design='next'] .weather-profile-card,html[data-mid-design='next'] .weather-profile-chart{
@@ -122,9 +69,6 @@ html[data-mid-design='next'] .short-term-strip{
   width:28px!important;
   height:28px!important;
   border-radius:8px!important;
- }
- html[data-mid-design='next'] .top.settings-header .brand-version{
-  font-size:10.5px!important;
  }
  html[data-mid-design='next'] .top.settings-header .compact-actions{
   gap:2px!important;
@@ -183,23 +127,6 @@ html[data-mid-design='next'] .short-term-strip{
  }
 
 
- html[data-mid-design='next'] .dwd-precip-type-radar{
-  margin-inline:0!important;
-  padding-inline:0!important;
-  border-radius:14px!important;
- }
- html[data-mid-design='next'] .dwd-precip-type-radar>header{
-  gap:7px!important;
-  padding-inline:9px!important;
- }
- html[data-mid-design='next'] .dwd-precip-type-radar__timestamps,
- html[data-mid-design='next'] .dwd-precip-type-radar__zoom-toolbar{
-  margin-inline:9px!important;
- }
- html[data-mid-design='next'] .dwd-precip-type-radar__viewport-shell{
-  margin-inline:9px!important;
-  width:calc(100% - 18px)!important;
- }
 
 
  html[data-mid-design='next'] .short-term-forecast,html[data-mid-design='next'] .forecast-cockpit{
@@ -208,15 +135,4 @@ html[data-mid-design='next'] .short-term-strip{
  html[data-mid-design='next'] .short-term-strip{
   scroll-padding-inline:10px!important;
  }
-}
-
-@media(max-width:430px){
- html[data-mid-design='next'] .top.settings-header .brand-version{font-size:10px!important}
- html[data-mid-design='next'] .dwd-precip-type-radar__timestamps>small{display:none!important}
- html[data-mid-design='next'] .dwd-precip-type-radar__point-strip{flex:1 1 100%!important}
-}
-
-
-@media(prefers-reduced-motion:reduce){
- html[data-mid-design='next'] .dwd-precip-type-radar__original-canvas{scroll-behavior:auto!important}
 }

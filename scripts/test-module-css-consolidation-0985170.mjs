@@ -332,7 +332,7 @@ const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWea
 // sources on the comparison copy only; production keeps the change.
 {
  const raw=gunzipSync(Buffer.from(read('scripts/fixtures/unreachable-css-retirement-20261223.json.gz.base64'),'base64'));
- assert.equal(createHash('sha256').update(raw).digest('hex'),'8d091fd1a095b3dade0bebac80918ca6bf534ba614333dcdb97ba1d06a13bbb1');
+ assert.equal(createHash('sha256').update(raw).digest('hex'),'ef195fd51c6ab8566b3b3fdeb15bb4de99ed428ddc57a9af605337a69bc12ead');
  const delta=JSON.parse(raw),blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
  assert.equal(delta.base,'1a8f81887b015f5d399fc46e2cc618f71b98bbc4');
  const restored=new Map();

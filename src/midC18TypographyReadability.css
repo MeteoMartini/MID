@@ -23,7 +23,6 @@ html[data-mid-design='next'] :is(
  .warning-event-main small,
  .warning-event-origin,
  .composite-presets>span,
- .cockpit-brief small,
  .cockpit-model-run-row small
 ){
  font-size:var(--mid18-text-label)!important;
@@ -34,7 +33,6 @@ html[data-mid-design='next'] :is(
 html[data-mid-design='next'] :is(
  .mid-data-status b,
  .mid-insight footer,
- .current-compact-source,
  .cockpit-footer-info,
  .forecast-source-diagnostics>summary
 ){
@@ -93,7 +91,6 @@ html[data-mid-design='next'] :is(
 html[data-mid-design='next'] :is(
  .mid-metric-label,
  .mid-data-status b,
- .current-compact-source,
  .forecast-meta small,
  .warnings-hybrid-head>div>span,
  .warning-event-main small
@@ -139,9 +136,6 @@ html[data-mid-design='next'] :is(
 
 /* Mobile readability: preserve density without micro typography. */
 @media(max-width:620px){
- html[data-mid-design='next'] .dashboard-bottom-tabs button span{
-  font-size:.75rem!important;
- }
  html[data-mid-design='next'] .mid-data-status{
   align-items:flex-start!important;
  }
@@ -177,3 +171,9 @@ html[data-mid-design='next'] :is(
   padding-inline:4px!important;
  }
 }
+
+/* App frame: one font size per element. Tab labels take the control size above. */
+html[data-mid-design='next'] .brand-version{font-size:.75rem;font-weight:600;line-height:1.35}
+html[data-mid-design='next'] .header-favorites .favorite-bubbles>button b{font-size:.75rem;font-weight:400}
+html[data-mid-design='next'] .app>footer,html[data-mid-design='next'] .app>footer>:is(.footer-legal-link,.mode-info)>:is(button,span),html[data-mid-design='next'] .app>footer>.footer-legal-link{font-size:.75rem}
+html[data-mid-design='next'] .app>footer>.footer-legal-link,html[data-mid-design='next'] .app>footer>.mode-info>button{min-height:44px;padding-inline:.875rem;font-size:.75rem;font-weight:600}

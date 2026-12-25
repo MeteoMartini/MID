@@ -40,7 +40,6 @@ export function isOpenMeteoUrl(value:string|URL){try{const host=(value instanceo
 export function isOpenMeteoRateLimitError(value:unknown):value is OpenMeteoRateLimitError{return value instanceof OpenMeteoRateLimitError||Boolean(value&&typeof value==='object'&&(value as {name?:string}).name==='OpenMeteoRateLimitError')}
 export function openMeteoGuardStatus(){return{active,queued:queue.length,cooldownUntil,nextStartAt}}
 export function openMeteoCooldownRetryAt(){return cooldownUntil>Date.now()?cooldownUntil:0}
-export function openMeteoCooldownRemainingMs(){return Math.max(0,openMeteoCooldownRetryAt()-Date.now())}
 export function registerOpenMeteoCooldown(retryAt:number){const next=Number(retryAt);if(Number.isFinite(next)&&next>Date.now())cooldownUntil=Math.max(cooldownUntil,next);else cooldownUntil=Math.max(cooldownUntil,Date.now()+60_000);persistCooldown();schedulePump();return cooldownUntil}
 
 function abortError(signal?:AbortSignal){const reason=signal?.reason;return reason instanceof Error?reason:new DOMException('Abgebrochen','AbortError')}
