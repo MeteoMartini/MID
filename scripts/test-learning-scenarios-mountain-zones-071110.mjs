@@ -25,6 +25,6 @@ else{
 }
 if(app.includes('function mountainSnowQuality('))failures.push('Aus Luft-/Feuchtkugeltemperatur darf keine tatsächliche Schneequalität behauptet werden.');
 if(app.includes("risks.push('erhöhte konvektive Instabilität')"))failures.push('Berg-Höhenzonenanalyse: CAPE-only-Altpfad darf nicht zurückkehren');
-for(const token of ['.ensemble-scenarios{','.mountain-zone-analysis{'])need('Neue UI-Stile',styles,token);
+need('Neue UI-Stile',styles,'.ensemble-scenarios{');need('Neue UI-Stile',await readFile('src/design-recoding/Mountain.module.css','utf8'),':global(.mountain-zone-content){');
 if(failures.length){console.error('Lernsystem-/Szenario-/Höhenzonenprüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Prognosegüte nach Wetterlage/Horizont, überprüfbare lokale Lerngewichtung, Ensemble-Szenariocluster und Berg-Höhenzonenanalyse sind geprüft.');

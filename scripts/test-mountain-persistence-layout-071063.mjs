@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const app=readAppFeatureSources();
 const mountain=readFileSync(new URL('../src/mountainSports.ts',import.meta.url),'utf8');
-const css=readFileSync(new URL('../src/styles.css',import.meta.url),'utf8');
+const css=readFileSync(new URL('../src/design-recoding/Mountain.module.css',import.meta.url),'utf8');
 const legacy=readFileSync(new URL('../src/v078.css',import.meta.url),'utf8');
 const persistence=readFileSync(new URL('../src/persistence.ts',import.meta.url),'utf8');
 assert.match(app,/function persistFavoriteSnapshot\(values:Favorite\[\]\)/,'synchroner Favoriten-/Bergprofil-Snapshot fehlt');
@@ -21,7 +21,7 @@ assert.match(app,/Schneedecke gemessen <b title=\{mountainSnowMeasurementTitle\(
 assert.match(app,/Schneedecke Modell <b>\{Number\.isFinite\(level\.modelSnowDepthCm\)/,'Modellschneedecke muss getrennt und mit Missing-Schutz dargestellt werden');
 assert.match(app,/mountain-day-detail-level">Stundenwerte: <strong>\{level\.name\|\|mountainLevelLabel\(level\.role\)\} · \{Math\.round\(level\.elevation\)\} m ü\. NHN<\/strong>/,'geöffnete Stundenprognose muss die ausgewählte Station und Höhe nennen');
 assert.match(app,/7-Tage-Überblick · \{level\.name\|\|mountainLevelLabel\(level\.role\)\} · \{Math\.round\(level\.elevation\)\} m ü\. NHN/,'Tagesprognose muss die ausgewählte Station und Höhe nennen');
-assert.match(css,/\.mountain-hourly-scroll\{[^}]*overflow:auto/,'stündliche Höhenwerte müssen in einem eigenen Scrollbereich bleiben');
+assert.match(css,/\.mountain-hourly-scroll,\.mountain-period-table-scroll\)\)\{[^}]*overflow-x:auto/,'stündliche Höhenwerte müssen in einem eigenen Scrollbereich bleiben');
 assert.match(app,/<em>Heute<\/em><span data-mid-current-range-values=""><span className="min"[^>]*><small>Tmin<\/small>/,'Tages-Min/Max-Karte besitzt keine Heute-Kennzeichnung');
 assert.match(legacy,/@media\(min-width:851px\)[\s\S]*?\.hero-day-range\{display:grid;grid-template-columns:auto auto 48px auto/,'hochwertige Desktop-Darstellung für Tmin/Tmax fehlt');
 console.log('Bergprofil-Persistenz, getrennte Wind-/Schneedaten und Desktop-Tagesbereich geprüft.');
