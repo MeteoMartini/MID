@@ -1,3 +1,9 @@
+# MID v0.9.85.691
+
+- ICON-Global-Karten enden nicht mehr zeitweise bei +120 h: Spätere Tage kommen aus dem längeren vorherigen Lauf und sind so gekennzeichnet. Bei eigenen Kartendateien wirkt das, sobald auch die Datenversorgung angepasst ist.
+- Der Extremwetter-Ausblick bewertet Regen und Schnee nach den DWD-Warnschwellen, mit eigenen Schneewerten über 800 m. Höhere Stufen erscheinen dadurch häufiger.
+- Dauerregen über 12 und 24 Stunden wird schon am ersten Tag erkannt.
+
 # MID v0.9.85.690
 
 - Der Extremwetter-Ausblick fällt nicht mehr aus, wenn nur einer der Prognosedienste sein Kontingent erreicht hat. Gefahrenflächen liegen an der richtigen Stelle, und fehlende Daten heißen „unbekannt“ statt 0 %.

@@ -21,3 +21,5 @@ async function catalog(id,end,runHour=0){let stamp=new Date();stamp.setUTCMinute
 try{for(const [id,end] of [['icon',180],['icon-eu',120],['gfs',384],['ifs',360]])assert.equal((await catalog(id,end)).index.models[id].frames.at(-1).hour,end);await assert.rejects(catalog('icon-eu',144));await assert.rejects(catalog('icon',180,6));await assert.rejects(catalog('ifs',384));await assert.rejects(catalog('icon-d2',60));}finally{globalThis.fetch=originalFetch}
 const radar=readFileSync('src/RadarPanel.tsx','utf8');assert.match(radar,/formatInZone\(f.time\*1000,timezone,\{weekday:'short',day:'2-digit'/);assert.match(radar,/formatInZone\(targetMs,timezone,\{weekday:'short',day:'2-digit'/);
 console.log('C23: screenshot 41% night, all cloud boundaries, missing data, shared sky sources, model/cycle horizon guards and weekday labels passed.');
+// Runs of different length: kept later terms and the run choice of the DWD map service.
+await import('./lib/iconLongHorizonChecks.mjs');

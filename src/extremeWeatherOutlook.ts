@@ -46,7 +46,7 @@ export type ExtremeOutlookThresholds={
  intensity:{levels:Array<{id:number;label:string}>};
  rain:{unit:string;windows:number[];levels:Array<{intensity:number;values:Record<string,number>}>};
  wind:{unit:string;terrainBands:Array<{id:string;label:string;maxElevationM:number|null;levels:number[]}>};
- snow:{unit:string;windows:number[];terrainMultipliers:Record<string,number>;levels:Array<{intensity:number;values:Record<string,number>}>};
+ snow:{unit:string;windows:number[];terrainMultipliers:Record<string,number>;mountainAboveM?:number;levels:Array<{intensity:number;values:Record<string,number>;mountainValues?:Record<string,number>}>};
  ice:{unit:string;levels:Array<{intensity:number;value:number;durationHours?:number}>};
  thunderstorm:{capeJkg:number[];lapseRateKkm:number[];shearMs:number[];hailCm:number[];note:string};
 };
@@ -76,9 +76,9 @@ export type ResolvedExtremeSignal=ExtremeOutlookSignal&{hazard:ExtremeHazardKind
 export const EXTREME_HAZARDS:Array<{id:ExtremeHazardId;label:string;shortLabel:string;description:string}>=[
  {id:'overall',label:'Gesamtlage',shortLabel:'Gesamt',description:'Je Rasterfeld das stärkste Signal'},
  {id:'thunderstorm',label:'Gewitter',shortLabel:'Gewitter',description:'Konvektion, Hagel, Downburst und Gewitterregen'},
- {id:'rain',label:'Stark-/Dauerregen',shortLabel:'Regen',description:'1-, 6- und 24-Stunden-Niederschlag'},
+ {id:'rain',label:'Stark-/Dauerregen',shortLabel:'Regen',description:'Regen in 1, 6, 12 und 24 Stunden'},
  {id:'wind',label:'Sturm',shortLabel:'Sturm',description:'Böen mit höhenabhängiger Exposition'},
- {id:'snow',label:'Schnee',shortLabel:'Schnee',description:'Neuschnee in 6 und 24 Stunden'},
+ {id:'snow',label:'Schnee',shortLabel:'Schnee',description:'Neuschnee in 6, 12 und 24 Stunden'},
  {id:'ice',label:'Eisregen',shortLabel:'Eisregen',description:'Gefrierender Regen mit Glatteis; überfrierende Nässe und Schneeglätte sind nicht enthalten'}
 ];
 
@@ -182,7 +182,7 @@ export function extremeThresholdMetricsForSignal(thresholds:ExtremeOutlookThresh
    metrics.thresholdMm=window===null?undefined:thresholds.rain.levels[intensity-1]?.values?.[String(window)];
   }else{
    metrics.snowCm=levelEvidence(kind,'Mean','snowCm');metrics.snowSpreadCm=levelEvidence(kind,'Spread','snowSpreadCm');
-   const threshold=window===null?undefined:thresholds.snow.levels[intensity-1]?.values?.[String(window)],multiplier=thresholds.snow.terrainMultipliers[String(metrics.terrain??'lowland')];
+   const level=thresholds.snow.levels[intensity-1],mountain=thresholds.snow.mountainAboveM!==undefined&&Number(metrics.elevationM)>thresholds.snow.mountainAboveM,threshold=window===null?undefined:(mountain?level?.mountainValues:level?.values)?.[String(window)],multiplier=thresholds.snow.terrainMultipliers[String(metrics.terrain??'lowland')];
    metrics.thresholdSnowCm=typeof threshold==='number'&&Number.isFinite(threshold)&&typeof multiplier==='number'&&Number.isFinite(multiplier)?threshold*multiplier:undefined;
   }
  }else if(signal.hazard==='wind'){

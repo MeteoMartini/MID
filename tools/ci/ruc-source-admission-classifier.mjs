@@ -19,7 +19,8 @@ const EXACT = new Set([
   // The operational Markdown data-plane contract is not executable or a
   // scientific input. Its separate publisher/reader gates remain required;
   // the executable publisher and schema contracts above always trigger.
-  'package.json', 'package-lock.json',
+  // Resolved dependencies live in the lockfile; npm ci rejects a differing package.json.
+  'package-lock.json',
 ]);
 const SHA = /^[a-f0-9]{40}$/;
 const RAW = /^:(\d{6}) (\d{6}) ([a-f0-9]{40}) ([a-f0-9]{40}) ([AMDT])$/;
