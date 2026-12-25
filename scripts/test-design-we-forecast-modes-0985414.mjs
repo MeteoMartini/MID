@@ -27,7 +27,7 @@ for(const file of ["src/design-recoding/ForecastWorkspace.tsx","src/design-recod
 const requireTokens=(content,tokens,part)=>tokens.forEach(token=>
  assert.ok(content.includes(token),part+' missing required source contract: '+token));
 requireTokens(cockpit,['SevenDayCurveOverview', 'if(now90ExpandedId===item.id){setNow90ExpandedId(null)}'],'Original hourly science and 90-minute interaction');
-requireTokens(seven,['data-mid-recoding-forecast="true"','aria-expanded={open}','HorizonSignalChart','Werte als Tabelle','rows.map(row =>','DailyPrecipitationValue','row.nightVisual.available'],'Canonical 7/14-day workspace');
+requireTokens(seven,['data-mid-recoding-forecast="true"','aria-expanded={open}','Werte als Tabelle','rows.map(row =>','DailyPrecipitationValue','row.nightVisual.available'],'Canonical 7/14-day workspace');
 requireTokens(fourteen,[
  'data-mid-fourteen-view={mode}',
  'aria-pressed={mode===option.key}',
@@ -47,7 +47,7 @@ for(const [name,css] of [['7d',sevenCss],['14d',fourteenCss]]){
  assert.doesNotMatch(css,/display:\s*none\s*!important/,'Forecast modes must not hide existing source data');
 }
 requireTokens(cockpit,['ecmwfTemperatureColors={ecmwfTemperatureColors}'],'existing 7d ECMWF setting must reach B/C');
-requireTokens(seven,['ecmwfTemperatureColor','parameterTemperatureTone(row.min','parameterTemperatureTone(row.max','point.color ='],'Canonical chart pigments and accessible daily temperature text');
+requireTokens(seven,['ecmwfTemperatureColor','parameterTemperatureTone(row.min','parameterTemperatureTone(row.max'],'Canonical chart pigments and accessible daily temperature text');
 requireTokens(chart,['dailySignalColorSegments(row.points)','point.color??row.color','nowTime-prevTime!==86400000'],'colored daily segments must not cross missing or nonconsecutive dates');
 assert.equal(signer,activeSigner,'Protected DWD signer canonical and active workflow must be byte-identical');
 const before=signer.indexOf('Revalidate protected Stable and source immediately before signing');

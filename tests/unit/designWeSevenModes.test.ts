@@ -47,11 +47,9 @@ describe('canonical seven-day workspace replaces dormant A/B/C',()=>{
   expect(markup).toContain('aria-expanded="true"');expect(markup).toContain('aria-controls=');
   expect(markup).toContain('Niederschlag');expect(markup).toContain('Sonne');expect(markup).not.toContain('NaN');
  });
- it('retains optional graphs, the actual value table, focus and touch contracts without old mode switches',()=>{
+ it('keeps the actual value table and does not repeat the primary plot as single charts, focus and touch contracts without old mode switches',()=>{
   const compact=renderToStaticMarkup(createElement(ForecastWorkspace,props));
-  const graphs=renderToStaticMarkup(createElement(ForecastWorkspace,{...props,openCharts:['temperature','precipitation','probability','wind','sunshine']}));
-  expect((compact.match(/data-mid-forecast-chart=/g)||[])).toHaveLength(5);expect(compact).not.toContain('data-horizon-signal=');
-  expect(graphs).toContain('daily-accumulation-bar');expect(graphs).toContain('data-signal-series="gust"');
+  expect(compact).not.toContain('data-mid-forecast-chart=');expect(compact).not.toContain('data-horizon-signal=');
   expect(compact).toContain('Werte als Tabelle');expect((compact.match(/<tr>/g)||[])).toHaveLength(8);
   expect(compact).toContain('–');expect(css).toContain('min-height:44px');expect(css).toContain(':focus-visible');expect(css).toContain('@media (max-width: 600px)');
  });
@@ -60,10 +58,7 @@ describe('canonical seven-day workspace replaces dormant A/B/C',()=>{
   expect(model.precipitation[0].points[2].mean).toBeNull();expect(model.probability[0].points[2].mean).toBeNull();expect(model.sunshine[0].points[2].mean).toBeNull();
   expect(model.precipitation[0].points[4].mean).toBe(0);expect(model.precipitation[0].points[0].mean).toBe(1.2);
  });
- it('applies optional ECMWF chart pigments and contrast-derived actual daily text without changing canonical values',()=>{
-  const plain=renderToStaticMarkup(createElement(ForecastWorkspace,{...props,openCharts:['temperature']}));
-  const colored=renderToStaticMarkup(createElement(ForecastWorkspace,{...props,openCharts:['temperature'],ecmwfTemperatureColors:true}));
-  expect(colored).toContain('mid-daily-gradient-');expect(plain).not.toContain('mid-daily-gradient-');
+ it('applies optional ECMWF contrast-derived actual daily text without changing canonical values',()=>{
   for(const enabled of [false,true]){
    const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{...props,ecmwfTemperatureColors:enabled}));
    for(const day of days)for(const kind of ['min','max'] as const)expect(markup).toContain(`data-mid-forecast-temperature="${kind}" style="color:${parameterTemperatureTone(day[kind],kind,enabled).textColor}"`);

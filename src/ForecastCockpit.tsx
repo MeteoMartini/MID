@@ -3,7 +3,6 @@ import curveStyles from './design-recoding/SevenDayCurve.module.css';
 import {useSignalChartWidth} from './HorizonSignalChart';
 import {WeatherWorkspace} from './design-recoding/WeatherWorkspace';
 import {formatForecastPrecipitation} from './forecastAmountFormat';
-import type {ForecastParameter} from './design-recoding/forecastModel';
 const ForecastWorkspace=lazy(()=>import('./design-recoding/ForecastWorkspace').then(module=>({default:module.ForecastWorkspace})));
 import {DailyPrecipitationValue} from './DailyPrecipitationValue';
 import {readDurableStorageValue} from './storageSafety';
@@ -62,7 +61,7 @@ const ForecastRangeGuide=lazy(()=>import('./ForecastRangeGuide').then(module=>({
 
 export type ForecastPresentationMode='classic'|'cockpit-tabs'|'cockpit-ribbons';
 type ForecastHorizon='short-term'|'seven-day'|'fourteen-day';
-type ForecastWorkspaceControls={openCharts:ForecastParameter[];onChartToggle:(chart:ForecastParameter,open:boolean)=>void;expandedDate:string|null;onExpandedDateChange:(date:string|null)=>void};
+type ForecastWorkspaceControls={expandedDate:string|null;onExpandedDateChange:(date:string|null)=>void};
 type SkybarDisplayMode='band'|'squares';
 
 type HorizonAvailability={
@@ -773,14 +772,13 @@ function MiniRibbon({horizon,hours,days,ensemble,climate,timezone,confidenceCali
 function summaryByHorizon(horizon:ForecastHorizon,{hours,days,timezone,unit,sevenDaySummary,ensemble,scenarios,climate,shortPoints,confidenceCalibration}:{hours:Hour[];days:Day[];timezone:string;unit:WindUnit;sevenDaySummary?:string;ensemble:EnsembleDay[];scenarios:EnsembleScenarioCluster[];climate:ClimateDay[];shortPoints?:ShortTermForecastPoint[];confidenceCalibration?:EnsembleConfidenceCalibration}){if(horizon==='short-term'){const now=Date.now(),visible=shortTermProfileHourlyPoints(hours,shortPoints??[],timezone,now);return visible.length?shortTermPointSummary(visible,unit,timezone,now):shortTermSummary(hours,timezone,unit)}if(horizon==='seven-day')return sevenDaySummary||'Die nächsten sieben Tage werden in Tageskarten verdichtet.';const series=ensembleSeries(ensemble,days,climate,[],Date.now(),confidenceCalibration);return uncertaintySummary(series,scenarios)}
 
 export function ForecastCockpit({mode,hours,minutes15,days,ensemble,scenarios,climate,timezone,unit,selectedDate,onSelectedDate,availability,sourceLabel,updatedLabel,ensembleLoading,ensembleError,onFourteenDayRequested,cockpitDetails,sevenDaySummary,shortTermAnchor,radarNowcast,location,locationName,advancedMode,bestMatchModelInfo,ensembleRuns,fusion,confidenceCalibration,confidenceDisplayMode,shortTermFocusWindow,warningEnsemble,skybarDisplayMode='band',ecmwfTemperatureColors=false,navigationHorizon,workspaceMode=false}:ForecastCockpitProps){
- const [forecastChartState,setForecastChartState]=useState<{seven:ForecastParameter[];fourteen:ForecastParameter[]}>({seven:[],fourteen:[]}),[expandedForecastDate,setExpandedForecastDate]=useState<string|null>(null);
+ const [expandedForecastDate,setExpandedForecastDate]=useState<string|null>(null);
 
- useEffect(()=>{setForecastChartState({seven:[],fourteen:[]});setExpandedForecastDate(null);},[location.latitude,location.longitude,timezone]);
+ useEffect(()=>{setExpandedForecastDate(null);},[location.latitude,location.longitude,timezone]);
  const availableHorizons=HORIZONS.filter(horizon=>horizonAvailable(horizon,availability));
  const [activeHorizon,setActiveHorizon]=useState<ForecastHorizon>(()=>navigationHorizon&&horizonAvailable(navigationHorizon,availability)?navigationHorizon:readActiveHorizon(availability));
   const preferredHorizonRef=useRef<ForecastHorizon|null>(navigationHorizon&&horizonAvailable(navigationHorizon,availability)?navigationHorizon:readPreferredForecastHorizon());
- const chartScope=activeHorizon==='fourteen-day'?'fourteen':'seven';
- const workspaceControls:ForecastWorkspaceControls={openCharts:forecastChartState[chartScope],onChartToggle:(chart,open)=>setForecastChartState(current=>({...current,[chartScope]:open?[...new Set([...current[chartScope],chart])]:current[chartScope].filter(value=>value!==chart)})),expandedDate:expandedForecastDate,onExpandedDateChange:setExpandedForecastDate};
+ const workspaceControls:ForecastWorkspaceControls={expandedDate:expandedForecastDate,onExpandedDateChange:setExpandedForecastDate};
  const shortPoints=useMemo(()=>buildShortTermForecast(minutes15,hours,timezone,Date.now(),shortTermAnchor,radarNowcast),[minutes15,hours,timezone,shortTermAnchor,radarNowcast]);
  const wrapRef=useRef<HTMLDivElement|null>(null),horizonScrollRef=useRef<Partial<Record<ForecastHorizon,{top:number;left:number;strips:number[]}>>>({});
  const captureHorizonScroll=useCallback((horizon:ForecastHorizon)=>{const node=wrapRef.current;if(!node)return;horizonScrollRef.current[horizon]={top:node.scrollTop,left:node.scrollLeft,strips:Array.from(node.querySelectorAll<HTMLElement>('[data-cockpit-horizontal-scroll="true"]')).map(element=>element.scrollLeft)}},[]);

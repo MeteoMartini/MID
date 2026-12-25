@@ -18,7 +18,7 @@ for(const token of [
  'onActive={rainTooltip.markActive}',
  "portal={typeof document!=='undefined'?document.body:null}",
  "row.precipVisualLabel.replace(/\\s*Best Match/g,'')",
- 'angle=compact?-34:-28',
+ 'angle=-28;',
  'width={layout.leftAxisWidth}',
  'width={layout.rightAxisWidth}',
  'onDismiss={tooltip.dismiss}',
