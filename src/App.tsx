@@ -1415,7 +1415,7 @@ function RadarNowcastChart({radar,timezone}:{radar:RadarNowcast;timezone?:string
 function radarSummary(radar:RadarNowcast,timezone?:string){
  const observed=radarClock(radar.observedAt,timezone),siteThreshold=radarSiteThreshold(radar),current=Number(radar.currentRate||0),peak=Number(radar.peakRate||0),rate=current>=siteThreshold?current:peak,intensity=radarIntensity(rate),rateText=radarRateText(rate,!!radar.rateApproximate,!!radar.rateUncertain),intervals=(radar.siteIntervals??[]).map(item=>({...item,start:radarClock(item.startAt,timezone),end:radarClock(item.endAt,timezone)})).filter(item=>item.start&&item.end);
  const phaseText=()=>{if(!intervals.length)return'';if(intervals.length<=2)return intervals.map(item=>`${item.start}–${item.end}`).join(' · ')+' Uhr';return`${intervals.length} Phasen · ${intervals[0].start}–${intervals.at(-1)!.end} Uhr`};
- const beyondWindow=radar.endOpenEnded?' Ende offen (>2 h).':'';
+ const lastEnd=Date.parse(radar.siteIntervals?.at(-1)?.endAt??''),beyondWindow=radar.endOpenEnded?lastEnd<Date.parse(radar.observedAt??'')+110*60000?' Ende offen (Radar reicht nicht weiter).':' Ende offen (>2 h).':'';
  if(current>=siteThreshold)return`Jetzt ${intensity}${rateText?` · ${rateText}`:''}${observed?` (${observed} Uhr)`:''}.${intervals.length?` Phasen: ${phaseText()}.`:''}${beyondWindow}`;
  if(intervals.length)return`Regen ${phaseText()}${intensity?` · ${intensity}`:''}${rateText?` · ${rateText}`:''}.${beyondWindow}`;
  const nearbyOnly=(radar.nowcastSeries??[]).some(frame=>Number(frame.rate||0)<siteThreshold&&Number(frame.nearbyRate||0)>=radarNearbyThreshold(radar));
