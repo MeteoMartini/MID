@@ -22,7 +22,7 @@ const result=await context.mountainSportsForecast(loc,config);
 await new Promise(resolve=>setImmediate(resolve));
 // The original Best-Match query does not depend on the UI season. Previously
 // the season in the cache key forced redundant network fetches after each toggle.
-const coreCalls=()=>requests.filter(q=>q.get('past_hours')==='24').length;
+const coreCalls=()=>requests.filter(q=>q.get('past_hours')==='72').length;
 const initialCoreCalls=coreCalls();
 assert.equal(initialCoreCalls,1,'The initial mountain core response must be one complete request');
 const summerUpdates=[];

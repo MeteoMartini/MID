@@ -115,7 +115,7 @@ try{
     const svgTop=surface.getBoundingClientRect().top,svgLeft=surface.getBoundingClientRect().left;
     const labels=allLabels.map(text=>{const rect=text.getBoundingClientRect();return{x:rect.x,y:rect.top-svgTop,width:rect.width,height:rect.height,value:text.textContent}});
     const markerCount=host.querySelectorAll('.ensemble-temperature-value circle').length;
-    const xAxisText=[...host.querySelectorAll('text.ensemble-date-axis-tick')].map(text=>{const rect=text.getBoundingClientRect();return {x:rect.left-svgLeft,y:rect.top-svgTop,width:rect.width,height:rect.height,text:text.textContent}});
+    const xAxisText=[...host.querySelectorAll('text.ensemble-date-axis-tick,.ensemble-day-tick text.day')].map(text=>{const rect=text.getBoundingClientRect();return {x:rect.left-svgLeft,y:rect.top-svgTop,width:rect.width,height:rect.height,text:text.textContent}});
     const xAxisMarks=host.querySelectorAll('.recharts-xAxis .recharts-cartesian-axis-tick-line').length;
     const lines=host.querySelectorAll('svg.recharts-surface .recharts-line .recharts-curve').length;
     const size=host.getBoundingClientRect();

@@ -29,11 +29,10 @@ describe('shared premium/pro forecast projection', () => {
       expect(result.series[0].points[0].mean).toBe(patch.probability===0?0:null);
     }
   });
-  it('keeps the original primary plot above five initially closed optional diagrams in both detail levels', () => {
+  it('keeps the original primary plot above the day list without repeated single charts in both detail levels', () => {
     for(const horizon of [7,14] as const)for(const experience of ['premium','pro'] as const){
       const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[day()],ensemble:[],hours:[],unit:'kn',horizon,experience,onHorizonChange:()=>{},source:'Synthetic',renderPrimaryChart:()=>createElement('p',{'data-original-plot':true},'Original plots')}));
-      for(const chart of ['temperature','precipitation','probability','wind','sunshine'])expect(markup).toContain('data-mid-forecast-chart="'+chart+'"');
-      expect(markup).toContain('data-original-plot=');expect(markup.indexOf('data-original-plot=')).toBeLessThan(markup.indexOf('data-mid-forecast-chart='));expect(markup).not.toContain('data-horizon-signal=');expect(markup).toContain('Werte als Tabelle');
+      expect(markup).toContain('data-original-plot=');expect(markup.indexOf('data-original-plot=')).toBeLessThan(markup.indexOf('data-mid-forecast-day-row='));expect(markup).not.toContain('data-mid-forecast-chart=');expect(markup).not.toContain('data-horizon-signal=');expect(markup).toContain('Werte als Tabelle');
       expect(markup).not.toContain('mid-we-seven-switch');expect(markup).not.toContain('mid-we-fourteen-switch');
     }
   });
@@ -54,10 +53,10 @@ describe('shared premium/pro forecast projection', () => {
     const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[source],ensemble:[],hours:[],unit:'kn',horizon:14,onHorizonChange:()=>{},source:'Synthetic test'}));
     expect(markup).toContain('data-mid-forecast-basis="ensemble"');expect(markup).toContain('<th scope="col">Neuschnee</th>');expect(markup).toContain('4 cm');
   });
-  it('honors an initially controlled canonical detail and parameter without creating separate data', () => {
+  it('honors an initially controlled canonical detail without creating separate data', () => {
     const source=day({precipitation:2.17});
-    const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[source],ensemble:[],hours:[],unit:'kn',horizon:7,onHorizonChange:()=>{},openCharts:['precipitation'],expandedDate:source.date,renderDayDetail:date=>createElement('p',{'data-canonical-day':date},'Canonical hours'),source:'Synthetic test'}));
-    expect(markup).toContain('data-canonical-day="2026-12-20"');expect(markup).toContain('Niederschlag im Zeitverlauf');expect(markup).toContain('aria-expanded="true"');
+    const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[source],ensemble:[],hours:[],unit:'kn',horizon:7,onHorizonChange:()=>{},expandedDate:source.date,renderDayDetail:date=>createElement('p',{'data-canonical-day':date},'Canonical hours'),source:'Synthetic test'}));
+    expect(markup).toContain('data-canonical-day="2026-12-20"');expect(markup).toContain('aria-expanded="true"');
   });
   it('retains real zero values independently of missing measurements', () => {
     const [row] = forecastRows([day()], [], [], 7, 'kn');

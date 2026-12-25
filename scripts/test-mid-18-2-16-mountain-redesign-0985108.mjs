@@ -17,8 +17,8 @@ assert.match(app,/className="mountain-hourly-grid"/,'Das 24-h-Höhenraster fehlt
 assert.match(app,/className="mountain-level-picker"/,'Die Tal-/Mitte-/Berg-Auswahl fehlt.');
 assert.match(app,/7-Tage-Überblick · \{level\.name\|\|mountainLevelLabel\(level\.role\)\}/,'Die kompakte 7-Tage-Höhenansicht fehlt.');
 assert.match(app,/validateWindPair\(row\.wind,row\.gust\)/,'Stündlicher Wind/Böen-Pfad muss plausibilisiert bleiben.');
-assert.match(app,/mountainNewSnowLabel\(level\.pastSnow24Cm\)/,'Rückblickender Neuschnee muss über den gemeinsamen Schneeformatvertrag laufen.');
-assert.match(app,/Number\.isFinite\(level\.measuredSnowDepthCm\).*Number\.isFinite\(level\.modelSnowDepthCm\)/s,'Schneedecke muss Messung und Modell getrennt priorisieren.');
+assert.match(app,/<MountainSnowPanel levels=\{data\.levels\}\/>/,'Gemessene Schneelage und Entwicklung je Höhenstufe müssen im Winterprofil führen.');
+assert.ok((await readFile(new URL('../src/MountainSnowPanel.tsx',import.meta.url),'utf8')).includes('now:station?mountainSnowLatest(station)?.[1]:Number.isFinite(level.modelSnowDepthCm)?level.modelSnowDepthCm:undefined'),'Schneedecke muss Messung und Modell getrennt priorisieren.');
 assert.match(mountain,/priority:'foreground'/,'Die sichtbare Höhen-Kernprognose muss Vordergrundpriorität besitzen.');
 assert.match(mountain,/priority:'background'/,'Optionale Bergdiagnostik muss im Hintergrund bleiben.');
 assert.match(styles,/\.mountain-hourly-scroll,\.mountain-period-table-scroll\)\)\{[^}]*overflow-x:auto/,'Das Stundenraster muss intern scrollen statt die Seite zu verbreitern.');

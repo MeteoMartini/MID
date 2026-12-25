@@ -1,15 +1,13 @@
 import {PrecipitationProbabilityGrid} from '../PrecipitationProbabilityGrid';
 import {useEffect, useId, useMemo, useRef, useState, type ReactNode} from 'react';
-import {ChevronDown, Droplets, Percent, Sun, Thermometer, Wind} from 'lucide-react';
+import {ChevronDown, Droplets, Sun, Wind} from 'lucide-react';
 import {DailyPrecipitationValue} from '../DailyPrecipitationValue';
 import {dwdWindWarningLevelKt} from '../dwdWarnings';
 import {formatUvi} from '../format';
 import {ecmwfTemperatureColor,parameterTemperatureTone} from '../temperatureTone';
 import type {Day, EnsembleDay, Hour, WindUnit} from '../weather';
 import {WeatherPictogram} from '../WeatherPictogram';
-import {HorizonSignalChart} from '../HorizonSignalChart';
-import {formatWeatherValue} from '../weatherValueFormat';
-import {forecastDate, forecastRows, forecastSeries, type Experience, type ForecastHorizon, type ForecastParameter, type ForecastContext} from './forecastModel';
+import {forecastDate, forecastRows, type Experience, type ForecastHorizon, type ForecastContext} from './forecastModel';
 import ui from './DesignSystem.module.css';
 
 type Props = {
@@ -19,26 +17,14 @@ type Props = {
   experience?: Experience; summary?: string; source: ReactNode;
   loading?: boolean; error?: string;
   contextKey?: string; onSelectDay?: (date: string) => void; showHorizonSwitch?: boolean;
-  openCharts?: readonly ForecastParameter[]; onChartToggle?: (chart: ForecastParameter, open: boolean) => void;
   expandedDate?: string | null; onExpandedDateChange?: (date: string | null) => void;
   ecmwfTemperatureColors?: boolean; renderWindDirection?: (day: Day) => ReactNode; renderDayStrip?: (date: string) => ReactNode;
   renderDayDetail?: (date: string) => ReactNode;
   renderPrimaryChart?: () => ReactNode;
   renderProfessionalAnalysis?: () => ReactNode;
 };
-const parameters = [
-  {id: 'temperature', label: 'Temperatur', icon: Thermometer},
-  {id: 'precipitation', label: 'Niederschlag', icon: Droplets},
-  {id: 'probability', label: 'Wahrscheinlichkeit', icon: Percent},
-  {id: 'wind', label: 'Wind & Böen', icon: Wind},
-  {id: 'sunshine', label: 'Sonne', icon: Sun},
-] as const;
-
 /** One renderer for both horizons and experiences. The parent owns canonical data and navigation. */
-export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit, horizon, onHorizonChange, experience = 'premium', summary, source, loading, error, contextKey = '', onSelectDay, showHorizonSwitch = true, openCharts: preferredOpenCharts, onChartToggle, expandedDate, onExpandedDateChange, ecmwfTemperatureColors = false, renderWindDirection, renderDayStrip, renderDayDetail, renderPrimaryChart, renderProfessionalAnalysis}: Props) {
-  const [localOpenCharts, setLocalOpenCharts] = useState<ForecastParameter[]>([]);
-  const openCharts = preferredOpenCharts ?? localOpenCharts;
-  const toggleChart = (chart: ForecastParameter, open: boolean) => {if (preferredOpenCharts === undefined) setLocalOpenCharts(current => open ? [...new Set([...current, chart])] : current.filter(value => value !== chart)); onChartToggle?.(chart, open);};
+export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit, horizon, onHorizonChange, experience = 'premium', summary, source, loading, error, contextKey = '', onSelectDay, showHorizonSwitch = true, expandedDate, onExpandedDateChange, ecmwfTemperatureColors = false, renderWindDirection, renderDayStrip, renderDayDetail, renderPrimaryChart, renderProfessionalAnalysis}: Props) {
   const [localExpanded, setLocalExpanded] = useState<string | null>(null);
   const expanded = expandedDate === undefined ? localExpanded : expandedDate;
   const setExpanded = (next: string | null | ((current: string | null) => string | null)) => {const date = typeof next === 'function' ? next(expanded) : next; if (expandedDate === undefined) setLocalExpanded(date); onExpandedDateChange?.(date);};
@@ -47,15 +33,10 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
   const previousContext = useRef(contextKey);
   const id = useId();
   const rows = useMemo(() => forecastRows(days, ensemble, hours, horizon, unit, forecastContext), [days, ensemble, hours, horizon, unit, forecastContext]);
-  const charts = useMemo(() => parameters.map(item => {
-    const result = openCharts.includes(item.id) ? forecastSeries(rows, item.id, unit) : null;
-    if (result && ecmwfTemperatureColors && item.id === 'temperature') for (const series of result.series) for (const point of series.points) if (point.mean !== null) point.color = ecmwfTemperatureColor(point.mean);
-    return {...item, chart: result};
-  }), [rows, unit, ecmwfTemperatureColors, openCharts]);
   const extrema = rows.flatMap(row => [row.min, row.max]).filter((value): value is number => value !== null);
   const low = extrema.length ? Math.min(...extrema) : 0, span = extrema.length ? Math.max(1, Math.max(...extrema) - low) : 1;
   const toggleDay = (date: string) => {onSelectDay?.(date); setExpanded(current => current === date ? null : date);};
-  useEffect(() => {if (previousContext.current === contextKey) return; previousContext.current = contextKey; setExpanded(null); setLocalOpenCharts([]); setAnalysisOpen(false); pendingFocus.current = null;}, [contextKey]);
+  useEffect(() => {if (previousContext.current === contextKey) return; previousContext.current = contextKey; setExpanded(null); setAnalysisOpen(false); pendingFocus.current = null;}, [contextKey]);
   useEffect(() => {setAnalysisOpen(false);}, [experience]);
   useEffect(() => {if (expanded && !rows.some(row => row.date === expanded)) setExpanded(null);}, [rows, expanded]);
   useEffect(() => {
@@ -75,20 +56,6 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
     {error && <p className={ui.status} role="status">Zusatzdaten nicht verfügbar: {error}</p>}
     {renderPrimaryChart && <section className={ui.primaryChart} data-mid-primary-forecast={horizon === 7 ? 'hourly' : 'ensemble'} aria-label={horizon === 7 ? '7-Tage-Stundenverlauf' : 'Ensemble-Übersicht'}>{renderPrimaryChart()}</section>}
     {!rows.length ? <p role="status">{loading ? 'Prognose wird geladen …' : 'Keine Prognosedaten verfügbar.'}</p> : <>
-      <section className={ui.chartPanel} aria-label="Einzeldiagramme">
-        <div className={ui.chartHeading}><h3>Einzeldiagramme</h3><span>Bei Bedarf aufklappen</span></div>
-        <div className={ui.chartGrid}>
-          {charts.map(({id: chartId, label, icon: Icon, chart}) => {
-            const open = openCharts.includes(chartId);
-            return <details key={chartId} className={ui.chartCard} data-mid-forecast-chart={chartId} open={open} onToggle={event => {if (event.currentTarget.open !== open) toggleChart(chartId, event.currentTarget.open);}}>
-              <summary className={ui.chartCardHeading}><span><Icon size={17} aria-hidden="true"/>{label}</span><ChevronDown size={18} aria-hidden="true"/></summary>
-              {chart && <div className={ui.chart} role="region" aria-label={label + ' im Zeitverlauf'}>
-                <HorizonSignalChart series={chart.series} unit={chart.unit} bars={chart.bars} connectDaily={!chart.bars} zero={chartId !== 'temperature'} label={`${horizon} Tage ${label}. Fehlende Werte bleiben Lücken; Menge und Wahrscheinlichkeit sind getrennte Größen.`} formatValue={chartId === 'sunshine' ? undefined : value => formatWeatherValue(value, chartId === 'precipitation' ? 'precipitation' : chartId === 'probability' ? 'percent' : chartId === 'temperature' ? 'temperature' : 'windSpeed', 'overview')}/>
-              </div>}
-            </details>;
-          })}
-        </div>
-      </section>
       <div className={ui.listHeading}><h3>Tag für Tag</h3><span>Antippen für Details</span></div><p className={ui.source}>Tagesmengen: Spanne aus Modellen (P10–P90) und MID-Punktprognose, seltener auch mehr. Ab Tag 8 nur Orientierung; Wind ab Tag 11 gröber gerundet.</p>
       <div className={ui.dayList} aria-label="Tagesprognosen">
         {rows.map(row => {
