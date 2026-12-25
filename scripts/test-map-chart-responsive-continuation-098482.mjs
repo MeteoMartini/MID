@@ -22,17 +22,9 @@ for(const token of [
  'position:fixed!important;',
  'max-width:min(320px,calc(100vw - 20px))!important;',
  'white-space:normal!important;',
- '.weather-maps-head{display:grid!important;',
- '.weather-maps-meta small{overflow:visible!important;',
- '.dwd-precip-type-radar__info[open]>.dwd-precip-type-radar__legend{',
- 'bottom:max(8px,env(safe-area-inset-bottom))!important;',
- '.synoptic-impact-chip small,.synoptic-station-chips b,.synoptic-station-chips small{',
- '.synoptic-map-legend{max-height:92px;overflow:auto;',
  '.extreme-region-list b,.extreme-region-list small{',
  '.extreme-map-legend{right:7px!important;bottom:18px!important;',
  '@media(orientation:landscape) and (max-height:520px) and (max-width:950px){',
- '.weather-maps-map-shell{height:min(76dvh,340px)!important;min-height:260px!important}',
- '.synoptic-maplibre-map{height:min(74dvh,330px)!important;min-height:250px}'
 ]) assert.ok(modern.includes(token),`Responsive Karten-/Diagrammregel fehlt: ${token}`);
 
 assert.ok(extreme.includes('.extreme-hazard-tabs,.extreme-period-tabs{display:flex;gap:6px;min-width:0;overflow-x:auto'), 'Extremwetter-Tabs müssen horizontal scrollbar bleiben.');

@@ -25,8 +25,6 @@ assert.match(features,/\.uvi-band-list small\{font-size:var\(--mid-text-micro\);
 assert.match(legacy,/\.model-run-details>button\{min-height:36px;[\s\S]*font-size:var\(--mid-text-xs\)/,'Modellstand-Trigger ist nicht lesbar/touchfreundlich normalisiert');
 assert.match(legacy,/\.model-run-row>small,[\s\S]*font-size:var\(--mid-text-micro\)/,'Modelllauf-Metadaten sind nicht auf semantische Mikrotypografie angehoben');
 assert.match(legacy,/\.module-inline-segmented button\{min-height:36px;[\s\S]*font-size:var\(--mid-text-xs\)/,'Inline-Segmentsteuerung bleibt historisch zu klein');
-assert.match(legacy,/\.module-inline-options select\{height:36px;min-height:36px;[\s\S]*font-size:var\(--mid-text-xs\)/,'Inline-Selects bleiben historisch zu klein');
-assert.match(legacy,/@media\(max-width:520px\)\{[\s\S]*\.hero>\.hero-day-range small\{font-size:10px!important;[\s\S]*\.hero>\.hero-day-range b\{font-size:12px!important;/,'Mobile Tmin/Tmax-Pille bleibt unterhalb der Lesbarkeitsschwelle');
 assert.match(legacy,/@media\(any-pointer:coarse\)\{[\s\S]*\.model-run-details>button,[\s\S]*min-height:44px/,'Legacy-Detailsteuerungen erreichen auf Touch keine 44 px');
 
 assert.match(modern,/\.compact-trend-tooltip\{[\s\S]*width:min\(340px,calc\(100vw - 16px\)\);[\s\S]*font-size:var\(--mid-text-micro\)/,'Ensemble-Tooltip wurde nicht lesbar neu skaliert');

@@ -1064,9 +1064,6 @@ export function dayEffectiveUvMax(day:Day,hours:Hour[]){
  const vals=(hours??[]).map(x=>x.uvIndex).filter(v=>Number.isFinite(v)&&v>=0);
  return vals.length?Math.max(...vals):(Number.isFinite(day.uvMax)&&day.uvMax>=0?Number(day.uvMax):NaN);
 }
-export function coreForecastSourceLabel(_w:Weather){return'Open-Meteo Best Match'}
-/** Legacy helper kept for compatibility with older consumers; the core forecast no longer enters provider-fallback display mode. */
-export function coreForecastUsesIndependentFallback(_w:Weather){return false}
 function knownForecastPrecipitation(value:unknown){return typeof value==='number'&&Number.isFinite(value)&&value>=0?value:NaN}
 function knownForecastProbability(value:unknown){return typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=100?value:NaN}
 export function knownOriginalUvi(value:unknown){return typeof value==='number'&&Number.isFinite(value)&&value>=0?value:NaN}

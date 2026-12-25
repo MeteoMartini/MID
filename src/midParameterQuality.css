@@ -71,12 +71,3 @@
 }
 
 /* Eintrag in der Parameterzeile */
-.mid-param-row {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.mid-param-row .parameter-quality-indicator {
-  margin-left: 4px;
-}

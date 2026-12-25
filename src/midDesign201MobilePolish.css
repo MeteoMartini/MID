@@ -17,7 +17,7 @@
   box-shadow:0 12px 30px rgba(20,54,82,.08)!important;
  }
  html[data-mid-design='next'] .top.settings-header .brand-logo{width:46px!important;max-height:34px!important}
- html[data-mid-design='next'] .top.settings-header .brand-version{font-size:8px!important;padding:2px 6px!important}
+ html[data-mid-design='next'] .top.settings-header .brand-version{padding:2px 6px!important}
  html[data-mid-design='next'] .top.settings-header .compact-actions{gap:4px!important}
  html[data-mid-design='next'] .top.settings-header .compact-actions>button{
   width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;border-radius:13px!important
@@ -94,7 +94,6 @@
   border-radius:16px!important;
  }
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button svg{width:18px!important;height:18px!important}
- html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button span{font-size:9px!important;letter-spacing:0!important}
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button.active{
   background:color-mix(in srgb,var(--primary) 11%,transparent)!important;
   box-shadow:inset 0 2px 0 var(--primary)!important;

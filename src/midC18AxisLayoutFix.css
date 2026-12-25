@@ -72,7 +72,7 @@ html[data-mid-design='next'] .forecast-cockpit .cockpit-now90-axis>span>i{
   background:color-mix(in srgb,var(--text) 20%,transparent)!important;
 }
 html[data-mid-design='next'] .forecast-cockpit .cockpit-now90-axis b{
-  font-size:8px!important;
+  font-size:.75rem!important;
   line-height:1!important;
   white-space:nowrap!important;
 }

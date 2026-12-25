@@ -146,9 +146,11 @@ assert.ok(storedSource,'Persisted forecast settings parser exists.');
 const parser=(await transform(storedSource,{loader:'ts'})).code;
 const readStored=new Function('readForecastDisplaySettingsRaw','DEFAULT_FORECAST_DISPLAY_SETTINGS','normalizeConfidenceDisplayMode',parser+';return storedForecastDisplaySettings()');
 for(const value of [undefined,false,true,'true',1]){
- const restored=readStored(()=>JSON.stringify({ecmwfTemperatureColors:value}),{ecmwfTemperatureColors:false},()=> 'signal');
- assert.equal(restored.ecmwfTemperatureColors,value===true,'Only the explicit saved boolean enables ECMWF.');
+ const restored=readStored(()=>JSON.stringify({ecmwfTemperatureColors:value}),{ecmwfTemperatureColors:true},()=> 'signal');
+ assert.equal(restored.ecmwfTemperatureColors,value!==false,'ECMWF is the default; only an explicitly saved false switches it off.');
 }
+assert.equal(readStored(()=>null,{ecmwfTemperatureColors:true},()=> 'signal').ecmwfTemperatureColors,true,'The very first app start uses ECMWF colours.');
+assert.equal(readStored(()=>'{broken',{ecmwfTemperatureColors:true},()=> 'signal').ecmwfTemperatureColors,true,'Unreadable storage falls back to the default.');
 assert.ok(app.includes('checked={forecastDisplaySettings.ecmwfTemperatureColors}'),'The saved option is user-selectable.');
 assert.ok(cockpit.includes('ecmwfTemperatureColors?temperaturePoints.map'),'Curve uses actual hourly values when the palette is enabled.');
 assert.ok(cockpit.includes('id={`seven-day-temperature-gradient-${curveId}`}'),'Multiple app/widget instances cannot share gradient IDs.');

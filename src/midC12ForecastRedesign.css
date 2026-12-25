@@ -35,7 +35,7 @@ html[data-mid-design='next'] .forecast-cockpit.modern-workspace>footer>span{
  overflow:hidden!important;
  text-overflow:ellipsis!important;
  white-space:nowrap!important;
- font-size:9px!important;
+ font-size:.75rem!important;
 }
 html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-footer-info{
  flex:0 0 auto!important;

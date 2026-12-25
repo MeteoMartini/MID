@@ -38,7 +38,6 @@ html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor[data-dashb
   height:30px!important;
   border-radius:9px!important;
  }
- html[data-mid-design='next'] .top.settings-header .brand-version{font-size:11px!important;line-height:1!important}
  html[data-mid-design='next'] .top.settings-header .compact-actions{
   grid-area:actions!important;
   justify-self:end!important;
@@ -71,8 +70,6 @@ html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor[data-dashb
  }
  html[data-mid-design='next'] .top.settings-header .search-input-shell>svg{width:16px!important;height:16px!important}
  html[data-mid-design='next'] .top.settings-header .search input{
-  height:34px!important;
-  min-height:34px!important;
   font-size:12px!important;
  }
  html[data-mid-design='next'] .top.settings-header .secondary.locate{
@@ -104,7 +101,7 @@ html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor[data-dashb
  }
  html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button small{display:none!important}
  html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button span{font-size:9.5px!important}
- html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button b{font-size:6px!important;padding:2px 4px!important}
+ html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button b{padding:2px 4px!important}
  html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-strip-manage{
   width:44px!important;
   min-width:44px!important;
@@ -134,7 +131,6 @@ html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor[data-dashb
   border-radius:13px!important;
  }
  html[data-mid-design='next'] .dashboard-bottom-tabs button svg{width:19px!important;height:19px!important}
- html[data-mid-design='next'] .dashboard-bottom-tabs button span{font-size:8px!important}
  html[data-mid-design='next'] .app>footer{margin-bottom:calc(72px + env(safe-area-inset-bottom))!important}
 }
 

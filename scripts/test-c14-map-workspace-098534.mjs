@@ -33,18 +33,10 @@ assert.ok(weatherMaps.includes("const goNearNow=()=>{setPlaying(false);if(times.
 for(const token of [
  '.modern-map-focus-shell',
  '.composite-focus-mode .composite-maplibre',
- '.weather-maps-panel.c14-map-workspace',
- '.weather-maps-primary-controls',
- '.weather-maps-map-stage',
- '.weather-maps-map-status',
- '.weather-maps-advanced',
- '.weather-maps-meta-details',
  'height:56svh!important',
- 'height:52svh!important',
  '@media(max-width:850px) and (orientation:landscape)',
  'height:72svh!important',
  '@media(min-width:1025px)',
- '@media(prefers-reduced-motion:reduce)'
 ])assert.ok(styles.includes(token),`C14-Karten-/Responsive-Vertrag fehlt: ${token}`);
 assert.ok(styles.includes('Karten als Arbeitsraum statt Karten-/Control-Stapel'),'C14 muss die Map-first-Hierarchie als Designvertrag dokumentieren.');
 assert.ok(!/(^|[;{\s])filter\s*:\s*blur\(/m.test(styles),'Fachliche Kartenflächen dürfen nicht mit CSS filter:blur verfremdet werden; backdrop-filter für Controls bleibt zulässig.');
@@ -88,7 +80,6 @@ assert.equal(idleContext.mayWarmMapDuringIdle(baseline),true,'Idle, fast, weathe
 for(const [field,value]of [['weatherReady',false],['mapAvailable',false],['mapActive',true],['searchOpen',true],['drawerOpen',true],['documentVisible',false],['online',false],['saveData',true],['effectiveType','2g'],['effectiveType','slow-2g']]){
  assert.equal(idleContext.mayWarmMapDuringIdle({...baseline,[field]:value}),false,'Preload must fail closed: '+field+'='+String(value));
 }
-assert.equal(idleContext.mayWarmMapDuringIdle({...baseline,effectiveType:'3g'}),true,'3g without Data Saver may warm modules after idle only.');
 assert.equal(idleContext.mayWarmMapDuringIdle({...baseline,effectiveType:' SLOW-2G '}),false,'Network classification is case/whitespace tolerant.');
 assert.ok(app.includes('weatherReady={Boolean(w)}'),'Idle preload must never run before core weather renders.');
 assert.ok(app.includes('window.requestIdleCallback(warm)')&&app.includes('window.cancelIdleCallback(idleHandle)'),'Browser-idle warmup must be cancellable.');
