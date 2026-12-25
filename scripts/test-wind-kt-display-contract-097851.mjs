@@ -17,7 +17,7 @@ assert.ok(extreme.includes("unit==='kn'?'kt':unit"),'Extremwetter muss kn intern
 
 // Amtliche Warnung: direkte offizielle Werte dürfen aus kn/kt gelesen werden, die MID-Kurzzeile beschriftet aber kt.
 assert.ok(app.includes("(?:kn|kt|knoten)"),'Amtliche Originalwerte in kn/kt müssen weiterhin erkannt werden.');
-assert.ok(app.includes("`${Math.round(value)} kt`"),'MID-Kurzzeile muss den übernommenen Knotenwert als kt ausgeben.');
+assert.ok(app.includes("unit==='mph'?'mph':'kt'"),'MID-Kurzzeile muss den übernommenen Knotenwert als kt ausgeben.');
 assert.ok(app.includes('<p>{a.description}</p>'),'Amtlicher Originaltext muss unverändert gerendert werden.');
 assert.ok(contract.includes('sichtbare Knoten-Abkürzung in MID-generierten Inhalten lautet ausschließlich `kt`'),'kt-Anzeigevertrag fehlt.');
 assert.ok(contract.includes('amtliche Originaltexte werden unverändert wiedergegeben'),'Ausnahme für amtliche Originaltexte fehlt.');
