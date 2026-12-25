@@ -13,7 +13,7 @@ const baseline=JSON.parse(await read('MID_BASELINE.json'));
 assert.match(modern,/MID v0\.9\.84\.72 · Header-\/Istwetter-Audit/,'v0.9.84.72 Header-/Istwetter-Audit fehlt');
 assert.match(modern,/\.navigation-bottom-tabs \.settings-header \.brand-version\{[\s\S]*white-space:nowrap!important;[\s\S]*overflow:visible!important/,'Versionsanzeige ist nicht gegen Abschneiden geschützt');
 assert.match(modern,/@media\(max-width:430px\)\{[\s\S]*grid-template-columns:max-content max-content!important;[\s\S]*justify-content:space-between!important/,'Schmaler iPhone-Header reserviert Version und Aktionen nicht getrennt');
-assert.match(modern,/@media\(max-width:360px\)\{[\s\S]*grid-template-areas:'brand brand' 'actions actions' 'search search'!important/,'Sehr schmale Geräte besitzen keinen dreizeiligen Header-Fallback');
+assert.match(modern,/@media\(max-width:360px\)\{[\s\S]*grid-template-areas:'brand' 'actions' 'search'!important/,'Sehr schmale Geräte besitzen keinen dreizeiligen Header-Fallback');
 assert.ok(app.includes("className=\"humidity\" aria-label={`Taupunkt ${moistureDewLabel}, relative Feuchte ${moistureHumidityLabel}."), "ARIA-Label must expose the same reconciled air-moisture display values");
 assert.ok(app.includes("<small>Taupunkt / Feuchte</small><b>{moistureDewLabel}</b><em>{moistureHumidityLabel}"), "Compact header must render reconciled dew point and humidity together");
 

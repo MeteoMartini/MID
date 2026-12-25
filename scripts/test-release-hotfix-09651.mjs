@@ -13,7 +13,7 @@ for(const text of [workerSource,workerAggregate]){
  assert.ok(text.includes('export {pushThunderState,thunderPushBody};'),'Gewitter-Push-Testfunktionen müssen als benannte ESM-Exports erhalten bleiben.');
  assert.ok(text.includes('export {synopticUpstreamBearing};'),'Synoptische Richtungsfunktion muss als benannter ESM-Export erhalten bleiben.');
 }
-assert.ok(styles.includes('.mode-info>button{position:relative;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;'),'Sichtbare Info-Buttons bleiben kompakt.');
+assert.ok(styles.includes('.mode-info>button{position:relative;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;min-width:0!important;min-height:0!important;'),'Sichtbare Info-Buttons bleiben kompakt.');
 assert.ok(styles.includes('.mode-info>button::before{content:"";position:absolute;top:50%;left:50%;width:var(--mid-ui-compact-touch);height:var(--mid-ui-compact-touch);transform:translate(-50%,-50%);border-radius:999px}'),'Touchfläche muss über das layoutneutrale Pseudoelement getragen werden.');
 assert.ok(implementation.includes('keine Wetter-, Warn-, Sync- oder Datenquellenfunktion'),'Hotfix-Dokumentation muss den Funktionsschutz festhalten.');
 console.log(`MID ${pkg.version}: v0.9.65.1-Hotfixvertrag für Worker-Testexports und kompakte Info-Controls bleibt erhalten.`);
