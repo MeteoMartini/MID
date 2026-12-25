@@ -539,3 +539,32 @@ test('.666 original failure line is exact, unique and precedes every other read'
  const f=cssCheckpoint666Fixture();let reads=0,loads=0;const api=async()=>{reads++;throw Error('must not read');};api.readBotLog=async id=>{assert.equal(id,159287528631);return 'other';};
  await assert.rejects(nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:f.p.treeSha}},{load:async()=>{loads++;}}),/CSS_CHECKPOINT_LOG/);assert.equal(reads,0);assert.equal(loads,0);
 });
+
+import {verifyPagesBaseline694Logs} from './worker-context.mjs';
+const pagesBaseline694Logs=['2026-12-25T20:44:15.7893540Z','2026-12-25T20:45:21.4164027Z'].map(at=>at+' ValueError: Pages deployment job or installer attempt does not match\n##[error]Process completed with exit code 1.\n');
+function pagesBaseline694Fixture(){
+ const p=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url))).pagesBaseline694;
+ const m={operation:'recover',pr:p.pr,baseSha:p.baseSha,headSha:p.headSha,sourceRunId:999,failedBotRunId:51845220361};
+ const pr={number:p.pr,state:'open',merged:false,draft:false,mergeable:true,merge_commit_sha:synthetic,changed_files:p.files.length,head:{sha:p.headSha,ref:'claude/v0.9.85.694-pages-baseline-recovery',repo:own},base:{sha:p.baseSha,ref:'main',repo:own}};
+ return {p,m,pr,files:p.files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}))};
+}
+test('.694 owner admission binds exact head, tree and twelve blobs; historical profiles are retained',()=>{
+ const f=pagesBaseline694Fixture();assert.equal(f.p.files.length,12);assert.equal(f.p.files.some(x=>/^(?:src|\.github|ci|worker|worker-src)\//.test(x.path)),false);
+ assert.equal(nativeIncident(f.m,f.p.stableSha),true);assert.equal(nativeIncident({...f.m,pr:f.p.pr+1},f.p.stableSha),false);assert.equal(nativeIncident(f.m,f.p.baseSha),false);
+ assert.doesNotThrow(()=>validateNativeCandidatePins(f.m,f.pr,f.files));assert.equal(recoveryPrReady(f.pr,f.m),true);
+ for(const p of [null,{...f.p,headSha:head},{...f.p,treeSha:'bad'},{...f.p,files:f.p.files.slice(1)}])assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,f.files,p));
+ for(const patch of [{draft:true},{changed_files:13},{head:{...f.pr.head,sha:head}},{head:{...f.pr.head,ref:'claude/other'}},{base:{...f.pr.base,sha:stable}}])assert.throws(()=>validateNativeCandidatePins(f.m,{...f.pr,...patch},f.files));
+ assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,[{...f.files[0],sha:head},...f.files.slice(1)]));
+ const run={id:51845220361,run_attempt:1,path:'.github/workflows/agent-source-release.yml',head_sha:f.p.stableSha,head_branch:'main',event:'workflow_run',status:'completed',conclusion:'success',repository:own,head_repository:own};
+ assert.equal(verifyWorkerIncidentPublisher(f.m,run).failedInstallerRunId,51845376442);
+ for(const patch of [{run_attempt:2},{conclusion:'failure'},{head_sha:f.p.baseSha}])assert.throws(()=>verifyWorkerIncidentPublisher(f.m,{...run,...patch}));
+ assert.throws(()=>verifyWorkerIncidentPublisher({...f.m,sourceRunId:51843748143},run));
+ assert.equal(rootContext.workerSourceWorkflowBlob(f.m,f.m.headSha),'dfdaccb80ced78e6c10deadedf9492e87be9102a');
+ const records=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url)));for(const k of ['cssCheckpoint666','runStatus663','dispatchHold662','mapBudget656','inventory649','inventory634','inventory623'])assert.ok(records[k]);
+});
+test('.694 original failure lines of both attempts are exact, unique, ordered and precede every other read',async()=>{
+ const [a,b]=pagesBaseline694Logs;assert.deepEqual(verifyPagesBaseline694Logs(a,b),{originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false});
+ for(const logs of [[b,a],[a,a],[a,null],['',b],[a+a,b],[a,b.replace('attempt','run')],[a,'x'.repeat(4*1024*1024)+b]])assert.throws(()=>verifyPagesBaseline694Logs(...logs),/PAGES_BASELINE_LOG/);
+ const f=pagesBaseline694Fixture();let reads=0,loads=0;const ids=[],api=async()=>{reads++;throw Error('must not read');};api.readBotLog=async id=>{ids.push(id);return 'other';};
+ await assert.rejects(nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:f.p.treeSha}},{load:async()=>{loads++;}}),/PAGES_BASELINE_LOG/);assert.deepEqual(ids,[160285610179,160286009393]);assert.equal(reads,0);assert.equal(loads,0);
+});
