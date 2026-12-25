@@ -1,3 +1,7 @@
+# MID v0.9.85.696 · Gemessene Schneehöhen je Höhenstufe, 14-Tage-Diagramm in voller Breite
+
+- Promovierte v0.9.85.695: Main = mid-stable = Tag a5ea310d15638eb6159fe3cb029a7b3f80292c13.
+
 # MID v0.9.85.695 · Amtliche Warnungen für jeden Ort, klare Kartenlegende
 
 - Promovierte v0.9.85.694: Main = mid-stable = Tag 61a7907cf595a896f6f498c29fba7eea042530a9.
