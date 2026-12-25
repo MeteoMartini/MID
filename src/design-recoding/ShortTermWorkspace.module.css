@@ -102,8 +102,8 @@
 /* All values of the selected hour: one line per parameter, label left, value right. */
 .details{display:grid;gap:.75rem;min-width:0;
  & :global(.cockpit-meteogram-pro__tooltip-head){display:flex;align-items:center;justify-content:space-between;gap:.75rem;& > span{display:grid;gap:.125rem;min-width:0}& small{color:var(--muted);font-size:.75rem;line-height:1.45}& b{font-size:1rem;font-weight:650;line-height:1.35}& > svg{flex:0 0 auto;width:2.25rem;height:2.25rem}}
- & :global(.cockpit-weather-profile__data-title){display:flex;align-items:center;gap:.5rem}
- & :global(.cockpit-weather-profile__stepper){display:grid;flex:1;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:.5rem;min-width:0;& > strong{font-size:.875rem;font-weight:600;text-align:center}& > button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--border);border-radius:.75rem;background:var(--s2);color:var(--text);cursor:pointer}& > button:disabled{opacity:.4;cursor:default}}
+ & :global(.cockpit-weather-profile__data-title){display:flex;align-items:center;gap:.25rem}
+ & :global(.cockpit-weather-profile__stepper){display:grid;flex:1;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:.25rem;min-width:0;& > strong{font-size:.875rem;font-weight:600;text-align:center}& > button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--border);border-radius:.75rem;background:var(--s2);color:var(--text);cursor:pointer}& > button:disabled{opacity:.4;cursor:default}}
  & dl{display:grid;margin:0}
  & dl > div{display:grid;grid-template-columns:minmax(5.5rem,auto) minmax(0,1fr);align-items:baseline;gap:.125rem .75rem;padding-block:.5rem;border-bottom:1px solid var(--border)}
  & dl > div:last-child{border-bottom:0}
