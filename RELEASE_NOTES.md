@@ -1,3 +1,10 @@
+# MID v0.9.85.689
+
+- Die 7-Tage-Kurve wird in echter Bildschirmbreite gezeichnet und ist auf dem Handy gut lesbar.
+- Temperaturfarben nach ECMWF sind jetzt Standard. Wer früher eine andere Prognose-Einstellung geändert hat, muss sie gegebenenfalls einmal einschalten.
+- Der regelmäßige Widget-Export enthält zusätzlich 14-Tage-Ensembles für Temperatur, Niederschlag und Wind.
+- Widget-Einstellungen gehen nicht mehr verloren, wenn die App direkt nach einer Änderung geschlossen wird.
+
 # MID v0.9.85.688
 
 - Antwortet der DWD-Kartendienst nicht, zeigen Temperatur- und Niederschlagskarten nach acht Sekunden geprüfte Daten desselben Modells, mit Hinweis und Knopf zum erneuten Laden.
