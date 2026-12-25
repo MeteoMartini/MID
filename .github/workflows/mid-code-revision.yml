@@ -3,6 +3,8 @@ name: MID automated code revision
 run-name: MID-Revision – ${{ github.event_name }} / ${{ inputs.task || 'automatic' }}
 
 on:
+  # Nach der Promotion läuft nur CodeQL: Source-Gate und Installer haben denselben
+  # Stand bereits vollständig geprüft. Die ganze Matrix läuft nachts und auf Abruf.
   push:
     branches:
       - mid-stable
@@ -43,7 +45,6 @@ jobs:
   revision_source:
     name: Exakten Revisions-SHA binden
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/mid-stable') ||
       github.event_name == 'pull_request' ||
       (github.event_name == 'workflow_dispatch' && (inputs.task == 'ci' || inputs.task == 'nightly' || inputs.task == 'all')) ||
       (github.event_name == 'schedule' && github.event.schedule == '17 3 * * *')
@@ -92,9 +93,6 @@ jobs:
       contents: read
     strategy:
       fail-fast: false
-      # Audit nach der Promotion, kein Release-Gate: von 20 gleichzeitigen Rechnern
-      # bleiben genug für das Source-Gate des Nachfolgers frei. Alle zehn Teile laufen.
-      max-parallel: 5
       matrix:
         include:
           - {shard: 'core-1/4', map_group: ''}
@@ -165,7 +163,6 @@ jobs:
     needs: [revision_source, revision_regressions]
     if: >-
       always() && (
-        (github.event_name == 'push' && github.ref == 'refs/heads/mid-stable') ||
         github.event_name == 'pull_request' ||
         (github.event_name == 'workflow_dispatch' && (inputs.task == 'ci' || inputs.task == 'all'))
       )
