@@ -17,3 +17,8 @@ Es entsteht keine neue Datei und kein Science-Pin. Ohne Ersatz bleiben AICON, H�
 **Befund:** Mit eingeschaltetem Radar wählte „Auto“ für Temperatur, Wind, Böen, Bewölkung und Niederschlag dünne Linien ohne Farbe. In der Startansicht wirkte die Karte leer. ICON-EU und Global zeigten über den WMS dagegen Flächen.
 
 **Regel:** Bei diesen fünf Parametern wählt „Auto“ die Fläche; Radarechos liegen darüber. Nur mit Satellitenbild, das unter der Fläche liegt, bleiben es Linien. Eine ausdrückliche Wahl „Linien“ oder „Flächen“ gilt unverändert.
+
+## Karten ohne Termin zur gewählten Zeit
+**Befund:** 13 von 25 geprüften Auswahlen starteten bei „Jetzt“ leer, etwa Niederschlagssummen über 6 bis 24 h und alle Ensemblekarten, mit der Meldung „Kein verifiziertes Raster“. Ihre Termine beginnen später oder liegen 6 bis 12 h auseinander.
+
+**Regel:** Liegt innerhalb von 90 Minuten kein Termin, sagt die Karte das und bietet den nächsten als Knopf an. Die Zeit springt nicht von selbst. Solange die Terminliste lädt, steht „wird geprüft“ statt einer Aussage über fehlende Linien.

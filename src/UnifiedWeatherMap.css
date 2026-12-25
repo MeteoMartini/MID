@@ -121,3 +121,5 @@ html .unified-weather-map.unified-weather-map .radarlegend-toggle small{display:
 @media(max-width:360px){
  html .unified-weather-map.unified-weather-map .composite-extra-layer-grid{grid-template-columns:minmax(0,1fr)}
 }
+/* Source notices below the map: 1.7:1 before, 7.2:1 now on the light notice background. */
+html[data-theme='light'] .unified-weather-map .source.warning{color:#7a4a00;border-color:rgba(122,74,0,.35)}

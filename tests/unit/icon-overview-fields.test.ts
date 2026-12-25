@@ -4,7 +4,7 @@ import {iconSurfaceSelection,iconSurfaceSubstitute} from '../../src/iconSurfaceF
 import {nativeAt,validateNativeField} from '../../src/nativeModelFields';
 import {overviewAt,overviewPixels,overviewRows,PHASE_STOPS,validateOverviewField,type OverviewField} from '../../src/iconOverviewFields';
 import {overviewSvg} from '../../src/iconOverviewExport';
-import {availableUnifiedParameters,unifiedSources} from '../../src/unifiedMapCatalog';
+import {availableUnifiedParameters,missingTermAt,unifiedSources} from '../../src/unifiedMapCatalog';
 import type {SynopticIndex} from '../../src/nativeSynopticFields';
 
 const run='2026-12-24T00:00:00+00:00',time='2026-12-24T03:00:00+00:00';
@@ -83,5 +83,14 @@ describe('summer and winter overview of the ICON models',()=>{
   const svg=overviewSvg(read(),'winter-berge','Winter','DWD ICON',picture,[{name:'A<b>',latitude:48,longitude:8}],'kmh',{isobars:true,thickness:true});
   for(const part of ['Lauf 2026-12-24 00:00 UTC','gültig 2026-12-24 03:00 UTC','Mittel der letzten Stunde','keine amtliche Warnung','A&lt;b&gt;','54 km/h'])expect(svg).toContain(part);
   expect(svg.split('#0f9aa8').length).toBeGreaterThan(1);expect(overviewSvg(read(),'sommer-gewitter','Sommer','DWD ICON',picture,[],'kn',{isobars:true,thickness:true})).not.toContain('#0f9aa8');
+ });
+});
+describe('no term at the chosen time',()=>{
+ const now=Date.parse('2026-12-25T09:00:00Z'),at=(h:number)=>new Date(now+h*3600000).toISOString();
+ it('offers the nearest term only when none is close',()=>{
+  expect(missingTermAt([at(9),at(10),at(33)],now)).toBe(at(9));
+  expect(missingTermAt([at(-8),at(3),at(9)],now)).toBe(at(3));
+  expect(missingTermAt([at(1),at(9)],now)).toBeUndefined();
+  expect(missingTermAt([],now)).toBeUndefined();expect(missingTermAt(['kaputt'],now)).toBeUndefined();expect(missingTermAt([at(9)],NaN)).toBeUndefined();
  });
 });
