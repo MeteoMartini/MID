@@ -1150,5 +1150,63 @@
         "sha": "964ab9456210024072df9c13b7e736365324ae86"
       }
     ]
+  },
+  "pagesBaseline694": {
+    "schema": "mid.worker-recovery-candidate.v1",
+    "pr": 1428,
+    "baseSha": "4ac7b1a887f1f8ef41bbb76d46c607a9a32feb08",
+    "stableSha": "cc04f95f2e7d88a5f8e767547bb0b1a2ec5259e0",
+    "headSha": "d3751db88930f0c0de7dea564ea116453e4a3292",
+    "treeSha": "0efcf688bb36a169b840fbea25bd472e02f8a600",
+    "files": [
+      {
+        "path": "docs/evidence/MID_PAGES_BASELINE_694_2026_12_25.md",
+        "sha": "36a2514e0a57ccbfdcdc4147125d47d155babfe6"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_NOTES_0.9.85.694.json",
+        "sha": "312b82c74b0af87bab52bd8a9d854dae8d996bc3"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
+        "sha": "331cb8512c5e8884ca1f5b8b286aaf9714e72b47"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.mjs",
+        "sha": "e0e1a9465b724cb8c1210e237af822b22b0cde0a"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.test.mjs",
+        "sha": "7ffbdbd8ec1632240830d9384ece12a5e0c3648f"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.mjs",
+        "sha": "595f8073b5b427288736f5a00a2db323f38a1c67"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.test.mjs",
+        "sha": "53f4ba12c6f4527a158f9e206d094f522dbba172"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.mjs",
+        "sha": "dfe4ed053523e5bea71d22a81919b3ea2d8cbf38"
+      },
+      {
+        "path": "tools/ruc/fixtures/mid693-published-baseline.json",
+        "sha": "fa13e0b15d750670e20779108b450c367bec2cda"
+      },
+      {
+        "path": "tools/ruc/resolve_fast_pages_base.py",
+        "sha": "a048a375b9dba19622ee84cdcaf77b85ce8600e9"
+      },
+      {
+        "path": "tools/ruc/test_verified_mid693_pages_baseline.py",
+        "sha": "cdc8f591e45fd53e2493f6bc8dce99c3e39d24ca"
+      },
+      {
+        "path": "tools/ruc/verified_mid693_pages_baseline.py",
+        "sha": "1e6fde186777394c549bcd72048ad67ea56af9db"
+      }
+    ]
   }
 }
