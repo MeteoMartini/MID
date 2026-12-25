@@ -9,7 +9,7 @@ const failures=[];const need=(label,text,token)=>{if(!text.includes(token))failu
 for(const token of [
  'chartHeight=profileY(632)',
  'chartCanvasHeight=chartHeight',
- 'timeLabelStepMs=3*3600000','profileHourGridPoints=profileHourlyPoints.filter',
+ 'timeLabelStepMs=(chartDataWidth<200?6:3)*3600000','profileHourGridPoints=profileHourlyPoints.filter',
  'weatherPictogramStep=1',
  'profileWeatherIconY=profileY(78)',
  "const visibleTemperatureExtreme=(kind:'max'|'min')",
@@ -34,7 +34,6 @@ for(const token of ['onPointerDown={()=>activatePoint(item.point)}','onTouchStar
 for(const token of ['Wetterberuhigung','Max. Wetter-Hazard','Stündlich · ein Blick','Seitlich wischbar','Darstellung durchgängig einstündig.','Tag antippen: stündlicher Verlauf.','Kompakt pro Tag: Temperaturabweichung · Niederschlagssignal · Wind/Böen · Konsistenz.','Temperatur, gefühlte Temperatur, thermisches Empfinden, Niederschlag, Wind/Böen, Wolkenschichten und Wetter-Hazards in einer gemeinsamen Zeitachse.','Tendenz des Luftdrucks im kurzfristigen Verlauf.','Höchstes Nebel- oder Sichtsignal im dargestellten Zeitraum.','shortTermCalmWindow(','dailyTemperatureExtremes=chartDayBands.flatMap'])reject('Altvertrag',cockpit,token);
 for(const token of [
  '.cockpit-weather-profile .cockpit-meteogram-pro__canvas{height:auto;min-height:0}',
- '.cockpit-weather-profile__icon-toggle.compact{',
  '.cockpit-weather-profile__data-title{',
  '.cockpit-weather-profile__signals .impact-level-1{border-color:#e6c229}',
  '.cockpit-weather-profile__signals .impact-level-4{border-color:#9b59c6}'

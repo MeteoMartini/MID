@@ -28,10 +28,6 @@ html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__st
  html[data-mid-design='next'] .cockpit-weather-profile{
   gap:5px!important;
  }
- html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__head{
-  min-height:0!important;
-  padding:7px 9px!important;
- }
  html[data-mid-design='next'] .cockpit-weather-profile__signals{
   display:flex!important;
   gap:4px!important;
@@ -63,29 +59,6 @@ html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__st
   font-size:7px!important;
   line-height:1.18!important;
  }
- html[data-mid-design='next'] .cockpit-weather-profile__toolbar{
-  display:flex!important;
-  align-items:center!important;
-  gap:4px!important;
-  flex-wrap:wrap!important;
-  min-width:0!important;
-  margin:0!important;
-  padding:4px 6px!important;
- }
- html[data-mid-design='next'] .cockpit-weather-profile__toolbar button{
-  min-height:34px!important;
- }
- html[data-mid-design='next'] .cockpit-weather-profile__toggle{
-  flex:0 1 auto!important;
-  padding-inline:8px!important;
-  font-size:9px!important;
- }
- html[data-mid-design='next'] .cockpit-weather-profile__icon-toggle{
-  flex:0 0 34px!important;
-  width:34px!important;
-  min-width:34px!important;
-  padding:0!important;
- }
  html[data-mid-design='next'] .cockpit-weather-profile__info-card{
   max-height:min(34dvh,250px)!important;
   overflow:auto!important;
@@ -98,13 +71,6 @@ html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__st
 @media(max-width:430px){
  html[data-mid-design='next'] .cockpit-weather-profile__signals>span{
   flex-basis:min(78vw,220px)!important;
- }
- html[data-mid-design='next'] .cockpit-weather-profile__toggle{
-  font-size:0!important;
- }
- html[data-mid-design='next'] .cockpit-weather-profile__toggle::after{
-  content:'Legende';
-  font-size:9px;
  }
 }
 
