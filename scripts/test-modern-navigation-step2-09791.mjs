@@ -26,7 +26,7 @@ for(const token of [
 ])assert.ok(app.includes(token),`App-Horizontvertrag fehlt: ${token}`);
 
 for(const token of [
- 'ref={now90Ref} className="cockpit-now90"',
+ 'ref={now90Ref} className={`cockpit-now90 ${shortTermStyles.now90}`}',
  'Nächste 90 Minuten',
  'ref={profileRef} className="cockpit-meteogram-pro cockpit-weather-profile"',
  '24-h-Wetterprofil'

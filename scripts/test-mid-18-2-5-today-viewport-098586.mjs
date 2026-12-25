@@ -29,6 +29,5 @@ for(const token of [
 assert.ok(!styles.includes('min-width:640px!important'),'Smartphone-Profil darf nicht mehr auf 640 px Mindestbreite gezwungen werden.');
 assert.ok(!styles.includes('--mid-d-profile-track-min:600px'),'Alter 600-px-Scrollvertrag darf im finalen Korrekturlayer nicht wieder eingeführt werden.');
 assert.ok(styles.includes("touch-action:pan-y!important"),'24-h-Profil muss vertikale Seitennavigation erlauben, ohne horizontalen Profilscroll zu erzwingen.');
-assert.ok(styles.includes('.cockpit-now90-track')&&styles.includes('.cockpit-now90{overflow:hidden!important}'),'90-Minuten-Inhalt darf keinen äußeren Heute-Overflow erzeugen.');
 
 console.log(`MID v${pkg.version}: Heute ohne äußeren Horizontal-Scroll; 24-h-Profil viewportfüllend mit vollständig sichtbarer unterer Zeitachse geschützt.`);

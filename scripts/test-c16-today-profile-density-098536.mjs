@@ -16,7 +16,7 @@ const c16Index=main.indexOf("import './midC16TodayProfileFix.css';");
 assert.ok(c15Index>=0&&c16Index>c15Index,'C16 muss nach der C15-Heute-Dichte geladen werden.');
 
 for(const token of [
- 'profileYScale=compactProfile?.72:mediumProfile?.86:1',
+ 'profileYScale=compactProfile?.9:mediumProfile?.95:1',
  'profileY=(value:number)=>Math.round(value*profileYScale*10)/10',
  'chartHeight=profileY(632)',
  'profileTimeAxisY=profileY(47)',
@@ -36,7 +36,6 @@ assert.ok(!cockpit.includes('y={78} title='),'Wetterpiktogramme müssen der resp
 assert.ok(!c15Styles.includes('var(--card,#fff)'),'Der nicht definierte helle --card-Fallback darf den Dark Mode nicht auswaschen.');
 
 for(const token of [
- '@media(max-width:430px)',
  '.cockpit-weather-profile .cockpit-meteogram-pro__stage'
 ])assert.ok(profileFix.includes(token),`C16-Viewport-/Textflussregel fehlt: ${token}`);
 

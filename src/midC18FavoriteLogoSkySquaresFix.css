@@ -91,18 +91,6 @@ html[data-mid-design='next'] .current-weather-thread-sky[data-skybar-display='sq
   max-height:24px!important;
   overflow:visible!important;
 }
-html[data-mid-design='next'] .forecast-cockpit .cockpit-now90-sky[data-skybar-display='squares']{
-  height:28px!important;
-  min-height:28px!important;
-  margin-bottom:2px!important;
-  overflow:visible!important;
-}
-html[data-mid-design='next'] .forecast-cockpit .cockpit-now90-sky[data-skybar-display='squares']>svg{
-  width:100%!important;
-  height:26px!important;
-  max-height:26px!important;
-  overflow:visible!important;
-}
 
 /* Tageskarten: 24 Einzelstunden bleiben vollständig, aber als erkennbare Zellen. */
 

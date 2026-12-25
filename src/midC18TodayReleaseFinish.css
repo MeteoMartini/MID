@@ -12,25 +12,6 @@ html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-short-t
 /* „Ab jetzt“: Status, 90-Minuten-Instrument und 24-h-Leiste bilden eine
    zusammenhängende Secondary-Surface statt einer flachen Border-Folge. */
 
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-now90-track{
- width:100%!important;
- max-width:100%!important;
- min-width:0!important;
- overflow-x:auto!important;
- overflow-y:hidden!important;
- overscroll-behavior-x:contain!important;
- -webkit-overflow-scrolling:touch;
- touch-action:pan-x pan-y;
- scrollbar-gutter:stable both-edges;
-}
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-now90-track-inner{
- min-width:max(100%,610px)!important;
- padding:8px 10px 10px!important;
-}
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-now90-axis,
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-now90-grid{
- min-width:0!important;
-}
 
 /* 24-h-Profil: alle dichten Elemente bleiben innerhalb ihrer Instrumentfläche. */
 html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-weather-profile{
@@ -38,17 +19,6 @@ html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-weather
  max-width:100%!important;
  min-width:0!important;
  overflow:hidden!important;
-}
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-weather-profile__toolbar{
- display:flex!important;
- flex-wrap:wrap!important;
- align-items:center!important;
- justify-content:flex-end!important;
- gap:6px!important;
- min-width:0!important;
-}
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-weather-profile__toolbar>*{
- min-width:0!important;
 }
 html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-meteogram-pro__stage{
  width:100%!important;
@@ -113,24 +83,11 @@ html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-weather
 
 /* Mobile: keine äußere Breite, keine Bottom-Bar-Überdeckung. */
 @media(max-width:850px){
- html[data-mid-design='next'] .forecast-cockpit.modern-workspace :is(.cockpit-now90,.cockpit-hourly-preview-shell,.cockpit-weather-profile){
+ html[data-mid-design='next'] .forecast-cockpit.modern-workspace :is(.cockpit-hourly-preview-shell,.cockpit-weather-profile){
   scroll-margin-bottom:calc(88px + var(--mid-safe-bottom))!important;
- }
- html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-weather-profile__toolbar{
-  justify-content:flex-start!important;
-  padding-inline:10px!important;
  }
 }
 @media(max-width:620px){
- html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-now90-track-inner{
-  min-width:max(100%,16.5rem)!important;
- }
- html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-weather-profile__toolbar{
-  align-items:stretch!important;
- }
- html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-weather-profile__toggle{
-  flex:1 1 120px!important;
- }
  html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-meteogram-pro__tooltip-content dl,
  html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-meteogram-pro__datafield .cockpit-meteogram-pro__tooltip-content dl{
   min-width:0!important;
@@ -140,24 +97,12 @@ html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-weather
  }
 }
 @media(max-width:430px){
- html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-weather-profile__toolbar{
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto!important;
-  gap:5px!important;
- }
- html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-weather-profile__toggle{
-  width:100%!important;
-  min-width:0!important;
- }
  html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-meteogram-pro__tooltip-content dl>div{
   grid-template-columns:minmax(92px,.72fr) minmax(0,1.28fr)!important;
   gap:5px!important;
  }
 }
 @media(max-width:390px){
- html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-weather-profile__toolbar{
-  grid-template-columns:1fr 1fr auto!important;
- }
  html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-meteogram-pro__tooltip-content dl>div{
   grid-template-columns:1fr!important;
   gap:2px!important;
@@ -167,7 +112,7 @@ html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-weather
  }
 }
 @media(prefers-reduced-motion:reduce){
- html[data-mid-design='next'] .forecast-cockpit.modern-workspace :is(.cockpit-now90-track,.cockpit-meteogram-pro__stage){
+ html[data-mid-design='next'] .forecast-cockpit.modern-workspace :is(.cockpit-meteogram-pro__stage){
   scroll-behavior:auto!important;
  }
 }

@@ -59,13 +59,21 @@ for(const token of [
  "[now90ExpandedId,setNow90ExpandedId]=useState<string|null>(null)",
  "if(now90ExpandedId===item.id){setNow90ExpandedId(null)}",
  "aria-expanded={now90ExpandedId===item.id}",
- "className=\"mid-we-focus-indicator\"",
+ "mid-we-focus-indicator ${shortTermStyles.focus}",
  "data-mid-chart-focus={profileFocus}"
 ])assert.ok(cockpit.includes(token),'Heute-Funktionsfix fehlt: '+token);
 assert.ok(styles.includes("opacity:.20!important;"),'Inline-Opacity muss von Fokusregel übersteuert werden.');
-assert.ok(styles.includes(".mid-we-parameter-controls>button[aria-pressed='true']"),'Fokusauswahl muss sichtbar sein.');
-assert.ok(styles.includes('.mid-we-now90-selected'),'Die auswählbaren 90min-Einzeldaten müssen mobil sichtbar sein.');
-assert.ok(styles.includes("html[data-mid-design='next']:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true']>.cockpit-meteogram-pro__head>.cockpit-weather-profile__toolbar"),'C27-Max-Content-Toolbar muss auf Mobilgeräten korrekt übersteuert werden.');
+const workspace=await readFile(new URL('../src/design-recoding/ShortTermWorkspace.module.css',import.meta.url),'utf8');
+for(const token of [
+ '.now90 :global(.cockpit-now90-grid){display:grid;grid-template-columns:repeat(var(--now90-count),minmax(0,1fr))',
+ '& > svg{width:1.75rem;height:1.75rem;max-width:100%}',
+ '.now90 :global(.mid-we-now90-selected){display:flex',
+ '.headRow :global(.mid-we-parameter-controls){display:grid;grid-row:2;grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))',
+ "&[aria-pressed='true'],&[aria-expanded='true']{border-color:var(--accent)",
+ 'min-width:44px;min-height:44px'
+])assert.ok(workspace.includes(token),'Einziger Stil-Eigentümer für 90 Minuten und Profil-Kopf: '+token);
+assert.doesNotMatch(styles,/\.(?:cockpit-now90|mid-we-(?:now90-selected|parameter-controls|focus-indicator|label-))/,'90 Minuten und Profil-Kopf dürfen keine zweite Stilquelle erhalten.');
+assert.ok(!cockpit.includes('cockpit-now90-axis'),'Uhrzeiten der 90-Minuten-Karten stehen genau einmal da.');
 const idx=(token)=>cockpit.indexOf(token);
 assert.ok(idx('skyBandTop=profileY(50)')<idx('cloudTop=profileY(101)')&&
  idx('cloudTop=profileY(101)')<idx('tempTop=profileY(150)')&&
@@ -76,7 +84,6 @@ assert.ok(idx('skyBandTop=profileY(50)')<idx('cloudTop=profileY(101)')&&
 
 for(const token of [
  '[data-mid-we-today=\'true\']',
- '.mid-we-parameter-controls',
  '.mid-we-selected-focus',
  '.mid-we-selected-metrics',
  '.mid-we-detail-toggle',
@@ -85,10 +92,8 @@ for(const token of [
  "data-mid-chart-focus='wind'",
  '@media(max-width:959px)',
  '@media(max-width:620px)',
- '@media(max-width:350px)',
  '@media(prefers-reduced-motion:reduce)',
  'min-height:44px',
- '.mid-we-parameter-controls{display:flex;flex:1 1 auto;flex-wrap:wrap;',
  'var(--text)'
 ])assert.ok(styles.includes(token),'WE CSS Vertragsbestandteil fehlt: '+token);
 assert.ok(!styles.includes('display:none!important;}\nhtml[data-mid-design=\'next\'] .forecast-cockpit [data-mid-we-today=\'true\'] .profile-sky-strip'),'Skybar darf nicht versteckt werden');
