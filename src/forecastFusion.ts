@@ -2,6 +2,7 @@ import {radarIntervalEvidence} from './radarCoverage';
 import {fullCalendarDayHourlyPrecipitationCoverage} from './fullCalendarForecastDay';
 import {fetchWorkerJson} from './workerClient';
 import {reconcileForecastPrecipitation} from './precipitation';
+import {componentWaterEquivalent,SNOWFALL_CM_PER_MM} from './precipitationUnits';
 import {precipitationPresentationHours} from './precipitationIntervals';
 import {readStoredJsonCache,writeBoundedStorage} from './cachePolicy';
 import type {Day,Hour,Minute15,RadarNowcast,RadarNowcastFrame,RadarNowcastInterval,ThunderstormNowcast} from './weather';
@@ -592,14 +593,14 @@ export function finalizeForecastMinute15(minutes15:Minute15[],baseHours:Hour[],f
     // Missing amount is neither zero rainfall nor a reason to discard independent
     // CAPE, CIN, reflectivity, peak-rate or lightning diagnostics.
     if(rapidAmount!==undefined){
-     const nextAmount=precipitation+(rapidAmount-precipitation)*weight,total=rain+showers+snowfall,scale=total>.001?nextAmount/total:1;
+     const nextAmount=precipitation+(rapidAmount-precipitation)*weight,total=componentWaterEquivalent(rain,showers,snowfall),scale=total>.001?nextAmount/total:1;
      precipitation=nextAmount;
      if(total>.001){rain*=scale;showers*=scale;snowfall*=scale}
-     else if(finalHour?.temperature!=null&&finalHour.temperature<=1)snowfall=nextAmount;
+     else if(finalHour?.temperature!=null&&finalHour.temperature<=1)snowfall=nextAmount*SNOWFALL_CM_PER_MM;
      else rain=nextAmount;
      const rapidRain=rapidStateFinite(rucRapid.rain)?Number(rucRapid.rain):NaN,rapidSnow=rapidStateFinite(rucRapid.snowfallWaterEquivalent)?Number(rucRapid.snowfallWaterEquivalent):NaN;
      const phaseTotal=Number.isFinite(rapidRain)&&rapidRain>=0&&Number.isFinite(rapidSnow)&&rapidSnow>=0?rapidRain+rapidSnow:0;
-     if(phaseTotal>.001&&nextAmount>.001){const snowShare=Math.max(0,rapidSnow)/phaseTotal;snowfall=nextAmount*snowShare;rain=nextAmount*(1-snowShare);showers=0}
+     if(phaseTotal>.001&&nextAmount>.001){const snowShare=Math.max(0,rapidSnow)/phaseTotal;snowfall=nextAmount*snowShare*SNOWFALL_CM_PER_MM;rain=nextAmount*(1-snowShare);showers=0}
     }
     const peak=rapidStateFinite(rucRapid.peakRateMmh)&&Number(rucRapid.peakRateMmh)>=0?Number(rucRapid.peakRateMmh):NaN;
     const cape=rapidStateFinite(rucRapid.cape)&&Number(rucRapid.cape)>=0?Number(rucRapid.cape):NaN;
@@ -623,8 +624,8 @@ export function finalizeForecastMinute15(minutes15:Minute15[],baseHours:Hour[],f
   const stateLeadHours=Math.max(0,(row.epoch-now)/3600000),rapidStateWeight=stateLeadHours<=2?.86:stateLeadHours<=4?.74:stateLeadHours<=6?.62:0,visibilityWeight=rucRapid&&Number(rucRapid.nativeVisibilitySeconds)===900?rapidStateWeight:0,ceilingWeight=rucRapid&&Number(rucRapid.nativeCeilingSeconds)===900?rapidStateWeight:0,stateVisibility=visibilityWeight?rapidStateBlend(finalHour?.visibility,rucRapid?.visibility,visibilityWeight,80000,50,100000):row.visibility,stateCeiling=ceilingWeight?rapidStateBlend(finalHour?.ceiling,rucRapid?.ceilingM,ceilingWeight,12000,0,15240):row.ceiling;
   // Previous station accumulation is a local model contribution, never an override
   // of the canonical radar/nowcast result. Apply it once before the shared blend.
-  if(Number(anchorPrecipitation)>.01){const offsetMinutes=Math.max(0,(row.epoch-now)/60000),weight=localAdjustmentWeight(offsetMinutes,45),observedRate=Number(anchorPrecipitation)*60/Math.max(1,Number(anchor?.precipitationMinutes)||60),observedAmount=Math.max(0,observedRate*.25),modelNow=baseAccumulationHour?Math.max(0,baseAccumulationHour.precipitation*.25):precipitation,localAmount=localAssimilatedValue(observedAmount,modelNow,precipitation,weight,0,80,20);if(localAmount>precipitation){const total=rain+showers+snowfall,scale=total>.001?localAmount/total:1;precipitation=localAmount;if(total>.001){rain*=scale;showers*=scale;snowfall*=scale}else if(finalHour?.temperature!=null&&finalHour.temperature<=1)snowfall=localAmount;else rain=localAmount}probability=Math.max(probability,90*weight);if(Number.isFinite(Number(anchorCode))&&offsetMinutes<=30)code=Math.round(Number(anchorCode))}
-  const radarBlend=blendRadarAtTarget({radar:options.radar,targetEpoch:row.epoch,intervalMinutes:15,modelAmount:precipitation,modelProbability:probability,now});if(radarBlend){const componentTotal=rain+showers+snowfall,scale=componentTotal>.001?radarBlend.amount/componentTotal:1;precipitation=radarBlend.amount;probability=radarBlend.probability;if(radarBlend.mode==='dry'&&radarBlend.radarWeight>=.6){precipitation=0;rain=0;showers=0;snowfall=0;code=dryMinute15SkyCode(row,finalHour)}else if(componentTotal>.001){rain*=scale;showers*=scale;snowfall*=scale}else if(finalHour?.temperature!=null&&finalHour.temperature<=1)snowfall=precipitation;else rain=precipitation}
+  if(Number(anchorPrecipitation)>.01){const offsetMinutes=Math.max(0,(row.epoch-now)/60000),weight=localAdjustmentWeight(offsetMinutes,45),observedRate=Number(anchorPrecipitation)*60/Math.max(1,Number(anchor?.precipitationMinutes)||60),observedAmount=Math.max(0,observedRate*.25),modelNow=baseAccumulationHour?Math.max(0,baseAccumulationHour.precipitation*.25):precipitation,localAmount=localAssimilatedValue(observedAmount,modelNow,precipitation,weight,0,80,20);if(localAmount>precipitation){const total=componentWaterEquivalent(rain,showers,snowfall),scale=total>.001?localAmount/total:1;precipitation=localAmount;if(total>.001){rain*=scale;showers*=scale;snowfall*=scale}else if(finalHour?.temperature!=null&&finalHour.temperature<=1)snowfall=localAmount*SNOWFALL_CM_PER_MM;else rain=localAmount}probability=Math.max(probability,90*weight);if(Number.isFinite(Number(anchorCode))&&offsetMinutes<=30)code=Math.round(Number(anchorCode))}
+  const radarBlend=blendRadarAtTarget({radar:options.radar,targetEpoch:row.epoch,intervalMinutes:15,modelAmount:precipitation,modelProbability:probability,now});if(radarBlend){const componentTotal=componentWaterEquivalent(rain,showers,snowfall),scale=componentTotal>.001?radarBlend.amount/componentTotal:1;precipitation=radarBlend.amount;probability=radarBlend.probability;if(radarBlend.mode==='dry'&&radarBlend.radarWeight>=.6){precipitation=0;rain=0;showers=0;snowfall=0;code=dryMinute15SkyCode(row,finalHour)}else if(componentTotal>.001){rain*=scale;showers*=scale;snowfall*=scale}else if(finalHour?.temperature!=null&&finalHour.temperature<=1)snowfall=precipitation*SNOWFALL_CM_PER_MM;else rain=precipitation}
   // Ein Modellcode ist keine ortsfeste Beobachtung. Bei 0,0 mm bleibt eine Restwahrscheinlichkeit
   // sichtbar, aber die 90-Minuten-Karte darf daraus keinen Regen erzeugen oder ikonisieren.
   if(precipitation<=.005&&probability<30&&precipitationWeatherCode(code)){rain=0;showers=0;snowfall=0;code=dryMinute15SkyCode(row,finalHour)}
@@ -741,10 +742,10 @@ export function applyForecastFusionDays(baseDays:Day[],fusion:ForecastFusionResu
 export function applyForecastFusionModelDays(baseDays:Day[],fusion:ForecastFusionResult|null|undefined,hours:Hour[]=[]){return applyForecastFusionDayRows(baseDays,fusion?.modelDays,Boolean(fusion?.active),hours)}
 
 function precipitationParts(hour:Hour,target:number){
- const precipitation=Math.max(0,target),current=Math.max(0,hour.precipitation),sum=Math.max(0,hour.rain)+Math.max(0,hour.showers)+Math.max(0,hour.snowfall);
+ const precipitation=Math.max(0,target),current=Math.max(0,hour.precipitation),sum=componentWaterEquivalent(Math.max(0,hour.rain),Math.max(0,hour.showers),Math.max(0,hour.snowfall));
  if(sum>.001){const scale=precipitation/sum;return{precipitation,rain:Math.max(0,hour.rain*scale),showers:Math.max(0,hour.showers*scale),snowfall:Math.max(0,hour.snowfall*scale)}}
  if(precipitation<=current+.001)return{precipitation,rain:hour.rain,showers:hour.showers,snowfall:hour.snowfall};
- return hour.temperature<=1?{precipitation,rain:0,showers:0,snowfall:precipitation*.7}:{precipitation,rain:precipitation,showers:0,snowfall:0};
+ return hour.temperature<=1?{precipitation,rain:0,showers:0,snowfall:precipitation*SNOWFALL_CM_PER_MM}:{precipitation,rain:precipitation,showers:0,snowfall:0};
 }
 
 function nearestFusionHour<T extends {epoch:number}>(hours:T[],epoch:number){let best:T|undefined,distance=Infinity;for(const hour of hours){const delta=Math.abs(Number(hour.epoch)-epoch);if(delta<distance){best=hour;distance=delta}}return distance<=35*60000?best:undefined}
@@ -807,7 +808,7 @@ function groundLayerState(hour:Hour){
  return{saturation:.58,state:'very-dry' as GroundLayerState,humidity,dewSpread};
 }
 function convectivePersistenceFactor(hour:Hour,blend:RadarTargetBlend,leadMinutes:number){
- const showers=Math.max(0,Number(hour.showers)||0),rain=Math.max(0,Number(hour.rain)||0),snowfall=Math.max(0,Number(hour.snowfall)||0),precipitation=Math.max(.01,Number(hour.precipitation)||showers+rain+snowfall),convectiveShare=showers/precipitation,cape=Math.max(0,Number(hour.cape)||0),siteSupport=clamp(Number(blend.siteSupport)||0,0,1);
+ const showers=Math.max(0,Number(hour.showers)||0),rain=Math.max(0,Number(hour.rain)||0),snowfall=Math.max(0,Number(hour.snowfall)||0),precipitation=Math.max(.01,Number(hour.precipitation)||componentWaterEquivalent(rain,showers,snowfall)),convectiveShare=showers/precipitation,cape=Math.max(0,Number(hour.cape)||0),siteSupport=clamp(Number(blend.siteSupport)||0,0,1);
  let factor=1;
  if((convectiveShare>=.35||cape>=250)&&leadMinutes>20)factor*=siteSupport>=.75?.96:siteSupport>=.5?.9:.82;
  if((convectiveShare>=.55||cape>=500)&&leadMinutes>55)factor*=siteSupport>=.6?.9:.8;

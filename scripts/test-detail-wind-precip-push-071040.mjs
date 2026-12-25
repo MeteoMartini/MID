@@ -37,7 +37,7 @@ for(const token of [
 if((app.match(/<WindPair speed={displayWindSpeed} gust={displayWindGust} direction={windDirection} unit={unit}\/>/g)||[]).length!==2)failures.push('Both Current wind surfaces must use the same normalized wind/gust component.');
 const windPair=await readFile(new URL('../src/design-recoding/WindPair.tsx',import.meta.url),'utf8');
 for(const token of ['wind(speed,unit)','wind(gust,unit)','Number.isFinite(direction)','<WindDirectionArrow direction={direction} gust={gust}/>'])if(!windPair.includes(token))failures.push('Canonical wind/gust display missing: '+token);
-for(const token of ['dewPoint?:number','cloudBaseHft?:number','ceilingHft?:number','estimatedCloudBaseHft','baseHft<=3000','precipitationSampleIntervalSeconds(h)/3600','rate<=.5&&showerRate<.08','total<=.5'])
+for(const token of ['dewPoint?:number','cloudBaseHft?:number','ceilingHft?:number','estimatedCloudBaseFt','Math.min(...observed)*100','baseFt<=3000','precipitationSampleIntervalSeconds(h)/3600','rate<=.5&&showerRate<.08','total<=.5'])
  if(!precip.includes(token))failures.push(`Zentrale Niederschlagsplausibilisierung fehlt: ${token}`);
 for(const [name,text] of [['App',app],['Meteogramm',meteogram],['Routenwetter',route]])if(!text.includes('dewPoint:'))failures.push(`${name} übergibt den Taupunkt nicht an die zentrale Plausibilisierung.`);
 for(const token of ['pushVisibleLocationName','pushLocationPhrases','am Standort','bei ${name}','body:thunderPushBody(result,favorite)'])if(!worker.includes(token))failures.push(`Push-Ortsbezug fehlt: ${token}`);

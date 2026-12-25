@@ -50,6 +50,11 @@ export function nearestUnifiedTime(times:string[],target:number){
  const nearest=times.filter(time=>Number.isFinite(Date.parse(time))).reduce<string|undefined>((best,time)=>!best||Math.abs(Date.parse(time)-target)<Math.abs(Date.parse(best)-target)?time:best,undefined);
  return nearest&&Math.abs(Date.parse(nearest)-target)<=90*60000?nearest:undefined;
 }
+/** The term to offer when the model has terms, but none near the chosen time. */
+export function missingTermAt(times:string[],target:number){
+ if(!Number.isFinite(target)||nearestUnifiedTime(times,target))return undefined;
+ return times.filter(time=>Number.isFinite(Date.parse(time))).reduce<string|undefined>((best,time)=>!best||Math.abs(Date.parse(time)-target)<Math.abs(Date.parse(best)-target)?time:best,undefined);
+}
 export function nearestUnifiedFrame(frames:NativeFrameRef[],target:number){
  if(!Number.isFinite(target))return undefined;
  const nearest=frames.reduce<NativeFrameRef|undefined>((best,next)=>!best||Math.abs(Date.parse(next.time)-target)<Math.abs(Date.parse(best.time)-target)?next:best,undefined);

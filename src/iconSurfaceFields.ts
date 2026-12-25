@@ -1,5 +1,6 @@
 import type {NativeField,NativeFieldKind,NativeFrameRef,NativeIndex} from './nativeModelFields';
 import type {SynopticIndex,SynopticModel} from './nativeSynopticFields';
+import {overviewFrames} from './iconOverviewCatalog';
 import {seasonalMapFrames,seasonalMapKinds} from './nativeSeasonalComposite';
 /** Surface maps of the ICON models that DWD offers as GRIB, not as WMS.
  * They belong to the model's synoptic index: one run, one catalogue, one base.
@@ -33,14 +34,23 @@ export function iconSurfaceSelection(synoptic:SynopticIndex|null|undefined,id:st
  const index=iconSurfaceIndex(synoptic,id);if(!index||!isSurfaceModel(id))return null;
  return seasonalMapKinds(parameter)?(seasonalMapFrames(index,parameter).length?index:null):SINGLE[id].includes(parameter)&&index.products[parameter as NativeFieldKind]?index:null;
 }
+/** Parameters DWD does offer as WMS, finer and with more terms than MID's files. While that service does not
+ * answer, the published overview fields of the same model stand in, without a second file. */
+const SUBSTITUTE:Partial<Record<string,readonly string[]>>={'icon-eu':['temperature','precipitation'],icon:['temperature']};
+export function iconSurfaceSubstitute(synoptic:SynopticIndex|null|undefined,id:string,parameter:string):NativeIndex|null{
+ const model=synoptic?.models[id];if(!model||!isSurfaceModel(id)||!SUBSTITUTE[id]?.includes(parameter))return null;
+ const kind=parameter as NativeFieldKind,frames=overviewFrames(model,id).filter(f=>kind!=='precipitation'||f.intervalHours===1).map(f=>kind==='temperature'?{...f,intervalHours:0}:f);
+ return frames.length?{schema:ICON_SURFACE_SCHEMA,modelId:id,sampling:'nearest-native-cell',run:model.run,products:{[kind]:{unit:UNITS[kind]!,frames}}}:null;
+}
 export function iconSurfaceSources(synoptic:SynopticIndex|null|undefined,parameter:string){
  return (['icon-d2','icon-eu','icon'] as const).filter(id=>iconSurfaceSelection(synoptic,id,parameter)).map(id=>({id,label:synoptic!.models[id].label,resolutionKm:synoptic!.models[id].resolutionKm,sourceGrid:'native' as const}));
 }
-type Wire={schema?:string;model?:string;modelId?:string;run:string;time:string;kind?:string;unit?:string;scale?:number;sampling?:string;cloudUnit?:string;cloudScale?:number;lats:number[];lons:number[];values?:(number|null)[];cloud?:(number|null)[]};
+type Wire={schema?:string;model?:string;modelId?:string;run:string;time:string;kind?:string;unit?:string;scale?:number;sampling?:string;cloudUnit?:string;cloudScale?:number;lats:number[];lons:number[];values?:(number|null)[];cloud?:(number|null)[];intervalHours?:number;units?:Record<string,string>;temperature?:(number|null)[];rate?:(number|null)[]};
 export function validateIconSurfaceField(raw:unknown,index:NativeIndex,ref:NativeFrameRef,kind:NativeFieldKind):NativeField{
- const d=raw as Wire,id=index.modelId,cloud=kind==='cloud',values=cloud?d?.cloud:d?.values,limit=LIMITS[kind];
+ const d=raw as Wire,id=index.modelId,cloud=kind==='cloud',overview=d?.schema==='mid.icon.overview.v1',values=overview?kind==='temperature'?d.temperature:kind==='precipitation'?d.rate:undefined:cloud?d?.cloud:d?.values,limit=LIMITS[kind];
  const axis=(a:number[],low:number,high:number)=>Array.isArray(a)&&a.length>=10&&a.length<2000&&a[0]>=low&&a.at(-1)!<=high&&a.every((v,i)=>Number.isFinite(v)&&(!i||v>a[i-1]&&Math.abs(v-a[i-1]-(a[1]-a[0]))<1e-5));
- const identity=cloud?d?.schema==='mid.cloud-weather.field.v1'&&d.model===id&&d.cloudUnit==='%'&&d.cloudScale===.1:d?.schema==='mid.icon.surface-field.v1'&&d.modelId===id&&d.kind===kind&&d.unit===UNITS[kind]&&d.scale===.1&&d.sampling==='nearest-native-cell';
+ // The mean rate of exactly one hour is the hourly amount.
+ const identity=overview?d.model===id&&d.sampling==='nearest-native-cell'&&(kind==='temperature'?d.units?.temperature==='°C':d.units?.rate==='mm/h'&&d.intervalHours===1&&ref.intervalHours===1):cloud?d?.schema==='mid.cloud-weather.field.v1'&&d.model===id&&d.cloudUnit==='%'&&d.cloudScale===.1:d?.schema==='mid.icon.surface-field.v1'&&d.modelId===id&&d.kind===kind&&d.unit===UNITS[kind]&&d.scale===.1&&d.sampling==='nearest-native-cell';
  if(!identity||!limit||!id||!isSurfaceModel(id)||d.run!==index.run||d.time!==ref.time||!axis(d.lats,29.5,70.5)||!axis(d.lons,-23.5,62.5))throw new Error('ICON-Bodenfeld: Modell, Termin, Einheit oder Raster ungültig.');
  if(!Array.isArray(values)||values.length!==d.lats.length*d.lons.length||values.some(v=>v!==null&&(!Number.isInteger(v)||v<limit[0]*10||v>limit[1]*10))||values.filter(v=>v!==null).length<values.length*coverage(id,kind))throw new Error('ICON-Bodenfeld: Werte unvollständig oder außerhalb des Bereichs.');
  return {schema:'mid.icon.surface-field.v1',modelId:id,sampling:'nearest-native-cell',run:d.run,time:d.time,kind,unit:UNITS[kind]!,scale:.1,lats:d.lats,lons:d.lons,values:values.map(v=>v===null?NaN:v),isobars:[]};

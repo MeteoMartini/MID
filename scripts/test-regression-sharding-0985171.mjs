@@ -16,35 +16,19 @@ assert.equal(new Set(assigned).size,tests.length,'Kein Regressionstest darf in z
 assert.deepEqual(new Set(assigned),new Set(tests),'Kein Regressionstest darf durch Sharding fehlen.');
 const mapKey=row=>`${row.width}:${row.theme}:${row.design}`;
 const fullMap=mapBrowserCases(),groups=['1/3','2/3','3/3'],partition=groups.flatMap(mapBrowserCases);
-assert.equal(fullMap.length,24,'6 Breiten, zwei Themes und zwei Designs bleiben verpflichtend.');
-assert.equal(partition.length,24,'Kein Karten-Browserfall darf beim Laufzeit-Balancing entfallen.');
-assert.equal(new Set(partition.map(mapKey)).size,24,'Alle Browserfälle müssen genau einem Job zugeordnet sein.');
+assert.equal(fullMap.length,12,'6 Breiten und zwei Themes im einzigen erreichbaren Design bleiben verpflichtend.');
+assert.equal(partition.length,12,'Kein Karten-Browserfall darf beim Laufzeit-Balancing entfallen.');
+assert.equal(new Set(partition.map(mapKey)).size,12,'Alle Browserfälle müssen genau einem Job zugeordnet sein.');
 assert.deepEqual(new Set(partition.map(mapKey)),new Set(fullMap.map(mapKey)),'Vollständige Browsermatrix muss erhalten bleiben.');
-assert.deepEqual(groups.map(group=>mapBrowserCases(group).length),[9,8,7],'9/8/7-Gruppierung auf Basis originaler CI-Laufzeiten bleibt verbindlich.');
 assert.deepEqual(mapBrowserRunPlan(),groups,'Alle drei Pflichtgruppen bleiben aktiv.');
 assert.equal(mapBrowserMemoryProbe('1/3'),true,'20 Reload-/GC-Memory-Zyklen bleiben zwingend vorhanden.');
 for(const group of ['2/3','3/3'])assert.equal(mapBrowserMemoryProbe(group),false,'Memory-Probe darf nicht doppelt laufen.');
 assert.equal(groups.filter(group=>mapBrowserMemoryProbe(group)).length,1,'Exactly one full 20-cycle memory probe, never omitted or duplicated');
-for(const [width,theme,design,from,to] of [[1440,'light','classic','3/3','1/3'],[844,'dark','classic','1/3','2/3'],[1024,'dark','classic','2/3','3/3'],[1024,'light','classic','2/3','1/3'],[1440,'dark','classic','1/3','3/3'],[1440,'dark','next','1/3','2/3'],[844,'dark','next','1/3','2/3'],[412,'dark','next','3/3','1/3'],[412,'dark','classic','3/3','1/3']]){
- const match=row=>row.width===width&&row.theme===theme&&row.design===design;
- assert.ok(!mapBrowserCases(from).some(match),'Moved complete case must not stay on overloaded source shard: '+width+'/'+theme+'/'+design);
- assert.equal(mapBrowserCases(to).filter(match).length,1,'Moved complete case must be tested once at destination: '+width+'/'+theme+'/'+design);
-}
-for(const [width,theme,from,to] of [[844,'light','1/3','3/3'],[390,'dark','3/3','2/3'],[1024,'dark','2/3','3/3']])for(const design of width===1024?['classic']:['next','classic']){
- const match=row=>row.width===width&&row.theme===theme&&row.design===design;
- assert.equal(mapBrowserCases(to).filter(match).length,1,'Every complete exchanged theme case is required exactly once at its destination');
- assert.ok(!mapBrowserCases(from).some(match),'Transferred case must not execute a second time');
-}
 for(const width of [320,390,412,844,1024,1440])assert.equal(mapBrowserCaseConcurrency(width),2,'Bounded GPU concurrency contract');
 const surroundings=groups.flatMap(group=>mapBrowserSurroundingsCases(mapBrowserCases(group)));
 const expectedSurroundings=fullMap.filter(row=>row.design==='next'&&row.width<1024);
 assert.equal(surroundings.length,expectedSurroundings.length);
 assert.deepEqual(new Set(surroundings.map(mapKey)),new Set(expectedSurroundings.map(mapKey)),'Every mobile/tablet surroundings theme exactly once');
-for(const design of ['next','classic'])assert.equal(mapBrowserCases('3/3').filter(row=>row.width===412&&row.theme==='light'&&row.design===design).length,1,'Retain 412 light pair in group 3');
-const movedCase={width:1024,theme:'light',design:'next'};
-assert.ok(!mapBrowserCases('3/3').some(row=>mapKey(row)===mapKey(movedCase)),'Complete 1024px light/next leaves overloaded shard 3');
-assert.ok(!mapBrowserCases('1/3').some(row=>mapKey(row)===mapKey(movedCase)),'No duplicate of exchanged desktop case');
-assert.equal(mapBrowserCases('2/3').filter(row=>mapKey(row)===mapKey(movedCase)).length,1,'Complete 1024px light/next runs once on measured lower-cost shard 2');
 
 assert.deepEqual(REGRESSION_HEAVY_SHARDS['heavy-browser-state'],['test-favorite-selection-browser-0985189.mjs','test-forecast-display-persistence-0985166.mjs','test-fourteen-css-lazy-0985339.mjs','test-ensemble-plot-browser-0952.mjs'],'Real Recharts and full ShortTerm UTCI QA must run exactly once in existing mandatory browser-state shard, never bypassed or duplicated');
 assert.deepEqual(REGRESSION_HEAVY_SHARDS['heavy-native-map'],['test-adaptive-native-maps-0985141.mjs']);

@@ -31,7 +31,7 @@ const entry=`import React from'react';import{createRoot}from'react-dom/client';i
 const server=await createServer({root,cacheDir:join(root,'node_modules/.vite-mid-profile-qa'),server:{host:'127.0.0.1',port:0,watch:null,hmr:false},plugins:[{name:'current-skybar-fixture',enforce:'pre',transform(code,id){if(id.split('?')[0]===join(root,'src/App.tsx'))return code+'\nexport{Current,CurrentNowcards};';if(id.split('?')[0]===join(root,'src/ForecastCockpit.tsx'))return code+'\nexport{ShortTermRibbon};';},configureServer(server){server.middlewares.use('/__sky230',(req,res)=>{res.setHeader('content-type','text/html');res.end(`<!doctype html><html lang='de'><head><meta name='viewport' content='width=device-width,initial-scale=1'>${sheets.map(s=>`<link rel='stylesheet' href='/src/${s}'>`).join('')}</head><body><div id='root'></div><script type='module' src='/__sky230-entry.tsx'></script></body></html>`)});server.middlewares.use('/__sky230-entry.tsx',async(req,res)=>{res.setHeader('content-type','application/javascript');res.end((await server.transformRequest('/__sky230-fixture.tsx'))?.code??'')});},resolveId(id){if(id==='/__sky230-fixture.tsx')return id},load(id){if(id==='/__sky230-fixture.tsx')return entry}}]});
 await server.listen();const browser=await chromium.launch({headless:true,...(executablePath?{executablePath}:{}),args:['--no-sandbox']});console.log('MID browser',browser.version(),executablePath||'Playwright bundled');let cases=0;
 try{
- await runBrowserCases(browserCases(process.env.MID_PROFILE_QA_WIDTH?[Number(process.env.MID_PROFILE_QA_WIDTH)]:[320,390,412,844,1024,1440,1536,1920],['light','dark'],['classic','next'],['band','squares']),async([width,theme,design,mode])=>{
+ await runBrowserCases(browserCases(process.env.MID_PROFILE_QA_WIDTH?[Number(process.env.MID_PROFILE_QA_WIDTH)]:[320,390,412,844,1024,1440,1536,1920],['light','dark'],['next'],['band','squares']),async([width,theme,design,mode])=>{
   const context=await browser.newContext({viewport:{width,height:width===844?390:1000}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',msg=>{if(msg.type()==='error')console.log(msg.text())});
   await page.addInitScript(({theme,design})=>{localStorage.setItem('mid:current-metrics-open','0');localStorage.setItem('mid:forecastCockpit:profileLegendVisible','0')},{theme,design});
   await page.goto(`http://127.0.0.1:${server.config.server.port}/__sky230?mode=${mode}&theme=${theme}&design=${design}`);await page.waitForSelector('.current-weather-thread-sky svg');await page.waitForSelector('[data-mid-skybar="profile"]');
@@ -78,7 +78,7 @@ try{
  // counted touch profiles for the narrow hour-hitlayer regression.
  let touchCases=0;
  const touchWidths=process.env.MID_PROFILE_QA_WIDTH?[Number(process.env.MID_PROFILE_QA_WIDTH)]:[320,390];
- for(const width of touchWidths)for(const theme of ['light','dark'])for(const design of ['classic','next']){
+ for(const width of touchWidths)for(const theme of ['light','dark'])for(const design of ['next']){
   const context=await browser.newContext({viewport:{width,height:width===844?390:1000},isMobile:true,hasTouch:true,serviceWorkers:'block'}),page=await context.newPage(),errors=[],externalRequests=[];
   try{
    page.on('pageerror',error=>errors.push(error.message));
@@ -95,7 +95,7 @@ try{
  }
  // Keep all 64 desktop-input and eight touch profiles unchanged. Reuse four
  // narrow Next fixture pages for eight additional 150%/200% text states. Normal
- // text is already measured in the existing narrow Classic/Next band profiles.
+ // text is already measured in the existing narrow band profiles.
  let enlargedTextCases=0;
  const textWidths=process.env.MID_PROFILE_QA_WIDTH?[Number(process.env.MID_PROFILE_QA_WIDTH)].filter(width=>width===320||width===390):[320,390];
  for(const width of textWidths)for(const theme of ['light','dark']){
@@ -115,5 +115,5 @@ try{
  }
  console.log(`MID235 profile details: ${accessibilityReport.normal.length} existing normal-text profiles and ${enlargedTextCases} additional measured 150%/200% text states; actual dt/dd and temperature groups, header, local clipping and unchanged text.`);
  console.log(`MID235 hour hitlayer: ${touchCases} additional touch profiles; ordinary centers and painted columns, native Home/End, existing hour steppers and ordinary toolbar targets.`);
- console.log(`MID235 browser: ${cases} Current/Today cases; configured viewports including wide desktop and landscape, light/dark, Classic/Next, band/squares; real 15-minute light rain, shared descriptions and no overflow.`);
+ console.log(`MID235 browser: ${cases} Current/Today cases; configured viewports including wide desktop and landscape, light/dark, band/squares; real 15-minute light rain, shared descriptions and no overflow.`);
 }finally{await browser.close();await server.close()}

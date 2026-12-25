@@ -1,3 +1,23 @@
+# MID v0.9.85.690
+
+- Der Extremwetter-Ausblick fällt nicht mehr aus, wenn nur einer der Prognosedienste sein Kontingent erreicht hat. Gefahrenflächen liegen an der richtigen Stelle, und fehlende Daten heißen „unbekannt“ statt 0 %.
+- Amtliche Regen-, Schnee- und Windwarnungen zeigen die Mengen des DWD vollständig, zum Beispiel „40–60 mm · örtlich bis 80 mm“ oder „38–47 kt“.
+- Schnee- und Regenmengen werden in der Kurzfrist nicht mehr mit vermischten Einheiten berechnet.
+- Hinweise zu Nebel, Frost, Hitze und Seegang nennen genauere Werte.
+
+# MID v0.9.85.689
+
+- Die 7-Tage-Kurve wird in echter Bildschirmbreite gezeichnet und ist auf dem Handy gut lesbar.
+- Temperaturfarben nach ECMWF sind jetzt Standard. Wer früher eine andere Prognose-Einstellung geändert hat, muss sie gegebenenfalls einmal einschalten.
+- Der regelmäßige Widget-Export enthält zusätzlich 14-Tage-Ensembles für Temperatur, Niederschlag und Wind.
+- Widget-Einstellungen gehen nicht mehr verloren, wenn die App direkt nach einer Änderung geschlossen wird.
+
+# MID v0.9.85.688
+
+- Antwortet der DWD-Kartendienst nicht, zeigen Temperatur- und Niederschlagskarten nach acht Sekunden geprüfte Daten desselben Modells, mit Hinweis und Knopf zum erneuten Laden.
+- Die Darstellung „Auto“ zeigt Temperatur, Wind, Böen, Bewölkung und Niederschlag neben dem Radar als farbige Fläche statt nur als dünne Linien.
+- Hat eine Karte für „Jetzt“ keinen Termin, sagt sie das und bietet den nächsten an.
+
 # MID v0.9.85.687
 
 - Amtliche Warnungen des DWD und von MeteoSchweiz nennen den Höhenbereich, zum Beispiel „Nur oberhalb 1500 m“, und ordnen den gewählten Ort ein. Die Warnung bleibt immer sichtbar.

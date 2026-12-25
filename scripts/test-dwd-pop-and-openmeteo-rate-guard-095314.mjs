@@ -39,7 +39,7 @@ assert.match(guard,/jsonInflight=new Map<string,JsonSharedTask>\(\)/);
 assert.match(guard,/subscribeJson<T>/);
 assert.match(guard,/MAX_RETRY_AFTER_MS=24\*60\*60\*1000/);
 assert.match(guard,/response\.status===429/);
-assert.match(guard,/priority==='background'&&cooldownUntil>Date\.now\(\)/);
+assert.match(guard,/priority==='background'&&cooldownAt\(url\)>Date\.now\(\)/);
 assert.match(guard,/const signal=init\.signal\?\?undefined/);
 assert.doesNotMatch(guard,/acquire\(priority,init\.signal\)/);
 

@@ -22,7 +22,7 @@ const js=bundle.outputFiles.find(file=>file.path.endsWith('.js')).text,css=readF
 const server=createServer((request,response)=>{response.setHeader('Content-Type',request.url==='/qa.js'?'application/javascript':request.url==='/qa.css'?'text/css':'text/html;charset=utf-8');response.end(request.url==='/qa.js'?js:request.url==='/qa.css'?css:`<!doctype html><html data-mid-design="next" data-theme="dark"><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="/qa.css"></head><body><div id="root"></div><script src="/qa.js"></script></body></html>`)});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true,executablePath:process.env.MID_BROWSER_EXECUTABLE||undefined,args:['--no-sandbox']});let cases=0;
-try{for(const design of ['next','classic'])for(const theme of ['light','dark'])for(const [width,height] of [[320,640],[393,852],[852,393],[834,1112],[1440,900]])for(const safe of [0,47]){
+try{for(const design of ['next'])for(const theme of ['light','dark'])for(const [width,height] of [[320,640],[393,852],[852,393],[834,1112],[1440,900]])for(const safe of [0,47]){
  const page=await browser.newPage({viewport:{width,height}}),errors=[],name=`${design} ${theme} ${width}x${height} safe ${safe}`;page.on('pageerror',error=>errors.push(error.message));
  const cdp=await page.context().newCDPSession(page);await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:safe,topMax:safe}});
  await page.goto(`http://127.0.0.1:${server.address().port}`);await page.evaluate(([d,t])=>{document.documentElement.dataset.midDesign=d;document.documentElement.dataset.theme=t},[design,theme]);
@@ -34,7 +34,9 @@ try{for(const design of ['next','classic'])for(const theme of ['light','dark'])f
  const plate=await page.evaluate(()=>{const s=getComputedStyle(document.querySelector('.selected-place-bar'),'::before');return{opacity:s.opacity,bg:s.backgroundColor,left:parseFloat(s.left),right:parseFloat(s.right),top:parseFloat(s.top)}});
  assert.equal(plate.opacity,'1');assert.match(plate.bg,/^rgb\(/,'opaque plate');assert.ok(plate.left<=-width+1&&plate.right<=-width+1,`${name}: edge to edge`);assert.ok(plate.top<=-safe,`${name}: covers the status bar area`);
  const controls=await page.evaluate(()=>{const c=document.querySelector('#controls').getBoundingClientRect();return c.top>=document.querySelector('.selected-place-bar').getBoundingClientRect().bottom-1||getComputedStyle(document.querySelector('#controls')).position!=='sticky'});assert.ok(controls,`${name}: other sticky controls stay below`);
- await page.getByRole('button',{name:'46 Tage',exact:true}).click();await page.waitForTimeout(80);
+ await page.getByRole('button',{name:'46 Tage',exact:true}).click();
+ // Wait for the scroll itself, not a fixed 80 ms: a busy runner may need longer. The assertion stays the same.
+ await page.waitForFunction(()=>{const gap=document.querySelector('#target').getBoundingClientRect().top-document.querySelector('.selected-place-bar').getBoundingClientRect().bottom;return gap>=0&&gap<40},undefined,{timeout:5000}).catch(()=>{});
  const target=await page.evaluate(()=>document.querySelector('#target').getBoundingClientRect().top-document.querySelector('.selected-place-bar').getBoundingClientRect().bottom);assert.ok(target>=0&&target<40,`${name}: target ${target}`);
  await page.evaluate(()=>window.qa({name:'Sankt-Andreasberg-Untertürkheim · Ferienhaus der Großeltern'}));await page.waitForTimeout(60);const long=await measure();assert.equal(long.overflow,false,`${name}: long name`);assert.ok(long.tabs.every(tab=>tab.inside&&tab.hit),`${name}: long name tabs`);
  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--mid-context-bar')),`${Math.ceil(long.height)}px`,'measured offset follows the wrapped name');

@@ -1,3 +1,15 @@
+# MID v0.9.85.690 · Extremwetter-Ausblick repariert, Warnmengen und Schneemengen richtig
+
+- Promovierte v0.9.85.689: Main = mid-stable = Tag 592cf2adf0098e73aeba51522f9b1eef438f4698.
+
+# MID v0.9.85.689 · Lesbare 7-Tage-Kurve, 14-Tage-Ensembles im Widget-Export
+
+- Promovierte v0.9.85.688: Main = mid-stable = Tag 6f94d41b96e6d1bc0b4b4734bad3bfc3b68298bb.
+
+# MID v0.9.85.688 · Karten bleiben bei DWD-Ausfall sichtbar, kürzerer Release-Ablauf
+
+- Promovierte v0.9.85.687: Main = mid-stable = Tag a336f234b8c41c9e19ba62fd8c5c0388a5e5ce92.
+
 # MID v0.9.85.687 · Höhenangaben bei amtlichen Warnungen, genauere Windwerte, Satellit neben Radar
 
 - Promovierte v0.9.85.686: Main = mid-stable = Tag 3a7d67e62913b1242a303b3c8c50868981bc6b1e.
