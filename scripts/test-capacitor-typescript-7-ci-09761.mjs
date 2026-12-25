@@ -5,7 +5,7 @@ const [pkgText,configText,installWorkflow,contract,baselineText]=await Promise.a
  read('package.json'),read('capacitor.config.json'),read('ci/github/workflows/install-mid.yml'),read('MID_TYPESCRIPT_7_COMPATIBILITY_CONTRACT.md'),read('MID_BASELINE.json')
 ]);
 const pkg=JSON.parse(pkgText),config=JSON.parse(configText),baseline=JSON.parse(baselineText),test='scripts/test-capacitor-typescript-7-ci-09761.mjs';
-assert.equal(pkg.devDependencies?.typescript,'7.0.2');
+assert.equal(pkg.devDependencies?.typescript,'7.1.2');
 assert.equal(pkg.devDependencies?.['@capacitor/cli'],'8.6.3');
 assert.deepEqual(config,{appId:'app.midwx.weather',appName:'MID Wetter',webDir:'dist'});
 await assert.rejects(access(new URL('capacitor.config.ts',root)),/ENOENT/,'TS-Konfigurationsdatei darf im Release nicht parallel liegen.');

@@ -1,3 +1,11 @@
+# Gebündelte Bibliotheksupdates · Kandidat .685, 25.12.2026
+
+- **MapLibre GL JS: 6.23.1** / MapLibre GL JS 6.23.1 (Style-Spec 27.7.0), **Vite: 8.4.5** (Rolldown 1.5.1, 16 Plattformbindungen), **TypeScript: 7.1.2** / TypeScript 7.1.2, **PostCSS: 8.5.35**, **Lucide React: 1.94.0** und `@types/react` 19.3.4 als Lockauflösung bei unverändertem Manifestbereich.
+- Quelle: Dependabot #1309 `568e37a6d2526e9740458563d5d01c38083fc2a1` / Entwurf #1318. Abweichend davon MapLibre 6.23.1 statt 6.23.0 und Vite 8.4.5 statt 8.4.4 (jeweils spätere Fehlerkorrekturen, mindestens drei Tage veröffentlicht).
+- Nutzen laut Anbieter: MapLibre 6.23.0 gibt GPU-Speicher und beendete Worker beim Entfernen von Karten frei und nutzt beim Herauszoomen vorhandene Kacheln weiter. Kein gemessener MID-Leistungsgewinn und kein Gerätenachweis. Quellen: https://github.com/maplibre/maplibre-gl-js/releases/tag/v6.23.0 ; https://github.com/maplibre/maplibre-gl-js/releases/tag/v6.23.1
+- Lockfile durch npm 10 erzeugt; geändert sind nur diese Familien und ihre transitiven Pakete. Die SRI-Sollwerte der Prüfungen stammen aus diesen Lockeinträgen. React-, Capacitor- und Recharts-Familie, Security-Overrides und Budgets unverändert.
+- Rückweg: vor Merge Entwurf halten, danach qualifiziertes Gegenrelease.
+
 # CodeQL 4.39.7 · begrenzte Security-Vorbereitung auf .654, 21.12.2026
 
 ### Reguläre Integration CodeQL4.39.7 in .656
