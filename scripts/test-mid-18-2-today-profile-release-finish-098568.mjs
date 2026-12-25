@@ -34,7 +34,7 @@ for(const token of [
  'className={`cockpit-now90 ${shortTermStyles.now90}`}',
  'className="cockpit-meteogram-pro cockpit-weather-profile"',
  'className="cockpit-hourly-preview-shell"',
- '24 Stunden ·'
+ 'Stündlich · 24 h'
 ]) assert.ok(forecast.includes(token),`Forecast-Struktur fehlt: ${token}`);
 
 for(const forbidden of [
