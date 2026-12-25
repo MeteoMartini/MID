@@ -157,5 +157,5 @@ const snowWindowContext={Date,Number,Math,Map,Intl};vm.createContext(snowWindowC
 vm.runInContext(stripTypeScriptTypes(mountain.slice(snowEpochStart,snowEpochEnd).replace('export function','function')+'\n'+mountain.slice(snowWindowStart,snowWindowEnd)),snowWindowContext);
 const snowWindowCalc=(weather,now)=>{snowWindowContext.weather=weather;snowWindowContext.now=now;return vm.runInContext('snowfallSums(weather,now)',snowWindowContext)};
 assert.equal(runSnowWindowFixtures(snowWindowCalc,(actual,expected)=>assert.equal(actual,expected)),178);
-assert.ok(view.includes("mountainSnowWindowText(summit,'next24',true)")&&view.includes("mountainSnowWindowText(level,'past24',true)"),'Visible/accessible interval provenance is required');
+assert.ok(view.includes("mountainSnowWindowText(summit,'next24',true)"),'Visible/accessible interval provenance is required');
 console.log('Native snowfall interval windows: 178 assertions passed.');

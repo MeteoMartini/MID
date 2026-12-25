@@ -109,6 +109,11 @@ export default{async fetch(request,env){
  if(mode==='dwd-hymecng-meta'){try{return json({...await dwdHymecNgMetadata(request),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=120, stale-while-revalidate=120'})}catch(error){return json({available:false,error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
  if(mode==='dwd-precipitation-type-meta'){try{return json({...await dwdPrecipitationTypeMeta(),version:WORKER_VERSION},200,{'cache-control':'public, max-age=240, stale-while-revalidate=180'})}catch(error){return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION},502,{'cache-control':'no-store'})}}
  if(mode==='dwd-precipitation-type-info'){try{return json({...await dwdPrecipitationTypeInfo(request),version:WORKER_VERSION},200,{'cache-control':'public, max-age=120'})}catch(error){return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION},502,{'cache-control':'no-store'})}}
+ if(mode==='mountain-snow'){
+  const points=mountainSnowPoints(u.searchParams.get('points'));if(!points)return json({error:'Ungültige Höhenpunkte',version:WORKER_VERSION},400,{'cache-control':'no-store'});
+  try{return json({...await mountainSnowReport(u.origin,points),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=600'})}
+  catch{return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+ }
  if(mode==='dwd-pollen'){try{return json({...await dwdPollenForecast(),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=3600, stale-while-revalidate=3600'})}catch(error){return json({regions:[],pollenTypes:[],forecasts:[],error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
  if(mode==='opera-raster-file')return operaRasterFileResponse(request);
  if(mode==='radolan-yw-file')return radolanYwFileResponse(request);

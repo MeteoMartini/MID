@@ -74,6 +74,10 @@ export function browserPrelude(favorite,location,mountain,diagnosticMode){
     for(const key of (url.searchParams.get('hourly')||'').split(','))if(key&&key!=='time')hourly[key]=ensembleTimes.map((_,i)=>key.includes('spread')?180:key.includes('temperature_850hPa')?-5+Math.sin(i/24):key.includes('geopotential_height_850hPa')?1500:key.includes('snowfall_height')?1200:key.includes('freezing_level_height')?1450:null);
     return json({timezone:'Europe/Vienna',utc_offset_seconds:7200,hourly});
    }
+   if(url.searchParams.get('mode')==='mountain-snow'){
+    const rows=url.searchParams.get('points').split(';').map(cells=>cells.split(',').map(Number)),station=(lat,lon,elevation,name,cm)=>({id:'T'+elevation,name,provider:'Teststation mit langem Betreibernamen',url:'https://lawinen.report/weather/stations',license:'CC BY 4.0',kind:'automatic',lat,lon,elevation,distanceKm:1.2,series:[[now-7*24*hourMs,cm?cm-40:0],[now-hourMs,cm]]});
+    return json({schema:'mid-mountain-snow-v1',levels:rows.map(([lat,lon,elevation],index)=>rows.length===3&&index===1?null:station(lat,lon,elevation+28,'Hochgebirgs-Schneemessstation mit langem Namen',index===0?0:136)),nearby:[station(rows[0][0],rows[0][1],rows[0][2]+410,'Weitere Messstation',120)],unavailable:[]});
+   }
    if(url.searchParams.get('mode')==='geosphere-snow'&&url.searchParams.get('alpine')==='1'){
     const elevation=pointElevation(url.searchParams.get('elevation')),lat=Number(url.searchParams.get('lat')),lon=Number(url.searchParams.get('lon')),point=levels.reduce((best,candidate)=>Math.abs(candidate.elevation-elevation)<Math.abs(best.elevation-elevation)?candidate:best);
     const station={stationName:'Hochgebirgs-Schneemessstation Kitzbüheler Alpen · Teststation mit langem Namen',stationId:'MID-ALBINA-'+point.role,stationElevation:elevation+28,lat,lon,distanceKm:0,heightDifferenceM:28,observedAt:new Date().toISOString(),provider:'ALBINA / Lawinen.report',operator:'LWD Tirol',qcLabel:'Rohdaten, nicht qualitätsgeprüft'};
