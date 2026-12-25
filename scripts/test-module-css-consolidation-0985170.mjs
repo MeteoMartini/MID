@@ -239,6 +239,11 @@ function historicalDisplaySource(name,source){
 
  // User decision 24.12.2026: coming days share the daily wind resolution of the 7/14-day views.
  if(name==='Widget')for(const key of ['wind','gust']){const current='{dailyWindLabel(d.'+key+',unit,dailyForecastLead(d.date,timezone))}',historical='{wind(d.'+key+',unit)}';assert.equal(source.split(current).length-1,1,'Reviewed daily wind display must occur exactly once: '+key);source=source.replace(current,historical);}
+ // Missing wind direction is named instead of drawn as a north arrow; every other character stays pinned.
+ for(const [current,historical] of {
+  windDirectionDescription:[["if(!Number.isFinite(deg))return'Windrichtung nicht verfügbar';",""]],
+  WindDirectionArrow:[["const description=windDirectionDescription(direction);if(!Number.isFinite(direction))return <span role=\"img\" aria-label={description} title={description}>–</span>;const to=windToDegrees(direction),","const to=windToDegrees(direction),description=windDirectionDescription(direction),"]]
+ }[name]??[]){assert.equal(source.split(current).length-1,1,name+': reviewed missing-direction delta must occur exactly once');source=source.replace(current,historical);}
  if(name==='Widget'){const current="style={{width:`${previewWidth}px`,'--mid-temperature-text':dark?'#f3f8ff':'#11253d'} as CSSProperties}",historical="style={{width:`${previewWidth}px`}}";assert.equal(source.split(current).length-1,1,'Reviewed widget text theme owner must occur exactly once');source=source.replace(current,historical);}
  if(name==='Forecast'){const current='<div className="forecast-barwrap" style={{gridTemplateColumns:\'max-content minmax(0,1fr) max-content\'}}>',historical='<div className="forecast-barwrap">';assert.equal(source.split(current).length-1,1,'Reviewed temperature text must fit its background');source=source.replace(current,historical);}
  if(name==='Forecast')for(const [current,historical] of [["color:minTone.textColor","color:minTone.color"],["color:maxTone.textColor","color:maxTone.color"]]){assert.equal(source.split(current).length-1,1,'Reviewed temperature text delta must occur exactly once');source=source.replace(current,historical);}

@@ -47,3 +47,17 @@ describe('missing wind is never calm or north',()=>{
   expect(localFrontCandidate(hours(NaN),place)).toBeNull();
  });
 });
+
+describe('missing weather code follows the known cloud cover',()=>{
+ it.each([[0,0],[30,1],[70,2],[95,3]])('hour: %s %% cloud is code %s',(cloud,code)=>{
+  expect(mapHours(weather({}, {weather_code:[null],cloud_cover:[cloud]}))[0].code).toBe(code);
+ });
+ it('day: uses the cloud cover of its own hours only',()=>{
+  expect(mapDays(weather({weather_code:[null]},{cloud_cover:[5]}))[0].code).toBe(0);
+  expect(mapDays(weather({weather_code:[null]},{time:['2026-12-26T12:00'],cloud_cover:[5]}))[0].code).toBe(3);
+ });
+ it('keeps delivered codes and forecast rain',()=>{
+  expect(mapHours(weather({}, {weather_code:[45],cloud_cover:[5]}))[0].code).toBe(45);
+  expect(mapHours(weather({}, {weather_code:[null],cloud_cover:[100],precipitation:[2],rain:[2],precipitation_probability:[90]}))[0]).toMatchObject({code:3,precipitation:2,rain:2});
+ });
+});

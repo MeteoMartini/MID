@@ -53,6 +53,15 @@ test('unknown contract, missing independent contract, traversal, digest mismatch
   await withFetch(f.fetch,()=>assert.rejects(readRucDataCatalog(new AbortController().signal,independent),error=>error instanceof Error&&error.name!=='AssertionError'));
  }
 });
+test('a snapshot that Pages does not serve yet is retried within the same verified pointer',async()=>{
+ const absent=()=>new Response('absent',{status:404}),f=clientFetch([root,absent(),raw.toString()]);
+ const r=await withFetch(f.fetch,()=>readRucDataCatalog(new AbortController().signal,independent));
+ assert.equal(r.meta.run,'2026-12-13T16:00');assert.deepEqual(f.calls.slice(1),[independent+ref.key,independent+ref.key]);
+ const gone=clientFetch([root,absent(),absent(),absent()]);
+ await withFetch(gone.fetch,()=>assert.rejects(readRucDataCatalog(new AbortController().signal,independent),/nicht verfügbar/));assert.equal(gone.calls.length,4,'bounded: three attempts, one pointer');
+ const controller=new AbortController(),stopped=clientFetch([root,absent()]);setTimeout(()=>controller.abort(Error('cancelled')),50);
+ await withFetch(stopped.fetch,()=>assert.rejects(readRucDataCatalog(controller.signal,independent),/cancelled/));assert.equal(stopped.calls.length,2,'no request after cancellation');
+});
 test('oversized immutable body is rejected before use',async()=>{
  const f=clientFetch([root,raw.toString()+'x']);
  await withFetch(f.fetch,()=>assert.rejects(readRucDataCatalog(new AbortController().signal,independent),/Größe/));
