@@ -10,9 +10,9 @@ for(const token of [
  'chartHeight=profileY(632)',
  'chartCanvasHeight=chartHeight',
  'timeLabelStepMs=(chartDataWidth<200?6:3)*3600000','profileHourGridPoints=profileHourlyPoints.filter',
- // Stündlich, solange die Symbole nebeneinander passen; sonst fasst ein Symbol zwei oder drei Stunden mit dem stärksten Wettercode zusammen.
+ // Stündlich, solange die Symbole nebeneinander passen; sonst fasst ein Symbol zwei oder drei Stunden mit dem bedeutsamsten Wetter zusammen.
  'weatherPictogramStep=[1,2,3].find(step=>step*chartDataWidth/24>=weatherPictogramSize)??3',
- 'item.point.code>best.point.code?item:best',
+ 'mostSignificantHour(group,item=>item.point.code)',
  'profileWeatherIconY=profileY(78)',
  "const visibleTemperatureExtreme=(kind:'max'|'min')",
  // Nur endliche Kurvenpunkte dürfen ein Extrem bilden; der gemeinsame Formatter bewahrt NoData.
