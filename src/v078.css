@@ -73,7 +73,6 @@
 
 /* MID v0.7.108.0 – geordnetes Aktuell-Wetter-Layout, kompakte Moduloptionen und umbrechungsfeste Windwerte */
 .metrics .wind-gust-card>strong{font-size:clamp(12px,1.12vw,18px);letter-spacing:-.035em;white-space:nowrap}
-.wind-value-nowrap{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .module-inline-segmented{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--border);border-radius:10px;background:color-mix(in srgb,var(--s2) 88%,transparent)}
 .module-inline-segmented>span{padding:0 5px;color:var(--muted)!important;font-weight:650!important;letter-spacing:.06em!important;text-transform:uppercase!important}
 .module-inline-segmented button{min-height:27px;padding:4px 8px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-weight:650;cursor:pointer}

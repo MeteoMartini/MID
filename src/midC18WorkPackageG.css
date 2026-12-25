@@ -1,19 +1,12 @@
 /* MID 18.2.5 · Arbeitspaket G · Ensemble / Klima / Widgets
    Reine Darstellungs-/Interaktionsschicht. Meteorologische Daten- und Fachlogik bleiben unangetastet. */
 
-.ensemble-panel,.climate-panel,.ensemble-pro-card,.ensemble-pro-chart,.ensemble-pro-summary-grid,.ensemble-pro-brief-grid,.climate-controls,.climate-summary,.climate-cloud-card,.climate-visual-grid,.climate-main-chart,.climate-wind-card,.climate-month-grid {
+.climate-panel,.climate-controls,.climate-summary,.climate-cloud-card,.climate-visual-grid,.climate-main-chart,.climate-wind-card,.climate-month-grid {
   min-width: 0;
 }
 
 /* Ensemble: ruhige Hierarchie, lesbare Legenden/Tooltips und stabile Touchziele. */
-.ensemble-pro-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
-}
 
-.ensemble-pro-tab,
 .ensemble-metric-deck > button {
   min-width: 0;
   min-height: 44px;
@@ -21,23 +14,7 @@
   text-wrap: balance;
 }
 
-.ensemble-pro-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  min-width: 0;
-}
 
-.ensemble-pro-legend-item,
-.ensemble-pro-brief-copy,
-.ensemble-pro-brief-value,
-.ensemble-pro-card p,
-.ensemble-pro-card small {
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
 
 .ensemble-pro-tooltip {
   box-sizing: border-box;
@@ -193,7 +170,7 @@
 }
 
 @media (max-width: 720px) {
-  .ensemble-pro-summary-grid,.ensemble-pro-brief-grid,.climate-summary,.climate-visual-grid,.climate-month-grid {
+  .climate-summary,.climate-visual-grid,.climate-month-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -206,13 +183,6 @@
     max-width: calc(100vw - 24px);
   }
 
-  .ensemble-pro-chart,
-  .ensemble-pro-chart-md,
-  .ensemble-pro-chart-sm {
-    min-width: 0;
-    max-width: 100%;
-    overflow-x: clip;
-  }
 
   .climate-controls,.climate-main-chart > header,.climate-wind-card > header,.climate-cloud-card > header {
     align-items: flex-start;
@@ -225,14 +195,7 @@
 }
 
 @media (max-width: 430px) {
-  .ensemble-pro-tabs,
-  .ensemble-pro-legend {
-    gap: 6px 8px;
-  }
 
-  .ensemble-pro-tab {
-    flex: 1 1 calc(50% - 4px);
-  }
 
   .ensemble-pro-tooltip {
     width: calc(100vw - 20px);
@@ -245,7 +208,7 @@
 }
 
 @media (max-width: 850px) and (orientation: landscape) {
-  .ensemble-pro-summary-grid,.ensemble-pro-brief-grid,.climate-summary,.climate-month-grid {
+  .climate-summary,.climate-month-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -261,7 +224,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ensemble-panel *,.climate-panel * {
+  .climate-panel * {
     scroll-behavior: auto !important;
   }
 }

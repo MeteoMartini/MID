@@ -13,7 +13,6 @@ html[data-mid-design='next']{
 
 /* Shared labels and metadata: readable, less mechanical. */
 html[data-mid-design='next'] :is(
- .mid-metric-label,
  .mid-data-status small,
  .mid-insight small,
  .forecast-date small,
@@ -68,7 +67,6 @@ html[data-mid-design='next'] .mid-insight strong{
 
 /* Controls and chips: compact but not tiny. */
 html[data-mid-design='next'] :is(
- .mid-layer-chips button,
  .composite-presets button,
  .warnings-extreme-entry,
  .dashboard-bottom-tabs button span,
@@ -89,7 +87,6 @@ html[data-mid-design='next'] :is(
 
 /* Avoid important weather and status information being squeezed into ellipsis. */
 html[data-mid-design='next'] :is(
- .mid-metric-label,
  .mid-data-status b,
  .forecast-meta small,
  .warnings-hybrid-head>div>span,
@@ -101,10 +98,6 @@ html[data-mid-design='next'] :is(
  overflow-wrap:anywhere;
 }
 
-html[data-mid-design='next'] .mid-metric>strong{
- font-size:1rem!important;
- line-height:1.15!important;
-}
 
 html[data-mid-design='next'] .forecast-meta b{
  font-size:.875rem!important;
@@ -123,7 +116,6 @@ html[data-mid-design='next'] .warning-event-main strong{
 
 /* Reduce shouty all-caps feeling while keeping semantic eyebrows. */
 html[data-mid-design='next'] :is(
- .mid-metric-label,
  .mid-data-status small,
  .mid-insight small,
  .forecast-date small,

@@ -58,8 +58,7 @@ html[data-mid-design='next'] .modern-map-focus-shell :is(
  .composite-layer-switches,
  .composite-focus-layer-switches,
  .composite-maplibre,
- .composite-timeline-card,
- .weather-maps-map-shell
+ .composite-timeline-card
 ){
  max-width:100%!important;
  min-width:0!important;

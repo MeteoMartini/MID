@@ -43,7 +43,7 @@ html[data-mid-design='next'] .app.navigation-bottom-tabs>footer{
 /* Das amtliche DWD-Original darf beim Zoomen nur IN seinem Viewport wachsen. */
 
 /* Breite Diagramme bleiben innerhalb ihrer eigenen Scroll-/Skalierfläche. */
-html[data-mid-design='next'] .short-term-forecast,html[data-mid-design='next'] .short-term-matrix,html[data-mid-design='next'] .short-term-strip,html[data-mid-design='next'] .forecast-cockpit,html[data-mid-design='next'] .forecast-cockpit-content,html[data-mid-design='next'] .forecast-inline-detail,html[data-mid-design='next'] .weather-profile,html[data-mid-design='next'] .weather-profile-card,html[data-mid-design='next'] .weather-profile-chart{
+html[data-mid-design='next'] .short-term-forecast,html[data-mid-design='next'] .short-term-matrix,html[data-mid-design='next'] .short-term-strip,html[data-mid-design='next'] .forecast-cockpit,html[data-mid-design='next'] .forecast-inline-detail{
  min-width:0!important;
  max-width:100%!important;
 }
