@@ -16,7 +16,7 @@ let cases=0;const check=()=>cases++;
 try{
  const originalRoot='docs/handoffs/MID_18_2_73_originals/',manifest=JSON.parse(readFileSync(originalRoot+'manifest.json','utf8'));
  for(const file of manifest.files){const bytes=readFileSync(originalRoot+file.path);assert.equal(bytes.length,file.sizeBytes);assert.equal(sha(bytes),file.sha256,'Secured original changed: '+file.path)}check();
- for(const name of ['verifiedMapFrameCache','nativeModelFields','cloudWeatherIsobars','synopModelPlot','cloudWeatherExport','precipitationTypeSymbols'])await build({entryPoints:[`src/${name}.ts`],outfile:join(dir,name+'.mjs'),bundle:true,platform:'node',format:'esm',packages:'external',logLevel:'silent'});
+ for(const name of ['verifiedMapFrameCache','nativeModelFields','cloudWeatherIsobars','cloudWeatherExport','precipitationTypeSymbols'])await build({entryPoints:[`src/${name}.ts`],outfile:join(dir,name+'.mjs'),bundle:true,platform:'node',format:'esm',packages:'external',logLevel:'silent'});
  const load=(name,tag='')=>import(pathToFileURL(join(dir,name+'.mjs')).href+'?'+tag);
  const c=await load('verifiedMapFrameCache'),p='/ruc/runs/2026110406/model-fields/temperature-001.json';
  let calls=0,body=Buffer.from('{"values":[0,null,12]}');
@@ -57,20 +57,11 @@ try{
  assert.equal(pointerCalls,2);assert.equal(fieldCalls,1,'Warm reopening checks current pointer but reuses verified bytes');check();
  await assert.rejects(fieldLoader.loadNativeField({...index,run:'wrong'},'/ruc/runs/2026110406/model-fields/',ref,'temperature',new AbortController().signal),/Gültigkeitszeit/);check();
  globalThis.fetch=async()=>{throw Error('offline')};await assert.rejects(fieldLoader.loadNativeIndex(new AbortController().signal),/offline/);check();
- const glyph=await load('synopModelPlot'),codes=[51,53,55,56,57,61,63,65,66,67,68,69,71,73,75,77,78,79,80,81,82,83,84,85,86,87,88,89,90,95,96,97,99];
- for(const code of codes)assert.equal(glyph.verifiedModelPrecipGlyph(code)?.ww,code);
- for(const bad of [null,undefined,NaN,Infinity,0,3,45,71.5,'71',false])assert.equal(glyph.verifiedModelPrecipGlyph(bad),null);check();
- const solidCodes=[56,57,66,67,68,69,71,73,75,77,78,79,83,84,85,86,87,88,89,90,96,99];
- for(const code of solidCodes){const rendered=glyph.modelPrecipGlyphSvg(glyph.verifiedModelPrecipGlyph(code));assert.match(rendered,/<rect[^>]+fill="#fff"/);assert.match(rendered,new RegExp(`Modellcode ww ${code}`));assert.doesNotMatch(rendered,/fill-opacity=/)}
  const phases=await load('precipitationTypeSymbols'),phaseNames=['snow','snow-grains','snow-stars','ice-crystals','ice-pellets','mixed','freezing','graupel','hail','graupel-hail'];assert.equal(new Set(phaseNames.map(phase=>phases.precipitationTypeSymbolSvg(phase))).size,phaseNames.length,'Every phase has a distinct original contour');
- for(const code of [51,53,55,61,63,65,80,81,82,95,97])assert.equal(glyph.modelPrecipGlyphSvg(glyph.verifiedModelPrecipGlyph(code)),'','Liquid/unknown thunder phase has no phase plate');
- for(const code of [51,61,80,95])assert.equal(glyph.sparseModelWeatherGlyphs({lats:[50,51],lons:[7,8],weather:[code,code,code,code]},(lat,lon)=>({x:lon*10,y:lat-40}),{width:500,height:500}).length,0);check();
- const weather=Array(160*160).fill(null);weather[73*160+75]=99;
- assert.ok(glyph.sparseModelWeatherGlyphs({lats:Array.from({length:160},(_,i)=>i),lons:Array.from({length:160},(_,i)=>i),weather},(lat,lon)=>({x:lon*3,y:lat*3}),{width:500,height:500}).some(x=>x.glyph.ww===99));check();
  const contours=await load('cloudWeatherIsobars'),cloud={model:'icon-d2',run,time:field.time,lats:[47,55.2],lons:[5.5,15.6],cloud:[0,50,100,null],weather:[77,78,99,null]},pressure={...field,kind:'pressure',modelId:'icon-d2',unit:'hPa',isobars:[{level:1010,paths:[[[48,7],[49,8]]]}]};
  assert.ok(contours.nativeCloudIsobars(cloud,pressure));for(const patch of [{modelId:'icon-d2-ruc'},{run:'wrong'},{time:'wrong'},{unit:'Pa'}])assert.equal(contours.nativeCloudIsobars(cloud,{...pressure,...patch}),null);check();
  const exporter=await load('cloudWeatherExport'),svg=exporter.cloudWeatherSvg(cloud,'data:image/png;base64,AA==',[]);
- assert.doesNotMatch(svg.slice(svg.indexOf('<g clip-path="url(#map)">'),svg.indexOf('</g><text x="50" y=')),/Modellcode ww/,'No phase glyphs on a non-radar export');assert.match(svg,/Modellcode ww 96/);assert.match(svg,/kein Satellitenbild/);assert.doesNotMatch(svg,/SYNOP-Beobachtung/);check();
+ assert.doesNotMatch(svg.slice(svg.indexOf('<g clip-path="url(#map)">'),svg.indexOf('</g><text x="50" y=')),/Modellcode ww/,'No phase glyphs on a non-radar export');assert.doesNotMatch(svg,/Modellcode ww/,'The legend explains colours only; the map draws no glyphs');assert.match(svg,/Gewitter · stark oder mit Hagel/);assert.match(svg,/Schneegriesel/);assert.doesNotMatch(svg,/Tornado|Eisnadeln/,'Only states of the exported field');assert.match(svg,/kein Satellitenbild/);assert.doesNotMatch(svg,/SYNOP-Beobachtung/);check();
  const overlay=readFileSync('src/RadarModelPrecipTypeOverlay.tsx','utf8');
  assert.ok(readFileSync('src/RadarPanel.tsx','utf8').includes('radarModelPhaseRenderable=showRadar&&showPrecipitationType&&'),'Phase marks require visible radar');
  for(const source of ['src/UnifiedWeatherMap.tsx','src/NativeModelMap.tsx'])assert.doesNotMatch(readFileSync(source,'utf8'),/<CloudWwMarkers/,'No phase marks from cloud/model map without echo support');

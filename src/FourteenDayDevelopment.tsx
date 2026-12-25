@@ -4,7 +4,8 @@ import {DailyPrecipitationValue} from './DailyPrecipitationValue';
 import type {PrecipitationSpan} from './adaptivePrecipitationRanges';
 import './midDesignWeFourteen.css';
 import {useDisplayPreference,displayChoice} from './useDisplayPreference';
-import {wind,type WindUnit} from './weather';
+import {type WindUnit} from './weather';
+import {dailyForecastLead,dailyRangeLabel,dailyWindLabel} from './forecastHorizonPrecision';
 import {compactPrecipitationAmount} from './precipitation';
 import {HorizonSignalChart} from './HorizonSignalChart';
 import {WeatherPictogram} from './WeatherPictogram';
@@ -55,6 +56,7 @@ export function FourteenDayDevelopment({series,unit='kn',onOpenDay,timezone='UTC
  const [mode,setMode]=useDisplayPreference<FourteenView>('ForecastCockpit.fourteenDevelopment.mode','compact',displayChoice<FourteenView>('compact','charts','days'));
  const weeks=[{label:'Woche 1 · Tage 1–7',rows:series.slice(0,7)},{label:'Woche 2 · Tage 8–14',rows:series.slice(7,14)}].filter(week=>week.rows.length);
  const phases=[{label:'Tag 1–4',rows:series.slice(0,4)},{label:'Tag 5–9',rows:series.slice(4,9)},{label:'Tag 10–14',rows:series.slice(9,14)}].filter(phase=>phase.rows.length);
+ const dailyWind=(row:Row,value:number)=>dailyWindLabel(value,unit,dailyForecastLead(row.date,timezone)),dailyWindRange=(row:Row,low:number,high:number)=>dailyRangeLabel(low,high,'wind',dailyForecastLead(row.date,timezone),unit);
  const hasEnsemble=series.some(row=>row.ensembleAvailable);
  const chartTemperature=hasEnsemble?null:fourteenTemperatureSeries(series);
  const options:readonly {key:FourteenView;label:string;description:string}[]=[
@@ -79,7 +81,7 @@ export function FourteenDayDevelopment({series,unit='kn',onOpenDay,timezone='UTC
       <strong className="mid-we-fourteen-daydate">{dateLabel(row.date)}</strong><span className="mid-we-fourteen-symbol">{typeof row.weatherCode==='number'&&Number.isFinite(row.weatherCode)?<WeatherPictogram code={row.weatherCode} day size={26} title={row.weatherLabel}/>:null}</span><span className="mid-we-fourteen-weather" title={row.weatherLabel}>{row.weatherLabel||'Wetterlage offen'}</span>
       <span className="mid-we-fourteen-temps"><b>{numeric(row.bestMax,'°C')}</b><small>{numeric(row.bestMin,'°C')}</small></span>
       <span className="mid-we-fourteen-rain"><small>Niederschlag · PoP</small><DailyPrecipitationValue compact date={row.date} timeZone={timezone} point={row.bestMatchAvailable===false?undefined:row.bestPrecipitation} evidence={row.precipitationRange} fallbackAmount={row.bestPrecipitation} fallbackLabel={formatWeatherAmount(row.bestPrecipitation,'precipitation')} probabilityLabel={probability(row.bestPrecipitationProbability)}/></span>
-      <span className="mid-we-fourteen-wind"><small>Wind · Böen</small><b>{toWindUnit(row.bestWind,unit)===null?'–':numeric(toWindUnit(row.bestWind,unit)!,windUnitLabel[unit],0)} · {toWindUnit(row.bestGust,unit)===null?'–':numeric(toWindUnit(row.bestGust,unit)!,windUnitLabel[unit],0)}</b></span>
+      <span className="mid-we-fourteen-wind"><small>Wind · Böen</small><b>{dailyWind(row,row.bestWind)} · {dailyWind(row,row.bestGust)}</b></span>
       <span className="mid-we-fourteen-range">{row.ensembleAvailable&&Number.isFinite(row.maxLow)&&Number.isFinite(row.maxHigh)&&row.maxLow<=row.maxHigh?'Tmax P10–P90 '+numeric(row.maxLow,'°C')+' bis '+numeric(row.maxHigh,'°C'):'Ensemble-Spanne nicht verfügbar'}</span>
       <span className="mid-we-fourteen-more" aria-hidden="true">Details ↓</span>
      </button>)}</div>
@@ -118,13 +120,13 @@ export function FourteenDayDevelopment({series,unit='kn',onOpenDay,timezone='UTC
       <td data-label="Wetter">{row.weatherLabel||row.regimeText}</td>
       <td data-label="Temperatur">{numeric(row.bestMin,'°C')} / {numeric(row.bestMax,'°C')}</td>
       <td data-label="Niederschlag"><DailyPrecipitationValue compact date={row.date} timeZone={timezone} point={row.bestMatchAvailable===false?undefined:row.bestPrecipitation} evidence={row.precipitationRange} fallbackAmount={row.bestPrecipitation} fallbackLabel={formatWeatherAmount(row.bestPrecipitation,'precipitation')} probabilityLabel={probability(row.bestPrecipitationProbability)}/></td>
-      <td data-label="Wind und Böen">{wind(row.bestWind,unit)} / {wind(row.bestGust,unit)}</td>
+      <td data-label="Wind und Böen">{dailyWind(row,row.bestWind)} / {dailyWind(row,row.bestGust)}</td>
       <td data-label="Ensemble">{row.ensembleAvailable?assessmentSummary(row.assessment):'Spannen fehlen'}</td>
       <td data-label="Tagesdetails">{onOpenDay?<button type="button" onClick={()=>onOpenDay(row.date)} aria-label={'Tagesdetails '+dateLabel(row.date)+' öffnen'}>Öffnen</button>:<details className="mid-we-fourteen-row-expansion">
        <summary>Spannen & Einordnung</summary>
        <div><b>Ensemble-Temperatur</b><span>{row.ensembleAvailable?numeric(row.minLow,'°C',1)+' – '+numeric(row.minHigh,'°C',1)+' (Tmin P10–P90)':'nicht verfügbar'}</span><span>{row.ensembleAvailable?numeric(row.maxLow,'°C',1)+' – '+numeric(row.maxHigh,'°C',1)+' (Tmax P10–P90)':'nicht verfügbar'}</span></div>
        <div><b>Niederschlag (P10–P90)</b><span>{row.ensembleAvailable?compactPrecipitationAmount(row.precipitationLow)+' – '+compactPrecipitationAmount(row.precipitationHigh)+' mm':'nicht verfügbar'}</span></div>
-       <div><b>Wind/Böen (P10–P90)</b><span>{row.ensembleAvailable?wind(row.windLow,unit)+' – '+wind(row.windHigh,unit):'nicht verfügbar'}</span><span>{row.ensembleAvailable?wind(row.gustLow,unit)+' – '+wind(row.gustHigh,unit):'nicht verfügbar'}</span></div>
+       <div><b>Wind/Böen (P10–P90)</b><span>{row.ensembleAvailable?dailyWindRange(row,row.windLow,row.windHigh):'nicht verfügbar'}</span><span>{row.ensembleAvailable?dailyWindRange(row,row.gustLow,row.gustHigh):'nicht verfügbar'}</span></div>
        <small>{assessmentSummary(row.assessment)} · Die vollständigen Tageskarten folgen unterhalb dieser Übersicht.</small>
       </details>}</td>
      </tr>)}</tbody>

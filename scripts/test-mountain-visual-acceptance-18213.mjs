@@ -29,7 +29,7 @@ const viewports=[
  {id:'desktop',label:'Desktop',width:1440,height:900},
 ];
 const themes=['light','dark'];
-const approvedSnowPoint=/^(?:–|0 cm|<0,1 cm|ca\. (?:0,[1-9]|[1-9](?:,[1-9])?|[1-9]\d+) cm)$/;
+const approvedSnowPoint=/^(?:–|0 cm|<1 cm|[1-9]\d* cm)$/;
 const mountainOnly=process.env.MID_MOUNTAIN_ONLY==='1';
 const twoStations=process.env.MID_MOUNTAIN_TWO_STATIONS==='1';
 const enrichmentMode=process.env.MID_MOUNTAIN_ENRICHMENT_MODE||'';
@@ -429,7 +429,7 @@ try{
   assert.ok(Number.isFinite(precipitationInterval.nativePrecipitation)&&Math.abs(precipitationInterval.nativePrecipitation-precipitationInterval.expected)<1e-9,`Ungerundeter Intervallniederschlag muss exakt aus der Stundenquelle summiert sein: ${JSON.stringify(precipitationInterval)}.`);
   // Independent display oracle: display rounding cannot change the native interval sum.
   const amount=precipitationInterval.expected,rounded=new Intl.NumberFormat('de-DE',{useGrouping:false,maximumFractionDigits:amount<1?1:0}).format(amount);
-  const expectedDisplayed=amount===0?'0 mm':amount<.1?'<0,1 mm':'ca. '+rounded+' mm';
+  const expectedDisplayed=amount===0?'0 mm':amount<.1?'<0,1 mm':rounded+' mm';
   assert.equal(precipitationInterval.actualText,expectedDisplayed,`Gerundeter Punkt aus ungerundeter Intervallsumme: ${JSON.stringify({...precipitationInterval,expectedDisplayed})}.`);
   assert.ok(precipitationInterval.amountLabel.includes('Punktprognose, nur für die Anzeige gerundet; keine Unsicherheitsgrenzen; Modellwert '),'Bergprognose muss gerundeten Punkt und Originalmodellwert zugänglich voneinander unterscheiden.');
  await clickIfClosed('.mountain-snowline-summary');

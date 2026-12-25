@@ -5,12 +5,11 @@ export function compactPrecipitationAmount(value:number,_digits=1){
  if(value<.1)return '<0,1';
  return value<1?formatDecimalFixed(value,1):formatDecimalFixed(value,0);
 }
-/** Shared Neuschnee presentation: positive traces remain visible. */
+/** Shared Neuschnee presentation in whole centimetres; positive traces remain visible. */
 export function compactSnowfallAmount(value:unknown){
  if(typeof value!=='number'||!Number.isFinite(value)||value<0)return '–';
  if(value===0)return '0';
- if(value<.1)return '<0,1';
- return new Intl.NumberFormat('de-DE',{useGrouping:false,maximumFractionDigits:value<10?1:0}).format(value);
+ return value<1?'<1':formatDecimalFixed(value,0);
 }
 function formatDecimalFixed(value:number,fractionDigits=1){return new Intl.NumberFormat('de-DE',{useGrouping:false,minimumFractionDigits:fractionDigits,maximumFractionDigits:fractionDigits}).format(value)}
 

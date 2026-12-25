@@ -22,7 +22,7 @@ export function dailyAmountLabel(value:unknown,parameter:'precipitation'|'snowfa
  if(value===0)return '0 '+unit;
  if(value<1)return '<1 '+unit;
  const step=lead>=7&&value>=5?5:1;
- return 'ca. '+Math.max(step,Math.round(value/step)*step)+' '+unit;
+ return Math.max(step,Math.round(value/step)*step)+' '+unit;
 }
 export function dailyWindLabel(knots:unknown,unit:WindUnit,lead:number){
  if(!valid(knots))return '–';
@@ -30,7 +30,7 @@ export function dailyWindLabel(knots:unknown,unit:WindUnit,lead:number){
  const factor=unit==='kmh'?1.852:unit==='ms'?.514444:unit==='mph'?1.15078:1;
  const suffix=unit==='kmh'?'km/h':unit==='ms'?'m/s':unit==='mph'?'mph':'kt';
  const value=knots*factor,step=unit==='kmh'?10:unit==='ms'?2:5;
- return value===0?'0 '+suffix:value<step?'<'+step+' '+suffix:'ca. '+Math.round(value/step)*step+' '+suffix;
+ return value===0?'0 '+suffix:value<step?'<'+step+' '+suffix:Math.round(value/step)*step+' '+suffix;
 }
 /** Actual range endpoints are rounded outwards; never manufactured from a point. */
 export function dailyRangeLabel(low:unknown,high:unknown,parameter:'precipitation'|'snowfall'|'wind',lead:number,unit:WindUnit='kn'){

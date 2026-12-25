@@ -1813,9 +1813,9 @@ export async function eventEnsembleForecast(lat:number,lon:number,date:string,st
  if(freshProbability){writeEventEnsembleCache(lat,lon,date,startTime,endTime,value,timeZone);return value}if(previous?.precipitationProbability)return value;if(days.length){writeEventEnsembleCache(lat,lon,date,startTime,endTime,value,timeZone);return value}if(previous)return previous;return value;
 }
 
-export async function ensembles(lat:number,lon:number,signal?:AbortSignal,priority:OpenMeteoPriority='normal',timeZone?:string):Promise<EnsembleForecastBundle>{
+export async function ensembles(lat:number,lon:number,signal?:AbortSignal,priority:OpenMeteoPriority='normal',timeZone?:string,forceFresh=false):Promise<EnsembleForecastBundle>{
  timeZone??=instantCachedCoreForecast(lat,lon)?.timezone;
- const cache=readEnsembleCache(lat,lon,timeZone);if(cache&&cache.ageMs<=ENSEMBLE_FRESH_CACHE_MS)return{days:cache.days,models:cache.models,runs:cache.runs,scenarios:cache.scenarios??[],bootstrap:false};
+ const cache=readEnsembleCache(lat,lon,timeZone);if(!forceFresh&&cache&&cache.ageMs<=ENSEMBLE_FRESH_CACHE_MS)return{days:cache.days,models:cache.models,runs:cache.runs,scenarios:cache.scenarios??[],bootstrap:false};
  if(priority==='foreground'){
   const bootstrap=await fastEnsembleBootstrap(lat,lon,signal,timeZone);if(bootstrap)return bootstrap;
   if(cache)return{days:cache.days,models:[...cache.models,'lokaler letzter erfolgreicher Stand'],runs:cache.runs,scenarios:cache.scenarios??[],bootstrap:false};

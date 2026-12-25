@@ -54,6 +54,7 @@ const executable=[
 ].join('\n');
 const sandbox={
  currentIndex:()=>0,
+ wind:value=>`${Math.round(value)} kt`,
 };
 vm.runInNewContext(transformSync(executable,{loader:'ts',format:'iife',target:'es2022'}).code,sandbox);
 const {legacyFavoriteRulesEnabled,favoriteRuleAlerts}=sandbox.__audit;

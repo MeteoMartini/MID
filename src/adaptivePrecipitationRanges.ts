@@ -19,10 +19,10 @@ export function ensemblePrecipitationSpan(evidence:ParameterEvidence|undefined,n
  return {low:evidence.low,high:evidence.high,members,families};
 }
 
-function bound(v:number,p:'total-water'|'snowfall',upper:boolean){
+function bound(v:number,upper:boolean){
  if(v===0)return '0';
  if(v<.1)return '<0,1';
- const step=v<(p==='snowfall'?10:1) ? .1 : 1;
+ const step=v<1 ? .1 : 1;
  // Decimal representation prevents binary noise at exact display boundaries.
  const scaled=v/step,nearest=Math.round(scaled),stable=Math.abs(scaled-nearest)<=Number.EPSILON*Math.max(1,Math.abs(scaled))*2?nearest:scaled;
  return formatDecimal((upper?Math.ceil(stable):Math.floor(stable))*step,step===.1?1:0);
@@ -30,6 +30,8 @@ function bound(v:number,p:'total-water'|'snowfall',upper:boolean){
 export function aprRangeLabel(low:unknown,high:unknown,p:'total-water'|'snowfall'):string|null{
  if(!valid(low)||!valid(high)||low>high)return null;
  if(low===high)return formatWeatherAmount(low,p==='snowfall'?'snowfall':'precipitation');
- const unit=p==='snowfall'?'cm':'mm',lo=bound(low,p,false),hi=bound(high,p,true);
- return lo===hi?lo+' '+unit:lo+'–'+hi+' '+unit;
+ // New snow uses whole centimetres, rounded outward like the water bounds.
+ if(p==='snowfall')return high<1?'<1 cm':Math.floor(low)+'–'+Math.ceil(high)+' cm';
+ const lo=bound(low,false),hi=bound(high,true);
+ return (lo===hi?lo:lo+'–'+hi)+' mm';
 }

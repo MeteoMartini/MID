@@ -19,6 +19,8 @@ export type TravelAnalysisSnapshot={
  modelSources?:string[];
  sourceStatuses?:TravelForecastSourceStatus[];
  sourceWarnings?:string[];
+ /** Zeitpunkt der letzten erfolgreichen Auswertung; fehlt bei älteren Einträgen. */
+ analysedAt?:number;
 };
 export type TravelConstraintInputs={
  minAvgMax:string;
@@ -72,3 +74,15 @@ export function upsertTravelCenterRecord(record:TravelCenterRecord){const curren
 export function deleteTravelCenterRecord(id:string){return writeTravelCenterRecords(readTravelCenterRecords().filter(item=>item.id!==id))}
 export function markTravelCenterOpened(id:string){return writeTravelCenterRecords(readTravelCenterRecords().map(item=>item.id===id?{...item,lastOpenedAt:Date.now()}:item))}
 export function buildTravelCenterId(location:Location,start:string,end:string){const place=String(location.id||`${Number(location.latitude).toFixed(4)}:${Number(location.longitude).toFixed(4)}`).replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,48);return`travel:${place}:${start}:${end}:${Date.now().toString(36)}`}
+
+const HOUR_MS=3600000,DAY_MS=24*HOUR_MS;
+function localDay(now:number){const date=new Date(now);return`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`}
+export function travelAnalysedAt(record:TravelCenterRecord){return finiteNumber(record.analysis.analysedAt)||record.updatedAt}
+/** Reiseende laut ausgewählten Zeitfenstern; der Suchzeitraum einer flexiblen Reise kann länger sein. */
+export function travelRecordEnded(record:TravelCenterRecord,now=Date.now()){return record.analysis.windows.every(window=>window.end<localDay(now))}
+/** Aktualisierung nach Quellentakt: Mittelfrist 6 h, EC46-Witterung 24 h, Saisontrend 7 Tage. */
+export function travelRefreshIntervalMs(record:TravelCenterRecord,now=Date.now()){
+ const today=Date.parse(`${localDay(now)}T12:00Z`),lead=Math.min(...record.analysis.windows.filter(window=>window.end>=localDay(now)).map(window=>(Date.parse(`${window.start}T12:00Z`)-today)/DAY_MS));
+ return lead<=14?6*HOUR_MS:lead<=46?DAY_MS:7*DAY_MS;
+}
+export function dueTravelRecords(now=Date.now()){return readTravelCenterRecords().filter(record=>!travelRecordEnded(record,now)&&now-travelAnalysedAt(record)>=travelRefreshIntervalMs(record,now))}

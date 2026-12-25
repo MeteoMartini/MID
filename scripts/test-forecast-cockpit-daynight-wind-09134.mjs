@@ -21,7 +21,7 @@ for(const token of [
   'renderDayDetail={date=>',
   'horizon={7}',
   'horizon={14}',
-  'compactGustLabel(day.gust,unit)'
+  'G{dailyWindLabel(day.gust,unit,dailyForecastLead(day.date,timezone))}'
 ])need('ForecastCockpit.tsx',cockpit,token);
 
 for(const token of [

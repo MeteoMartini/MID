@@ -24,7 +24,7 @@ need('Worker-Mengen',worker,'PUSH_PRECIPITATION_AMOUNTS=[.1,.2,.5,1,2,5]');
 need('Worker-Dauer',worker,'PUSH_PRECIPITATION_DURATIONS=[0,15,30,60,120,180]');
 need('Worker-Dauerfilter',worker,'minimumDurationMinutes');
 need('Meldungstext',worker,'Dauer ${');
-need('Meldungsmenge',worker,'· ca. ${');
+need('Meldungsmenge',worker,'· ${Number(result.expectedAmountMm)<1?');
 if(worker.includes('Radar bestätigt die Annäherung'))fail.push('Worker: redundanter Radar-Hinweis ist noch im Pushtext enthalten.');
 if(worker.includes('voraussichtlich etwa'))fail.push('Worker: unnötige Dopplung im Pushtext ist noch enthalten.');
 need('Worker-Horizont',worker,"forecast_minutely_15','24'");
