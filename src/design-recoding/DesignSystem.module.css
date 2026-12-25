@@ -38,6 +38,8 @@
 .chart svg {width:100%;display:block;overflow:visible;}
 .chart :global(.grid) {stroke:var(--border);stroke-dasharray:3 6;}
 .chart :global(.axis-label),.chart :global(.month-label) {fill:var(--muted);font-size:12px;}
+/* Regular weight: with a wide fallback font and 200 % text, semibold dates would touch. */
+.chart :global(.month-label) {font-weight:500;}
 .chart :global(.long-range-model-line-legend) {display:flex;flex-wrap:wrap;color:var(--muted);}
 .chart :global(.long-range-model-line-legend) span {display:flex;align-items:center;gap:.5rem;}
 .chart :global(.long-range-model-line-legend) i {display:inline-block;width:1rem;border-top:2px solid;}
