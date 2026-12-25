@@ -5,7 +5,6 @@
    under the floating bottom navigation. Classic remains untouched. */
 
 @media(max-width:850px){
- html[data-mid-design='next'] .mid-page-grid{padding-bottom:calc(122px + var(--mid-safe-bottom))!important}
 
  html[data-mid-design='next'] .top.settings-header{
   width:calc(100% - 18px)!important;
@@ -53,47 +52,19 @@
 
 
  /* Zusatzwerte: ein ruhiges Datenfeld statt sechs überdimensionierter Karten. */
- html[data-mid-design='next'] #current-weather-metrics .mode-info>button{
-  position:relative!important;
-  width:24px!important;
-  min-width:24px!important;
-  height:24px!important;
-  min-height:24px!important;
-  padding:0!important;
-  border-radius:999px!important;
- }
- html[data-mid-design='next'] #current-weather-metrics .mode-info>button::before{
-  content:""!important;
-  position:absolute!important;
-  left:50%!important;top:50%!important;
-  width:44px!important;height:44px!important;
-  transform:translate(-50%,-50%)!important;
-  border-radius:999px!important;
- }
 
  /* Floating nav: closer to the Replit prototype, lower and visually lighter. */
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{
   right:max(10px,var(--mid-safe-right))!important;
-  bottom:max(7px,var(--mid-safe-bottom))!important;
   left:max(10px,var(--mid-safe-left))!important;
   max-width:640px!important;
-  padding:4px 5px!important;
   gap:2px!important;
   border:1px solid color-mix(in srgb,var(--mid-surface-line) 86%,transparent)!important;
-  border-radius:22px!important;
   background:color-mix(in srgb,var(--mid-control-surface) 94%,transparent)!important;
   box-shadow:0 12px 30px rgba(15,42,66,.13)!important;
   backdrop-filter:blur(20px) saturate(1.06)!important;
   -webkit-backdrop-filter:blur(20px) saturate(1.06)!important;
  }
- html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button{
-  min-height:48px!important;
-  grid-template-rows:19px 12px!important;
-  gap:1px!important;
-  padding:3px 2px!important;
-  border-radius:16px!important;
- }
- html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button svg{width:18px!important;height:18px!important}
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button.active{
   background:color-mix(in srgb,var(--primary) 11%,transparent)!important;
   box-shadow:inset 0 2px 0 var(--primary)!important;

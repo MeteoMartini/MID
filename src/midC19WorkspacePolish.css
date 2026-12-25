@@ -51,18 +51,14 @@ html[data-mid-design='next'] .ensemble-presentation-cockpit .ensemble-metric-min
   pointer-events:none!important;
  }
  html[data-mid-design='next'] .ensemble-mobile-tooltip-layer .ensemble-pro-tooltip.compact-trend-tooltip{
-  width:min(360px,calc(100dvw - 16px))!important;
-  max-width:min(360px,calc(100dvw - 16px))!important;
-  max-height:min(72dvh,460px)!important;
-  padding:10px 11px!important;
   overflow:auto!important;
   font-size:10px!important;
   line-height:1.3!important;
   pointer-events:auto!important;
  }
- html[data-mid-design='next'] .ensemble-pro-tooltip.compact-trend-tooltip .trend-tooltip-head{gap:7px!important;margin-bottom:6px!important;padding-bottom:6px!important}
- html[data-mid-design='next'] .ensemble-pro-tooltip.compact-trend-tooltip .trend-tooltip-head strong{font-size:12px!important;line-height:1.2!important}
- html[data-mid-design='next'] .ensemble-pro-tooltip.compact-trend-tooltip .trend-tooltip-head span{font-size:9px!important;line-height:1.25!important}
+ html[data-mid-design='next'] .ensemble-pro-tooltip.compact-trend-tooltip .trend-tooltip-head{margin-bottom:6px!important;padding-bottom:6px!important}
+ html[data-mid-design='next'] .ensemble-pro-tooltip.compact-trend-tooltip .trend-tooltip-head strong{line-height:1.2!important}
+ html[data-mid-design='next'] .ensemble-pro-tooltip.compact-trend-tooltip .trend-tooltip-head span{font-size:9px!important}
  html[data-mid-design='next'] .ensemble-pro-tooltip.compact-trend-tooltip .trend-tooltip-matrix{
   grid-template-columns:minmax(72px,.9fr) repeat(2,minmax(0,1fr))!important;
   gap:4px 7px!important;
@@ -70,13 +66,7 @@ html[data-mid-design='next'] .ensemble-presentation-cockpit .ensemble-metric-min
   line-height:1.25!important;
  }
  html[data-mid-design='next'] .ensemble-pro-tooltip.compact-trend-tooltip .trend-tooltip-matrix .matrix-head{font-size:8.8px!important}
- html[data-mid-design='next'] .ensemble-pro-tooltip.compact-trend-tooltip .trend-tooltip-meta{gap:4px!important;margin-top:6px!important;padding-top:6px!important;font-size:9.5px!important}
- html[data-mid-design='next'] .ensemble-pro-tooltip.compact-trend-tooltip .tooltip-meta-line,
- html[data-mid-design='next'] .ensemble-pro-tooltip.compact-trend-tooltip .tooltip-meta-block,
- html[data-mid-design='next'] .ensemble-pro-tooltip.compact-trend-tooltip .tooltip-meta-line.single-value{
-  grid-template-columns:72px minmax(0,1fr)!important;
-  gap:4px 7px!important;
- }
+ html[data-mid-design='next'] .ensemble-pro-tooltip.compact-trend-tooltip .trend-tooltip-meta{font-size:9.5px!important}
  html[data-mid-design='next'] .ensemble-pro-tooltip.compact-trend-tooltip :is(.tooltip-meta-line,.tooltip-meta-block)>b{font-size:8.8px!important;line-height:1.25!important}
  html[data-mid-design='next'] .ensemble-pro-tooltip.compact-trend-tooltip .tooltip-meta-value{font-size:9.5px!important;line-height:1.25!important}
 }

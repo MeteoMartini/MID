@@ -29,7 +29,7 @@ try{
  assert.equal(pathFor([0,.4,null,2.7],x,y),'M58.0,152.0 L68.0,151.6 M88.0,149.3');
  assert.deepEqual(snowDepthAxisInfo([0,.4,null,2.7]),{min:0,max:3,step:1,ticks:[0,1,2,3]});
  for(const raw of [[null,undefined,' ',false,-1],[0,0,0]]){const svg=renderSnowDepth(raw);assert.doesNotMatch(svg,/<path[^>]+stroke="#6e91ad"/);assert.doesNotMatch(svg,/NaN|Infinity/)}
- assert.equal(r(12.1,12.4,'overview'),'12');assert.equal(r(null,12,'overview'),'–');assert.equal(r(-2.2,12.6,'overview'),'-2–13');
+ assert.equal(r(12.1,12.4,'overview'),'12');assert.equal(r(null,12,'overview'),'–');assert.equal(r(-2.2,12.6,'overview'),'-2 bis 13');
  for(const [x,want] of [[0,'<100 m'],[99,'<100 m'],[199,'100 m'],[999,'900 m'],[4999,'4,9 km'],[5000,'5 km'],[5999,'5 km'],[30999,'30 km'],[35999,'35 km'],[70001,'>70 km'],[null,'–']])assert.equal(v(x),want);
  assert.equal(current(.4,'ms'),'0,2 m/s');assert.equal(current(.001,'kn'),'<0,1 kt');assert.equal(current(NaN,'ms'),'–');assert.equal(f(-.01,'waterLevel'),'0');
  const {compactPrecipitationAmount}=await import(pathToFileURL(join(dir,'precipitation.js')));assert.equal(compactPrecipitationAmount(.003,3),'<0,1');assert.equal(compactPrecipitationAmount(1.26),'1');

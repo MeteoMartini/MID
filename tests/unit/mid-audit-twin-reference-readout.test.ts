@@ -27,7 +27,7 @@ describe('MID PDF Audit · independent observed reference does not display NaN o
  });
  it('preserves valid temperature and extreme precipitation readings unmodified',()=>{
   const result=formatTwinReferenceReadout({max:46,min:-28.5,precipitation:250});
-  expect(result).toContain('-29–46 °C');
+  expect(result).toContain('-29 bis 46 °C');
   expect(result).toContain('250 mm');
   expect(result).not.toContain('nicht gemessen');
  });

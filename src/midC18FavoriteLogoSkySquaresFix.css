@@ -52,7 +52,6 @@ html[data-mid-design='next'] .header-favorites .favorite-bubbles{
 }
 html[data-mid-design='next'] .header-favorites .favorite-bubbles>button{
   position:relative!important;
-  min-height:44px!important;
   touch-action:pan-x!important;
   user-select:none!important;
   -webkit-user-select:none!important;
@@ -63,10 +62,6 @@ html[data-mid-design='next'] .header-favorites .favorite-bubbles>button:active{
   transform:translateY(.5px);
 }
 html[data-mid-design='next'] .header-favorites .favorite-strip-manage{
-  min-width:44px!important;
-  width:44px!important;
-  min-height:44px!important;
-  height:44px!important;
   flex-basis:44px!important;
 }
 

@@ -11,7 +11,7 @@ assert.ok(baseline.requiredRegressionTests.includes(test)&&baseline.regressionTe
 // Info-Buttons behalten auf Touch ihre optische Größe; die Trefferfläche wächst layoutneutral über ein Pseudoelement.
 assert.ok(styles.includes('/* MID v0.9.65.0 · Info-Button-Regressionsfix: sichtbare Dichte getrennt von Touchfläche */'));
 assert.ok(styles.includes('.metrics article>header>.mode-info{margin-left:auto}'),'Info-Buttons der aktuellen Messwertkarten müssen rechts im Header stehen.');
-assert.ok(styles.includes('.mode-info>button::before{content:"";position:absolute;inset:-7px;border-radius:999px}'),'Touchfläche der Info-Buttons muss layoutneutral vergrößert werden.');
+assert.ok((await read('src/styles-src/00-foundation.css')).includes('.mode-info>button::before{content:"";position:absolute;top:50%;left:50%;width:var(--mid-ui-compact-touch);height:var(--mid-ui-compact-touch);transform:translate(-50%,-50%);border-radius:999px}'),'Touchfläche der Info-Buttons muss layoutneutral vergrößert werden.');
 const touchCleanup=styles.slice(styles.indexOf('/* MID v0.9.52.3'),styles.indexOf('/* MID v0.9.53.19'));
 assert.ok(!/\.mode-info>button[^\{]*\{[^}]*min-width:36px!important/s.test(touchCleanup),'Info-Buttons dürfen nicht mehr sichtbar auf 36 px aufgeblasen werden.');
 

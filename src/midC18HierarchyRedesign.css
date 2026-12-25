@@ -9,10 +9,6 @@ html[data-mid-design='next']{
 }
 
 /* Forecast · one workspace, clear master/detail hierarchy. */
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace{
- border-color:var(--mid18-primary-line)!important;
- background:var(--mid-surface-base)!important;
-}
 html[data-mid-design='next'] .forecast-cockpit.modern-workspace>.cockpit-body{
  gap:var(--mid18-hierarchy-gap)!important;
 }
@@ -61,7 +57,6 @@ html[data-mid-design='next'] .composite-advanced{
 html[data-mid-design='next'] .composite-advanced>summary{
  min-height:38px!important;
  padding:7px 10px!important;
- color:var(--muted)!important;
 }
 html[data-mid-design='next'] .radarmap{
  min-height:clamp(420px,61vh,720px)!important;
@@ -72,10 +67,6 @@ html[data-mid-design='next'] .radarlegend.compact{
 }
 
 /* Warnings · warning state first, event trace second. */
-html[data-mid-design='next'] .warnings-responsive-shell{
- display:grid!important;
- gap:10px!important;
-}
 html[data-mid-design='next'] .warnings-hybrid-head{
  padding:13px 14px!important;
  border:1px solid var(--mid18-primary-line)!important;
@@ -91,13 +82,11 @@ html[data-mid-design='next'] .warning-event-tab{
  order:3;
  margin:0!important;
  border:1px solid var(--mid-surface-line)!important;
- border-radius:14px!important;
  background:var(--mid18-soft-surface)!important;
  box-shadow:none!important;
 }
 html[data-mid-design='next'] .warning-event-tab-head{
  min-height:48px!important;
- padding:9px 11px!important;
 }
 
 /* Tide / water · assessment and water/tide signal dominate; metric decks flatten. */

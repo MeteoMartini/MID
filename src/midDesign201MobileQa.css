@@ -2,12 +2,6 @@
    Final visual corrections from the v0.9.85.44 iPhone audit. Classic stays untouched. */
 
 @media(max-width:850px){
- html[data-mid-design='next'] .navigation-bottom-tabs{
-  padding-bottom:calc(72px + var(--mid-safe-bottom))!important;
- }
- html[data-mid-design='next'] .mid-page-grid{
-  padding-bottom:calc(18px + env(safe-area-inset-bottom))!important;
- }
 
  /* Standortkopf: Warnlage vollständig lesbar, ohne aus dem Viewport zu ragen. */
 
@@ -17,36 +11,12 @@
  /* Niederschlagskontext ist eine kompakte Kurzfristzeile, keine zweite Hero-Karte. */
 
  /* Zusatzwerte: keine große blaugraue Fläche und keine kollidierenden AQI/UVI-Werte. */
- html[data-mid-design='next'] #current-weather-metrics .mode-info>button{
-  width:22px!important;
-  min-width:22px!important;
-  height:22px!important;
-  min-height:22px!important;
-  padding:0!important;
- }
- html[data-mid-design='next'] #current-weather-metrics .mode-info>button::before{
-  width:42px!important;
-  height:42px!important;
- }
 
  /* Bottom-Bar: reservierter Raum passt zur realen Höhe, kein doppelter Leerraum. */
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{
   bottom:max(6px,var(--mid-safe-bottom))!important;
-  padding:4px!important;
-  border-radius:21px!important;
  }
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button{
-  min-height:46px!important;
-  grid-template-rows:18px 11px!important;
   gap:1px!important;
-  padding:3px 2px!important;
-  border-radius:15px!important;
  }
- html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button svg{width:17px!important;height:17px!important}
-}
-
-
-@media(max-width:850px) and (orientation:landscape){
- html[data-mid-design='next'] .navigation-bottom-tabs{padding-bottom:calc(58px + var(--mid-safe-bottom))!important}
- html[data-mid-design='next'] .mid-page-grid{padding-bottom:12px!important}
 }

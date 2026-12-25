@@ -31,8 +31,7 @@ html[data-mid-design='next'] .modern-planner-hub button{box-shadow:none!importan
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button{justify-content:flex-start!important;min-height:52px!important}
 }
 @media(max-width:850px){
- html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{box-shadow:0 3px 14px rgba(0,0,0,.1)!important;background:var(--surface)!important;backdrop-filter:none!important}
- html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button{min-height:44px!important}
+ html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{background:var(--surface)!important}
 }
 @media(max-height:500px) and (orientation:landscape){
  html[data-mid-design='next'] .top.settings-header{position:relative!important;top:auto!important}
@@ -79,10 +78,4 @@ html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bu
 }
 html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-strip-manage{
  flex:0 0 44px!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;
-}
-
-@media(max-width:850px){
- /* Footer already reserves bottom-navigation clearance. Do not reserve it
-    again between the weather content and the footer. */
- html[data-mid-design='next'] .app.navigation-bottom-tabs .mid-page-grid{padding-bottom:16px!important}
 }

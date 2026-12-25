@@ -17,9 +17,6 @@ assert.ok(main.indexOf("import './midDesign201MobilePolish.css';")>main.indexOf(
 
 for(const token of [
  "@media(max-width:850px)",
- "#current-weather-metrics .mode-info>button",
- "width:24px!important",
- "width:44px!important;height:44px!important",
  "padding-bottom:calc(122px + var(--mid-safe-bottom))!important",
  "min-height:48px!important",
  "@media(max-width:850px) and (orientation:landscape)"

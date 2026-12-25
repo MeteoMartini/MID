@@ -24,7 +24,8 @@
 & [data-mid-current-icon]{grid-column:1;grid-row:1;display:grid;place-items:center;min-width:0}
 & [data-mid-current-icon]>svg{width:72px;max-width:100%;height:auto}
 & [data-mid-current-facts]{grid-column:3;grid-row:1/3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;min-width:0;margin:0;padding:0;border:0}
-& [data-mid-current-facts]>span{display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:.25rem;padding:0;background:none;border:0;order:initial;grid-area:auto}
+& [data-mid-current-facts]>span{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;align-items:center;min-width:0;gap:.25rem .375rem;padding:0;background:none;border:0;order:initial;grid-area:auto}
+& [data-mid-current-facts]>span>:where(b,em){grid-column:1/-1}
 & [data-mid-current-facts] :where(small,b,em){min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 & [data-mid-current-facts] small{font-size:.8125rem;color:var(--muted)}
 & [data-mid-current-facts] small::before,& [data-mid-current-facts] small::after{content:none}
@@ -38,7 +39,7 @@
 & [data-mid-current-overview]>article>:global(.current-utci-highlight){display:grid;gap:.25rem;min-width:0;max-width:100%;padding:.5rem .75rem;border:1px solid color-mix(in srgb,var(--current-utci-tone,var(--text)) 24%,var(--border));border-radius:var(--mid-ui-radius,1rem);background:color-mix(in srgb,var(--current-utci-tone,var(--text)) 7%,var(--surface))}
 & [data-mid-current-overview]>article>:global(.current-utci-highlight)>strong{font-size:clamp(1.25rem,3vw,2rem)}
 & [data-mid-current-overview]>article>:global(.current-utci-highlight)>small{font-size:.75rem;line-height:1.5;overflow-wrap:anywhere}
-& [data-mid-current-details-toggle]{position:static;min-height:var(--mid-ui-touch,44px);padding:.5rem .75rem;border:1px solid var(--border);border-radius:var(--mid-ui-radius,1rem);background:var(--s2);color:var(--text);font:inherit;font-size:.8125rem}
+& [data-mid-current-details-toggle]{position:static; [data-mid-current-details-toggle]{position:static;display:inline-flex;align-items:center;gap:.25rem;min-height:var(--mid-ui-touch,44px);padding:.5rem .75rem;border:1px solid var(--border);border-radius:var(--mid-ui-radius,1rem);background:var(--s2);color:var(--text);font:inherit;font-size:.8125rem}
 & [data-mid-current-source]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5rem}
 & [data-mid-current-source]>aside{display:flex;align-items:center;min-width:0;min-height:var(--mid-ui-touch,44px)}
 & [data-mid-current-source]>aside>span{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;min-width:0;padding:0}

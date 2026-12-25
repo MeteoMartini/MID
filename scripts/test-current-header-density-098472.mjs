@@ -27,7 +27,7 @@ assert.match(app,/label:'UVI',[\s\S]*?detail:Number\.isFinite\(actualCurrentUv\)
 assert.match(app,/label:'Sonnenschein',[\s\S]*?detail:sunshineWindowLabel[\s\S]*?info:metricMore/,'Sonnenscheinkarte trennt Kurztext und Methodik nicht');
 assert.match(app,/x\.detail\?<small className="current-metric-summary">\{x\.detail\}<\/small>:null/,'Kartenrendering blendet optionale Kurzbeschreibung nicht korrekt ein');
 assert.match(modern,/\.metrics article>\.current-metric-summary\{[\s\S]*-webkit-line-clamp:2/,'Sichtbare Istwetter-Zusammenfassung ist nicht auf zwei Zeilen begrenzt');
-assert.match(modern,/#current-weather-metrics \.mode-info>button\{min-width:44px!important;min-height:44px!important\}/,'Infoziele der Istwetter-Karten sind auf Touch nicht 44 px');
+assert.ok(styles.includes('.mode-info>button::before{content:"";position:absolute;top:50%;left:50%;width:var(--mid-ui-compact-touch);height:var(--mid-ui-compact-touch);transform:translate(-50%,-50%);border-radius:999px}'),'Infoziele der Istwetter-Karten sind auf Touch nicht 44 px');
 
 assert.match(midNext,/MID v0\.9\.85\.8 · iPhone-Istwetter/,'v0.9.85.8 iPhone-Istwetter-Reparatur fehlt');
 

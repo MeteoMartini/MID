@@ -18,15 +18,8 @@ html[data-theme='dark'][data-mid-design='next']{
 html[data-mid-design='next'] .app{
  background:linear-gradient(145deg,color-mix(in srgb,var(--bg) 92%,var(--mid-next-accent) 8%),var(--bg) 42%,color-mix(in srgb,var(--bg) 96%,#7fd5f7 4%));
 }
-html[data-mid-design='next'] .top.settings-header{
- border-bottom:1px solid var(--mid-next-soft-line);
- background:color-mix(in srgb,var(--surface) 92%,transparent);
- box-shadow:0 8px 26px rgba(3,28,51,.05);
-}
 html[data-mid-design='next'] :is(.card,.forecast-cockpit,.modern-map-focus-shell,.module-shell){
  border:1px solid var(--mid-next-soft-line);
- background:var(--mid-next-surface);
- box-shadow:var(--mid-next-shadow);
 }
 html[data-mid-design='next'] :is(.forecast-cockpit,.modern-map-focus-shell){
  border-color:var(--mid-next-line);
@@ -36,16 +29,6 @@ html[data-mid-design='next'] .module-shell-toggle{
  background:linear-gradient(90deg,color-mix(in srgb,var(--mid-next-raised) 64%,transparent),transparent 72%);
 }
 html[data-mid-design='next'] .module-shell-toggle:not(:disabled):hover{background:color-mix(in srgb,var(--mid-next-accent) 8%,var(--mid-next-raised))}
-html[data-mid-design='next'] .dashboard-section-quick.dashboard-bottom-tabs{
- border-top:1px solid var(--mid-next-line);
- background:color-mix(in srgb,var(--mid-next-surface) 96%,transparent);
- box-shadow:0 -12px 28px rgba(3,28,51,.14);
-}
-html[data-mid-design='next'] .dashboard-bottom-tabs button.active{box-shadow:inset 0 3px 0 var(--mid-next-accent)}
-html[data-mid-design='next'] :is(.composite-view-tabs){
- border:1px solid var(--mid-next-soft-line);
- background:color-mix(in srgb,var(--mid-next-raised) 72%,transparent);
-}
 @media (min-width:700px){
  html[data-mid-design='next'] .dashboard-section-anchor{margin-bottom:var(--mid-next-gap)}
  html[data-mid-design='next'] :is(.card,.forecast-cockpit,.modern-map-focus-shell,.module-shell){border-radius:var(--mid-next-radius)}
@@ -78,18 +61,15 @@ html[data-mid-design='next'] :is(.composite-view-tabs){
    über die gesamte Displayhöhe verteilt. */
 @media (min-width:851px) and (max-width:1399px){
  html[data-mid-design='next'] .app.navigation-bottom-tabs.with-section-navigation{
-  padding-left:100px!important;
   padding-right:clamp(14px,2vw,28px)!important;
   padding-bottom:0!important;
  }
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{
   display:grid!important;
   position:fixed!important;
-  left:max(12px,env(safe-area-inset-left))!important;
   right:auto!important;
   top:max(104px,calc(18px + env(safe-area-inset-top)))!important;
   bottom:auto!important;
-  width:72px!important;
   min-width:72px!important;
   max-width:72px!important;
   height:max-content!important;
@@ -101,7 +81,6 @@ html[data-mid-design='next'] :is(.composite-view-tabs){
   align-content:start!important;
   align-items:stretch!important;
   gap:4px!important;
-  padding:6px!important;
   margin:0!important;
   overflow-x:hidden!important;
   overflow-y:auto!important;
