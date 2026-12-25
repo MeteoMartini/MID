@@ -167,7 +167,7 @@ need('24h-Stundenidentität',cockpit,'data-mid-profile-hour={item.point.id}');
 need('24h-Tastaturhinweis',cockpit,'aria-keyshortcuts="ArrowLeft ArrowRight Home End"');
 if(cockpit.includes("node.addEventListener('keydown',keydown)"))failures.push('24h-Tastatur darf nicht zusätzlich über den alten Desktop-Listener laufen');
 
-for(const token of ['.detail-thermal-feel-bg{','.detail-thermal-feel-band.active{','.hour-tooltip-grid.compact .hour-tooltip-thermal-feel{','.cockpit-weather-profile__stepper{','.cockpit-weather-profile .cockpit-meteogram-pro__canvas:focus-visible{'])need('Styles',styles,token);
+for(const token of ['.detail-thermal-feel-bg{','.detail-thermal-feel-band.active{','.hour-tooltip-grid.compact .hour-tooltip-thermal-feel{','.cockpit-weather-profile .cockpit-meteogram-pro__canvas:focus-visible{'])need('Styles',styles,token);
 const pv=JSON.parse(pkg).version,bv=JSON.parse(baseline).releaseVersion;if(pv!==bv)failures.push(`Versionen nicht synchron: ${pv}/${bv}`);
 if(failures.length){console.error('Tagesdetail-/24h-Profil-Erweiterung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Tagesdetail-Thermik sowie 24h-Pfeil-/Mausradbedienung und einheitentreue Böenanzeige geprüft.');

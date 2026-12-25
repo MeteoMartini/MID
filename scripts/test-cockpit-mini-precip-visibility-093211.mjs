@@ -15,7 +15,6 @@ for(const token of [
  "value:maxImpact.summary,meta:`Stufe ${maxImpact.level}${maxImpactWindow?` · ${maxImpactWindow}`:''}`"
 ]) if(!cockpit.includes(token)) failures.push(`ForecastCockpit fehlt erwarteter Baustein: ${token}`);
 for(const token of [
- '.cockpit-weather-profile__signals .signal-time{',
  'white-space:normal',
  'text-overflow:clip'
 ]) if(!styles.includes(token)) failures.push(`Styles fehlen erwarteter Baustein: ${token}`);

@@ -24,7 +24,7 @@ for(const token of [
  'className="mid-we-selected-metrics"',
  'className="mid-we-detail-toggle"',
  'aria-expanded={profileFullDetails}',
- 'className="cockpit-meteogram-pro__tooltip-content" hidden={!profileFullDetails}',
+ 'className={`cockpit-meteogram-pro__tooltip-content ${shortTermStyles.details}`} hidden={!profileFullDetails}',
  'setProfileFullDetails(value=>!value)',
  'useDisplayPreference(\'ForecastCockpit.profileFullDetails\'',
  'shortTermKnownPrecipitationLabel(selectedPoint)',

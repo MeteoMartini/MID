@@ -1313,11 +1313,6 @@ button,input,select,textarea{font:inherit}
 .weatherwidget.modern.compact.widget-view-curve{box-sizing:border-box;overflow:hidden;border-color:#2d7391;background:#081a2b;color:#edf6ff}
 .weatherwidget.modern.compact.widget-view-curve.light{border-color:#4e9fc1;background:#f7fbff;color:#132238}
 .weatherwidget.modern.compact.widget-view-curve .seven-day-curve-overview{margin:0;padding:19px 18px 11px;border:0;border-radius:inherit;background:transparent;box-shadow:none}
-.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-overview>header{margin:0 7px 12px}
-.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-overview>header small{color:#55d7ff;font-size:10px;letter-spacing:.16em}
-.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-overview>header strong{font-size:22px;line-height:1.12;color:inherit}
-.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-overview>header>span{max-width:35%;color:#9bb3c7;font-size:8px}
-.weatherwidget.modern.compact.widget-view-curve.light .seven-day-curve-overview>header>span{color:#5e7388}
 .weatherwidget.modern.compact.widget-view-curve .seven-day-curve-days{padding-inline:52px 10px;border-bottom-color:rgba(143,177,204,.23)}
 .weatherwidget.modern.compact.widget-view-curve .seven-day-curve-days>button{padding:8px 4px 9px;border-left-color:rgba(143,177,204,.17);color:#eaf5ff}
 .weatherwidget.modern.compact.widget-view-curve.light .seven-day-curve-days>button{color:#132238;border-left-color:rgba(39,74,111,.14)}
@@ -1344,7 +1339,7 @@ button,input,select,textarea{font:inherit}
 .weatherwidget.modern.compact.widget-view-curve.light .seven-day-curve-footer{color:#60758a;border-top-color:rgba(39,74,111,.14)}
 .weatherwidget.modern.compact.widget-view-curve>footer{padding:0 18px 12px;color:#91a9be;font-size:9px}
 .weatherwidget.modern.compact.widget-view-curve.light>footer{color:#60758a}
-@media(max-width:760px){.weatherwidget.modern.compact.widget-view-curve{min-width:640px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-overview{padding:14px 10px 9px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-overview>header{margin-inline:5px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-overview>header strong{font-size:17px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-overview>header>span{display:none}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-days{padding-inline:42px 7px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-days .mid-weather-pictogram{width:39px!important;height:39px!important}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-days>button>b{font-size:12px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps strong{font-size:13px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps em{font-size:11px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-chart svg{min-height:240px}}
+@media(max-width:760px){.weatherwidget.modern.compact.widget-view-curve{min-width:640px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-overview{padding:14px 10px 9px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-days{padding-inline:42px 7px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-days .mid-weather-pictogram{width:39px!important;height:39px!important}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-days>button>b{font-size:12px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps strong{font-size:13px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps em{font-size:11px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-chart svg{min-height:240px}}
 
 /* MID v0.9.84.7 · compact widget editor and lossless curve precipitation */
 .widgetlayout{grid-template-columns:minmax(220px,252px) minmax(0,1fr);gap:10px}
@@ -1365,7 +1360,6 @@ button,input,select,textarea{font:inherit}
 .widget-preview{padding:7px;border-radius:14px}
 .weatherwidget.modern.compact .widgetgrid{gap:4px;padding:6px}.weatherwidget.modern.compact .widgetday{padding:7px;border-radius:11px}.weatherwidget.modern.compact .widgeticon{margin:3px 0 1px}.weatherwidget.modern.compact .widgettemps{margin-top:3px}.weatherwidget.modern.compact .widgetmeta{margin-top:4px}.weatherwidget.modern.compact .widgethazards{margin-top:4px}.weatherwidget.modern.compact>header{padding:9px 11px}.weatherwidget.modern.compact>footer{padding:0 10px 7px}
 .weatherwidget.modern.compact.widget-view-curve .seven-day-curve-overview{padding:11px 12px 6px}
-.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-overview>header{margin:0 5px 7px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-overview>header small{font-size:8px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-overview>header strong{font-size:18px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-overview>header>span{font-size:7px}
 .weatherwidget.modern.compact.widget-view-curve .seven-day-curve-days{padding-inline:42px 7px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-days>button{padding:5px 3px 6px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-days>button>b{font-size:13px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-days>button>small{font-size:8px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-days .mid-weather-pictogram{width:42px!important;height:42px!important;margin:4px 0 2px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps{gap:3px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps .ecmwf-value-badge{min-width:3em;padding:3px 5px;border-radius:9px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps strong{font-size:14px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-temps em{font-size:12px}
 .weatherwidget.modern.compact.widget-view-curve .seven-day-curve-chart{padding-top:0}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-chart svg{height:auto;min-height:0!important;aspect-ratio:700/224}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-footer{margin-top:1px;padding-top:5px;font-size:8px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-footer .rain-hidden{color:#7e91a3;font-style:italic}.weatherwidget.modern.compact.widget-view-curve>footer{padding:0 12px 7px;font-size:8px}
 @media(max-width:850px){.widgetlayout{grid-template-columns:1fr}.widgetlayout>.widget-controls{grid-template-columns:repeat(2,minmax(0,1fr))!important}.widget-controls-heading,.widget-location-preview,.widget-control-grid,.widget-option-group,.widget-help-note,.widget-export-actions,.widget-copy-status,.widget-copy-fallback{grid-column:1/-1}.widget-theme-toggle{grid-column:1/-1}.widget-control-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -4137,20 +4131,6 @@ body,#root{
 .cockpit-meteogram-pro__hitlayer button:hover,.cockpit-meteogram-pro__hitlayer button:focus-visible{outline:none;background:transparent;box-shadow:none}
 .cockpit-meteogram-pro__hitlayer button.active{background:transparent;box-shadow:none;outline:none}
 .cockpit-meteogram-pro__datafield{width:100%;max-width:none;color:var(--mg-text)}
-.cockpit-meteogram-pro__datafield .cockpit-meteogram-pro__tooltip-content{width:100%}
-.cockpit-meteogram-pro__datafield .cockpit-meteogram-pro__tooltip-content>strong{display:block}
-.cockpit-meteogram-pro__datafield .cockpit-meteogram-pro__tooltip-head svg{flex:0 0 auto}
-.cockpit-meteogram-pro__datafield .cockpit-meteogram-pro__tooltip-content dl{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}
-.cockpit-meteogram-pro__tooltip-content{display:grid;gap:7px;padding:13px 14px;border:1px solid var(--mg-tooltip-border);border-radius:16px;background:var(--mg-tooltip);box-shadow:0 18px 40px rgba(0,0,0,.24);backdrop-filter:blur(14px)}
-.cockpit-meteogram-pro__tooltip-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-.cockpit-meteogram-pro__tooltip-head>span{display:grid;gap:2px}
-.cockpit-meteogram-pro__tooltip-head small{color:var(--mg-muted);font-size:10px}
-.cockpit-meteogram-pro__tooltip-head b{color:var(--mg-text);font-size:16px}
-.cockpit-meteogram-pro__tooltip-content>strong{padding-bottom:5px;border-bottom:1px solid rgba(128,161,191,.16);font-size:12px}
-.cockpit-meteogram-pro__tooltip-content dl{display:grid;gap:5px;margin:0}
-.cockpit-meteogram-pro__tooltip-content dl>div{display:grid;grid-template-columns:minmax(92px,1fr) auto;align-items:center;gap:12px}
-.cockpit-meteogram-pro__tooltip-content dt{display:flex;align-items:center;gap:6px;color:var(--mg-muted);font-size:10px;font-weight:700}
-.cockpit-meteogram-pro__tooltip-content dd{margin:0;color:var(--mg-text);font-size:10px;font-weight:850;text-align:right;font-variant-numeric:tabular-nums;line-height:1.3}
 .cockpit-meteogram-pro__tooltip-content dt i{display:block;width:8px;height:8px;border-radius:999px;flex:0 0 auto}
 .cockpit-meteogram-pro__tooltip-content dt i.temp{background:linear-gradient(135deg,#74b7d8,#ffd36e,#ef5c3e)}
 .cockpit-meteogram-pro__tooltip-content dt i.apparent{background:var(--mg-apparent)}
@@ -4177,9 +4157,6 @@ body,#root{
  .cockpit-meteogram-pro__overlay.wind>span{bottom:6px}
  .cockpit-meteogram-pro__overlay.wind>span.offset{transform:translate(-50%,-12px)}
  .cockpit-meteogram-pro__overlay.wind svg{width:20px;height:20px}
- .cockpit-meteogram-pro__tooltip-content{padding:11px 12px;box-shadow:none}
- .cockpit-meteogram-pro__tooltip-content dl{grid-template-columns:1fr 1fr;gap:5px 12px}
- .cockpit-meteogram-pro__tooltip-content dl>div{grid-template-columns:minmax(72px,1fr) auto;gap:7px}
  .cockpit-meteogram-pro__legend{gap:6px 11px;font-size:9px}
 }
 @media(max-width:430px){
@@ -4189,7 +4166,6 @@ body,#root{
  .cockpit-meteogram-pro__overlay.calendar small{font-size:7px}
  .cockpit-meteogram-pro__overlay.wind>span.offset{transform:translate(-50%,-10px)}
  .cockpit-meteogram-pro__overlay.wind svg{width:18px;height:18px}
- .cockpit-meteogram-pro__tooltip-content dl,.cockpit-meteogram-pro__datafield .cockpit-meteogram-pro__tooltip-content dl{grid-template-columns:1fr}.cockpit-meteogram-pro__tooltip-content dl>div{grid-template-columns:1fr auto}
  .cockpit-meteogram-pro__legend span{gap:5px}
 }
 
@@ -4221,11 +4197,6 @@ body,#root{
 
 .cockpit-weather-profile{--profile-dew:#68a4c4;--profile-wind:#38a56d;--profile-gust:#a66ac9;--profile-cloud:#6f7d88;--profile-prob:#2c95d2;--profile-pressure:#5c83a8;gap:7px}
 :root[data-theme=light] .cockpit-weather-profile{--profile-cloud:#66747f;--profile-pressure:#476f94}
-.cockpit-weather-profile__signals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-.cockpit-weather-profile__signals>span{display:grid;align-content:start;gap:2px;min-width:0;padding:8px 10px;border:1px solid color-mix(in srgb,var(--mg-plot-border) 75%,transparent);border-radius:12px;background:color-mix(in srgb,var(--mg-plot) 88%,transparent)}
-.cockpit-weather-profile__signals small{color:var(--mg-muted);font-size:8px;font-weight:850;letter-spacing:.04em;text-transform:uppercase}
-.cockpit-weather-profile__signals b{display:block;overflow:visible;color:var(--mg-text);font-size:11px;line-height:1.18;text-overflow:clip;white-space:normal;word-break:break-word}.cockpit-weather-profile__signals .signal-time{color:var(--mg-text);font-size:9px;font-weight:780;line-height:1.1;font-variant-numeric:tabular-nums}.cockpit-weather-profile__signals em{color:var(--mg-muted);font-size:8px;font-style:normal;line-height:1.28}
-.cockpit-weather-profile__signals .impact-level-1{border-color:#e6c229}.cockpit-weather-profile__signals .impact-level-2{border-color:#ef8d32}.cockpit-weather-profile__signals .impact-level-3{border-color:#e74a4a}.cockpit-weather-profile__signals .impact-level-4{border-color:#9b59c6}
 .cockpit-weather-profile .cockpit-meteogram-pro__stage{padding:0}.cockpit-weather-profile .cockpit-meteogram-pro__canvas{height:auto;min-height:0}.cockpit-weather-profile .cockpit-meteogram-pro__legend{margin-top:-1px}
 .cockpit-weather-profile .cockpit-meteogram-pro__svg .lane-bg{fill:var(--mg-plot);stroke:var(--mg-plot-border);stroke-width:1}.cockpit-weather-profile .cockpit-meteogram-pro__svg .lane-bg.weather,.cockpit-weather-profile .cockpit-meteogram-pro__svg .lane-bg.thermal-feel,.cockpit-weather-profile .cockpit-meteogram-pro__svg .lane-bg.precip,.cockpit-weather-profile .cockpit-meteogram-pro__svg .lane-bg.wind,.cockpit-weather-profile .cockpit-meteogram-pro__svg .lane-bg.pressure,.cockpit-weather-profile .cockpit-meteogram-pro__svg .lane-bg.cloud,.cockpit-weather-profile .cockpit-meteogram-pro__svg .lane-bg.impact{fill:color-mix(in srgb,var(--mg-plot) 92%,transparent)}
 .cockpit-weather-profile .profile-lane-label{fill:var(--mg-muted);}.cockpit-weather-profile .profile-scale-label{fill:var(--mg-muted);}
@@ -4239,9 +4210,8 @@ body,#root{
 .cockpit-weather-profile .cockpit-meteogram-pro__legend i.dewpoint{width:24px;height:2px;border:0;background:repeating-linear-gradient(90deg,var(--profile-dew) 0 2px,transparent 2px 7px)}.cockpit-weather-profile .cockpit-meteogram-pro__legend i.probability{width:24px;height:2px;border:0;background:repeating-linear-gradient(90deg,var(--profile-prob) 0 4px,transparent 4px 7px)}.cockpit-weather-profile .cockpit-meteogram-pro__legend i.gust{width:24px;height:2px;border:0;background:repeating-linear-gradient(90deg,var(--profile-gust) 0 9px,transparent 9px 13px)}.cockpit-weather-profile .cockpit-meteogram-pro__legend i.pressure{width:24px;height:0;border-top:2px solid var(--profile-pressure)}.cockpit-weather-profile .cockpit-meteogram-pro__legend i.thermal-feel{width:24px;height:7px;border-radius:999px;background:linear-gradient(90deg,#67489b,#4c96d7,#48a96f,#e7c744,#ef963b,#e34d4d,#9b59c6)}.cockpit-weather-profile .cockpit-meteogram-pro__legend i.cloud{width:22px;height:10px;border-radius:3px;background:repeating-linear-gradient(180deg,color-mix(in srgb,var(--mg-plot) 96%,white) 0 2px,color-mix(in srgb,var(--profile-cloud) 26%,white) 2px 4px,color-mix(in srgb,var(--profile-cloud) 54%,white) 4px 7px,color-mix(in srgb,var(--profile-cloud) 84%,white) 7px 10px)}.cockpit-weather-profile .cockpit-meteogram-pro__legend i.impact{width:24px;height:7px;border-radius:999px;background:linear-gradient(90deg,#48a96f,#e6c229,#ef8d32,#e74a4a,#9b59c6)}
 .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dt i.cloud{background:linear-gradient(135deg,color-mix(in srgb,var(--profile-cloud) 12%,white),color-mix(in srgb,var(--profile-cloud) 88%,white))}.cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dt i.thermal-feel{background:linear-gradient(135deg,#4c96d7,#48a96f,#ef963b,#e34d4d)}.cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dt i.impact{background:linear-gradient(135deg,#48a96f,#e6c229,#ef8d32,#e74a4a,#9b59c6)}
 .cockpit-weather-profile__note{color:var(--mg-muted);font-size:8px;line-height:1.3}
-.cockpit-weather-profile__data-title{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:5px;border-bottom:1px solid rgba(128,161,191,.16)}.cockpit-weather-profile__data-title>strong{font-size:12px}.cockpit-weather-profile__data-title+.cockpit-weather-profile__note{margin-top:-2px;padding:5px 7px;border-radius:8px;background:color-mix(in srgb,var(--mg-plot) 82%,transparent)}
-@media(max-width:760px){.cockpit-weather-profile__signals{grid-template-columns:repeat(2,minmax(0,1fr))}.cockpit-weather-profile__signals>span{padding:7px 8px}.cockpit-weather-profile .cockpit-meteogram-pro__canvas{min-height:0}}
-@media(max-width:430px){.cockpit-weather-profile__signals{grid-template-columns:1fr 1fr;gap:5px}.cockpit-weather-profile__signals b{font-size:9px}.cockpit-weather-profile__signals small{font-size:7px}.cockpit-weather-profile .cockpit-meteogram-pro__legend{gap:5px 9px}.cockpit-weather-profile .cockpit-meteogram-pro__legend span{font-size:8px}}
+@media(max-width:760px){.cockpit-weather-profile .cockpit-meteogram-pro__canvas{min-height:0}}
+@media(max-width:430px){.cockpit-weather-profile .cockpit-meteogram-pro__legend{gap:5px 9px}.cockpit-weather-profile .cockpit-meteogram-pro__legend span{font-size:8px}}
 
 /* MID v0.9.32.2 · 24-h-Wetterprofil: verfeinerte Achsen */
 .cockpit-weather-profile .profile-axis-spine{stroke:color-mix(in srgb,var(--mg-muted) 58%,transparent);stroke-width:1;vector-effect:non-scaling-stroke}
@@ -4268,7 +4238,7 @@ body,#root{
 .cockpit-weather-profile .cockpit-meteogram-pro__svg .hour-line{stroke:color-mix(in srgb,var(--mg-hour) 80%,transparent)}
 .cockpit-weather-profile .cockpit-meteogram-pro__svg .hour-line.major{stroke:color-mix(in srgb,var(--mg-hour-major) 92%,transparent)}
 .cockpit-weather-profile .cockpit-meteogram-pro__svg .day-separator{stroke:color-mix(in srgb,var(--mg-text) 30%,transparent);stroke-width:1.35;stroke-dasharray:3 4}
-.cockpit-weather-profile__info-card{padding:8px 10px;border:1px solid color-mix(in srgb,var(--mg-plot-border) 75%,transparent);border-radius:12px;background:color-mix(in srgb,var(--mg-plot) 88%,transparent);color:var(--mg-text);font-size:10px;line-height:1.35}.cockpit-weather-profile .temperature-extreme circle{fill:var(--panel);stroke:currentColor;stroke-width:2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.14))}.cockpit-weather-profile .temperature-extreme text{fill:currentColor;text-transform:none;paint-order:stroke fill;stroke:color-mix(in srgb,var(--panel) 94%,#fff 6%);stroke-width:3.2px;stroke-linejoin:round}.cockpit-weather-profile .temperature-extreme.max{color:#d74f3f}.cockpit-weather-profile .temperature-extreme.min{color:#4a8fce}.cockpit-weather-profile .profile-lane-label{dominant-baseline:middle}.cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dl>div{align-items:flex-start}.cockpit-weather-profile .temperature-group{grid-column:1/-1;padding-bottom:4px;border-bottom:1px solid color-mix(in srgb,var(--mg-plot-border) 70%,transparent)}
+.cockpit-weather-profile__info-card{padding:8px 10px;border:1px solid color-mix(in srgb,var(--mg-plot-border) 75%,transparent);border-radius:12px;background:color-mix(in srgb,var(--mg-plot) 88%,transparent);color:var(--mg-text);font-size:10px;line-height:1.35}.cockpit-weather-profile .temperature-extreme circle{fill:var(--panel);stroke:currentColor;stroke-width:2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.14))}.cockpit-weather-profile .temperature-extreme text{fill:currentColor;text-transform:none;paint-order:stroke fill;stroke:color-mix(in srgb,var(--panel) 94%,#fff 6%);stroke-width:3.2px;stroke-linejoin:round}.cockpit-weather-profile .temperature-extreme.max{color:#d74f3f}.cockpit-weather-profile .temperature-extreme.min{color:#4a8fce}.cockpit-weather-profile .profile-lane-label{dominant-baseline:middle}.cockpit-weather-profile .temperature-group{grid-column:1/-1;padding-bottom:4px;border-bottom:1px solid color-mix(in srgb,var(--mg-plot-border) 70%,transparent)}
 @media(max-width:760px){
  .cockpit-weather-profile .cockpit-meteogram-pro__overlay.time>span{padding:2px 3px}
 }
@@ -4276,8 +4246,7 @@ body,#root{
 /* MID v0.9.64.8 · gleitendes 24-h-Profil in Hoch- und Querformat */
 @media (orientation:landscape) and (max-width:1180px) and (max-height:760px){
  .cockpit-weather-profile{grid-template-columns:minmax(0,1.58fr) minmax(280px,.82fr);grid-template-areas:'profile-head profile-head' 'profile-signals profile-signals' 'profile-toolbar profile-toolbar' 'profile-info profile-info' 'profile-chart profile-data' 'profile-legend profile-data';align-items:start;gap:7px}
- .cockpit-weather-profile>.cockpit-weather-profile__signals{grid-area:profile-signals}.cockpit-weather-profile>.cockpit-weather-profile__info-card{grid-area:profile-info}.cockpit-weather-profile>.cockpit-meteogram-pro__stage{grid-area:profile-chart;min-width:0}.cockpit-weather-profile>.cockpit-meteogram-pro__legend{grid-area:profile-legend}.cockpit-weather-profile>.cockpit-meteogram-pro__datafield{grid-area:profile-data;min-width:0;align-self:stretch}
- .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content{height:100%;align-content:start;padding:9px 10px}.cockpit-weather-profile .cockpit-meteogram-pro__tooltip-head b{font-size:13px}.cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dl,.cockpit-weather-profile .cockpit-meteogram-pro__datafield .cockpit-meteogram-pro__tooltip-content dl{grid-template-columns:1fr;gap:3px}.cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dl>div{grid-template-columns:minmax(110px,.8fr) minmax(0,1.2fr);gap:6px}.cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dt,.cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dd{font-size:8px}.cockpit-weather-profile__signals{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .cockpit-weather-profile>.cockpit-weather-profile__info-card{grid-area:profile-info}.cockpit-weather-profile>.cockpit-meteogram-pro__stage{grid-area:profile-chart;min-width:0}.cockpit-weather-profile>.cockpit-meteogram-pro__legend{grid-area:profile-legend}.cockpit-weather-profile>.cockpit-meteogram-pro__datafield{grid-area:profile-data;min-width:0;align-self:stretch}
 }
 
 /* MID v0.9.32.19 · flachere 24-h-Leiste auf Handydisplays */
@@ -4357,10 +4326,6 @@ body,#root{
 /* MID v0.9.38.2 · 24-h-Wetterprofil: Tagesdetail-Bedienlogik */
 .cockpit-weather-profile .cockpit-meteogram-pro__canvas:focus{outline:none}
 .cockpit-weather-profile .cockpit-meteogram-pro__canvas:focus-visible{outline:2px solid color-mix(in srgb,var(--primary) 78%,white);outline-offset:3px;border-radius:12px}
-.cockpit-weather-profile__stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;min-width:0;flex:1}
-.cockpit-weather-profile__stepper>strong{min-width:0;text-align:center;font-size:12px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
-.cockpit-weather-profile__stepper>button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--border);border-radius:9px;background:var(--s2);color:var(--text);cursor:pointer}
-.cockpit-weather-profile__stepper>button:disabled{opacity:.36;cursor:default}
 @media(min-width:851px){.cockpit-weather-profile .cockpit-meteogram-pro__canvas{cursor:crosshair;overscroll-behavior:contain}}
 
 
@@ -4651,7 +4616,7 @@ button,[role="button"],summary{
   -webkit-touch-callout:none;
  }
  /* Kompakte Bedienelemente behalten ihre optische Dichte, erhalten aber verlässlichere Touchflächen. */
- .search-input-shell>button,.hour-chart-tooltip>header button,.short-term-detail>header button,.weather-twin-recommendations footer button,.cockpit-weather-profile__stepper>button{
+ .search-input-shell>button,.hour-chart-tooltip>header button,.short-term-detail>header button,.weather-twin-recommendations footer button{
   min-width:44px!important;
   min-height:44px!important;
  }
@@ -4988,11 +4953,10 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 
 /* MID v0.9.78.1 · 7-Tage-Kurvenübersicht: gemeinsame Stundenachse, ECMWF-Temperaturfarben, stündlicher Niederschlag */
 .seven-day-curve-overview{margin:10px 0 12px;padding:14px 14px 11px;border:1px solid color-mix(in srgb,var(--accent) 42%,var(--border));border-radius:22px;background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 97%,var(--accent) 3%),color-mix(in srgb,var(--s2) 76%,var(--surface)));box-shadow:0 11px 28px color-mix(in srgb,var(--text) 7%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 8%,transparent);overflow:hidden}
-.seven-day-curve-overview>header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 6px 9px}.seven-day-curve-overview>header>div{display:grid;gap:2px}.seven-day-curve-overview>header small{color:var(--accent);font-size:8.4px;font-weight:900;letter-spacing:.11em;text-transform:uppercase}.seven-day-curve-overview>header strong{font-size:14px;line-height:1.15}.seven-day-curve-overview>header>span{max-width:47%;color:var(--muted);font-size:7.6px;line-height:1.3;text-align:right}
 .seven-day-curve-days{display:grid;grid-template-columns:repeat(var(--seven-day-curve-count),minmax(0,1fr));padding:0 var(--seven-day-curve-right-pad,10px) 0 var(--seven-day-curve-left-pad,42px);border-bottom:1px solid color-mix(in srgb,var(--border) 76%,transparent)}.seven-day-curve-days>button{display:grid;justify-items:center;align-content:start;gap:2px;min-width:0;padding:6px 2px 8px;border:0;border-left:1px solid color-mix(in srgb,var(--border) 74%,transparent);border-radius:0;background:transparent;color:var(--text);transition:background .16s ease,box-shadow .16s ease}.seven-day-curve-days>button:first-child{border-left:0}.seven-day-curve-days>button.active{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 10%,transparent),color-mix(in srgb,var(--accent) 2%,transparent));box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--accent) 56%,transparent)}.seven-day-curve-days>button>b{font-size:9.7px}.seven-day-curve-days>button>small{color:var(--muted);font-size:6.9px}.seven-day-curve-days .mid-weather-pictogram{margin:2px 0 1px;overflow:visible}.seven-day-curve-temps{display:grid;justify-items:center;gap:2px;line-height:1}.seven-day-curve-temps .ecmwf-value-badge{display:inline-flex;align-items:center;justify-content:center;min-width:2.55em;padding:2px 4px;border:1px solid transparent;border-radius:6px;font-variant-numeric:tabular-nums;-webkit-text-stroke:.28px color-mix(in srgb,var(--text) 62%,transparent);paint-order:stroke fill;text-shadow:0 0 .35px color-mix(in srgb,var(--surface) 72%,transparent)}.seven-day-curve-temps strong{font-size:11.5px}.seven-day-curve-temps em{font-size:9.8px;font-style:normal;font-weight:850}
 .seven-day-curve-chart{width:100%;min-width:0;padding-top:5px}.seven-day-curve-chart svg{display:block;width:100%;height:auto;min-height:194px;overflow:visible}.seven-day-curve-grid{stroke:color-mix(in srgb,var(--text) 17%,transparent);stroke-width:1;stroke-dasharray:3 4}.seven-day-curve-axis-label{fill:var(--muted);font-size:8.2px;font-weight:750}.seven-day-curve-day-separator{stroke:color-mix(in srgb,var(--text) 8%,transparent);stroke-width:1}.seven-day-curve-precip-base{stroke:color-mix(in srgb,var(--param-precipitation) 34%,var(--border));stroke-width:1.15}.seven-day-curve-rainbar{fill:var(--param-precipitation);shape-rendering:geometricPrecision}.seven-day-curve-temperature-line{fill:none;stroke:var(--param-temperature);stroke-width:4.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px color-mix(in srgb,var(--text) 12%,transparent))}.seven-day-curve-time-tick{stroke:color-mix(in srgb,var(--text) 24%,transparent);stroke-width:1}.seven-day-curve-time-label{fill:var(--muted);font-size:7.8px;font-weight:700}.seven-day-curve-day-label{fill:color-mix(in srgb,var(--text) 74%,var(--muted));font-size:8.2px;font-weight:780}
 .seven-day-curve-overview>footer{display:flex;align-items:center;gap:14px;margin:3px 5px 0;padding-top:7px;border-top:1px solid color-mix(in srgb,var(--border) 66%,transparent);color:var(--muted);font-size:7.5px}.seven-day-curve-overview>footer>span{display:inline-flex;align-items:center;gap:5px}.seven-day-curve-overview>footer i{display:inline-block;width:18px}.seven-day-curve-overview>footer i.temp-line{height:4px;border-radius:999px}.seven-day-curve-overview>footer i.rain-bars{width:13px;height:10px;border-radius:2px;background:var(--param-precipitation)}.seven-day-curve-overview>footer>small{margin-left:auto;color:var(--muted);font-size:7.3px}
-@media(max-width:620px){.seven-day-curve-overview{padding:11px 7px 8px;border-radius:18px}.seven-day-curve-overview>header{align-items:flex-start;margin-inline:5px}.seven-day-curve-overview>header>span{display:none}.seven-day-curve-days>button{padding-inline:1px}.seven-day-curve-days>button>b{font-size:8.4px}.seven-day-curve-days>button>small{font-size:6.1px}.seven-day-curve-days .mid-weather-pictogram{width:32px!important;height:32px!important}.seven-day-curve-temps strong{font-size:9.7px}.seven-day-curve-temps em{font-size:8.4px}.seven-day-curve-chart svg{min-height:184px}.seven-day-curve-axis-label{font-size:7.4px}.seven-day-curve-time-label,.seven-day-curve-day-label{font-size:7.2px}.seven-day-curve-overview>footer{gap:10px;font-size:6.9px}.seven-day-curve-overview>footer>small{display:none}}
+@media(max-width:620px){.seven-day-curve-overview{padding:11px 7px 8px;border-radius:18px}.seven-day-curve-days>button{padding-inline:1px}.seven-day-curve-days>button>b{font-size:8.4px}.seven-day-curve-days>button>small{font-size:6.1px}.seven-day-curve-days .mid-weather-pictogram{width:32px!important;height:32px!important}.seven-day-curve-temps strong{font-size:9.7px}.seven-day-curve-temps em{font-size:8.4px}.seven-day-curve-chart svg{min-height:184px}.seven-day-curve-axis-label{font-size:7.4px}.seven-day-curve-time-label,.seven-day-curve-day-label{font-size:7.2px}.seven-day-curve-overview>footer{gap:10px;font-size:6.9px}.seven-day-curve-overview>footer>small{display:none}}
 @media(max-width:390px){.seven-day-curve-days>button>small{letter-spacing:-.02em}.seven-day-curve-days .mid-weather-pictogram{width:29px!important;height:29px!important;margin-block:1px}.seven-day-curve-overview>footer{justify-content:center}}
 
 /* MID v0.9.78.9 · Desktop-Lock: lesbare 14-Tage-Karten statt Tablet-Mikrolayout. */
@@ -5784,9 +5748,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 }
 
 /* MID v0.9.84.67 · UI-Audit: Kurzfrist-/24-h-Profil lesbarer ohne Verlust der Diagrammdichte */
-.cockpit-weather-profile__signals small{font-size:var(--mid-text-micro)}
-.cockpit-weather-profile__signals b{font-size:var(--mid-text-sm)}
-.cockpit-weather-profile__signals .signal-time,.cockpit-weather-profile__signals em{font-size:var(--mid-text-micro);line-height:1.25}
 
 /* MID v0.9.84.67 · Kaskadenabschluss für Kurzfrist-/Komposit-Touchziele */
 .short-term-header.forecast-entry-head>span>small{font-size:var(--mid-text-micro)}
@@ -5969,7 +5930,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 .ensemble-pro-tooltip .trend-tooltip-head span,.ensemble-pro-tooltip .trend-tooltip-meta,.ensemble-pro-tooltip .trend-tooltip-matrix,
 .ensemble-pro-tooltip .tooltip-meta-line b,.ensemble-pro-tooltip .tooltip-meta-block b{font-size:10.5px!important}
 
-.seven-day-curve-overview>header small{font-size:11px}.seven-day-curve-overview>header>span{font-size:11px;line-height:1.35}
 .seven-day-curve-days>button>b{font-size:11px}.seven-day-curve-days>button>small{font-size:9.5px}
 .seven-day-curve-temps strong{font-size:12px}.seven-day-curve-temps em{font-size:10px}
 .seven-day-curve-axis-label,.seven-day-curve-day-label{font-size:9px}.seven-day-curve-time-label{font-size:8.5px}
@@ -6725,12 +6685,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 /* MID v0.9.84.85 · vollständiger Viewport-/Textfluss-Audit 17.7.24.
    Mobile Header und Bottom-Tabs priorisieren vollständige Information vor dekorativer Größe;
    Prognose-Kompass und 24-h-Einzeldaten verwenden progressive Disclosure statt kollidierender Mikrotexte. */
-.profile-detail-label-short{display:none}
-.profile-temperature-values{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,4rem),1fr));gap:5px;align-items:stretch;text-align:center!important}
-.profile-temperature-values>span{display:grid;gap:1px;min-width:0;overflow-wrap:anywhere;white-space:normal;padding:4px 5px;border:1px solid color-mix(in srgb,var(--mg-plot-border) 72%,transparent);border-radius:8px;background:color-mix(in srgb,var(--mg-plot) 82%,transparent)}
-.profile-temperature-values b{font-size:12px;line-height:1.05;font-variant-numeric:tabular-nums}
-.profile-temperature-values small{color:var(--mg-muted);font-size:8px;line-height:1.1;font-weight:750}
-.profile-detail-secondary{color:var(--mg-muted);font-weight:720}
 
 /* Standard-Textfluss für interaktive UI: Zeilenumbruch nur an sinnvollen Wortgrenzen.
    Lange technische URLs/IDs in eigentlichen Infotexten bleiben von diesen Regeln unberührt. */
@@ -6811,47 +6765,11 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 /* 24-h-Einzeldaten: kompakte Definition-List statt mehrzeiliger Linksspalten.
    Temperatur/gefühlt/Taupunkt werden als drei kleine Werte gruppiert; die redundante Δ-Angabe entfällt. */
 @media(max-width:620px){
- .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content{padding:9px 10px!important;gap:6px!important}
- .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-head{gap:8px!important}
- .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-head b{font-size:14px!important;line-height:1.1!important}
- .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-head .mid-weather-pictogram{width:32px!important;height:32px!important}
- .cockpit-weather-profile__data-title{gap:6px!important;padding-bottom:6px!important}
- .cockpit-weather-profile__stepper{grid-template-columns:44px minmax(0,1fr) 44px!important;gap:5px!important}
- .cockpit-weather-profile__stepper>button{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border-radius:10px!important}
- .cockpit-weather-profile__stepper>strong{font-size:11.5px!important;line-height:1.3!important;white-space:normal!important}
- .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dl,.cockpit-weather-profile .cockpit-meteogram-pro__datafield .cockpit-meteogram-pro__tooltip-content dl{display:grid!important;grid-template-columns:1fr!important;gap:2px!important}
- .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dl>div{
-  display:grid!important;
-  grid-template-columns:minmax(92px,.72fr) minmax(0,1.28fr)!important;
-  align-items:center!important;
-  gap:6px!important;
-  min-height:29px;
-  padding:3px 0;
-  border-bottom:1px solid color-mix(in srgb,var(--mg-plot-border) 58%,transparent);
- }
- .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dl>div:last-child{border-bottom:0}
- .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dt{min-width:0;font-size:10.5px!important;line-height:1.18!important;flex-wrap:wrap;overflow-wrap:anywhere;white-space:normal}
- .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dd{min-width:0;font-size:11.5px!important;line-height:1.22!important;text-align:right!important;white-space:normal!important;overflow-wrap:anywhere!important}
- .profile-detail-label-long{display:none!important}
- .profile-detail-label-short{display:inline!important}
  .cockpit-weather-profile .temperature-group{grid-column:auto!important;padding:4px 0 5px!important}
  .cockpit-weather-profile .temperature-group>dt{align-self:start;padding-top:5px}
- .profile-temperature-values{gap:4px!important}
- .profile-temperature-values>span{padding:4px 3px!important}
- .profile-temperature-values b{font-size:12px!important}
- .profile-temperature-values small{font-size:7.5px!important}
- .profile-detail-secondary{display:block;margin-top:2px;font-size:10px;line-height:1.18}
-}
-@media(max-width:360px){
- .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dl>div{grid-template-columns:82px minmax(0,1fr)!important;gap:5px!important}
- .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dt{font-size:10px!important}
- .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dd{font-size:11px!important}
- .cockpit-weather-profile__stepper>strong{font-size:10.5px!important}
 }
 /* v0.9.84.85 Nachprüfung: Version besitzt auch vertikal ausreichend Schriftbox; Thermiksekundärtext trennt nur inline. */
 .settings-header .brand-version,.navigation-bottom-tabs .settings-header .brand-version{padding-block:1px}
-.profile-detail-secondary::before{content:' · '}
-@media(max-width:620px){.profile-detail-secondary::before{content:''}}
 
 
 /* MID v0.9.84.88 · Komposit-Layer: kurze Primärzeile statt textlastiger Karten.

@@ -38,7 +38,6 @@ for(const token of [
  "html[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__datafield",
  '@media(min-width:621px) and (max-width:900px)',
  '@media(max-width:620px)',
- '@media(max-width:390px)',
  '@media(max-width:1024px) and (orientation:landscape)',
  '@media(min-width:1200px)'
 ])assert.ok(css.includes(token),`Responsive Design-2.0.1-Heute-Regel fehlt: ${token}`);
