@@ -41,14 +41,14 @@ need('Bedeckung 1–3/8 DWD-konform',climate,"label:'Leicht bewölkt · 1–3/8'
 need('Bedeckung 4–6/8 DWD-konform',climate,"label:'Wolkig · 4–6/8',max:81.25");
 need('Bedeckung 7/8 DWD-konform',climate,"label:'Stark bewölkt · 7/8',max:93.75");
 need('Bedeckung 8/8 separat',climate,"label:'Bedeckt · 8/8',max:Infinity");
-need('Bedeckungsklassenindex DWD-konform',climate,"return oktas===0?0:oktas<=3?1:oktas<=6?2:oktas===7?3:4");
+need('Bedeckungsklassenindex DWD-konform',await readFile(new URL('../src/climateDayFrequencies.ts',import.meta.url),'utf8'),"return oktas===0?0:oktas<=3?1:oktas<=6?2:oktas===7?3:4");
 need('Schneefalltage aus Tagesreihe',travel,'snowProbability:snow.length?bucket.snow/snow.length*100:NaN');
 need('Referenzjahre pro Feld qualifizieren',travel,'const admitted=(values:number[])=>values.length>=minimumYears?values:[]');
 need('Schneefalltage nur aus qualifizierten Referenzjahren',travel,'snow=admitted(bucket.snowfall)');
 need('Böen nur aus qualifizierten Referenzjahren',travel,'gust=admitted(bucket.gust)');
 need('Schneefalltag-Schwelle transparent',travel,'snowfall>=.1');
-need('Klima-Cache wegen Schemaänderung erneuert',travel,"BASE_CACHE_PREFIX='mid:travel-climate:1991-2020:v9:'");
-need('Windrose benennt Tagesbasis',climate,'Kalendertagsreferenzen · Armlänge = gewichtete Sektoranzahl');
+need('Klima-Cache wegen Schemaänderung erneuert',travel,"BASE_CACHE_PREFIX='mid:travel-climate:1991-2020:v10:'");
+need('Windrose benennt Tagesbasis',climate,'Armlänge = Häufigkeit der Windrichtung');
 need('Windrose behauptet keine Stundenstatistik',climate,'keine stündliche Häufigkeitsverteilung');
 need('Richtungsreferenz erfordert gleichzeitigen positiven Tagesmittelwind und Einheiten',travel,'pairedDailyWindDirection(windDirection,windMean,payload.daily_units)');
 need('Böenrichtung wird nicht behauptet',climate,'nicht nach der tatsächlichen Böenrichtung');
