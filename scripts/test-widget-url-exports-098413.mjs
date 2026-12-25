@@ -40,14 +40,14 @@ assert.match(app,/mid:widget-export-ready/,'Widget-URL veröffentlicht kein Bere
 console.log('Widget-Live-URLs geprüft: 12 Zielvarianten für Malatya, Kürecik und Ämari in Hell/Dunkel bestanden.');
 
 // 14-day ensembles: own group, own URLs; the twelve standard variants above stay untouched.
-const ensembleProbe=`import {readWidgetUrlExportRequest as read,widgetUrlEnsembleVariants} from ${JSON.stringify(pathToFileURL(configPath.pathname).href)};const variants=widgetUrlEnsembleVariants('https://www.midwx.app/');const base='https://www.midwx.app/?widget=malatya&design=dark';console.log(JSON.stringify({variants,parsed:variants.map(item=>read(item.url)),rejected:[base+'&ansicht=ensemble&tage=7',base+'&ansicht=kurve&tage=14',base+'&ansicht=ensemble&tage=14&diagramm=unbekannt'].map(read)}))`;
+const ensembleProbe=`import {readWidgetUrlExportRequest as read,widgetUrlEnsembleVariants} from ${JSON.stringify(pathToFileURL(configPath.pathname).href)};const variants=widgetUrlEnsembleVariants('https://www.midwx.app/');const base='https://www.midwx.app/?widget=malatya&design=dark';console.log(JSON.stringify({variants,parsed:variants.map(item=>read(item.url)),rejected:[base+'&ansicht=ensemble&tage=7',base+'&ansicht=kurve&tage=14',base+'&ansicht=ensemble&tage=14&diagramm=wind'].map(read)}))`;
 const ensembleRun=spawnSync(process.execPath,['--experimental-strip-types','--input-type=module','-e',ensembleProbe],{encoding:'utf8'});assert.equal(ensembleRun.status,0,ensembleRun.stderr);
 const ensembles=JSON.parse(ensembleRun.stdout);
-assert.equal(ensembles.variants.length,18,'Drei Orte × drei Diagramme × zwei Themes müssen 18 Ensemble-URLs ergeben.');
-assert.equal(new Set(ensembles.variants.map(item=>item.filename)).size,18,'Ensemble-Dateinamen müssen eindeutig sein.');
-for(const slug of ['malatya','kuerecik','amari'])for(const metric of ['temperatur','niederschlag','wind'])for(const theme of ['light','dark'])assert.ok(ensembles.variants.some(item=>item.filename===`${slug}-ensemble-14d-${metric}-${theme}.png`),`${slug}/${metric}/${theme} fehlt.`);
+assert.equal(ensembles.variants.length,6,'Drei Orte × zwei Themes müssen sechs Ensemble-URLs ergeben.');
+assert.equal(new Set(ensembles.variants.map(item=>item.filename)).size,6,'Ensemble-Dateinamen müssen eindeutig sein.');
+for(const slug of ['malatya','kuerecik','amari'])for(const theme of ['light','dark'])assert.ok(ensembles.variants.some(item=>item.filename===`${slug}-ensemble-14d-temperatur-${theme}.png`),`${slug}/${theme} fehlt.`);
 ensembles.parsed.forEach((item,index)=>assert.ok(item&&item.view==='ensemble'&&item.days===14&&item.ensembleMetric===ensembles.variants[index].ensembleMetric&&item.theme===ensembles.variants[index].theme&&item.location.slug===ensembles.variants[index].location.slug,`Ensemble-URL wird nicht verlustfrei gelesen: ${ensembles.variants[index].url}`));
-assert.deepEqual(ensembles.rejected,[null,null,null],'Ensemble ohne 14 Tage, Kurve mit 14 Tagen und unbekannte Diagramme müssen abgewiesen werden.');
+assert.deepEqual(ensembles.rejected,[null,null,null],'Ensemble ohne 14 Tage, Kurve mit 14 Tagen sowie separate Niederschlags- und Windbilder müssen abgewiesen werden.');
 const generator=await readFile(new URL('../src/WidgetGenerator.tsx',import.meta.url),'utf8'),shell=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
 assert.ok(!shell.includes('ensemblePanel={null}')&&(shell.match(/ensemblePanel=\{widgetEnsemblePanel\}/g)||[]).length===2,'Modul und fester Export müssen dasselbe Ensemble-Diagramm zeichnen.');
 assert.ok(generator.includes("ensemblePending=(view==='ensemble'||view==='curve')&&ensembleLoading"),'Ohne geladene Ensembles darf kein Bild entstehen.');
