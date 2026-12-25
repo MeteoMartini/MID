@@ -21,7 +21,6 @@ const DWD_DRY_LEADS=[[60,115],[70,110],[80,100],[90,90],[100,80],[110,70],[120,5
 function dwdRadarDryLeadMinutes(lat,lon){const km=Math.min(...DWD_RADAR_SITES.map(site=>distance(lat,lon,site[0],site[1])))/1000;return DWD_DRY_LEADS.find(row=>km<=row[0])?.[1]??0}
 function dwdRadarApplies(lat,lon,country=''){return directCountryCode(country)==='DE'||dwdRadarDryLeadMinutes(lat,lon)>0}
 function operaRadarApplies(lat,lon){return lat>=31.5&&lat<=72.5&&lon>=-30.5&&lon<=50.5}
-function isoFloor5(epochMs=Date.now()){return new Date(Math.floor(epochMs/300000)*300000).toISOString().replace('.000Z','Z')}
 function mmhFromDbz(dbz){const z=10**(dbz/10);return Math.max(0,(z/200)**(1/1.6))}
 function validRadarRate(value){const v=number(value);return v===undefined||v<0||v>RADAR_RATE_LIMIT?undefined:v}
 function radarRateLabel(rate){if(rate>=50)return'extremes Radarecho';if(rate>=20)return'sehr stark';if(rate>=8)return'stark';if(rate>=2.5)return'mäßig';if(rate>=.5)return'leicht';if(rate>=.1)return'sehr leicht';return'kein messbarer Niederschlag'}
@@ -238,7 +237,6 @@ async function openFreeMapGlyphResponse(request){const url=new URL(request.url),
 
 
 function coherentDisplayRate(frame){const center=validRadarRate(frame?.center)??0,nearby=validRadarRate(frame?.nearby)??0;if(center>=120&&nearby<Math.max(8,center*.12))return{rate:Math.max(nearby,50),raw:center,uncertain:true};return{rate:center,raw:center,uncertain:center>=50}}
-function contiguousWetEvent(future,firstIndex,wet){const event=[];let dryCount=0;for(let i=firstIndex;i<future.length;i++){const frame=future[i];if(wet(frame)){event.push(frame);dryCount=0}else if(event.length&&++dryCount>1)break}return event}
 function radarFrameEnd(frames,index){const current=Number(frames[index]?.time),next=Number(frames[index+1]?.time),previous=Number(frames[index-1]?.time),forward=next-current,backward=current-previous,step=Number.isFinite(forward)&&forward>0&&forward<=30*60000?forward:Number.isFinite(backward)&&backward>0&&backward<=30*60000?backward:5*60000;return current+step}
 function ongoingWetEnd(future,wet,observedTime){if(!future.length)return{};let firstDryTime,consecutiveDry=0,lastWetTime=observedTime;
  for(const frame of future){if(frame.dataAvailable===false)continue;if(wet(frame)){lastWetTime=frame.time;firstDryTime=undefined;consecutiveDry=0;continue}if(firstDryTime===undefined)firstDryTime=frame.time;consecutiveDry++;if(consecutiveDry>=2)return{endAt:firstDryTime,endMinutes:Math.max(5,Math.round((firstDryTime-observedTime)/60000)),endOpenEnded:false}}
