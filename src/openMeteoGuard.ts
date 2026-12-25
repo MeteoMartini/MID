@@ -2,6 +2,7 @@ export type OpenMeteoPriority='foreground'|'normal'|'background';
 
 type QueueItem={
  id:number;
+ url:string;
  priority:OpenMeteoPriority;
  signal?:AbortSignal;
  resolve:(release:()=>void)=>void;
@@ -21,9 +22,16 @@ const PRIORITY_WEIGHT:Record<OpenMeteoPriority,number>={foreground:0,normal:1,ba
 let queueId=0;
 let active=0;
 let nextStartAt=0;
-function readPersistedCooldown(){try{const value=Number(localStorage.getItem(COOLDOWN_STORAGE_KEY));return Number.isFinite(value)&&value>Date.now()&&value-Date.now()<=MAX_RETRY_AFTER_MS?value:0}catch{return 0}}
-function persistCooldown(){try{if(cooldownUntil>Date.now())localStorage.setItem(COOLDOWN_STORAGE_KEY,String(cooldownUntil));else localStorage.removeItem(COOLDOWN_STORAGE_KEY)}catch{}}
+function readPersistedCooldown(key=COOLDOWN_STORAGE_KEY){try{const value=Number(localStorage.getItem(key));return Number.isFinite(value)&&value>Date.now()&&value-Date.now()<=MAX_RETRY_AFTER_MS?value:0}catch{return 0}}
+function persistCooldown(){try{for(const [key,until] of [[COOLDOWN_STORAGE_KEY,cooldownUntil],[ENSEMBLE_STORAGE_KEY,ensembleCooldownUntil]] as const){if(until>Date.now())localStorage.setItem(key,String(until));else localStorage.removeItem(key)}}catch{}}
 let cooldownUntil=readPersistedCooldown();
+// The ensemble service keeps its own quota: an exhausted forecast quota (HTTP 429 there)
+// must not lock out ensembles that still answer, nor the other way round.
+const ENSEMBLE_HOST='ensemble-api.open-meteo.com',ENSEMBLE_STORAGE_KEY=`${COOLDOWN_STORAGE_KEY}:ensemble`;
+let ensembleCooldownUntil=readPersistedCooldown(ENSEMBLE_STORAGE_KEY);
+function isEnsembleUrl(url:string){try{return new URL(url).hostname===ENSEMBLE_HOST}catch{return false}}
+function cooldownAt(url:string){return isEnsembleUrl(url)?ensembleCooldownUntil:cooldownUntil}
+function raiseCooldown(url:string,until:number){if(isEnsembleUrl(url))ensembleCooldownUntil=Math.max(ensembleCooldownUntil,until);else cooldownUntil=Math.max(cooldownUntil,until);persistCooldown();return cooldownAt(url)}
 let pumpTimer:ReturnType<typeof setTimeout>|undefined;
 const queue:QueueItem[]=[];
 type JsonSharedTask={controller:AbortController;promise:Promise<unknown>;subscribers:number;settled:boolean};
@@ -46,7 +54,7 @@ export function registerOpenMeteoCooldown(retryAt:number){const next=Number(retr
 function abortError(signal?:AbortSignal){const reason=signal?.reason;return reason instanceof Error?reason:new DOMException('Abgebrochen','AbortError')}
 function wait(ms:number,signal?:AbortSignal){return new Promise<void>((resolve,reject)=>{if(signal?.aborted){reject(abortError(signal));return}let done=false;const finish=(callback:()=>void)=>{if(done)return;done=true;signal?.removeEventListener('abort',onAbort);callback()},timer=setTimeout(()=>finish(resolve),Math.max(0,ms)),onAbort=()=>{clearTimeout(timer);finish(()=>reject(abortError(signal)))};signal?.addEventListener('abort',onAbort,{once:true})})}
 function retryAfterMs(response:Response){const value=String(response.headers.get('retry-after')||'').trim();if(!value)return 0;const seconds=Number(value);if(Number.isFinite(seconds))return Math.max(0,seconds*1000);const stamp=Date.parse(value);return Number.isFinite(stamp)?Math.max(0,stamp-Date.now()):0}
-function setCooldown(response?:Response,attempt=0){const header=response?retryAfterMs(response):0,exponential=DEFAULT_429_COOLDOWN_MS*Math.max(1,attempt+1),delay=Math.max(Math.min(MAX_429_COOLDOWN_MS,Math.max(DEFAULT_429_COOLDOWN_MS,exponential)),Math.min(MAX_RETRY_AFTER_MS,header));cooldownUntil=Math.max(cooldownUntil,Date.now()+delay);persistCooldown();schedulePump();return cooldownUntil}
+function setCooldown(url:string,response?:Response,attempt=0){const header=response?retryAfterMs(response):0,exponential=DEFAULT_429_COOLDOWN_MS*Math.max(1,attempt+1),delay=Math.max(Math.min(MAX_429_COOLDOWN_MS,Math.max(DEFAULT_429_COOLDOWN_MS,exponential)),Math.min(MAX_RETRY_AFTER_MS,header));const until=raiseCooldown(url,Date.now()+delay);schedulePump();return until}
 // Quota snapshots are weighted units, not reservations or concurrency limits.
 export function openMeteoQuotaResetAt(headers:Headers,now=Date.now()){
  const read=(name:string)=>{const value=headers.get(name)?.trim();if(!value||!/^\d+(?:\.\d+)?$/.test(value))return NaN;const number=Number(value);return Number.isFinite(number)?number:NaN};
@@ -56,20 +64,20 @@ export function openMeteoQuotaResetAt(headers:Headers,now=Date.now()){
  const retryAt=reset*1000;
  return retryAt>now&&retryAt-now<=Math.min(86400000,window*1000+1000)?retryAt:0;
 }
-function observeOpenMeteoQuota(response:Response){
+function observeOpenMeteoQuota(response:Response,url:string){
  const retryAt=openMeteoQuotaResetAt(response.headers);
  if(!retryAt)return;
- cooldownUntil=Math.max(cooldownUntil,retryAt);persistCooldown();
+ const until=raiseCooldown(url,retryAt);
  // Already queued requests must be able to use their cache/fallback during a long quota window.
- if(cooldownUntil-Date.now()>MAX_429_COOLDOWN_MS){for(const item of queue.splice(0))item.reject(new OpenMeteoRateLimitError(cooldownUntil));if(pumpTimer!==undefined){clearTimeout(pumpTimer);pumpTimer=undefined}}
+ if(until-Date.now()>MAX_429_COOLDOWN_MS){for(const item of queue.filter(item=>isEnsembleUrl(item.url)===isEnsembleUrl(url))){queue.splice(queue.indexOf(item),1);item.reject(new OpenMeteoRateLimitError(until))}if(!queue.length&&pumpTimer!==undefined){clearTimeout(pumpTimer);pumpTimer=undefined}}
  schedulePump();
 }
 function schedulePump(delay=0){if(pumpTimer!==undefined||!queue.length)return;pumpTimer=setTimeout(()=>{pumpTimer=undefined;pump()},Math.max(0,delay))}
 function removeQueued(item:QueueItem){const index=queue.indexOf(item);if(index>=0)queue.splice(index,1);if(!queue.length&&pumpTimer!==undefined){clearTimeout(pumpTimer);pumpTimer=undefined}}
-function acquire(priority:OpenMeteoPriority,signal?:AbortSignal){return new Promise<()=>void>((resolve,reject)=>{if(signal?.aborted){reject(abortError(signal));return}const item:QueueItem={id:++queueId,priority,signal,resolve,reject},onAbort=()=>{removeQueued(item);reject(abortError(signal))};signal?.addEventListener('abort',onAbort,{once:true});const originalResolve=item.resolve,originalReject=item.reject;item.resolve=release=>{signal?.removeEventListener('abort',onAbort);originalResolve(release)};item.reject=reason=>{signal?.removeEventListener('abort',onAbort);originalReject(reason)};queue.push(item);pump()})}
-function pump(){queue.sort((a,b)=>PRIORITY_WEIGHT[a.priority]-PRIORITY_WEIGHT[b.priority]||a.id-b.id);while(active<MAX_ACTIVE&&queue.length){const now=Date.now(),earliest=Math.max(nextStartAt,cooldownUntil);if(earliest>now){schedulePump(earliest-now+5);return}const item=queue.shift()!;if(item.signal?.aborted){item.reject(abortError(item.signal));continue}active++;nextStartAt=Date.now()+START_GAP_MS;let released=false;item.resolve(()=>{if(released)return;released=true;active=Math.max(0,active-1);pump()})}}
+function acquire(url:string,priority:OpenMeteoPriority,signal?:AbortSignal){return new Promise<()=>void>((resolve,reject)=>{if(signal?.aborted){reject(abortError(signal));return}const item:QueueItem={id:++queueId,url,priority,signal,resolve,reject},onAbort=()=>{removeQueued(item);reject(abortError(signal))};signal?.addEventListener('abort',onAbort,{once:true});const originalResolve=item.resolve,originalReject=item.reject;item.resolve=release=>{signal?.removeEventListener('abort',onAbort);originalResolve(release)};item.reject=reason=>{signal?.removeEventListener('abort',onAbort);originalReject(reason)};queue.push(item);pump()})}
+function pump(){queue.sort((a,b)=>PRIORITY_WEIGHT[a.priority]-PRIORITY_WEIGHT[b.priority]||a.id-b.id);while(active<MAX_ACTIVE&&queue.length){const now=Date.now(),earliest=Math.max(nextStartAt,Math.min(...queue.map(item=>cooldownAt(item.url))));if(earliest>now){schedulePump(earliest-now+5);return}const item=queue.splice(queue.findIndex(entry=>cooldownAt(entry.url)<=now),1)[0];if(item.signal?.aborted){item.reject(abortError(item.signal));continue}active++;nextStartAt=Date.now()+START_GAP_MS;let released=false;item.resolve(()=>{if(released)return;released=true;active=Math.max(0,active-1);pump()})}}
 
-async function guardedFetchInternal(url:string,init:RequestInit,priority:OpenMeteoPriority,maxRetries:number){let attempt=0;const signal=init.signal??undefined;for(;;){if(signal?.aborted)throw abortError(signal);if(priority==='background'&&cooldownUntil>Date.now())throw new OpenMeteoRateLimitError(cooldownUntil);if(cooldownUntil-Date.now()>MAX_429_COOLDOWN_MS)throw new OpenMeteoRateLimitError(cooldownUntil);const release=await acquire(priority,signal);let response:Response;const controller=new AbortController(),abort=()=>controller.abort(signal?.reason),timer=globalThis.setTimeout(()=>controller.abort(new DOMException('Open-Meteo-Netzwerkanfrage hat das Zeitlimit überschritten.','TimeoutError')),NETWORK_ATTEMPT_TIMEOUT_MS);if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});try{response=await fetch(url,{...init,signal:controller.signal,cache:init.cache??'no-store',headers:{Accept:'application/json',...(init.headers??{})}})}catch(error){release();if(signal?.aborted)throw error;if(attempt>=maxRetries)throw error;attempt++;await wait(500*attempt,signal);continue}finally{globalThis.clearTimeout(timer);signal?.removeEventListener('abort',abort)}observeOpenMeteoQuota(response);if(response.status===429){const retryAt=setCooldown(response,attempt);release();if(priority==='background'||attempt>=maxRetries||retryAt-Date.now()>MAX_429_COOLDOWN_MS)throw new OpenMeteoRateLimitError(retryAt);attempt++;await wait(Math.max(0,retryAt-Date.now()+20),signal);continue}release();if([500,502,503,504].includes(response.status)&&attempt<maxRetries){attempt++;await wait(500*attempt,signal);continue}return response}}
+async function guardedFetchInternal(url:string,init:RequestInit,priority:OpenMeteoPriority,maxRetries:number){let attempt=0;const signal=init.signal??undefined;for(;;){if(signal?.aborted)throw abortError(signal);if(priority==='background'&&cooldownAt(url)>Date.now())throw new OpenMeteoRateLimitError(cooldownAt(url));if(cooldownAt(url)-Date.now()>MAX_429_COOLDOWN_MS)throw new OpenMeteoRateLimitError(cooldownAt(url));const release=await acquire(url,priority,signal);let response:Response;const controller=new AbortController(),abort=()=>controller.abort(signal?.reason),timer=globalThis.setTimeout(()=>controller.abort(new DOMException('Open-Meteo-Netzwerkanfrage hat das Zeitlimit überschritten.','TimeoutError')),NETWORK_ATTEMPT_TIMEOUT_MS);if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});try{response=await fetch(url,{...init,signal:controller.signal,cache:init.cache??'no-store',headers:{Accept:'application/json',...(init.headers??{})}})}catch(error){release();if(signal?.aborted)throw error;if(attempt>=maxRetries)throw error;attempt++;await wait(500*attempt,signal);continue}finally{globalThis.clearTimeout(timer);signal?.removeEventListener('abort',abort)}observeOpenMeteoQuota(response,url);if(response.status===429){const retryAt=setCooldown(url,response,attempt);release();if(priority==='background'||attempt>=maxRetries||retryAt-Date.now()>MAX_429_COOLDOWN_MS)throw new OpenMeteoRateLimitError(retryAt);attempt++;await wait(Math.max(0,retryAt-Date.now()+20),signal);continue}release();if([500,502,503,504].includes(response.status)&&attempt<maxRetries){attempt++;await wait(500*attempt,signal);continue}return response}}
 
 export async function guardedOpenMeteoFetch(url:string|URL,init:RequestInit={},options:{priority?:OpenMeteoPriority;maxRetries?:number}={}){const text=String(url);if(!isOpenMeteoUrl(text))return fetch(text,init);const priority=options.priority??'normal',maxRetries=options.maxRetries??(priority==='foreground'?1:priority==='normal'?1:0);return guardedFetchInternal(text,init,priority,maxRetries)}
 
@@ -109,7 +117,7 @@ export async function guardedOpenMeteoJson<T>(url:string|URL,init:RequestInit={}
   let payload:unknown;
   try{payload=await response.json()}catch{throw new Error(`Open-Meteo lieferte keine gültigen JSON-Daten (HTTP ${response.status}).`)}
   if(!response.ok){
-   if(response.status===429)throw new OpenMeteoRateLimitError(setCooldown(response));
+   if(response.status===429)throw new OpenMeteoRateLimitError(setCooldown(address,response));
    const reason=payload&&typeof payload==='object'?String((payload as {reason?:unknown;error?:unknown}).reason||(payload as {error?:unknown}).error||''):'';
    throw new Error(reason||`Open-Meteo HTTP ${response.status}`);
   }
