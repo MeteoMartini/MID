@@ -1,3 +1,7 @@
+# MID v0.9.85.690 · Extremwetter-Ausblick repariert, Warnmengen und Schneemengen richtig
+
+- Promovierte v0.9.85.689: Main = mid-stable = Tag 592cf2adf0098e73aeba51522f9b1eef438f4698.
+
 # MID v0.9.85.689 · Lesbare 7-Tage-Kurve, 14-Tage-Ensembles im Widget-Export
 
 - Promovierte v0.9.85.688: Main = mid-stable = Tag 6f94d41b96e6d1bc0b4b4734bad3bfc3b68298bb.

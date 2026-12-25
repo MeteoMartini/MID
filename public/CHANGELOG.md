@@ -1,3 +1,10 @@
+# MID v0.9.85.690
+
+- Der Extremwetter-Ausblick fällt nicht mehr aus, wenn nur einer der Prognosedienste sein Kontingent erreicht hat. Gefahrenflächen liegen an der richtigen Stelle, und fehlende Daten heißen „unbekannt“ statt 0 %.
+- Amtliche Regen-, Schnee- und Windwarnungen zeigen die Mengen des DWD vollständig, zum Beispiel „40–60 mm · örtlich bis 80 mm“ oder „38–47 kt“.
+- Schnee- und Regenmengen werden in der Kurzfrist nicht mehr mit vermischten Einheiten berechnet.
+- Hinweise zu Nebel, Frost, Hitze und Seegang nennen genauere Werte.
+
 # MID v0.9.85.689
 
 - Die 7-Tage-Kurve wird in echter Bildschirmbreite gezeichnet und ist auf dem Handy gut lesbar.
