@@ -1,3 +1,10 @@
+## MID v0.9.85.679 · 2026-12-25 · Kein Quellenausfall erscheint mehr als Entwarnung
+
+- #1373: Leere Liste nur bei vollständigen Quellen; DWD-CAP bis 40 Dokumente, Polygon mit Aussparung entscheidet.
+- Eigene Gegenprobe des Leit-Chats: 16 Orte im Normalbetrieb identisch zu .678; bei simuliertem MeteoAlarm-Ausfall Störungsmeldung statt leerer Liste.
+- Folge: Fällt außerhalb Deutschlands eine der beiden MeteoAlarm-Quellen aus, erscheint dort öfter „nicht bestimmbar“.
+- Nicht geprüft: echter Ausfall im Betrieb, echte Geräte.
+
 ## MID v0.9.85.678 · 2026-12-25 · Umgebungskarte ohne leere Bilder
 
 - #1319 (#853): Das vorige Bild bleibt nur mit eigener Zeit und Quelle sichtbar, bis das nächste gezeichnet ist.

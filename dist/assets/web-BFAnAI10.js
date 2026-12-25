@@ -1,1 +1,0 @@
-import{ja as e}from"./index-Cs2dCeg1.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};
