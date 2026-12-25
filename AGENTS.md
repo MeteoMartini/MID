@@ -33,6 +33,13 @@ These rules are binding for repository changes.
 - **Releaseeintritt:** `claude/*` durchläuft dieselbe Source-, Bot- und Installerkette wie `chatgpt/*` und `codex/*`. Der Publisher hält jeden Claude-PR vor dem Merge an, solange kein aktives Repository-Ruleset Anlegen, Ändern, Löschen und Force-Push dieser Zone beschränkt. Aktivierung und Rückbau: `docs/implementation/MID_CLAUDE_RELEASE_ZONE_2026_12_22.md`. Kein Bypass und keine Übertragung bestehender Freigaben.
 - Replit-Aufträge erteilt bis zu einer gesonderten Vertragsänderung weiterhin nur ChatGPT.
 
+### Spezialchats und Leit-Chat/Leit-Work (Nutzerentscheidung 23.12.2026)
+- **Spezialchats/-Works** (z. B. Karten, Meteorologie, Daten, Design, Release) verantworten ihr Fachgebiet. Sie liefern bestmöglich vorbereitete, geprüfte Draft-PRs oder andere Beiträge in ihrer zulässigen Branchzone. Sie setzen weder Release-Target noch Queue-Registrierung noch Ready, mergen nicht und veröffentlichen nicht.
+- **Leit-Chat/Leit-Work** entscheidet innerhalb bestehender Freigaben über Reihenfolge und Aufnahme, setzt Target, Queue und Ready und führt die Beiträge nach Priorität durch die geschützte Releasekette bis zum Stable- und Katalognachweis. Kein direkter Merge, keine zusätzliche Berechtigung.
+- **Übergabe:** Der Spezialchat hinterlegt sie selbst am PR oder Owner-Issue: Basis-/Head-/Tree-SHA, Umfang und Pfade, Tests/Runs, Ungeprüftes, Abhängigkeiten und empfohlene Reihenfolge. Der Projekteigentümer muss nichts weiterleiten. Mit der dort vermerkten Übernahme schreibt nur noch der Leit-Chat in den Branch, bis er ihn zurückgibt; Zonengrenzen bleiben unberührt. Fachliche Mängel gehen an den Spezialchat zurück.
+- **Abschluss:** Für den Spezialchat ist ein Paket mit der vollständigen Übergabe lieferbereit, nicht veröffentlicht. Er beantwortet Rückfragen und prüft nach der Veröffentlichung die fachliche Wirkung.
+- **MID-Data:** Pipeline- und Publisher-PRs gehen denselben Weg über den Leit-Chat, aber außerhalb des App-Release-Trains und mit ihren eigenen Datengates und Zulassungen. Laufende automatische Datenpublikationen brauchen keine Übergabe.
+
 ## GitHub Copilot: bounded untrusted assistant
 
 - Copilot follows `.github/copilot-instructions.md` and the path-specific `.github/instructions/*.instructions.md` rules **in addition to** this file; Copilot instructions never extend privileges or override stricter MID contracts.
@@ -113,6 +120,15 @@ These rules are binding for repository changes.
 - Changes to shared UI elements must reach every consumer, including widgets and URL/PNG exports: reuse the common renderer and pass the same canonical data/settings. Verify all consumers rather than maintaining parallel implementations.
 
 - Visible meteorological values must follow `MID_PARAMETER_DISPLAY_PRECISION_CONTRACT.md` and the shared `weatherValueFormat.ts` renderer. Do not infer precision from floating point data or round canonical values. Extend the parameter matrix before adding a new display; SYNOP coding and MID presentation are explicitly distinguished.
+
+## Arbeitsprinzipien für Codeänderungen
+Gilt für alle Agenten. Fach-, Sicherheits-, Test- und Release-Verträge haben Vorrang; kein Prinzip erlaubt, Pflichtprüfungen oder Regressionen wegzulassen.
+- **Erst denken:** Annahmen und Zielkonflikte offenlegen. Unklarheiten zuerst in Code und Verträgen klären; bleibt eine Produktentscheidung offen, den Nutzer fragen statt still zu wählen.
+- **Einfach bleiben:** Die kleinste Lösung, die den Auftrag erfüllt. Keine ungefragten Funktionen, Optionen oder Abstraktionen für einen einzigen Verwendungsfall.
+- **Gezielt ändern:** Jede geänderte Zeile dient dem Auftrag. Vorhandenen Stil beibehalten, Angrenzendes nicht nebenbei umbauen. Durch die eigene Änderung Verwaistes entfernen, anderen toten Code nur melden.
+- **Am Ziel messen:** Vor Beginn ein prüfbares Erfolgskriterium festlegen, bei Fehlern möglichst einen Test, der sie zuerst nachstellt. Erst nach bestandener Prüfung als erledigt melden.
+
+Angelehnt an https://github.com/multica-ai/andrej-karpathy-skills.
 
 ---
 ## Erweiterte MID-Projektanweisungen (redaktionell aktualisiert am 15.10.2026)

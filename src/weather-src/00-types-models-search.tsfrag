@@ -14,7 +14,7 @@ import {formatDisplayDateTime} from './timeDisplay';
 import {DWD_WIND_THRESHOLDS_KMH,circularMeanDirection,isWarningDirection,formatDwdWarningDetailWithDirection,formatDwdWarningValue,summarizeDwdWarnings,warningLeadLabel,warningCurrentStartIndex,type DwdWarningKind,type DwdWarningLevel,type DwdWarningSignal} from './dwdWarnings';
 import {loadOperaRaster} from './CompositeData';
 import {analyseOperaRasterNowcast} from './OperaRasterSource';
-import {freezingPrecipitationSamples,precipitationParts,reconcileForecastPrecipitation} from './precipitation';
+import {dryForecastWeatherCode,freezingPrecipitationSamples,precipitationParts,reconcileForecastPrecipitation} from './precipitation';
 import type {AirQualityStationMeta} from './airQuality';
 import {AIR_QUALITY_SOURCE_SCHEMA,airQualityObservationEvidence,type AirQualityObservationEvidence} from './airQualitySourceEvidence';
 import {naturalPossibleEventFallback,naturalPossibleEventText} from './forecastWording';

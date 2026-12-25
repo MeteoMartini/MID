@@ -229,5 +229,5 @@ export async function loadRouteWeather(start:Location,destination:Location,depar
 }
 
 export function formatRouteWind(direction:number,wind:number,gust:number){
- return `${Math.round(direction)}° ${directionSector(direction)} · ${Math.round(wind)} kt${gust>wind?` · Böen ${Math.round(gust)} kt`:''}`;
+ return `${Number.isFinite(direction)?`${Math.round(direction)}° ${directionSector(direction)}`:'Richtung unbekannt'} · ${Math.round(wind)} kt${gust>wind?` · Böen ${Math.round(gust)} kt`:''}`;
 }

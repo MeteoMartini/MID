@@ -127,7 +127,7 @@ export type ForecastPrecipitationConsistency={
 const UNSUPPORTED_FORECAST_MAX_PROBABILITY=5;
 const WEAK_FORECAST_AMOUNT_MAX_MM=.35;
 
-function dryForecastWeatherCode(code:number,cloud:unknown){
+export function dryForecastWeatherCode(code:number,cloud:unknown){
  if([45,48].includes(code))return code;
  const cover=Number(cloud);
  if(!Number.isFinite(cover))return 3;
