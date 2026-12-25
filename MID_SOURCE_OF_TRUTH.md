@@ -1,3 +1,7 @@
+# MID v0.9.85.683 · Einheitliche Gestaltung, reparierte Kopfleiste, schnellerer Start
+
+- Promovierte v0.9.85.682: Main = mid-stable = Tag 341f3a8240c320af7779ae39f2142754565bbefd.
+
 # MID v0.9.85.682 · Fehlende Wetterdaten ehrlich anzeigen, Modelldaten zuverlässiger laden
 
 - Promovierte v0.9.85.681: Main = mid-stable = Tag 3f1f2230aab37f55b6042656c7dff3f7977dc5e1.
