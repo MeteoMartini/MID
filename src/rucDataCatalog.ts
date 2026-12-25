@@ -15,19 +15,6 @@ async function boundedBody(response:Response,limit:number){
  try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>limit){await reader.cancel();throw Error('RUC-Katalog überschreitet die zulässige Größe.')}parts.push(value)}}finally{reader.releaseLock()}
  const bytes=new Uint8Array(total);let offset=0;for(const part of parts){bytes.set(part,offset);offset+=part.byteLength}return bytes;
 }
-const SNAPSHOT_RETRY_MS=[1000,3000];
-function pause(ms:number,signal:AbortSignal){return new Promise<void>((resolve,reject)=>{
- const stop=()=>{clearTimeout(timer);reject(signal.reason)},timer=setTimeout(()=>{signal.removeEventListener('abort',stop);resolve()},ms);
- if(signal.aborted)stop();else signal.addEventListener('abort',stop,{once:true});
-})}
-/** Kurz nach einer Veröffentlichung kann latest.json schon auf einen Snapshot zeigen, den Pages noch nicht ausliefert. */
-async function fetchSnapshot(url:string,signal:AbortSignal){
- for(let attempt=0;;attempt++){
-  const response=await fetch(url,{signal,cache:'no-store',credentials:'omit',redirect:'error'});
-  if(response.ok||response.status!==404||attempt>=SNAPSHOT_RETRY_MS.length)return response;
-  await pause(SNAPSHOT_RETRY_MS[attempt],signal);
- }
-}
 async function fetchRucDataCatalog(signal:AbortSignal,configuredBase:string){
  const base=rucDataBase(configuredBase),response=await fetch(base+'latest.json?mid_catalog='+Date.now(),{signal,cache:'no-store',credentials:'omit',redirect:'error'});
  if(!response.ok)throw Error('RUC-Katalog nicht verfügbar.');
@@ -36,7 +23,7 @@ async function fetchRucDataCatalog(signal:AbortSignal,configuredBase:string){
   if(meta.dataContract!=='ruc-schema-v1')throw Error('RUC-Datenvertrag wird nicht unterstützt.');
   const ref=meta.snapshot;
   if(!ref||!/^[a-f0-9]{64}$/.test(ref.sha256)||ref.key!==`snapshots/${ref.sha256}.json`||!Number.isInteger(ref.bytes)||ref.bytes<1||ref.bytes>8000000)throw Error('RUC-Snapshotverweis ungültig.');
-  const snapshot=await fetchSnapshot(base+ref.key,signal);
+  const snapshot=await fetch(base+ref.key,{signal,cache:'no-store',credentials:'omit',redirect:'error'});
   if(!snapshot.ok)throw Error('RUC-Snapshot nicht verfügbar. Bitte erneut laden.');
   const bytes=await boundedBody(snapshot,ref.bytes);
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');

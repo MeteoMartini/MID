@@ -8,7 +8,7 @@ import {aprRangeLabel} from '../../src/adaptivePrecipitationRanges';
 import {dailyAmountLabel,dailyRangeLabel,dailyWindLabel} from '../../src/forecastHorizonPrecision';
 import {WindPair} from '../../src/design-recoding/WindPair';
 import {FourteenDayDevelopment} from '../../src/FourteenDayDevelopment';
-import {EnsembleScenarioClusters} from '../../src/EnsemblePanel';
+import {EnsembleScenarioClusters,roundedWindContext} from '../../src/EnsemblePanel';
 
 /** User decision 24.12.2026: plain values, whole centimetres of new snow, one daily wind resolution. */
 describe('rain amounts',()=>{
@@ -37,9 +37,27 @@ describe('new snow',()=>{
 });
 
 describe('daily wind',()=>{
- it.each([['kn','25 kt'],['kmh','40 km/h'],['ms','12 m/s'],['mph','25 mph']] as const)('rounds coming days in %s without a prefix',(unit,label)=>{
-  expect(dailyWindLabel(23.4,unit,1)).toBe(label);
-  expect(dailyRangeLabel(23.4,23.4,'wind',1,unit)).toBe(label);
+ it.each([['kn','23 kt'],['kmh','43 km/h'],['ms','12 m/s'],['mph','27 mph']] as const)('keeps whole units in %s through day ten',(unit,label)=>{
+  for(const lead of [0,1,6,9]){
+   expect(dailyWindLabel(23.4,unit,lead)).toBe(label);
+   expect(dailyRangeLabel(23.4,23.4,'wind',lead,unit)).toBe(label);
+  }
+ });
+ it.each([['kn','25 kt'],['kmh','40 km/h'],['ms','12 m/s'],['mph','25 mph']] as const)('coarsens %s from day eleven and for an unknown lead',(unit,label)=>{
+  for(const lead of [10,13,Infinity]){
+   expect(dailyWindLabel(23.4,unit,lead)).toBe(label);
+   expect(dailyRangeLabel(23.4,23.4,'wind',lead,unit)).toBe(label);
+  }
+ });
+ it('rounds model ranges outward with the same resolution',()=>{
+  expect(dailyRangeLabel(8.1,16.2,'wind',9,'kn')).toBe('8–17 kt');
+  expect(dailyRangeLabel(8.1,16.2,'wind',10,'kn')).toBe('5–20 kt');
+ });
+ it('does not lift a hazard gust above a warning threshold by rounding',()=>{
+  expect(roundedWindContext(31*1.852,'kn',9)).toBe('31 kt');
+  expect(roundedWindContext(57.4,'kmh',9)).toBe('57 km/h');
+  expect(roundedWindContext(57.4,'kn',10)).toBe('35 kt');
+  expect(roundedWindContext(NaN,'kn',5)).toBe('');
  });
  it('uses the daily resolution in the fourteen-day day tiles',()=>{
   const row={date:'2099-01-05',bestWind:11.6,bestGust:23.4,bestMin:1,bestMax:5,bestPrecipitation:0,windLow:8.1,windHigh:16.2,gustLow:18.1,gustHigh:31.2,ensembleAvailable:true,weatherLabel:'Bedeckt',regimeText:'',assessment:{}};

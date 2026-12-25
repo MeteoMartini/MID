@@ -1,3 +1,7 @@
+# MID v0.9.85.687 · Höhenangaben bei amtlichen Warnungen, genauere Windwerte, Satellit neben Radar
+
+- Promovierte v0.9.85.686: Main = mid-stable = Tag 3a7d67e62913b1242a303b3c8c50868981bc6b1e.
+
 # MID v0.9.85.686 · Radar-Nowcast außerhalb Deutschlands wieder da, Bergwetter lesbarer
 
 - Promovierte v0.9.85.685: Main = mid-stable = Tag 9d26e927b3d2dca7f41a6b0d4ca97712a63d246b.
