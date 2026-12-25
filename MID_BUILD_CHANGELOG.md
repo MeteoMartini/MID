@@ -1,3 +1,9 @@
+## MID v0.9.85.695 · 2026-12-25 · Amtliche Warnungen für jeden Ort, klare Kartenlegende
+
+- #1429, #1430.
+- Außerhalb Deutschlands hängt die Landbestimmung bei fehlender Angabe weiter am Geodienst im Browser.
+- Nicht geprüft: echte Geräte, Safari, VoiceOver.
+
 ## MID v0.9.85.694 · 2026-12-25 · Pollenflug für ganz Deutschland, Extremwetter-Ausblick antwortet sofort
 
 - Der erste Installationslauf hielt vor dem Build an, weil GitHub Pages bei v0.9.85.693 einen Zwischenversuch abgelehnt hatte. Dieses Gegenrelease erkennt genau diesen einen, vollständig belegten Stand an; die allgemeine Prüfung bleibt streng.
