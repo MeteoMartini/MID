@@ -1,11 +1,11 @@
 import './midPollen.css';
 import {WeatherWorkspace} from './design-recoding/WeatherWorkspace';
 import {useDisplayPreference,displayBoolean} from './useDisplayPreference';
-import {useState,useEffect,type CSSProperties} from 'react';
+import {useState,useEffect,useMemo,type CSSProperties} from 'react';
 import {fetchWorkerJson} from './workerClient';
+import {findPollenRegion,pollenForecastsForRegion,type PollenRegion} from './pollenRegion';
 import {CloudSun,ChevronDown} from 'lucide-react';
 
-type PollenRegion={id:number,name:string,geometry:{type:string,coordinates:any[]}|null};
 type PollenForecastEntry={regionId:number,regionName:string,pollenType:string,pollenValue:string,pollenInt:number,forecastDate:string,expires:string,effective:string};
 type PollenResponse={regions:PollenRegion[],pollenTypes:string[],forecasts:PollenForecastEntry[],provider?:string,source?:string,version?:string,checkedAt?:string,productUpdatedAt?:string,productExpiresAt?:string,error?:string};
 
@@ -41,29 +41,6 @@ function pollenForecastDetailStatus(relevantCount:number,displayedCount:number,h
  if(!relevantCount)return hasMissing?'DWD-Angaben unvollständig':'keine Belastung';
  return hasMissing?`DWD-Angaben unvollständig · ${count}`:count;
 }
-function pointInPolygon(lat:number,lon:number,coordinates:any[]):boolean{
-  const rings=Array.isArray(coordinates[0])&&Array.isArray(coordinates[0][0])?coordinates:[coordinates];
-  for(const ring of rings){
-    let inside=false;
-    for(let i=0,j=ring.length-1;i<ring.length;j=i++){
-      const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];
-      const intersect=((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi)+xi);
-      if(intersect)inside=!inside;
-    }
-    if(inside)return true;
-  }
-  return false;
-}
-
-function findPollenRegion(lat:number,lon:number,regions:PollenRegion[]):PollenRegion|null{
-  for(const region of regions){
-    if(!region.geometry)continue;
-    const coords=region.geometry.coordinates;
-    if(Array.isArray(coords)&&pointInPolygon(lat,lon,coords))return region;
-  }
-  return null;
-}
-
 export function PollenForecast({lat,lon,enabled}:{lat:number,lon:number,enabled:boolean}){
   const [data,setData]=useState<PollenResponse|null>(null);
   const [error,setError]=useState<string|null>(null);
@@ -82,7 +59,7 @@ export function PollenForecast({lat,lon,enabled}:{lat:number,lon:number,enabled:
       if(requestActive||disposed)return;
       requestActive=true;lastRequestAt=Date.now();if(firstRequest)setLoading(true);
       try{
-        const d=await fetchWorkerJson<PollenResponse>('dwd-pollen',{},{purpose:'general',maxAgeMs:10*60*1000,staleIfErrorMs:2*60*60*1000});
+        const d=await fetchWorkerJson<PollenResponse>('dwd-pollen',{},{purpose:'general',timeoutMs:20000,maxAgeMs:10*60*1000,staleIfErrorMs:2*60*60*1000});
         if(disposed)return;
         if(d.error){setError(d.error);if(firstRequest)setData(null);}
         else{setData(d);setError(null);}
@@ -98,6 +75,8 @@ export function PollenForecast({lat,lon,enabled}:{lat:number,lon:number,enabled:
     document.addEventListener('visibilitychange',onVisibility);
     return()=>{disposed=true;window.clearInterval(timer);document.removeEventListener('visibilitychange',onVisibility)};
   },[enabled]);
+
+  const region=useMemo(()=>data?findPollenRegion(lat,lon,data.regions):null,[lat,lon,data]);
 
   if(!enabled)return null;
 
@@ -116,10 +95,9 @@ export function PollenForecast({lat,lon,enabled}:{lat:number,lon:number,enabled:
     return null;
   }
 
-  const region=findPollenRegion(lat,lon,data.regions);
   if(!region)return null;
 
-  const regionForecasts=data.forecasts.filter(f=>f.regionId===region.id);
+  const regionForecasts=pollenForecastsForRegion(data.forecasts,region.id);
   if(regionForecasts.length===0)return null;
 
   const byPollenType=new Map<string,PollenForecastEntry[]>();
@@ -153,7 +131,7 @@ export function PollenForecast({lat,lon,enabled}:{lat:number,lon:number,enabled:
   const detailTypes=showAll?sortedTypes:primaryTypes;
   const expectedTypes=data.pollenTypes.length?data.pollenTypes:sortedTypes;
   const todayHasMissing=pollenHasMissing(todayDate??'',expectedTypes,byPollenType);
-  const forecastHasMissing=forecastDates.length<3||forecastDates.some(date=>pollenHasMissing(date,expectedTypes,byPollenType));
+  const forecastHasMissing=forecastDates.length===0||forecastDates.some(date=>pollenHasMissing(date,expectedTypes,byPollenType));
   const strongestToday=rankedTodayEntries[0],todayAvailable=Boolean(todayDate);
   const todayStatus=!todayAvailable?'DWD-Aktualisierung ausstehend':strongestToday?`${pollenLabel(strongestToday.entry)}${todayHasMissing?' · Datenlücken':''}`:todayHasMissing?'DWD-Angaben unvollständig':'keine Belastung';
   const statusLevel=strongestToday?pollenLevel(strongestToday.entry):todayHasMissing?-1:0;

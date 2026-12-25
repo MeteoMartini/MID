@@ -27,7 +27,7 @@ assert.ok(!direct.includes('directRequestSignal'),'Globale Abbruchsignale zwisch
 assert.ok(direct.includes('function createDirectOutlookContext(signal){'),'Direktfallback benötigt pro Request isolierten Kontext.');
 for(const token of ["headers.delete('User-Agent')","guardedOpenMeteoFetch","priority:'normal'","maxRetries:0","delivery:'browser-direct'"])assert.ok(direct.includes(token),`Direktabruf-Härtung fehlt: ${token}`);
 assert.ok(router.includes("delivery:'worker'"));
-assert.ok(router.includes("'cache-control':'public, max-age=1800, stale-while-revalidate=21600'"));
+assert.ok(router.includes("'cache-control':'public, max-age=300, stale-while-revalidate=600'"));
 assert.ok(workerSource.includes('storedAt<30*60000'),'Worker-Fachcache reduziert die externen Modellabrufe nicht ausreichend.');
 assert.ok(panel.includes("data.delivery==='browser-direct'"));
 assert.ok(panel.includes('Direktberechnung im Browser'));
