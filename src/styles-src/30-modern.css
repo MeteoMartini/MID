@@ -491,17 +491,9 @@
 @media(max-width:760px){.long-range-grid{grid-template-columns:1fr}.long-range-models>header{align-items:flex-start;flex-direction:column}.long-range-chart svg{min-width:0}}
 @media(max-width:430px){.long-range-panel{gap:9px}.long-range-grid>article{padding:8px}.long-range-chart svg{min-width:0}.long-range-model-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.long-range-model-strip article{padding:7px}.long-range-models{padding:9px}}
 .long-range-overview{display:grid;gap:10px}.long-range-overview>header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.long-range-overview>header>div{display:grid;gap:2px}.long-range-overview strong{font-size:.875rem;color:var(--text)}.long-range-overview small{font-size:.75rem;color:var(--muted)}
-.mountain-snowline-trend{display:grid;gap:8px;padding:10px 11px;border:1px solid color-mix(in srgb,var(--border) 78%,transparent);border-radius:15px;background:linear-gradient(145deg,color-mix(in srgb,var(--panel) 95%,#fff 5%),color-mix(in srgb,var(--panel) 92%,transparent))}.mountain-snowline-trend>header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.mountain-snowline-trend>header>div{display:grid;gap:2px}.mountain-snowline-trend strong{font-size:.875rem;color:var(--text)}.mountain-snowline-trend small,.mountain-snowline-trend em{font-size:.75rem;color:var(--muted);font-style:normal}.mountain-snowline-trend p{margin:0;color:var(--muted);font-size:.75rem;line-height:1.4}.mountain-snowline-chart{width:100%;min-width:0;overflow-x:hidden;border-radius:12px;background:linear-gradient(180deg,color-mix(in srgb,#dff0ff 45%,var(--surface)),color-mix(in srgb,#eef6fb 78%,var(--surface)))}.mountain-snowline-chart svg{display:block;width:100%;max-width:100%;min-width:0;height:auto}.mountain-snowline-grid{stroke:color-mix(in srgb,var(--border) 40%,transparent);stroke-width:1}.mountain-snowline-axis,.mountain-snowline-level-label{fill:var(--muted);font:800 9px/1 Inter,ui-sans-serif,system-ui,sans-serif}.mountain-snowline-level{stroke:color-mix(in srgb,#111 22%,transparent);stroke-width:1.15;stroke-dasharray:5 5}.mountain-snowline-level-label{font-size:.75rem}.mountain-snowline-band{fill:color-mix(in srgb,#57a9e6 18%,transparent);stroke:color-mix(in srgb,#57a9e6 30%,transparent);stroke-width:1.1}.mountain-snowline-line{fill:none;stroke:#235f97;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:760px){.mountain-snowline-trend>header{align-items:flex-start;flex-direction:column}}
-@media(max-width:430px){.long-range-overview>header{align-items:flex-start;flex-direction:column}.mountain-snowline-trend{padding:9px}.mountain-snowline-chart svg{min-width:0}}
+@media(max-width:430px){.long-range-overview>header{align-items:flex-start;flex-direction:column}}
 /* MID v0.9.35.0 · echtes Langfrist-Multi-Modell + Schneefallgrenzen-Ensemble */.long-range-overview{padding:10px;border:1px solid color-mix(in srgb,#42bff5 28%,var(--border));border-radius:15px;background:color-mix(in srgb,#42bff5 4%,var(--panel))}.long-range-chart .month-label{font-size:9px;font-weight:850}
-.mountain-snowline-trend{display:grid;gap:0;padding:0!important;overflow:hidden;border:1px solid color-mix(in srgb,#49a9e8 34%,var(--border));border-radius:16px;background:color-mix(in srgb,var(--panel) 96%,transparent)}
-.mountain-snowline-summary{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:0;background:transparent;color:var(--text);text-align:left;cursor:pointer}.mountain-snowline-summary>span:first-child{display:grid;gap:1px;min-width:0}.mountain-snowline-summary small{color:var(--muted);font-size:.75rem}.mountain-snowline-summary strong{font-size:.875rem}.mountain-snowline-summary em{overflow:hidden;color:#56b7ec;font-size:.75rem;font-style:normal;font-weight:650;text-overflow:ellipsis;white-space:nowrap}.mountain-snowline-summary-meta{display:grid;grid-template-columns:auto auto auto;align-items:center;gap:2px 7px;flex:0 0 auto}.mountain-snowline-summary-meta b{font-size:.75rem;color:var(--text)}.mountain-snowline-summary-meta small{font-size:.75rem}.mountain-snowline-summary-meta svg{grid-row:1/3;grid-column:3;color:var(--muted)}
-.mountain-snowline-content{display:grid;gap:7px;padding:0 10px 10px;border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent)}.mountain-snowline-content>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px}.mountain-snowline-content>header>small{overflow:hidden;max-width:64%;font-size:.75rem;text-overflow:ellipsis;white-space:nowrap}.mountain-snowline-horizons{display:inline-flex;gap:3px;padding:3px;border-radius:10px;background:color-mix(in srgb,var(--surface) 82%,transparent)}.mountain-snowline-horizons button{min-width:34px;padding:5px 7px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:850 .75rem/1 Inter,ui-sans-serif,system-ui;cursor:pointer}.mountain-snowline-horizons button.active{background:#248fd0;color:#fff;box-shadow:0 2px 8px rgba(36,143,208,.22)}
-.mountain-snowline-precip-periods{display:flex;align-items:flex-start;gap:6px;padding:5px 7px;border:1px solid color-mix(in srgb,var(--param-precipitation) 30%,var(--border));border-radius:9px;background:color-mix(in srgb,var(--param-precipitation) 7%,var(--surface));font-size:.75rem;line-height:1.35}.mountain-snowline-precip-periods b{flex:0 0 auto;color:var(--fg)}.mountain-snowline-precip-periods span{min-width:0;color:var(--muted)}
-.mountain-snowline-selected{display:flex;align-items:center;gap:5px;overflow-x:auto;padding:5px 6px;border-radius:10px;background:color-mix(in srgb,#0d2237 84%,var(--surface));scrollbar-width:none}.mountain-snowline-selected::-webkit-scrollbar{display:none}.mountain-snowline-selected>*{flex:0 0 auto}.mountain-snowline-selected>b{padding:3px 6px;border-radius:7px;background:color-mix(in srgb,#42bff5 16%,transparent);color:#dff4ff;font-size:.75rem}.mountain-snowline-selected>span{color:#aebfd0;font-size:.75rem}.mountain-snowline-selected strong{color:#eef8ff;font-size:.75rem}
-.mountain-snowline-chart{overflow-x:hidden!important;border-radius:12px!important;background:#10263a!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}.mountain-snowline-chart svg{display:block;width:100%!important;min-width:0!important;height:auto;touch-action:pan-y}.mountain-snowline-zone.snow{fill:#2f7fbc;fill-opacity:.46}.mountain-snowline-zone.rain{fill:#75a85e;fill-opacity:.43}.mountain-snowline-precip{fill:#b9efff;pointer-events:none}.mountain-snowline-grid{stroke:rgba(235,247,255,.18)!important;stroke-width:1}.mountain-snowline-axis,.mountain-snowline-time{fill:#c8d7e5!important;font:800 8px/1 Inter,ui-sans-serif,system-ui!important}.mountain-snowline-level{stroke:rgba(5,18,30,.64)!important;stroke-width:1.6!important;stroke-dasharray:5 4!important}.mountain-snowline-level-pill{fill:rgba(7,20,33,.86);stroke:rgba(255,255,255,.18);stroke-width:1}.mountain-snowline-level-label{fill:#f2f7fb!important;font:850 .75rem/1 Inter,ui-sans-serif,system-ui!important}.mountain-snowline-band.outer{fill:#dcecf8!important;fill-opacity:.22;stroke:#dcecf8!important;stroke-opacity:.44;stroke-width:1}.mountain-snowline-band.inner{fill:#a9d5f0!important;fill-opacity:.34;stroke:#a9d5f0!important;stroke-opacity:.6;stroke-width:1.1}.mountain-snowline-line{fill:none;stroke:#f4fbff!important;stroke-width:3.3!important;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.48))}.mountain-snowline-selection line{stroke:#ffcc4d;stroke-width:1.6;stroke-dasharray:3 3}.mountain-snowline-selection circle{fill:#ffcc4d;stroke:#10263a;stroke-width:2}.mountain-snowline-hit{fill:transparent;cursor:crosshair;pointer-events:all}.mountain-snowline-content>footer{display:flex;flex-wrap:wrap;gap:5px 10px;color:var(--muted);font-size:.75rem}.mountain-snowline-content>footer span{display:inline-flex;align-items:center;gap:4px}.mountain-snowline-content>footer i{display:inline-block;width:12px;height:5px;border-radius:3px}.mountain-snowline-content>footer i.snow{background:#2f7fbc}.mountain-snowline-content>footer i.rain{background:#75a85e}.mountain-snowline-content>footer i.uncertainty{background:#dcecf8;opacity:.65}.mountain-snowline-content>footer i.precip{background:#b9efff;opacity:.72}.mountain-snowline-selected>span.precip strong{color:#c8f5ff}
-@media(max-width:600px){.long-range-overview>header{align-items:flex-start;flex-direction:column}.mountain-snowline-summary{padding:9px 10px}.mountain-snowline-summary strong{font-size:.75rem}.mountain-snowline-summary-meta{gap:1px 5px}.mountain-snowline-content{padding:0 7px 8px}.mountain-snowline-content>header{align-items:flex-start;flex-direction:column}.mountain-snowline-content>header>small{max-width:100%;width:100%}.mountain-snowline-selected{gap:4px}.mountain-snowline-chart{border-radius:10px!important}.mountain-snowline-axis,.mountain-snowline-time{font-size:7px!important}}
+@media(max-width:600px){.long-range-overview>header{align-items:flex-start;flex-direction:column}}
 /* MID v0.9.36.0 – Ensemble-Niederschlag: tägliche/kumulierte Ansicht */
 .rain-chart-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;min-width:0}.rain-chart-toolbar .rain-legend{margin:0;min-width:0;justify-content:flex-end}.rain-cumulative-toggle{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-height:30px;padding:5px 9px;border:1px solid var(--border);border-radius:999px;background:color-mix(in srgb,var(--surface) 82%,transparent);color:var(--muted);font:800 9px/1 inherit;letter-spacing:.01em;cursor:pointer;touch-action:manipulation}.rain-cumulative-toggle>span{position:relative;width:25px;height:14px;border-radius:999px;background:color-mix(in srgb,var(--text) 16%,transparent);transition:background .16s ease}.rain-cumulative-toggle>span::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.16);transition:transform .16s ease}.rain-cumulative-toggle.active{border-color:color-mix(in srgb,#1687d5 64%,var(--border));background:color-mix(in srgb,#1687d5 10%,var(--surface));color:var(--text)}.rain-cumulative-toggle.active>span{background:#1687d5}.rain-cumulative-toggle.active>span::after{transform:translateX(11px)}.rain-cumulative-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.rain-legend i.line.cumulative{width:18px;height:0;border-top:3px solid #1687d5}.rain-legend i.area.cumulative{width:18px;height:9px;border-radius:4px;background:color-mix(in srgb,#65b8e8 38%,transparent);border:1px solid color-mix(in srgb,#1687d5 62%,transparent)}.rain-legend i.area.cumulative.quartile{background:color-mix(in srgb,#1687d5 54%,transparent);border-color:color-mix(in srgb,#0f6da9 78%,transparent)}.ensemble-rain-plot.cumulative .ensemble-rain-axis-title-left{color:color-mix(in srgb,#1687d5 76%,var(--text))}
 @media(max-width:620px){.rain-chart-toolbar{align-items:flex-start;flex-direction:column;gap:6px}.rain-chart-toolbar .rain-legend{justify-content:flex-start;width:100%}.rain-cumulative-toggle{min-height:28px;padding:4px 8px;font-size:8px}}
@@ -639,7 +631,7 @@
 }
 
 /* Wetterfachliche Inhalte duerfen nicht durch CSS-Ellipsis verloren gehen. Navigation, Dateinamen und Ortslisten bleiben davon bewusst ausgenommen. */
-.forecast-icon em,.forecast-hazards .compact-hazard em,.forecast-hazards .no-hazard,.radarlegend-toggle small,.composite-switch b,.composite-switch small,.ensemble-scenarios article>header strong,.ensemble-scenario-metrics small,.ensemble-scenario-models b,.weather-twin-model-badge,.hour-tooltip-precipitation em,.ensemble-advanced-toggle em,.quickfacts .quickfact.weather>b,.quickfacts .quickfact.weather>small,.ensemble-scenario-probability-overview small,.synoptic-phase-values b,.synoptic-impact-chip small,.synoptic-station-chips b,.synoptic-station-chips small,.cockpit-focus-card b,.forecast-ribbon-summary small,.synoptic-analysis-stamp small,.synoptic-field-analysis article>span,.ensemble-metric-deck small,.cockpit-now90-weather,.precip-now-source-row>em,.forecast-inline-detail-weather small,.forecast-inline-detail-metrics b,.forecast-inline-detail-metrics small,.thunder-place-row>span strong,.dwd-precip-type-radar>header em,.weather-maps-meta small,.mountain-snowline-summary em,.mountain-snowline-content>header>small{
+.forecast-icon em,.forecast-hazards .compact-hazard em,.forecast-hazards .no-hazard,.radarlegend-toggle small,.composite-switch b,.composite-switch small,.ensemble-scenarios article>header strong,.ensemble-scenario-metrics small,.ensemble-scenario-models b,.weather-twin-model-badge,.hour-tooltip-precipitation em,.ensemble-advanced-toggle em,.quickfacts .quickfact.weather>b,.quickfacts .quickfact.weather>small,.ensemble-scenario-probability-overview small,.synoptic-phase-values b,.synoptic-impact-chip small,.synoptic-station-chips b,.synoptic-station-chips small,.cockpit-focus-card b,.forecast-ribbon-summary small,.synoptic-analysis-stamp small,.synoptic-field-analysis article>span,.ensemble-metric-deck small,.cockpit-now90-weather,.precip-now-source-row>em,.forecast-inline-detail-weather small,.forecast-inline-detail-metrics b,.forecast-inline-detail-metrics small,.thunder-place-row>span strong,.dwd-precip-type-radar>header em,.weather-maps-meta small{
   overflow:visible!important;
   max-width:100%;
   text-overflow:clip!important;
@@ -651,7 +643,6 @@
 .weather-maps-meta>span{align-content:start}
 .dwd-precip-type-radar>header{align-items:flex-start;flex-wrap:wrap}
 .dwd-precip-type-radar>header>span{flex:1 1 220px}
-.mountain-snowline-summary>span:first-child{min-width:0;flex:1 1 auto}
 .ens-rainprob{max-width:100%;overflow:visible;text-overflow:clip;white-space:normal;line-height:1.2}
 .ensemble-pro-tooltip>header{align-items:flex-start;flex-wrap:wrap}
 .ensemble-pro-tooltip>header span{max-width:100%;white-space:normal;overflow-wrap:break-word}
@@ -786,9 +777,6 @@ html[data-mid-density="comfortable"]{
 
 
 /* MID v0.9.41.4 · Event-Wetterplaner + helle Schneefallgrenze */
-:root[data-theme="light"] .mountain-snowline-trend{border-color:color-mix(in srgb,var(--primary) 32%,var(--border));background:linear-gradient(180deg,#fff 0%,color-mix(in srgb,var(--primary) 4%,#fff) 100%);box-shadow:0 16px 40px rgba(45,91,135,.10)}
-:root[data-theme="light"] .mountain-snowline-summary{color:#46a5e2}
-:root[data-theme="light"] .mountain-snowline-chart{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 12px 22px rgba(7,26,44,.12)}
 
 
 .event-timeline{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(108px,1fr);gap:10px;overflow:auto;padding-bottom:4px}.event-timeline article{display:grid;justify-items:center;gap:5px;padding:12px 10px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,.03) 100%);border:1px solid rgba(255,255,255,.08);text-align:center}.event-timeline time{font-size:.75rem;font-weight:650;color:#cde2f7}.event-timeline strong{font-size:1.25rem;color:#fff}.event-timeline small{color:#d9e7f4;line-height:1.25}
@@ -1050,7 +1038,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* MID v0.9.64.3 · Modellstand-Pille kollisionsfrei neben der 14-Tage-Überschrift. */
 
 /* MID v0.9.64.4 · gruppierte Wassersport-Übersicht, einheitliches Gewitterrisiko und vollständiger Tidenhub. */
-.mountain-indicators article>em{grid-column:1/-1;margin-top:2px;color:var(--muted);font-size:.75rem;font-style:normal;line-height:1.25;overflow-wrap:anywhere}.mountain-thunder-risk.risk{border-color:color-mix(in srgb,#f5a524 40%,var(--border));background:color-mix(in srgb,#f5a524 8%,var(--s2))}.mountain-thunder-risk.risk>svg,.mountain-thunder-risk.risk>strong{color:#e99714}.mountain-thunder-risk.clear>svg{color:#2cb978}
 
 /* MID v0.9.65.0 · Info-Button-Regressionsfix: sichtbare Dichte getrennt von Touchfläche */
 .metrics article>header>.mode-info{margin-left:auto}
@@ -1301,7 +1288,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 .consistency-dot.mode-text{min-width:46px}.consistency-dot .confidence-display>small{font-size:8px}
 /* MID v0.9.78.78 · Konfidenzpille: sichere Außenluft und klare Trennung von Signal + Index. */
 
-.mountain-snowline-precip.unresolved{stroke:currentColor;stroke-width:.6;stroke-dasharray:3 3}
 
 
 /* MID v0.9.78.79 · 14-Tage-Karten: größere Konfidenzpille ohne abgeschnittene Nachbarinhalte. */
@@ -3626,120 +3612,7 @@ html[data-mid-design='next'] .short-term-strip>button.active{box-shadow:inset 0 
 
 /* MID 18.2.15 · kompaktere 7-/14-Tage-Zeilen mit sichtbaren Nachticons */
 /* MID 18.2.16 · selected-height hourly forecast and compact mountain rows */
-.mountain-loading-skeleton{display:grid;gap:12px;min-width:0;padding:clamp(12px,2vw,18px);border:1px solid var(--border);border-radius:18px;background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 7%,var(--surface)),var(--surface))}
-.mountain-skeleton-heading{display:grid;gap:7px;width:min(380px,72%)}
-.mountain-skeleton-heading i,.mountain-skeleton-levels i,.mountain-skeleton-hour i,.mountain-skeleton-hour b,.mountain-skeleton-hour span,.mountain-skeleton-days i{display:block;border-radius:999px;background:linear-gradient(100deg,var(--s2) 20%,color-mix(in srgb,var(--primary) 14%,var(--s2)) 42%,var(--s2) 64%);background-size:220% 100%;animation:mountain-shimmer 1.45s ease-in-out infinite}
-.mountain-skeleton-heading i:first-child{width:42%;height:9px}
-.mountain-skeleton-heading i:nth-child(2){width:74%;height:18px}
-.mountain-skeleton-heading i:last-child{width:56%;height:8px}
-.mountain-skeleton-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.mountain-skeleton-levels i{height:46px;border-radius:12px}
-.mountain-skeleton-hourly{display:grid;grid-template-columns:repeat(8,minmax(72px,1fr));gap:7px;overflow:hidden}
-.mountain-skeleton-hour{display:grid;gap:8px;min-height:90px;padding:9px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
-.mountain-skeleton-hour i{width:38%;height:7px}
-.mountain-skeleton-hour b{width:58%;height:15px}
-.mountain-skeleton-hour span{width:76%;height:7px}
-.mountain-skeleton-hour span:last-child{width:54%}
-.mountain-skeleton-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-.mountain-skeleton-days i{height:42px;border-radius:10px}
-.mountain-loading-skeleton>.mountain-loading{min-height:0;justify-content:center;padding:2px 0;border:0;background:transparent;font-size:.75rem}
 @keyframes mountain-shimmer{to{background-position-x:-220%}}
-.mountain-hourly-panel{display:grid;gap:12px;min-width:0;padding:clamp(12px,1.7vw,18px);border:1px solid color-mix(in srgb,var(--primary) 26%,var(--border));border-radius:18px;background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 6%,var(--surface)),var(--surface))}
-.mountain-hourly-heading{display:grid;grid-template-columns:minmax(180px,.85fr) minmax(0,1.35fr);align-items:center;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
-.mountain-hourly-heading>span{display:grid;gap:4px;min-width:0}
-.mountain-hourly-heading>span>small{color:var(--muted);font-size:.75rem;font-weight:650;letter-spacing:.08em;text-transform:uppercase}
-.mountain-hourly-heading>span>strong{font-size:clamp(14px,1.4vw,18px);line-height:1.25}
-.mountain-hourly-heading .mountain-level-picker{width:100%;border-radius:13px}
-.mountain-hourly-scroll{width:100%;max-width:100%;overflow:auto;overscroll-behavior-inline:contain;border:1px solid var(--border);border-radius:13px;background:var(--surface);scrollbar-width:thin}
-.mountain-hourly-grid{width:max-content;min-width:0;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:.75rem}
-.mountain-hourly-grid th,.mountain-hourly-grid td{width:72px;padding:6px 4px;border-bottom:1px solid color-mix(in srgb,var(--border) 72%,transparent);text-align:center;vertical-align:middle}
-.mountain-hourly-grid thead th{position:sticky;top:0;z-index:2;background:var(--s2);color:var(--muted);font-size:.75rem;font-weight:650;font-variant-numeric:tabular-nums}
-.mountain-hourly-grid thead th:first-child,.mountain-hourly-grid tbody th{position:sticky;left:0;z-index:3;width:104px;background:var(--s2);text-align:left}
-.mountain-hourly-grid thead th:first-child{z-index:4}
-.mountain-hourly-grid thead small{display:block;margin-top:3px;color:var(--muted);font-size:.75rem;font-weight:650}
-.mountain-hourly-grid tbody th{color:var(--text);font-size:.75rem;font-weight:650}
-.mountain-hourly-grid tbody tr:last-child th,.mountain-hourly-grid tbody tr:last-child td{border-bottom:0}
-.mountain-hourly-weather{display:grid;justify-items:center;gap:3px}
-.mountain-hourly-weather .weather-pictogram,.mountain-hourly-weather>svg{width:26px;height:26px}
-.mountain-hourly-weather>small{max-width:70px;overflow:hidden;color:var(--muted);font-size:.75rem;text-overflow:ellipsis;white-space:nowrap}
-.mountain-hourly-temperature-row td strong{color:var(--mountain-temp-tone,var(--text));font-size:.75rem}
-.mountain-hourly-wind{display:grid;justify-items:center;gap:2px}
-.mountain-hourly-wind b{font-size:.75rem;white-space:nowrap}
-.mountain-hourly-wind small{color:var(--muted);font-size:.75rem}
-.mountain-hourly-precip{display:grid;justify-items:center;gap:3px;padding:4px 2px;border-radius:7px}
-.mountain-hourly-precip>small{color:var(--muted);font-size:.75rem}
-.mountain-hourly-precip.mountain-precip-trace{background:color-mix(in srgb,#65b9ff 10%,var(--surface))}
-.mountain-hourly-precip.mountain-precip-light{background:color-mix(in srgb,#3b9df5 20%,var(--surface))}
-.mountain-hourly-precip.mountain-precip-moderate{background:color-mix(in srgb,#1675c8 28%,var(--surface))}
-.mountain-hourly-precip.mountain-precip-heavy{background:color-mix(in srgb,#0b4f91 72%,var(--surface));color:#fff}
-.mountain-hourly-precip.mountain-precip-heavy>small{color:rgba(255,255,255,.88)}
-.mountain-hourly-secondary{color:var(--muted);font-size:.75rem}
-.mountain-hourly-winter-row th{color:var(--accent)!important}
-.mountain-hourly-snow-summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:0;padding:9px 11px;border:1px solid color-mix(in srgb,var(--param-snow) 32%,var(--border));border-radius:12px;background:color-mix(in srgb,var(--param-snow) 8%,var(--surface));font-size:.75rem}
-.mountain-hourly-snow-summary>svg{color:var(--param-snow)}
-.mountain-hourly-snow-summary>span{display:inline-flex;gap:5px;color:var(--muted)}
-.mountain-hourly-snow-summary>span b{color:var(--text)}
-.mountain-hourly-snow-summary>small{margin-left:auto;color:var(--muted);font-size:.75rem}
-.mountain-current-source{margin-top:0}
-.mountain-forecast-empty{margin:0;padding:14px;border:1px dashed var(--border);border-radius:13px;color:var(--muted);font-size:.75rem}
-.mountain-seven-day-list{gap:5px}
-.mountain-seven-day-row{border-radius:11px;box-shadow:0 2px 9px rgba(0,0,0,.035)}
-.mountain-day-toggle{min-height:54px;padding:6px 9px}
-.mountain-seven-day-row.open{box-shadow:0 7px 20px color-mix(in srgb,var(--primary) 9%,transparent)}
-.mountain-seven-day-row.open .mountain-day-toggle{background:color-mix(in srgb,var(--primary) 5%,transparent)}
-.mountain-day-extra-summary{display:none}
-.mountain-day-extra-summary>span{display:grid;gap:3px;min-width:0;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
-.mountain-day-extra-summary small{color:var(--muted);font-size:.75rem;font-weight:650}
-.mountain-day-extra-summary b{font-size:.75rem;font-variant-numeric:tabular-nums}
-.mountain-snowline-trend{margin-top:12px;padding:0;border:1px solid color-mix(in srgb,var(--primary) 34%,var(--border));border-radius:18px;background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 7%,var(--surface)),var(--surface));box-shadow:0 12px 30px rgba(0,0,0,.09)}
-.mountain-snowline-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:72px;padding:13px 16px;border:0;border-radius:17px;background:linear-gradient(100deg,color-mix(in srgb,var(--primary) 10%,var(--surface)),var(--surface));color:var(--text);font:inherit;text-align:left;cursor:pointer}
-.mountain-snowline-summary>span:first-child{display:grid;gap:4px;min-width:0}
-.mountain-snowline-summary>span:first-child>small{color:var(--primary);font-size:.75rem;font-weight:650;letter-spacing:.09em;text-transform:uppercase}
-.mountain-snowline-summary>span:first-child>strong{font-size:clamp(17px,2vw,22px)}
-.mountain-snowline-summary>span:first-child>em{color:var(--muted);font-size:.75rem;font-style:normal}
-.mountain-snowline-summary-meta{display:flex;align-items:center;gap:7px;color:var(--muted)}
-.mountain-snowline-content{gap:12px;padding:0 14px 14px}
-.mountain-snowline-chart{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 12%,transparent),0 8px 20px rgba(0,0,0,.08)}
-@media(max-width:980px){
- .mountain-day-toggle{grid-template-columns:minmax(74px,1.05fr) minmax(32px,.42fr) minmax(86px,1.1fr) 24px;grid-template-rows:auto auto;grid-template-areas:"date weather temperature expand" "wind precip snowline sunshine";gap:5px 8px;min-height:0;padding:8px 10px}
- .mountain-day-date{grid-area:date}.mountain-day-weather{grid-area:weather}.mountain-day-temperature{grid-area:temperature}.mountain-day-wind{grid-area:wind}.mountain-day-precip{grid-area:precip}.mountain-day-snowline{grid-area:snowline}.mountain-day-sunshine{grid-area:sunshine}.mountain-day-expand{grid-area:expand}
- .mountain-day-wind,.mountain-day-precip,.mountain-day-snowline,.mountain-day-sunshine{padding-top:5px;border-top:1px solid color-mix(in srgb,var(--border) 72%,transparent)}
-}
-@media(max-width:760px){
- .mountain-hourly-heading{grid-template-columns:1fr;gap:9px}
- .mountain-hourly-heading .mountain-level-picker{justify-content:stretch}
- .mountain-hourly-snow-summary>small{width:100%;margin-left:22px}
- .mountain-snowline-summary{min-height:66px;padding:11px 12px}
- .mountain-snowline-summary-meta{flex-wrap:wrap;justify-content:flex-end;font-size:.75rem}
- .mountain-snowline-content{padding-inline:9px}
-}
-@media(max-width:620px){
- .mountain-skeleton-hourly{grid-template-columns:repeat(4,minmax(0,1fr))}
- .mountain-skeleton-hour:nth-child(n+5){display:none}
- .mountain-skeleton-days{grid-template-columns:repeat(4,minmax(0,1fr))}
- .mountain-skeleton-days i:nth-child(n+5){display:none}
- .mountain-hourly-panel{gap:9px;padding:10px}
- .mountain-level-picker button{min-height:46px}
- .mountain-day-toggle{grid-template-columns:minmax(72px,1fr) 34px minmax(78px,1fr) 22px;grid-template-rows:auto auto;grid-template-areas:"date weather temperature expand" "wind wind precip precip";gap:5px 7px;padding:7px 8px}
- .mountain-day-snowline,.mountain-day-sunshine{display:none}
- .mountain-day-wind,.mountain-day-precip{padding-top:5px;border-top:1px solid color-mix(in srgb,var(--border) 72%,transparent)}
- .mountain-day-wind>b{font-size:.75rem}
- .mountain-day-precip>b{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 7px}
- .mountain-day-precip>em{margin-top:2px}
- .mountain-day-extra-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px}
- .mountain-day-detail{padding-inline:8px}
- .mountain-snowline-summary{align-items:flex-start}
- .mountain-snowline-summary>span:first-child>em{font-size:.75rem}
- .mountain-snowline-summary-meta{max-width:42%;gap:3px}
-}
-@media(max-width:380px){
- .mountain-day-toggle{grid-template-columns:minmax(64px,1fr) 30px minmax(70px,1fr) 20px;gap:4px 5px;padding-inline:6px}
- .mountain-day-date>b{font-size:.75rem}
- .mountain-day-temperature>b,.mountain-day-wind>b{font-size:.75rem}
-}
-@media(prefers-reduced-motion:reduce){
- .mountain-skeleton-heading i,.mountain-skeleton-levels i,.mountain-skeleton-hour i,.mountain-skeleton-hour b,.mountain-skeleton-hour span,.mountain-skeleton-days i{animation:none}
-}
 
 
 .long-range-chart .axis-label,.long-range-chart .month-label{font-size:12px}

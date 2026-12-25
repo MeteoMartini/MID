@@ -130,7 +130,6 @@
 .hero>.hero-day-range>i{grid-area:scale;align-self:end;width:48px;height:5px;margin-bottom:5px;border:0;border-radius:999px;background:linear-gradient(90deg,#63b4ff 0%,#b8d7d0 42%,#f0c85f 68%,#ff8a67 100%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--border) 75%,transparent)}
 .metrics .wind-gust-card>strong{font-size:clamp(12px,1.12vw,18px);letter-spacing:-.035em;white-space:nowrap}
 .wind-value-nowrap{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.mountain-title-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .module-inline-segmented{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--border);border-radius:10px;background:color-mix(in srgb,var(--s2) 88%,transparent)}
 .module-inline-segmented>span{padding:0 5px;color:var(--muted)!important;font-weight:650!important;letter-spacing:.06em!important;text-transform:uppercase!important}
 .module-inline-segmented button{min-height:27px;padding:4px 8px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-weight:650;cursor:pointer}
@@ -148,9 +147,7 @@
 @media(max-width:850px){
  .hero>.hero-day-range{grid-column:2;justify-self:start;width:min(100%,235px);min-height:68px;padding:8px 10px}
  .hero>.hero-day-range>em{display:block}
- .mountain-title-actions,.module-inline-options{width:100%;justify-content:flex-start}
- .mountain-ski>.title{flex-wrap:wrap}
- .mountain-ski>.title .title-tools{width:100%;justify-content:flex-start}
+ .module-inline-options{width:100%;justify-content:flex-start}
 }
 @media(max-width:520px){
  .hero>.hero-day-range{grid-column:1/-1;width:100%;min-height:62px}

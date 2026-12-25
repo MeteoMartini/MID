@@ -8,7 +8,7 @@ import postcss from 'postcss';
 
 const ANCHORS=Object.freeze([
  {id:'app-bottom-navigation',className:'navigation-bottom-tabs',ownerFile:'src/App.tsx',marker:'className="navigation-bottom-tabs"',surface:'shared-navigation'},
- {id:'mountain-controls',className:'mountain-ski',ownerFile:'src/MountainWeather.tsx',marker:'className="card mountain-ski"',surface:'deferred-mountain'},
+ {id:'mountain-controls',className:'mountain-ski',ownerFile:'src/MountainWeather.tsx',marker:'className={`card mountain-ski ${mountainStyles.root}`}',surface:'deferred-mountain'},
  {id:'fourteen-cockpit-grid',className:'cockpit-fourteen-grid',ownerFile:'src/ForecastCockpit.tsx',marker:'<ForecastWorkspace days={projectedDays}',surface:'forecast-cockpit'},
  {id:'fourteen-cockpit-cards',className:'cockpit-fourteen-card',ownerFile:'src/ForecastCockpit.tsx',marker:'renderDayStrip={date=><ForecastDaySky',surface:'forecast-cockpit'},
 ]);

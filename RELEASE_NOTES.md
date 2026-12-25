@@ -1,3 +1,15 @@
+# MID v0.9.85.686
+
+- Der Radar-Nowcast erscheint in weiten Teilen der Nachbarländer wieder. Wo Radardaten fehlen, steht „keine Daten“ statt „trocken“.
+- Bergwetter: Wind, Regen und Neuschnee stehen auf dem Handy kompakt nebeneinander; das Diagramm der Schneefallgrenze ist gut lesbar.
+- Bergwetter: Ein Gewitter bestimmt immer das Tagessymbol, auch neben gefrierendem Regen oder starkem Schneefall.
+- Widget: Tage mit gefrierendem Regen heißen jetzt auch so, statt nur Schnee zu nennen.
+- Radar-Nowcast: Die Spannenangabe entfällt, wenn beide Werte 0 mm sind.
+
+# MID v0.9.85.685
+
+- Die Kartenbibliothek ist aktualisiert. Laut Anbieter gibt sie beim Schließen von Karten Speicher frei und zeigt beim Herauszoomen vorhandene Kacheln weiter an.
+
 # MID v0.9.85.684
 
 - Reise-, Flug-, Event- und Wasseransichten nutzen dieselben Karten, Felder und Tabellen wie der Rest der App.

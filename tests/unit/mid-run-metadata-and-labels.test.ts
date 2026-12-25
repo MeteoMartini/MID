@@ -59,3 +59,16 @@ describe('Natives Widget benennt gefährliche Wettercodes',()=>{
    expect(body.hourly[0]).toMatchObject({weatherCode:code,condition});expect(body.current.condition).toBe(condition)}finally{vi.unstubAllGlobals()}
  });
 });
+
+describe('Tageswetter des nativen Widgets bei Glatteis (#1045)',()=>{
+ const day=async(dailyCode:number,hours:Array<[number,number,number,number]>)=>{
+  const time=hours.map((_,index)=>`2026-12-24T${String(8+index).padStart(2,'0')}:00`),pick=(index:number)=>hours.map(row=>row[index]);
+  const hourly:Record<string,unknown[]>={time,weather_code:pick(0),precipitation:pick(1),precipitation_probability:pick(2),rain:pick(1),showers:hours.map(()=>0),snowfall:hours.map(()=>0),cloud_cover:hours.map(()=>100),temperature_2m:pick(3),is_day:hours.map(()=>1)};
+  vi.stubGlobal('fetch',vi.fn(async(input:RequestInfo|URL)=>{const url=new URL(String(input instanceof Request?input.url:input));if(url.searchParams.get('forecast_hours')==='12')return Response.json({current:{time:'2026-12-24T08:00',weather_code:3,precipitation:0},hourly,daily:{time:['2026-12-24','2026-12-25'],weather_code:[dailyCode,dailyCode],precipitation_sum:[4,4],precipitation_probability_max:[90,90],rain_sum:[0,0],showers_sum:[0,0],snowfall_sum:[2,2],temperature_2m_max:[1,1],temperature_2m_min:[-2,-2]}});throw new TypeError('Ausfall')}));
+  try{const response=await worker.fetch(new Request('https://mid.test/?mode=native-widget-feed&lat=47.6&lon=10.4'),{},{waitUntil(){}});return((await response.json()) as any).daily.map((row:any)=>row.condition)}finally{vi.unstubAllGlobals()}
+ };
+ it('gefrierender Regen bestimmt nur den betroffenen Tag',async()=>{const [today,tomorrow]=await day(73,[[3,0,10,-1],[66,.2,60,-1]]);expect(today).toBe('Gefrierender Regen');expect(tomorrow).toBe('Schnee')});
+ it('Gewitter geht vor',async()=>expect((await day(95,[[66,.2,60,-1]]))[0]).toBe('Gewitter'));
+ it('ohne Menge und unter 30 % bleibt der Tagescode',async()=>expect((await day(73,[[66,0,20,-1]]))[0]).toBe('Schnee'));
+ it('klar milde Luft löst kein Glatteis aus',async()=>expect((await day(73,[[66,.2,60,6]]))[0]).toBe('Schnee'));
+});
