@@ -13,7 +13,7 @@ assert.match(center,/\|'flight'/,'Flug fehlt als Event-Aktivität');
 assert.match(panel,/id:'flight',label:'Flug'/,'Flugauswahl fehlt im Eventplaner');
 assert.match(engine,/loadEventFlightHazards/,'Flugwetter-Hazardanalyse ist nicht in der zentralen Event-Engine verdrahtet');
 for(const term of ['Vereisung','Turbulenz','CAT','Wolkenuntergrenze','Sicht'])assert.match(aviation,new RegExp(term),`Flugwetter-Hazard fehlt: ${term}`);
-assert.match(aviation,/Richardson|ri=/i,'Turbulenzdiagnose nutzt keine Scherungs-/Stabilitätsbewertung');
+assert.match(aviation+await readFile(new URL('../src/verticalProfileDiagnostics.ts',import.meta.url),'utf8'),/layerTurbulence\([\s\S]*richardson=/,'Turbulenzdiagnose nutzt keine Scherungs-/Stabilitätsbewertung');
 assert.match(refresh,/if\(options\.favoritesOnly\)targets=targets\.filter\(record=>record\.isFavorite\)/,'Favoritenfilter fehlt im zentralen Refresh-Broker');
 assert.match(refresh,/if\(!options\.favoritesOnly&&!ids\)targets=targets\.slice\(0,20\)/,'Mehrere Favoriten werden nicht vollständig gemeinsam geprüft; die Begrenzung darf nur allgemeine Sammelläufe betreffen');
 assert.match(panel,/selectedRecord\?\.id===currentEventId\?selectedRecord:null/,'Ein geladenes Event kann weiterhin neue Favoriten überschreiben');

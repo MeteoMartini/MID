@@ -178,7 +178,7 @@ jobs:
           Kanonischer Download für die Intranet-Übernahme:
           https://github.com/${GITHUB_REPOSITORY}/releases/download/widget-latest/mid-widget-export-latest.zip
 
-          Das ZIP enthält die 12 Standard-PNGs und bis zu 18 PNGs der 14-Tage-Ensembles für Malatya, Kürecik und Ämari sowie manifest.json und SHA256SUMS.txt.
+          Das ZIP enthält die 12 Standard-PNGs und bis zu 6 PNGs der 14-Tage-Ensembles für Malatya, Kürecik und Ämari sowie manifest.json und SHA256SUMS.txt.
           EOF
 
           if gh release view "$tag" >/dev/null 2>&1; then
@@ -206,6 +206,6 @@ jobs:
             echo
             echo "- MID: v${MID_VERSION}"
             echo "- Stable-SHA: ${STABLE_SHA}"
-            echo "- Standard-PNGs: 12 · Ensembles laut manifest.json: bis zu 18"
+            echo "- Standard-PNGs: 12 · Ensembles laut manifest.json: bis zu 6"
             echo "- Rollierendes ZIP: https://github.com/${GITHUB_REPOSITORY}/releases/download/widget-latest/mid-widget-export-latest.zip"
           } >> "$GITHUB_STEP_SUMMARY"
