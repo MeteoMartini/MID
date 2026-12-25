@@ -21,7 +21,7 @@
 .quickfacts{gap:8px}.quickfacts span{padding:7px 10px;font-size:11px}.meteogramsvg{height:300px;border-radius:18px}
 .trend-combined{height:360px}
 @media(max-width:850px){.meteogramsvg{height:260px}.ensemble{overflow:visible}.ensemble>.charthead,.ensemble>.chips,.ensemble>.chart{min-width:0}.trend-combined{height:320px}}
-@media(max-width:520px){.quickfacts{gap:6px}.quickfacts span{font-size:10px;padding:6px 8px}.meteogramsvg{height:230px}.trend-combined{height:290px}}
+@media(max-width:520px){.quickfacts{gap:6px}.quickfacts span{font-size:10px;padding:6px 8px}.meteogramsvg{height:230px}}
 
 /* v2.3.2 layout/readability refinements */
 .days{gap:10px;padding-bottom:10px}
@@ -277,8 +277,6 @@ footer a:hover{opacity:1;color:var(--accent)}
  .actions button:first-of-type{display:inline-flex!important}
  .actions .reload-button{display:inline-flex!important;width:36px}
  .actions label{padding-left:6px}
- .rain-legend{justify-content:flex-start;gap:8px;font-size:10px}
- .chart.rain{height:280px}
 }
 
 /* v0.4.3 logo, title version and mobile header alignment */
@@ -919,14 +917,12 @@ footer a:hover{opacity:1;color:var(--accent)}
 .sunshine-scale-legend>i{display:flex;align-items:center;justify-content:space-between;gap:10px;width:min(330px,58vw);min-width:190px;height:24px;padding:0 12px;border:1px solid color-mix(in srgb,var(--border) 72%,transparent);border-radius:3px;background:linear-gradient(90deg,rgb(255,230,24) 0%,rgb(244,226,77) 34%,rgb(228,218,126) 58%,rgb(211,207,172) 79%,rgb(198,199,199) 100%);font-style:normal;box-sizing:border-box}
 .sunshine-scale-legend b,.sunshine-scale-legend em{color:#172033;font-size:10px;font-style:normal;font-weight:700;text-shadow:0 1px rgba(255,255,255,.62);white-space:nowrap}
 .sunshine-scale-legend em{font-weight:600}
-@media(max-width:520px){.sunshine-scale-legend>i{width:min(250px,62vw);min-width:155px;padding:0 8px}.sunshine-scale-legend b,.sunshine-scale-legend em{font-size:9px}}
 
 /* v0.7.69 – kompaktere Sonnenscheinlegende */
 .sunshine-scale-legend{gap:5px;font-size:10px;opacity:.88}
 .sunshine-scale-legend>span{font-size:15px}
 .sunshine-scale-legend>i{width:min(255px,44vw);min-width:155px;height:18px;padding:0 9px;border-color:color-mix(in srgb,var(--border) 58%,transparent);box-shadow:none}
 .sunshine-scale-legend b,.sunshine-scale-legend em{font-size:8.5px;font-weight:650}
-@media(max-width:520px){.sunshine-scale-legend>i{width:min(215px,58vw);min-width:135px;height:17px;padding:0 7px}.sunshine-scale-legend b,.sunshine-scale-legend em{font-size:8px}}
 
 /* v0.7.70 – kompakte aktuelle Parameter in einer Desktop-Zeile */
 @media(min-width:1101px){
@@ -1651,7 +1647,7 @@ button,input,select,[role="button"]{touch-action:manipulation}
 /* MID v0.7.102.0 · Standort-Blickrichtung und Ensemble-Export */
 .radar-heading-marker{background:transparent!important;border:0!important}.radar-location-marker{--mid-heading:0deg;position:relative;display:block;width:38px;height:48px;filter:drop-shadow(0 3px 5px rgba(15,38,62,.35));pointer-events:auto}.radar-location-bearing{position:absolute;left:7px;top:0;width:24px;height:34px;transform:rotate(var(--mid-heading));transform-origin:50% 29px;transition:transform .22s ease-out}.radar-location-bearing::before{content:"";position:absolute;left:1px;top:0;width:22px;height:31px;background:linear-gradient(180deg,#20b6f3,#168bd6);clip-path:polygon(50% 0,100% 74%,64% 62%,64% 100%,36% 100%,36% 62%,0 74%);border-radius:3px;box-shadow:0 0 0 2px rgba(255,255,255,.9)}.radar-location-ring{position:absolute;left:4px;top:18px;display:grid;width:30px;height:30px;place-items:center;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #21a4eb,0 1px 5px rgba(0,0,0,.35)}.radar-location-ring em{display:block;width:15px;height:15px;border-radius:50%;background:#168ee5;box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}.radar-location-marker.heading-unavailable .radar-location-bearing{opacity:.38;filter:grayscale(.55)}
 .ensemble-chart-export{position:relative;border-radius:16px;background:var(--surface);padding:1px 0 0}.ensemble-chart-actions{display:flex;align-items:center;gap:7px}.ensemble-share-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 10px;border:1px solid color-mix(in srgb,var(--primary) 35%,var(--border));border-radius:10px;background:color-mix(in srgb,var(--primary) 8%,var(--surface));color:var(--text);font:inherit;font-size:11px;font-weight:750;cursor:pointer}.ensemble-share-button:hover{background:color-mix(in srgb,var(--primary) 14%,var(--surface))}.ensemble-share-button:disabled{opacity:.6;cursor:wait}.ensemble-export-header,.ensemble-export-footer{display:none}.ensemble-export-footnote{display:none}.ensemble-export-chart-body{padding:0 2px 0 0}.ensemble-chart-export.ensemble-exporting{padding:18px;background:var(--surface);border:1px solid var(--border);border-radius:18px}.ensemble-chart-export.ensemble-exporting .ensemble-export-header{gap:3px;margin-bottom:10px;padding-bottom:10px}.ensemble-export-header strong{font-size:15px;letter-spacing:.02em}.ensemble-export-header span{font-size:12px;color:var(--muted)}.ensemble-chart-export.ensemble-exporting .ensemble-export-chart-body{padding:0 10px 0 4px}.ensemble-chart-export.ensemble-exporting .ensemble-export-footer{gap:4px;margin-top:12px;font-size:9px;line-height:1.38}.ensemble-export-footer b{color:var(--text)}.ensemble-chart-export.ensemble-exporting .chart{background:var(--surface)}
-@media(max-width:620px){.ensemble-chart-actions{gap:5px}.ensemble-share-button{min-width:34px;padding:6px}.ensemble-share-button span{display:none}.ensemble-export-chart-body{padding-right:0}.ensemble-chart-export.ensemble-exporting{padding:12px}.ensemble-chart-export.ensemble-exporting .ensemble-export-chart-body{padding:0 2px 0 0}.ensemble-chart-export.ensemble-exporting .ensemble-share-button{display:none}}
+@media(max-width:620px){.ensemble-share-button{min-width:34px;padding:6px}.ensemble-share-button span{display:none}.ensemble-chart-export.ensemble-exporting{padding:12px}.ensemble-chart-export.ensemble-exporting .ensemble-export-chart-body{padding:0 2px 0 0}.ensemble-chart-export.ensemble-exporting .ensemble-share-button{display:none}}
 .ensemble-chart-export.ensemble-exporting .ensemble-chart-actions{display:none}
 
 /* MID v0.7.103.1 – hochaufgelöste Radar-Nowcast-Achse */
@@ -1669,9 +1665,7 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .ensemble,.ensemble-chart-export,.ensemble-chart-export .chart,.ensemble-chart-export .recharts-responsive-container,.ensemble-chart-export .recharts-wrapper{min-width:0!important;width:100%!important;max-width:100%!important}.ensemble-chart-export{min-width:0;max-width:100%;contain:inline-size}.ensemble-chart-export .chart{overflow:visible}.ensemble-chart-export .charthead,.ensemble-chart-actions,.trend-chart-toolbar,.trend-legend,.rain-legend{min-width:0;max-width:100%}.ensemble-chart-export svg{max-width:100%}
 /* MID v0.8.26.5 – belastbare Recharts-3-Livegröße */
 .ensemble-responsive-chart>.recharts-wrapper,.ensemble-responsive-chart>svg{width:100%!important;height:100%!important;min-width:0;max-width:100%}
-
-@media(max-width:620px){.ensemble-chart-export .charthead{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.ensemble-chart-export .charthead>h3{min-width:0;flex:1 1 190px;margin:0;font-size:12px}.ensemble-chart-actions{flex:0 0 auto}.ensemble-chart-export .chart{width:100%!important;min-width:0!important}.trend-combined{height:330px!important}.chart.rain{height:235px!important}.trend-legend,.rain-legend{justify-content:flex-start;gap:4px 6px;font-size:8px}.trend-legend span,.trend-legend button,.rain-legend span,.rain-legend button{gap:3px;padding:2px 1px}.trend-legend .quartile-toggle{max-width:100%;flex-wrap:wrap;gap:4px;padding:3px 4px}.sunshine-scale-legend>i{width:min(190px,55vw);min-width:110px}.recharts-cartesian-axis-tick-value{font-size:8px}}
-@media(max-width:420px){.radar-nowcast-strip.compact .radar-nowcast-chart{grid-template-columns:32px minmax(0,1fr)}.trend-combined{height:315px!important}.chart.rain{height:225px!important}.trend-legend,.rain-legend{font-size:7.3px}.sunshine-scale-legend{justify-content:flex-start}.sunshine-scale-legend>i{width:min(165px,52vw);min-width:100px}}
+@media(max-width:420px){.radar-nowcast-strip.compact .radar-nowcast-chart{grid-template-columns:32px minmax(0,1fr)}}
 
 /* MID v0.7.103.5 – reaktive Blickrichtung und geglättete Radar-Nowcast-Skala */
 .radar-heading-marker{overflow:visible!important}
@@ -1829,40 +1823,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
   padding-top:5px;
   font-size:11px;
 }
-@media(max-width:620px){
-  .ensemble-rain-plot{
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-    grid-template-rows:22px minmax(0,1fr);
-    gap:3px 8px;
-  }
-  .ensemble-rain-chart-core{
-    grid-column:1/-1;
-    grid-row:2;
-    grid-template-rows:minmax(0,1fr) 24px;
-  }
-  .ensemble-rain-axis-title-left,
-  .ensemble-rain-axis-title-right{
-    grid-row:1;
-    writing-mode:horizontal-tb;
-    transform:none;
-    gap:3px;
-    font-size:8px;
-  }
-  .ensemble-rain-axis-title-left{
-    grid-column:1;
-    justify-content:flex-start;
-  }
-  .ensemble-rain-axis-title-right{
-    grid-column:2;
-    justify-content:flex-end;
-    text-align:right;
-  }
-  .ensemble-rain-axis-title-bottom{
-    align-items:center;
-    padding-top:2px;
-    font-size:9px;
-  }
-}
 .ensemble-chart-export.ensemble-exporting .ensemble-rain-plot{
   grid-template-columns:42px 992px 46px;
   grid-template-rows:minmax(0,1fr);
@@ -1902,12 +1862,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
   width:992px!important;
   min-width:992px!important;
   max-width:992px!important;
-}
-@media(max-width:620px){
-  .ensemble-chart-export .chart.rain{height:270px!important}
-}
-@media(max-width:420px){
-  .ensemble-chart-export .chart.rain{height:258px!important}
 }
 
 /* MID v0.7.108.2 – dauerhaft lesbare Achsentitel im Ensemble-Temperaturdiagramm */
@@ -1960,33 +1914,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
   font-size:11px;
 }
 .ensemble-temp-axis-spacer{display:block}
-@media(max-width:620px){
-  .ensemble-temp-plot{
-    grid-template-columns:minmax(0,1fr);
-    grid-template-rows:22px minmax(0,1fr);
-    gap:3px;
-  }
-  .ensemble-temp-chart-core{
-    grid-column:1;
-    grid-row:2;
-    grid-template-rows:minmax(0,1fr) 24px;
-  }
-  .ensemble-temp-axis-title-left{
-    grid-column:1;
-    grid-row:1;
-    justify-content:flex-start;
-    writing-mode:horizontal-tb;
-    transform:none;
-    gap:3px;
-    font-size:8px;
-  }
-  .ensemble-temp-axis-title-bottom{
-    align-items:center;
-    padding-top:2px;
-    font-size:9px;
-  }
-  .ensemble-temp-axis-spacer{display:none}
-}
 .ensemble-chart-export.ensemble-exporting .ensemble-temp-plot{
   grid-template-columns:42px 992px 46px;
   grid-template-rows:minmax(0,1fr);
@@ -2294,20 +2221,9 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .ensemble-wind-axis-spacer{display:block}
 .wind-tooltip{display:grid;gap:4px}
 @media(max-width:620px){
- .ensemble-chart-export{padding:8px;border-radius:12px}
  .ensemble-chart-collapse{min-width:34px;padding:6px}
  .ensemble-chart-collapse span{display:none}
- .chart.wind-trend{height:300px}
- .wind-trend-toolbar{gap:5px}
- .wind-legend{justify-content:center;gap:4px 7px;font-size:8px}
- .wind-mode-switch button{min-height:27px;padding:4px 8px;font-size:9px}
- .ensemble-wind-plot{grid-template-columns:minmax(0,1fr);grid-template-rows:22px minmax(0,1fr);gap:3px}
- .ensemble-wind-chart-core{grid-column:1;grid-row:2;grid-template-rows:minmax(0,1fr) 24px}
- .ensemble-wind-axis-title-left{grid-column:1;grid-row:1;justify-content:flex-start;writing-mode:horizontal-tb;transform:none;gap:3px;font-size:8px}
- .ensemble-wind-axis-title-bottom{align-items:center;padding-top:2px;font-size:9px}
- .ensemble-wind-axis-spacer{display:none}
 }
-@media(max-width:420px){.chart.wind-trend{height:300px}.wind-legend{font-size:7.5px}.wind-legend small{font-size:7px}}
 .ensemble-chart-export.ensemble-exporting .chart.wind-trend{height:365px!important}
 .ensemble-chart-export.ensemble-exporting .ensemble-wind-plot{grid-template-columns:42px 992px 46px;grid-template-rows:minmax(0,1fr);gap:8px;width:1096px;margin:0 auto}
 .ensemble-chart-export.ensemble-exporting .ensemble-wind-chart-core{grid-column:auto;grid-row:auto;grid-template-rows:minmax(0,1fr) 28px}
@@ -2736,17 +2652,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
   .compact-trend-tooltip .tooltip-meta-line{
     column-gap:5px;
   }
-  .chart.wind-trend{
-    height:auto!important;
-    min-height:374px;
-  }
-  .ensemble-wind-chart-core{
-    grid-template-rows:auto 36px;
-  }
-  .ensemble-wind-axis-title-bottom{
-    min-height:36px;
-    padding-top:12px;
-  }
 }
 @media(max-width:360px){
   .compact-trend-tooltip .trend-tooltip-meta{
@@ -2803,13 +2708,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .ensemble-temp-chart-core{grid-template-rows:minmax(0,1fr) 36px}
 .ensemble-temp-axis-title-bottom{padding-top:11px;line-height:1.1}
 .trend-combined .recharts-tooltip-wrapper,.ensemble-chart-export .recharts-tooltip-wrapper{overflow:visible!important}
-@media(max-width:620px){
-  .ensemble-temp-chart-core{grid-template-rows:minmax(0,1fr) 32px}
-  .ensemble-temp-axis-title-bottom{padding-top:8px}
-}
-@media(max-width:420px){
-  .ensemble-temp-chart-core{grid-template-rows:minmax(0,1fr) 34px}
-}
 
 
 /* MID v0.8.27.9 · kompakteres Temperatur-Tooltip und freiere X-Achse */
@@ -2838,13 +2736,9 @@ button,input,select,[role="button"]{touch-action:manipulation}
   .compact-trend-tooltip .trend-tooltip-matrix,.compact-trend-tooltip .trend-tooltip-meta{font-size:8.3px}
   .compact-trend-tooltip .trend-tooltip-matrix>.matrix-head,.compact-trend-tooltip .tooltip-meta-line b,.compact-trend-tooltip .tooltip-meta-block b{font-size:7.1px}
   .compact-trend-tooltip .tooltip-meta-line{gap:2px 5px}
-  .ensemble-temp-chart-core{grid-template-rows:minmax(0,1fr) 42px}
-  .ensemble-temp-axis-title-bottom{padding-top:12px}
 }
 @media(max-width:420px){
   .compact-trend-tooltip{width:min(270px,calc(100vw - 12px));max-width:min(270px,calc(100vw - 12px))}
-  .ensemble-temp-chart-core{grid-template-rows:minmax(0,1fr) 40px}
-  .ensemble-temp-axis-title-bottom{padding-top:10px}
 }
 
 /* MID v0.8.27.10 · verdichtetes Ensemble-Tooltip, freie Temperatur-X-Achse und direktere Touch-Interaktion */
@@ -2888,14 +2782,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .ensemble-temperature-canvas,.ensemble-temperature-canvas .recharts-wrapper,.ensemble-temperature-canvas .recharts-surface{overflow:visible!important}
 .ensemble-temperature-weather-overlay.weather{pointer-events:none}
 .ensemble-temperature-weather-overlay .ensemble-sky-strip{filter:drop-shadow(0 1px 0 rgba(255,255,255,.35))}
-@media(max-width:620px){
-  .ensemble-temp-chart-core{grid-template-rows:minmax(0,1fr) 38px!important}
-  .ensemble-temp-axis-title-bottom{padding-top:9px!important;min-height:38px}
-}
-@media(max-width:420px){
-  .ensemble-temp-chart-core{grid-template-rows:minmax(0,1fr) 40px!important}
-  .ensemble-temp-axis-title-bottom{padding-top:10px!important;min-height:40px}
-}
 
 .search input,.search>div button,.short-term-strip>button,.short-term-detail>header>button{
   touch-action:manipulation;
@@ -2920,8 +2806,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .ensemble-temp-chart-core,.ensemble-rain-chart-core,.ensemble-wind-chart-core{grid-template-rows:minmax(0,1fr) 42px!important;overflow:visible}
 .ensemble-temp-axis-title-bottom,.ensemble-rain-axis-title-bottom,.ensemble-wind-axis-title-bottom{align-items:flex-start!important;padding-top:12px!important;min-height:42px;line-height:1.05}
 .ensemble-temperature-weather-overlay .ensemble-sky-strip{filter:drop-shadow(0 1px 0 rgba(255,255,255,.28))}
-@media(max-width:620px){.ensemble-temp-chart-core,.ensemble-rain-chart-core,.ensemble-wind-chart-core{grid-template-rows:minmax(0,1fr) 38px!important}.ensemble-temp-axis-title-bottom,.ensemble-rain-axis-title-bottom,.ensemble-wind-axis-title-bottom{padding-top:9px!important;min-height:38px}}
-@media(max-width:420px){.ensemble-temp-chart-core,.ensemble-rain-chart-core,.ensemble-wind-chart-core{grid-template-rows:minmax(0,1fr) 40px!important}.ensemble-temp-axis-title-bottom,.ensemble-rain-axis-title-bottom,.ensemble-wind-axis-title-bottom{padding-top:10px!important;min-height:40px}}
 
 .search input,.search>div button,.forecastrow,.short-term-strip>button,.short-term-detail>header>button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .forecastrow,.short-term-strip>button{cursor:pointer;user-select:none;-webkit-user-select:none}
@@ -2964,18 +2848,11 @@ button,input,select,[role="button"]{touch-action:manipulation}
 /* Export und Liveansicht nutzen dieselben Plot-Ausmaße */
 .ensemble-export-chart-body>.chart{min-width:0}.ensemble-chart-temperature .ensemble-export-chart-body,.ensemble-chart-precipitation .ensemble-export-chart-body,.ensemble-chart-wind .ensemble-export-chart-body{padding-inline:0}
 @media(max-width:620px){
- .ensemble-chart-export{--ensemble-axis-left:48px;--ensemble-axis-right:42px;--ensemble-axis-title:38px}
- .ensemble-temp-plot,.ensemble-rain-plot,.ensemble-wind-plot{grid-template-columns:var(--ensemble-axis-title) minmax(0,1fr) var(--ensemble-axis-right)!important}
- .ensemble-temp-chart-core,.ensemble-rain-chart-core,.ensemble-wind-chart-core{grid-template-rows:minmax(0,1fr) 26px!important}
- .ensemble-temp-axis-title-left,.ensemble-rain-axis-title-left,.ensemble-wind-axis-title-left,.ensemble-rain-axis-title-right{padding-inline:3px;font-size:8px}
- .ensemble-temp-axis-title-bottom,.ensemble-rain-axis-title-bottom,.ensemble-wind-axis-title-bottom{min-height:26px!important;padding-top:3px!important;font-size:7.5px}
- .trend-chart-toolbar,.wind-trend-toolbar,.rain-legend{margin-bottom:7px}
  .ensemble-pro-tooltip.compact-trend-tooltip{width:min(342px,calc(100vw - 16px))!important;max-width:min(342px,calc(100vw - 16px))!important;padding:8px 9px!important}
  .ensemble-pro-tooltip .trend-tooltip-matrix{grid-template-columns:minmax(70px,.86fr) repeat(2,minmax(0,1fr));gap:3px 6px;font-size:8.7px}
  .ensemble-pro-tooltip .trend-tooltip-meta{font-size:8.4px}.ensemble-pro-tooltip .tooltip-meta-line,.ensemble-pro-tooltip .tooltip-meta-block{grid-template-columns:70px minmax(0,1fr);gap:3px 6px}
 }
 @media(max-width:390px){
- .ensemble-chart-export{--ensemble-axis-title:34px;--ensemble-axis-right:38px}
  .ensemble-pro-tooltip .trend-tooltip-head strong{font-size:11px}.ensemble-pro-tooltip .trend-tooltip-head span{font-size:8px}
  .ensemble-pro-tooltip .trend-tooltip-matrix{grid-template-columns:minmax(62px,.8fr) repeat(2,minmax(0,1fr));font-size:8.2px}
  .ensemble-pro-tooltip .tooltip-meta-line,.ensemble-pro-tooltip .tooltip-meta-block{grid-template-columns:62px minmax(0,1fr)}
@@ -3083,16 +2960,9 @@ button,input,select,[role="button"]{touch-action:manipulation}
 }
 
 @media(max-width:620px){
-  .ensemble-chart-export{--ensemble-axis-title:28px;--ensemble-axis-right:34px}
-  .ensemble-temp-chart-core,.ensemble-rain-chart-core,.ensemble-wind-chart-core{grid-template-rows:minmax(0,1fr) 32px!important}
-  .ensemble-temp-axis-title-left,.ensemble-rain-axis-title-left,.ensemble-wind-axis-title-left,.ensemble-rain-axis-title-right{font-size:7.4px!important;padding-inline:1px!important;gap:2px!important}
-  .ensemble-temp-axis-title-bottom,.ensemble-rain-axis-title-bottom,.ensemble-wind-axis-title-bottom{min-height:32px!important;padding-top:6px!important;font-size:7px!important}
-  .trend-chart-toolbar,.wind-trend-toolbar,.rain-legend{margin-bottom:5px!important}
-  .trend-legend,.wind-legend,.rain-legend{gap:6px 10px!important;font-size:8px!important}
   .ensemble-pro-tooltip.compact-trend-tooltip{width:min(280px,calc(100vw - 12px))!important;max-width:min(280px,calc(100vw - 12px))!important}
 }
 @media(max-width:390px){
-  .ensemble-chart-export{--ensemble-axis-title:26px;--ensemble-axis-right:32px}
   .ensemble-pro-tooltip.compact-trend-tooltip{width:min(272px,calc(100vw - 10px))!important;max-width:min(272px,calc(100vw - 10px))!important}
   .ensemble-pro-tooltip .trend-tooltip-matrix{grid-template-columns:minmax(54px,.78fr) minmax(44px,.66fr) minmax(44px,.66fr)!important;gap:2px 3px!important;font-size:7.8px!important}
   .ensemble-pro-tooltip .tooltip-meta-line,.ensemble-pro-tooltip .tooltip-meta-block{grid-template-columns:54px minmax(0,1fr)!important;gap:2px 3px!important}
@@ -3241,17 +3111,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .recharts-tooltip-wrapper{
   pointer-events:auto!important;
 }
-@media(max-width:620px){
-  .ensemble-rain-chart-core,
-  .ensemble-wind-chart-core{
-    grid-template-rows:minmax(0,1fr) 36px!important;
-  }
-  .ensemble-rain-axis-title-bottom,
-  .ensemble-wind-axis-title-bottom{
-    min-height:36px!important;
-    padding-top:7px!important;
-  }
-}
 
 
 /* MID v0.8.30.8 · garantierte mobile Datumsachsen, klickschließende Tooltips und echte Tagesraster */
@@ -3265,10 +3124,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
   stroke-dasharray:4 5!important;
   opacity:1!important;
   vector-effect:non-scaling-stroke;
-}
-@media(max-width:620px){
-  .ensemble-rain-chart-core,
-  .ensemble-wind-chart-core{grid-template-rows:minmax(0,1fr) 68px!important}
 }
 
 /* MID v0.8.30.9 · einheitliche Recharts-X-Achsen, sichere Tooltip-Schließung und sichtbare Tageslinien */
@@ -3334,17 +3189,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .ensemble-pro-tooltip:focus-visible{
   outline:2px solid var(--primary);
   outline-offset:2px;
-}
-@media(max-width:620px){
-  .ensemble-rain-chart-core,
-  .ensemble-wind-chart-core{
-    grid-template-rows:auto 34px!important;
-  }
-  .ensemble-rain-axis-title-bottom,
-  .ensemble-wind-axis-title-bottom{
-    min-height:34px!important;
-    padding-top:8px!important;
-  }
 }
 
 /* MID v0.8.31.0 · stabile iOS-Scrollpfade und sofort reagierende Einstellungs-/Favoritenoberfläche */
@@ -4383,7 +4227,6 @@ body,#root{
 @media(max-width:600px){.long-range-overview>header{align-items:flex-start;flex-direction:column}}
 /* MID v0.9.36.0 – Ensemble-Niederschlag: tägliche/kumulierte Ansicht */
 .rain-chart-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;min-width:0}.rain-chart-toolbar .rain-legend{margin:0;min-width:0;justify-content:flex-end}.rain-cumulative-toggle{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-height:30px;padding:5px 9px;border:1px solid var(--border);border-radius:999px;background:color-mix(in srgb,var(--surface) 82%,transparent);color:var(--muted);font:800 9px/1 inherit;letter-spacing:.01em;cursor:pointer;touch-action:manipulation}.rain-cumulative-toggle>span{position:relative;width:25px;height:14px;border-radius:999px;background:color-mix(in srgb,var(--text) 16%,transparent);transition:background .16s ease}.rain-cumulative-toggle>span::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.16);transition:transform .16s ease}.rain-cumulative-toggle.active{border-color:color-mix(in srgb,#1687d5 64%,var(--border));background:color-mix(in srgb,#1687d5 10%,var(--surface));color:var(--text)}.rain-cumulative-toggle.active>span{background:#1687d5}.rain-cumulative-toggle.active>span::after{transform:translateX(11px)}.rain-cumulative-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.rain-legend i.line.cumulative{width:18px;height:0;border-top:3px solid #1687d5}.rain-legend i.area.cumulative{width:18px;height:9px;border-radius:4px;background:color-mix(in srgb,#65b8e8 38%,transparent);border:1px solid color-mix(in srgb,#1687d5 62%,transparent)}.rain-legend i.area.cumulative.quartile{background:color-mix(in srgb,#1687d5 54%,transparent);border-color:color-mix(in srgb,#0f6da9 78%,transparent)}.ensemble-rain-plot.cumulative .ensemble-rain-axis-title-left{color:color-mix(in srgb,#1687d5 76%,var(--text))}
-@media(max-width:620px){.rain-chart-toolbar{align-items:flex-start;flex-direction:column;gap:6px}.rain-chart-toolbar .rain-legend{justify-content:flex-start;width:100%}.rain-cumulative-toggle{min-height:28px;padding:4px 8px;font-size:8px}}
 
 /* MID v0.9.36.1 · Sektionen-Navigation + 24-h-Profil-Innenabstand */
 .dashboard-section-anchor{min-width:0;}
@@ -10679,7 +10522,6 @@ html[data-mid-design='next'] .dashboard-bottom-tabs button span{font-weight:600!
 /* Ensemble axes: one size for days and values, on screen and in exported pictures.
    Pixels like the plot itself: enlarged text would push neighbouring days into each other. */
 :is(.ensemble-date-axis-tick,.ensemble-temperature-canvas .recharts-cartesian-axis-tick tspan,.ensemble-rain-chart-core .recharts-cartesian-axis-tick tspan,.ensemble-wind-chart-core .recharts-cartesian-axis-tick tspan){font-size:12px}
-@media(max-width:620px){:is(.ensemble-date-axis-tick,.ensemble-temperature-canvas .recharts-cartesian-axis-tick tspan,.ensemble-rain-chart-core .recharts-cartesian-axis-tick tspan,.ensemble-wind-chart-core .recharts-cartesian-axis-tick tspan){font-size:10px}}
 
 /* MID 18 · Secondary Surface Refinement
    Aligns Aktuell, Vorhersage and Tide/Wasser with the calmer hierarchy already
@@ -11932,7 +11774,7 @@ html[data-mid-design='next'] .ensemble-metric-mini>em{
 
 /* The chart legend is content, not a horizontal viewport: wrap instead of clipping labels. */
 html[data-mid-design='next'] .trend-chart-toolbar{
- display:grid!important;
+ display:grid;
  grid-template-columns:minmax(0,1fr)!important;
  gap:8px!important;
  min-width:0!important;
@@ -12030,14 +11872,6 @@ html[data-mid-design='next'] :is(
  }
  html[data-mid-design='next'] .ensemble-metric-deck>button>span>b{
   font-size:10px!important;
- }
- html[data-mid-design='next'] .trend-legend{
-  font-size:8px!important;
-  line-height:1.25!important;
- }
- html[data-mid-design='next'] .trend-legend .quartile-toggle{
-  width:100%!important;
-  justify-content:flex-start!important;
  }
 }
 

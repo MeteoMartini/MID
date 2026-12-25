@@ -43,7 +43,7 @@ html[data-mid-design='next'] .ensemble-metric-mini>em{
 
 /* The chart legend is content, not a horizontal viewport: wrap instead of clipping labels. */
 html[data-mid-design='next'] .trend-chart-toolbar{
- display:grid!important;
+ display:grid;
  grid-template-columns:minmax(0,1fr)!important;
  gap:8px!important;
  min-width:0!important;
@@ -143,14 +143,6 @@ html[data-mid-design='next'] :is(
  }
  html[data-mid-design='next'] .ensemble-metric-deck>button>span>b{
   font-size:10px!important;
- }
- html[data-mid-design='next'] .trend-legend{
-  font-size:8px!important;
-  line-height:1.25!important;
- }
- html[data-mid-design='next'] .trend-legend .quartile-toggle{
-  width:100%!important;
-  justify-content:flex-start!important;
  }
 }
 
