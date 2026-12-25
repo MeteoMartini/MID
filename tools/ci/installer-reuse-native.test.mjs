@@ -10,6 +10,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {INSTALLER_BUILD_STEPS} from './installer-build-reuse.mjs';
+import {SOURCE_JOBS} from './attested-reuse-policy.mjs';
 import {verifyInstallerSigningChronology,installerReadApi,installerReadFailure,installerPhase,incompleteInstallerInventory} from './installer-reuse-native.mjs';
 const tool=fileURLToPath(new URL('./installer-reuse-native.mjs',import.meta.url));
 const hash=b=>createHash('sha256').update(b).digest('hex'),canonical=v=>JSON.stringify(v,null,2)+'\n';
@@ -39,7 +40,7 @@ if(args[0]==='attestation'&&args[1]==='verify'&&!args.includes('--bundle')&&args
 }
 process.stderr.write('Unexpected or mutating gh operation rejected');process.exit(1);
 `;
-async function fixture(native=false){
+async function fixture(native=false,sourceApi=()=>({})){
  const dir=await mkdtemp(path.join(tmpdir(),'mid-installer-native-')),root=path.join(dir,'producer'),artifactDir=path.join(dir,'artifacts'),bin=path.join(dir,'bin');
  for(const p of [root,artifactDir,bin])await mkdir(p);
  const write=async(p,v)=>writeFile(path.join(root,p),typeof v==='string'?v:canonical(v));
@@ -112,7 +113,7 @@ archive=out.getvalue();m={'schema':1,'event':sys.argv[2],'archiveSha256':hashlib
 with zipfile.ZipFile(o,'w',zipfile.ZIP_DEFLATED) as z:z.writestr('manifest.json',json.dumps(m)+'\n');z.writestr('release.tar.gz',archive)
 sys.stdout.buffer.write(o.getvalue())`,root,sha],{maxBuffer:41943041});
  await writeFile(path.join(artifactDir,'804.zip'),snapshot);add(804,'mid-built',snapshot,buildTime);
- const jobs=[core],api={};const persist=async()=>{api['actions/runs/700']=r;api['actions/runs/700/attempts/1']=r;api['actions/runs/700/attempts/1/jobs?per_page=100']={total_count:jobs.length,jobs};api['actions/runs/700/artifacts?per_page=100']={total_count:inventory.length,artifacts:inventory};await writeFile(apiFile,canonical(api));};await persist();
+ const jobs=[core],api=native?sourceApi(releaseIdentity):{};const persist=async()=>{api['actions/runs/700']=r;api['actions/runs/700/attempts/1']=r;api['actions/runs/700/attempts/1/jobs?per_page=100']={total_count:jobs.length,jobs};api['actions/runs/700/artifacts?per_page=100']={total_count:inventory.length,artifacts:inventory};await writeFile(apiFile,canonical(api));};await persist();
  const signerTemp=path.join(dir,'signer-temp');await mkdir(signerTemp);run('attest',root,environment('attest_installer_build',signerTemp));
  const subject=JSON.parse(await readFile(path.join(signerTemp,'mid-installer-signer-700-1/subject.json'))),now=seconds(new Date().toISOString());
  add(805,'mid-installer-signed',await makeZip(805,[{path:'subject.json',bytes:canonical(subject)}]),now);
@@ -218,6 +219,25 @@ test('phase diagnostics preserve integrity failure and never expose subprocess o
  await assert.rejects(installerPhase('INPUT_PREPARATION',()=>{throw Error('SECRET private file');}),{message:'MID_INSTALLER_REUSE_INPUT_PREPARATION_UNVERIFIED'});
  await assert.rejects(installerPhase('PAYLOAD_ACTIVATION',()=>{throw Error('MID_INSTALLER_REUSE_PAYLOAD_ARCHIVE_DIGEST');}),{message:'MID_INSTALLER_REUSE_PAYLOAD_ARCHIVE_DIGEST'});
 });
+
+ test('signed Source-gate evidence is credited only after the consumer observes the same gate again',async()=>{
+ const repo={id:1305110795,full_name:'MeteoMartini/MID'},at=new Date().toISOString(),names=[...SOURCE_JOBS,'Agent-Quellstand vollständig prüfen'];
+ const f=await fixture(true,id=>({
+  'actions/runs/600/attempts/1':{id:600,run_attempt:1,head_sha:id.headSha,workflow_id:358449552,path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',repository:repo,head_repository:repo,status:'completed',conclusion:'success',updated_at:at},
+  'actions/runs/600/attempts/1/jobs?per_page=100':{total_count:names.length,jobs:names.map((name,i)=>({id:900+i,name,run_id:600,run_attempt:1,head_sha:id.headSha,status:'completed',conclusion:'success'}))},
+  ['git/commits/'+id.headSha]:{sha:id.headSha,tree:{sha:id.mergeTreeSha}},
+  ['compare/'+id.baseSha+'...'+id.headSha]:{status:'ahead',behind_by:0,base_commit:{sha:id.baseSha},merge_base_commit:{sha:id.baseSha},files:[{filename:'src/App.tsx',status:'modified'}]}}));
+ try{
+  assert.equal(f.subject.testResultsReused,true);assert.equal(f.subject.sourceGate.runId,600);
+  const receipt=async c=>JSON.parse(await readFile(path.join(c.temp,'mid-installer-consumer-core-1-700-1/receipt.json')));
+  const file=c=>path.join(c.temp,'env');
+  const c=await f.consumer();c.env.GITHUB_ENV=file(c);c.run();
+  assert.equal(await readFile(file(c),'utf8'),'MID_SOURCE_GATE_CREDIT=600/1\n');assert.equal((await receipt(c)).testResultsReused,true);
+  f.api['actions/runs/600/attempts/1/jobs?per_page=100'].jobs[2].conclusion='failure';await writeFile(f.apiFile,canonical(f.api));
+  const changed=await f.consumer();changed.env.GITHUB_ENV=file(changed);changed.run();
+  await assert.rejects(readFile(file(changed)));assert.equal((await receipt(changed)).testResultsReused,false);
+ }finally{await f.cleanup();}
+ });
 
  test('actual Git-tree typed signer and consumer execute all four modes without any package identity alias',async()=>{
  const f=await fixture(true);try{

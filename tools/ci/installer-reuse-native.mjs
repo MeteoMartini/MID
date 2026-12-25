@@ -13,6 +13,7 @@ import {AB_SLOTS,activateVerifiedPayload} from './build-once-ab.mjs';
 import {INSTALLER_REUSE_WORKFLOW,INSTALLER_REUSE_JOB,installerReleaseContext,installerEventSha,inspectInstallerBuildProducer,collectInstallerBuildEvidence,verifyInstallerReuseSignature,installerReuseVerificationArgs,compareInstallerConsumerInputs} from './installer-build-reuse.mjs';
 import {decodeInstallerJsonArchive,verifyInstallerPayloadArchive} from './installer-reuse-transport.mjs';
 import {withVerifiedInstallerPayload} from './installer-payload-stage.mjs';
+import {observeSourceGate} from './source-gate-observation.mjs';
 import {setTimeout as delay} from 'node:timers/promises';
 const REPO='MeteoMartini/MID',SHA=/^[a-f0-9]{40}$/;
 const hash=b=>createHash('sha256').update(b).digest('hex'),canonical=x=>JSON.stringify(x,null,2)+'\n';
@@ -52,7 +53,7 @@ export function incompleteInstallerInventory(p,v){
 export function installerReadApi({exec=execFileSync,wait=delay,report=message=>console.error(message)}={}){
  const read=async(p,max,kind)=>{
   // No caller-supplied host, method, flags or arbitrary endpoint can be retried.
-  if(!/^(?:actions\/runs\/[1-9]\d*(?:\/attempts\/[1-9]\d*(?:\/jobs\?per_page=100)?|\/artifacts\?per_page=100)?|actions\/artifacts\/[1-9]\d*\/zip)$/.test(p))fail('READ_ENDPOINT');
+  if(!/^(?:actions\/runs\/[1-9]\d*(?:\/attempts\/[1-9]\d*(?:\/jobs\?per_page=100)?|\/artifacts\?per_page=100)?|actions\/artifacts\/[1-9]\d*\/zip|git\/commits\/[a-f0-9]{40}|compare\/[a-f0-9]{40}\.\.\.[a-f0-9]{40})$/.test(p))fail('READ_ENDPOINT');
   for(let attempt=1;attempt<=3;attempt++){
    try{return exec('gh',['api','--hostname','github.com','-X','GET','repos/'+REPO+'/'+p],{timeout:30000,maxBuffer:max,stdio:['ignore','pipe','pipe']});}
    catch(e){
@@ -177,9 +178,12 @@ async function consume(c,env,root){
   }
   return {compatibility,reuse};
  });
- await save(path.join(dir,'receipt.json'),{schema:'mid.installer-build-consumption.v1',context:c,slot:slot.slot,jobKey:env.GITHUB_JOB,subjectSha256:hash(bytes),signatureVerified:true,producerReobserved:true,payloadBytesVerified:true,sourceInputsVerified:true,compatibility,state:reuse?'VERIFIED_SAME_RUN_BUILD_INSTALLED':'VERIFIED_INPUT_DIFFERENCE_REQUIRES_FULL_BUILD',testResultsReused:false,releaseAuthorized:false});
+ // The signed observation alone is not enough: repeat it, and demand the same result.
+ const credited=evidence.sourceGate!==undefined&&same(await observeSourceGate({identity:c.releaseIdentity,get}),evidence.sourceGate);
+ await save(path.join(dir,'receipt.json'),{schema:'mid.installer-build-consumption.v1',context:c,slot:slot.slot,jobKey:env.GITHUB_JOB,subjectSha256:hash(bytes),signatureVerified:true,producerReobserved:true,payloadBytesVerified:true,sourceInputsVerified:true,compatibility,state:reuse?'VERIFIED_SAME_RUN_BUILD_INSTALLED':'VERIFIED_INPUT_DIFFERENCE_REQUIRES_FULL_BUILD',testResultsReused:credited,...(credited?{sourceGate:evidence.sourceGate}:{}),releaseAuthorized:false});
+ if(credited)await appendFile(env.GITHUB_ENV,'MID_SOURCE_GATE_CREDIT='+evidence.sourceGate.runId+'/'+evidence.sourceGate.attempt+'\n');
  await appendFile(env.GITHUB_OUTPUT,'reuse='+String(reuse)+'\n');
- console.log(reuse?'Signed same-run Installer build installed; all assigned regressions remain mandatory.':'Signed build authenticated; input compatibility differs, original full build required.');
+ console.log(reuse?'Signed same-run Installer build installed.':'Signed build authenticated; input compatibility differs, original full build required.');
 }
 async function main(){
  const mode=process.argv[2],env=process.env,root=process.cwd();
@@ -202,7 +206,8 @@ async function main(){
  });
  if(mode==='attest')return installerPhase('ATTEST',async()=>{
   const dir=await privateDir(env,c,'mid-installer-signer',true);
-  const report=await collectInstallerBuildEvidence({context:c,...nativeAPI(),decodeJsonArchive:decodeInstallerJsonArchive,verifyPayload:verifyInstallerPayloadArchive});
+  const api=nativeAPI(),sourceGate=await observeSourceGate({identity:c.releaseIdentity,get:api.get});
+  const report=await collectInstallerBuildEvidence({context:c,...api,sourceGate,decodeJsonArchive:decodeInstallerJsonArchive,verifyPayload:verifyInstallerPayloadArchive});
   await save(path.join(dir,'subject.json'),report);return;
  });
  if(mode==='consume'){await installerPhase('CONSUMER_LOCAL',()=>consume(c,env,root));return;}
