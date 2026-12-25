@@ -1,3 +1,10 @@
+## MID v0.9.85.682 · 2026-12-25 · Fehlende Wetterdaten ehrlich anzeigen, Modelldaten zuverlässiger laden
+
+- Gesamtaudit C1 und C2. Datenkatalog: höchstens drei Versuche, nur bei 404, Prüfsumme unverändert Pflicht.
+- Ohne Windrichtung entsteht kein lokaler Frontkandidat.
+- #1333 und #1376: Rollen von Spezial- und Leit-Chats, Arbeitsprinzipien für Codeänderungen in AGENTS.md.
+- Offen: Fehlen Wettercode und Bewölkung gleichzeitig, bleibt „Bedeckt“.
+
 ## MID v0.9.85.681 · 2026-12-25 · Events und Reisen aktuell, klare Wetterlegende, einheitliche Rundung
 
 - #1370 (#1045): Automatik startet bei freier Abrufschlange; fällt eine Quelle aus, bleibt der letzte Stand.

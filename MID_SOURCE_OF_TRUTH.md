@@ -1,3 +1,7 @@
+# MID v0.9.85.682 · Fehlende Wetterdaten ehrlich anzeigen, Modelldaten zuverlässiger laden
+
+- Promovierte v0.9.85.681: Main = mid-stable = Tag 3f1f2230aab37f55b6042656c7dff3f7977dc5e1.
+
 # MID v0.9.85.681 · Events und Reisen aktuell, klare Wetterlegende, einheitliche Rundung
 
 - Promovierte v0.9.85.680: Main = mid-stable = Tag c7de19d861b7e16c1937a27f131511231895a5a9.
