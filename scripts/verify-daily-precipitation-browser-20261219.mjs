@@ -1,4 +1,5 @@
 // Synthetic admission fixtures exercise actual consumers. This is NOT a live source qualification.
+import {browserCases,runBrowserCases} from './lib/browserCasePool.mjs';
 import assert from 'node:assert/strict';
 import {assertFourteenReflow,exerciseFourteenModes} from './lib/fourteen-reflow-browser-qa.mjs';
 import {createServer} from 'node:http';
@@ -23,8 +24,8 @@ const server=createServer((_,response)=>{response.setHeader('Content-Type','text
 const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({executablePath:process.env.MID_CHROMIUM_EXECUTABLE||undefined,headless:true,args:['--no-sandbox']});
 const results=[];
-try{for(const width of [320,390,844,1440])for(const theme of ['light','dark'])for(const scale of [1,2])for(const kind of ['standard','table','fourteen','fourteen-table','widget']){
- if(process.env.MID_APR_QA_CASE&&[width,theme,scale,kind].join('/')!==process.env.MID_APR_QA_CASE)continue;
+try{await runBrowserCases(browserCases([320,390,844,1440],['light','dark'],[1,2],['standard','table','fourteen','fourteen-table','widget']),async([width,theme,scale,kind])=>{
+ if(process.env.MID_APR_QA_CASE&&[width,theme,scale,kind].join('/')!==process.env.MID_APR_QA_CASE)return;
  const page=await browser.newPage({viewport:{width,height:1100}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(origin);
  await page.setContent(`<html data-theme='${theme}' data-mid-design='next'><meta name='viewport' content='width=device-width,initial-scale=1'><style>${css}</style><body><div id='root'></div></body></html>`);
@@ -62,5 +63,5 @@ try{for(const width of [320,390,844,1440])for(const theme of ['light','dark'])fo
  if(kind.startsWith('fourteen'))await exerciseFourteenModes(page);
  assert.deepEqual(errors,[],'No runtime errors after view keyboard traversal');
  results.push({width,theme,scale,kind,values,controls});await page.close();if(results.length%10===0)console.log('APR consumer profiles '+results.length+(process.env.MID_APR_QA_CASE?' (filtered case)':'/80'));
- }assert.equal(results.length,process.env.MID_APR_QA_CASE?1:80,'Every requested APR profile must execute');console.log('APR display browser: '+results.length+' actual consumer profiles; synthetic ranges, single value and Missing Data, long place name, light/dark, 320–1440 px, 100%/200% text. No live source admission.');
+ });assert.equal(results.length,process.env.MID_APR_QA_CASE?1:80,'Every requested APR profile must execute');console.log('APR display browser: '+results.length+' actual consumer profiles; synthetic ranges, single value and Missing Data, long place name, light/dark, 320–1440 px, 100%/200% text. No live source admission.');
 }finally{writeFileSync(path.join(directory,'report.json'),JSON.stringify(results,null,2)+'\n');await browser.close();await new Promise(resolve=>server.close(resolve));}
