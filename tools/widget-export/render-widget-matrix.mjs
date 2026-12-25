@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {mkdir,readFile,rm,stat,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {widgetUrlExportVariants} from '../../src/widgetUrlExports.ts';
+import {widgetUrlEnsembleVariants,widgetUrlExportVariants} from '../../src/widgetUrlExports.ts';
 
 function argument(name,fallback=''){const index=process.argv.indexOf(`--${name}`);return index>=0?String(process.argv[index+1]??''):fallback}
 
@@ -22,6 +22,8 @@ if(!publicVersion||publicVersion!==version)throw new Error(`Öffentliche MID-Ver
 
 const variants=widgetUrlExportVariants('https://www.midwx.app/');
 if(variants.length!==12)throw new Error(`Kanonische Widget-Matrix muss genau 12 Varianten enthalten, gefunden: ${variants.length}.`);
+const ensembleVariants=widgetUrlEnsembleVariants('https://www.midwx.app/');
+if(ensembleVariants.length!==18)throw new Error(`14-Tage-Ensemble-Matrix muss genau 18 Varianten enthalten, gefunden: ${ensembleVariants.length}.`);
 
 const preferredLocationOrder=new Map([['malatya',0],['kuerecik',1],['amari',2]]);
 variants.sort((a,b)=>{
@@ -42,6 +44,8 @@ function pngMetadata(bytes){
 }
 const captureAttempts=3;
 const captureTimeoutSeconds=180;
+// Keeps the whole job inside its 45 minutes even when the ensemble API is slow.
+const ensembleBudgetMs=15*60*1000;
 const sleep=milliseconds=>new Promise(resolve=>setTimeout(resolve,milliseconds));
 function runCaptureOnce(url,target){
  return new Promise((resolve,reject)=>{
@@ -50,22 +54,22 @@ function runCaptureOnce(url,target){
   child.once('exit',code=>code===0?resolve():reject(new Error(`capture-widget.mjs endete mit Exit-Code ${code}.`)));
  });
 }
-async function runCapture(url,target){
+async function runCapture(url,target,attempts=captureAttempts){
  let lastError;
- for(let attempt=1;attempt<=captureAttempts;attempt++){
+ for(let attempt=1;attempt<=attempts;attempt++){
   // The capture performs an exclusive staged PNG write and an atomic rename.
   // Do not delete a previously valid image before a failed retry.
   if(attempt>1)await sleep(Math.min(5000,attempt*1500));
-  console.log(`Widget-Render ${path.basename(target)}: Versuch ${attempt}/${captureAttempts} …`);
+  console.log(`Widget-Render ${path.basename(target)}: Versuch ${attempt}/${attempts} …`);
   try{
    await runCaptureOnce(url,target);
    return;
   }catch(error){
    lastError=error;
-   if(attempt<captureAttempts)console.warn(`Widget-Render ${path.basename(target)} fehlgeschlagen; erneuter Versuch folgt: ${error?.message||error}`);
+   if(attempt<attempts)console.warn(`Widget-Render ${path.basename(target)} fehlgeschlagen; erneuter Versuch folgt: ${error?.message||error}`);
   }
  }
- throw new Error(`Widget-Rendering endgültig fehlgeschlagen nach ${captureAttempts} Versuchen: ${path.basename(target)} (${lastError?.message||lastError||'unbekannter Fehler'})`,{cause:lastError});
+ throw new Error(`Widget-Rendering endgültig fehlgeschlagen nach ${attempts} Versuchen: ${path.basename(target)} (${lastError?.message||lastError||'unbekannter Fehler'})`,{cause:lastError});
 }
 
 await rm(output,{recursive:true,force:true});
@@ -94,7 +98,30 @@ const expectedNames=new Set([
 for(const file of files)expectedNames.delete(file.filename);
 if(expectedNames.size)throw new Error(`Widget-Dateien fehlen: ${[...expectedNames].join(', ')}`);
 
-const manifest={schema:1,generatedAt:new Date().toISOString(),midVersion:version,stableSha:sourceStableSha,publicVersion,sourceHost:'https://www.midwx.app/',count:files.length,files};
+// Ensembles are additional: a missing ensemble run must never hold back the twelve standard images.
+// They live in their own manifest section, so downloaders that expect exactly twelve files keep working.
+const ensembleFiles=[],ensembleMissing=[],ensembleDeadline=Date.now()+ensembleBudgetMs;
+for(const item of ensembleVariants){
+ const target=path.join(output,item.filename);
+ if(Date.now()>ensembleDeadline){ensembleMissing.push(item.filename);continue}
+ try{
+  console.log(`Rendere ${item.filename} …`);
+  await runCapture(item.url,target,2);
+  const bytes=await readFile(target),{width,height}=pngMetadata(bytes);
+  ensembleFiles.push({
+   filename:item.filename,
+   location:{slug:item.location.slug,name:item.location.name,latitude:item.location.latitude,longitude:item.location.longitude},
+   view:item.view,days:item.days,ensembleMetric:item.ensembleMetric,theme:item.theme,temperatureColors:item.temperatureColors,
+   sourceUrl:item.url,bytes:bytes.length,width,height,sha256:createHash('sha256').update(bytes).digest('hex')
+  });
+ }catch(error){
+  await rm(target,{force:true});
+  ensembleMissing.push(item.filename);
+  console.warn(`::warning::14-Tage-Ensemble fehlt in diesem Paket: ${item.filename} (${error?.message||error})`);
+ }
+}
+
+const manifest={schema:1,generatedAt:new Date().toISOString(),midVersion:version,stableSha:sourceStableSha,publicVersion,sourceHost:'https://www.midwx.app/',count:files.length,files,ensemble:{days:14,expected:ensembleVariants.length,count:ensembleFiles.length,missing:ensembleMissing,files:ensembleFiles}};
 await writeFile(path.join(output,'manifest.json'),`${JSON.stringify(manifest,null,2)}\n`);
-await writeFile(path.join(output,'SHA256SUMS.txt'),files.map(file=>`${file.sha256}  ${file.filename}`).join('\n')+'\n');
-console.log(`MID v${version}: ${files.length} Widget-PNGs vollständig validiert und manifestiert.`);
+await writeFile(path.join(output,'SHA256SUMS.txt'),[...files,...ensembleFiles].map(file=>`${file.sha256}  ${file.filename}`).join('\n')+'\n');
+console.log(`MID v${version}: ${files.length} Widget-PNGs vollständig validiert und manifestiert; 14-Tage-Ensembles ${ensembleFiles.length}/${ensembleVariants.length}.`);

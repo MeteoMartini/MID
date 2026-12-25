@@ -1459,7 +1459,7 @@ button,input,select,textarea{font:inherit}
 .weatherwidget.modern.compact.widget-view-ensemble>.ensemble{margin:0;padding:6px;border:0;box-shadow:none;background:transparent}
 .weatherwidget.modern.compact.widget-view-ensemble .ensemble-metric-deck{display:none}
 .weatherwidget.modern.compact.widget-view-ensemble .ensemble-chart-export{margin-top:0}
-.weatherwidget.modern.compact.widget-view-ensemble>footer{display:none}
+.weatherwidget.modern.compact.widget-view-ensemble>footer{padding:.5rem .625rem 0;font-size:.75rem}
 .widget-ensemble-metric{grid-column:1/-1}
 .widget-ensemble-metric label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}
 .widget-ensemble-metric select{min-width:0;width:100%}
