@@ -249,6 +249,26 @@
 .root :global(.mountain-day-detail-level) strong{color:var(--text)}
 .root :global(.mountain-day-extra-summary){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;& > span{display:grid;min-width:0}}
 .root :global(.mountain-period-grid){& thead th{color:var(--muted);font-size:.75rem;font-weight:600}& :global(.mountain-period-time){font-weight:650;white-space:nowrap}& :global(.mountain-period-weather){font-size:1.75rem;line-height:1;& > small{max-width:7rem;margin-inline:auto}}}
+@container(max-width:21rem){.root :global(.mountain-day-toggle){grid-template:'date weather temperature expand' auto 'wind wind precip precip' auto/minmax(0,1.25fr) 2rem minmax(0,1fr) 1.5rem}}
+/* Narrow lists: each three-hour interval becomes one block, so nothing needs sideways scrolling */
+@container(max-width:52rem){
+ .root :global(.mountain-period-table-scroll){overflow:visible;border:0;border-radius:0}
+ .root :global(.mountain-period-grid){
+  display:block;
+  width:100%;
+
+  & thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  & tbody{display:block}
+  & tbody tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));gap:.5rem .75rem;padding:.75rem 0;border-top:1px solid var(--mid-surface-line,var(--border))}
+  & tbody td{display:block;min-width:0;padding:0;border:0;text-align:left;overflow-wrap:anywhere;&::before{content:attr(data-label);display:block;color:var(--muted);font-size:.75rem;font-weight:400}}
+  & tbody :global(.mountain-period-time){grid-column:1/-1;&::before{content:none}}
+  & tbody :global(.mountain-period-weather) > small{max-width:none;margin-inline:0;font-size:.875rem;line-height:1.35}
+  & tbody :global(.mountain-period-weather)::before{line-height:1.35}
+  & tbody :global(.mountain-period-precip){justify-items:start;width:fit-content}
+  & tbody :global(.mountain-period-wind){max-width:100%;box-sizing:border-box;white-space:normal}
+  & tbody :global(.mountain-period-snow){border-radius:.5rem}
+ }
+}
 .root :global(:is(.mountain-day-no-data,.mountain-forecast-empty)){font-size:.875rem}
 
 /* More values */
