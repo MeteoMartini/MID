@@ -1,3 +1,9 @@
+# MID v0.9.85.682
+
+- Fehlen Wind oder Windrichtung in den Modelldaten, zeigt MID „–“ statt Windstille oder Nordwind.
+- Fehlt der Wettercode, richtet sich das Symbol nach der bekannten Bewölkung statt immer „Bedeckt“ zu zeigen.
+- Direkt nach einer Datenveröffentlichung lädt MID die hochaufgelösten Modelldaten bei Bedarf von selbst erneut.
+
 # MID v0.9.85.681
 
 - Ein Tipp auf einen Favoriten wählt sicher genau diesen Ort. Bisher konnte auf langsamen Geräten der Nachbar ausgewählt werden.

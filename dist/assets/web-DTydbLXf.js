@@ -1,1 +1,0 @@
-import{Wa as e}from"./index-6dN-wykS.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};
