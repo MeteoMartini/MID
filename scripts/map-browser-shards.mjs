@@ -21,7 +21,10 @@ export function mapBrowserCases(shard=''){
   // GPU concurrency, three groups and every existing assertion/deadline.
   if(row.width===844)return row.theme==='dark'?2:3;
   if(row.width===390&&row.theme==='dark')return 2;
-  if(row.width===1024)return row.theme==='dark'?3:row.design==='classic'?1:2;
+  // 25 Dec 2026: over ten source runs 3/3 took a median of about 740 s (up to the 780 s cap),
+  // 1/3 about 500 s. 3/3 held four of eight desktop cases. Move only 1024/dark/next 3->1, where it
+  // shares a browser with 1024/light/classic. Allocation 9/8/7; every case and deadline unchanged.
+  if(row.width===1024)return row.design==='classic'?(row.theme==='dark'?3:1):(row.theme==='dark'?1:2);
   if(row.width===412&&row.theme==='dark')return 1;
   // Source50791328781/1: 2/3 hits780s at1440/dark/classic;
   // 1/3 finishes in450.6s including its unchanged20-cycle probe.
@@ -75,6 +78,6 @@ export function mapBrowserSurroundingsCases(cases){
  return cases.filter(row=>row.design==='next'&&row.width<1024);
 }
 
-// 21 Dec2026:8/8/8 complete cases; no extra shard, setup or browser run.
+// 25 Dec 2026: 9/8/7 complete cases; no extra shard, setup or browser run.
 // Allocation follows current same-run timings, not historical case counts.
 // Native requalification and comparable timings are required for a net gain.
