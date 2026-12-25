@@ -1,3 +1,10 @@
+# MID v0.9.85.680
+
+- Gefrierender Regen bestimmt jetzt das Tages- und Nachtsymbol, auch wenn er nur kurz oder schwach auftritt.
+- Hört der Regen laut Radar auf, sagt MID das sofort und nicht erst zur vollen Stunde. Das Nowcast-Diagramm erscheint auch dann.
+- Endet eine Regenphase erst mit dem Vorhersagefenster, heißt es „bis mindestens“.
+- Widgets nennen gefrierenden Regen und Schneeregen beim Namen.
+
 # MID v0.9.85.679
 
 - Amtliche Warnungen: Fällt eine nötige Quelle aus, zeigt MID „Warnstatus nicht bestimmbar“ statt „keine Warnungen“. Das betraf vor allem Orte außerhalb Deutschlands.

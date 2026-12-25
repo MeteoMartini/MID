@@ -1,0 +1,1 @@
+import{ja as e}from"./index-CasYS-80.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};

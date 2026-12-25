@@ -1,3 +1,7 @@
+# MID v0.9.85.680 · Glatteis sichtbar, Regenende erkannt, Modellläufe richtig datiert
+
+- Promovierte v0.9.85.679: Main = mid-stable = Tag 45209a165df74994c42107cf941d17c3d81b18c7.
+
 # MID v0.9.85.679 · Kein Quellenausfall erscheint mehr als Entwarnung
 
 - Promovierte v0.9.85.678: Main = mid-stable = Tag 5fa418727db5fade5a9e646db8113ca67a04b045.
