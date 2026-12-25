@@ -318,20 +318,21 @@ const PRECIP_LABEL:Record<Exclude<PrecipType,'none'>,string>={
  */
 function finiteOrNaN(value:unknown){if(value==null||value==='')return Number.NaN;const number=Number(value);return Number.isFinite(number)?number:Number.NaN}
 
-function estimatedCloudBaseHft(h:PrecipSample){
+function estimatedCloudBaseFt(h:PrecipSample){
+ // Messwerte stehen in Hundert Fuß (hft), Näherung und Schwelle in Fuß.
  const observed=[finiteOrNaN(h.ceilingHft),finiteOrNaN(h.cloudBaseHft)].filter(Number.isFinite);
- if(observed.length)return Math.min(...observed);
+ if(observed.length)return Math.min(...observed)*100;
  const temperature=finiteOrNaN(h.temperature),dewPoint=finiteOrNaN(h.dewPoint);
  // Näherung für die konvektive Kondensationshöhe: ca. 400 ft je Kelvin T−Td.
  return Number.isFinite(temperature)&&Number.isFinite(dewPoint)?Math.max(0,(temperature-dewPoint)*400):Number.NaN;
 }
 
 function lowStratusSignal(h:PrecipSample,{humidityMinimum,lowCloudMinimum}:{humidityMinimum:number;lowCloudMinimum:number}){
- const humidity=finiteOrNaN(h.humidity),lowCloud=finiteOrNaN(h.lowCloud),cloud=finiteOrNaN(h.cloud),baseHft=estimatedCloudBaseHft(h);
+ const humidity=finiteOrNaN(h.humidity),lowCloud=finiteOrNaN(h.lowCloud),cloud=finiteOrNaN(h.cloud),baseFt=estimatedCloudBaseFt(h);
  const humidEnough=Number.isFinite(humidity)&&humidity>=humidityMinimum;
  const lowCloudEnough=Number.isFinite(lowCloud)?lowCloud>=lowCloudMinimum:Number.isFinite(cloud)&&cloud>=92;
  const lowCloudDominant=Number.isFinite(lowCloud)&&Number.isFinite(cloud)?lowCloud>=Math.max(lowCloudMinimum,cloud*.72):lowCloudEnough;
- const sufficientlyLow=Number.isFinite(baseHft)?baseHft<=3000:humidEnough&&humidity>=97&&lowCloudEnough;
+ const sufficientlyLow=Number.isFinite(baseFt)?baseFt<=3000:humidEnough&&humidity>=97&&lowCloudEnough;
  return humidEnough&&lowCloudEnough&&lowCloudDominant&&sufficientlyLow;
 }
 

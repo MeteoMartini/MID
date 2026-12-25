@@ -40,7 +40,7 @@ const missingTail=await vm.runInContext('dachExtendedExtremeOutlookData()',conte
 assert.equal(missingTail.periods.length,5,'Reale, aber unvollständige 24h-Zeitfenster bleiben sichtbar.');
 assert.ok(missingTail.cells.every(cell=>Object.keys(cell.periods['120-144'].probabilityFields).length===0&&Object.keys(cell.periods['144-168'].probabilityFields).length===0),'Fehlende Tage 6/7 müssen explizit Missing, niemals Nullwahrscheinlichkeit, bleiben.');
 const truncated=structuredClone(fixture);
-for(const [key,values] of Object.entries(truncated.hourly))if(Array.isArray(values))truncated.hourly[key]=values.slice(0,120);
+for(const [key,values] of Object.entries(truncated.hourly))if(Array.isArray(values))truncated.hourly[key]=values.slice(0,121); // +120 h is the end of the last hour
 context.__mock=async input=>new URL(input).searchParams.get('latitude').split(',').map(()=>structuredClone(truncated));
 vm.runInContext('dachExtremeOutlookCache.clear();dachExtremeFetchJson=__mock',context);
 const shorter=await vm.runInContext('dachExtendedExtremeOutlookData()',context);
