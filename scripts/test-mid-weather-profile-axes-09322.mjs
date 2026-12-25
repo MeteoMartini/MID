@@ -10,7 +10,7 @@ const failures=[];
 const need=(label,text,token)=>{if(!text.includes(token))failures.push(`${label}: ${token}`)};
 
 for(const token of [
-  'chartPaddingLeft=compactProfile?70:mediumProfile?76:82',
+  'chartPaddingLeft=compactProfile?52:mediumProfile?76:82',
   'chartPaddingRight=compactProfile?30:mediumProfile?28:34',
   'className="profile-axis temperature-axis"',
   'className="profile-axis precipitation-axis"',
