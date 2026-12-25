@@ -20,17 +20,17 @@ class HorizonParallelAdmissionTests(unittest.TestCase):
            else {'run':name,'error':'incomplete source'} for name in batch]
   ok=select_probes(list(decisions),needed,runner,events.append)
   return ok,batches,events
- def test_three_complete_runs_two_then_one(self):
+ def test_three_complete_runs_in_one_batch(self):
   ok,batches,events=self.execute({'a':True,'b':True,'c':True,'d':True})
-  self.assertTrue(ok);self.assertEqual(batches,[['a','b'],['c']])
+  self.assertTrue(ok);self.assertEqual(batches,[['a','b','c']])
   self.assertEqual([row['run'] for row in events],['a','b','c'])
  def test_incomplete_middle_run_replaced_in_priority_order(self):
   ok,batches,events=self.execute({'a':True,'b':False,'c':True,'d':True})
-  self.assertTrue(ok);self.assertEqual(batches,[['a','b'],['c','d']])
+  self.assertTrue(ok);self.assertEqual(batches,[['a','b','c'],['d']])
   self.assertEqual([x['run'] for x in events if 'result' in x],['a','c','d'])
  def test_missing_three_complete_runs_blocks(self):
   ok,batches,_=self.execute({'a':True,'b':False,'c':False})
-  self.assertFalse(ok);self.assertEqual(batches,[['a','b'],['c']])
+  self.assertFalse(ok);self.assertEqual(batches,[['a','b','c']])
  def test_reject_swapped_or_missing_worker_results(self):
   for rows in ([{'run':'b','result':{'run':'b','hours':27}},
                 {'run':'a','result':{'run':'a','hours':27}}],
