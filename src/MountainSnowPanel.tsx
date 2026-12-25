@@ -76,7 +76,7 @@ export function MountainSnowPanel({levels}:{levels:MountainLevelForecast[]}){
    <SnowChart rows={rows} now={now}/>
   </section>
   <FreshSnow levels={sorted} now={now}/>
-  {report&&<details className={styles.stations}><summary><span>Messstationen und Quellen</span><small>{report.nearby.length?`${report.nearby.length} weitere Stationen im Umkreis`:'Herkunft der Messwerte'}</small></summary>
+  {report&&<details className={styles.stations}><summary><span>Messstationen und Quellen</span><small>{report.nearby.length?`${report.nearby.length} weitere ${report.nearby.length===1?'Station':'Stationen'} im Umkreis`:'Herkunft der Messwerte'}</small></summary>
    {report.nearby.length>0&&<table><thead><tr><th scope="col">Station</th><th scope="col">Höhe</th><th scope="col">Schnee</th></tr></thead><tbody>{report.nearby.map(station=>{const latest=mountainSnowLatest(station)!;return <tr key={station.id}><th scope="row">{station.name}<small>{station.kind==='resort'?'Skigebiet · ':''}{measuredAt(latest[0],timezone)}</small></th><td>{station.elevation}&nbsp;m</td><td><b>{depth(latest[1])}&nbsp;cm</b></td></tr>})}</tbody></table>}
    <p>Messwerte sind ungeprüfte Rohdaten und gelten für den Ort der Station. Pisten können durch Beschneiung, Wind und Präparierung abweichen. Die Prognose setzt am Messwert an und berücksichtigt Neuschnee, Setzung und Schmelze. Die Spanne traf im Test in rund 8 von 10 Fällen zu.</p>
    {report.unavailable.length>0&&<p>Zurzeit nicht erreichbar: {report.unavailable.join(', ')}.</p>}
