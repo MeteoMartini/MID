@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "0.9.85.693",
+  "date": "2026-12-25",
+  "title": "Heute: 90 Minuten ohne Scrollen, lesbares 24-h-Profil",
+  "external": [
+    "„Nächste 90 Minuten“: Alle sechs Karten passen ohne seitliches Scrollen in die Breite, jede Uhrzeit steht nur einmal.",
+    "24-Stunden-Wetterprofil auf dem Handy lesbar: einheitlich 12 px Schrift, keine überlappenden Beschriftungen mehr, größere Tippflächen.",
+    "Werte der angetippten Stunde haben mehr Kontrast und werden nicht mehr verdeckt."
+  ],
+  "internal": [
+    "#1407: rund 75 konkurrierende Stilregeln durch einen Eigentümer ersetzt.",
+    "Meteorologie, Schwellen, Warnlogik und Datenquellen unverändert.",
+    "Nicht geprüft: echte Geräte, VoiceOver."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.692: Main = mid-stable = Tag OFFEN."
+  ]
+}
