@@ -7,7 +7,6 @@ const contracts=[
  ['Klima-Achse',/\.climate-chart text\{font-size:10\.5px\}/],
  ['Klima-Legende',/\.climate-legend,\.climate-wind-legend span,\.climate-cloud-legend span\{font-size:\.75rem!important\}/],
  ['Meteogramm-Tooltip',/\.meteogram-tooltip\{font-size:11px!important/],
- ['Ensemble-Achse',/recharts-cartesian-axis-tick tspan\{font-size:10px!important\}/],
  ['Ensemble-Tooltip',/\.ensemble-pro-tooltip,\.rain-tooltip,\.trend-tooltip\{font-size:11px!important/],
  ['7-Tage-Tag',/\.seven-day-curve-days>button>b\{font-size:11px\}/],
  ['7-Tage-Achse',/\.seven-day-curve-axis-label,\.seven-day-curve-day-label\{font-size:9px\}/],
@@ -20,3 +19,5 @@ assert.equal(styles,modules.join(''),'styles.css ist nicht mit den kanonischen M
 console.log('OK visualization readability 098470');
 // One shared time axis at natural width: seven days are scrolled, never shrunk to the phone width.
 {const meteogram=await (await import('node:fs/promises')).readFile('src/MeteogramPanel.tsx','utf8');assert.match(meteogram,/Math\.max\(STAGE_WIDTH,view\)/);assert.match(meteogram,/plot:\{fill:'var\(--muted\)',fontSize:12/);assert.doesNotMatch(meteogram,/maxWidth:'100%'/);assert.equal((meteogram.match(/left=PLOT_LEFT/g)||[]).length,4,'Alle Meteogramm-Diagramme teilen eine Zeitachse.')}
+const type=await readFile(new URL('../src/midC18TypographyReadability.css',import.meta.url),'utf8');
+assert.match(type,/\.ensemble-date-axis-tick,[^{]*\{font-size:12px\}/,'Ensemble-Achsen brauchen 12 px ab Tablet und im Bildexport.');

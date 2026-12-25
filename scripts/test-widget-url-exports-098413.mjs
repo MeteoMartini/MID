@@ -51,3 +51,7 @@ assert.deepEqual(ensembles.rejected,[null,null,null],'Ensemble ohne 14 Tage, Kur
 const generator=await readFile(new URL('../src/WidgetGenerator.tsx',import.meta.url),'utf8'),shell=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
 assert.ok(!shell.includes('ensemblePanel={null}')&&(shell.match(/ensemblePanel=\{widgetEnsemblePanel\}/g)||[]).length===2,'Modul und fester Export müssen dasselbe Ensemble-Diagramm zeichnen.');
 assert.ok(generator.includes("ensemblePending=(view==='ensemble'||view==='curve')&&ensembleLoading"),'Ohne geladene Ensembles darf kein Bild entstehen.');
+assert.ok(generator.includes('schema:5,updatedAt:Date.now()'),'Ohne Zeitstempel gewinnt nach schnellem Schließen der ältere Speicherspiegel.');
+const enhancer=await readFile(new URL('../src/v078.ts',import.meta.url),'utf8');
+assert.ok(enhancer.includes('dataset.widgetName')&&enhancer.includes('dataset.widgetPlace')&&generator.includes('data-widget-name={loc.name}'),'Der Ortsname im Bild muss vom Widget selbst stammen, auch bevor das Diagramm geladen ist.');
+assert.ok(!enhancer.includes('mid:0.7.1:widget-settings'),'Widget-Einstellungen dürfen nur eine Speicherlogik haben.');

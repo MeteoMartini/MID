@@ -51,7 +51,7 @@ for(const token of ['createHash','sha256','PNG-IHDR','manifest.json','SHA256SUMS
 for(const token of [
  'const captureAttempts=3',
  'const captureTimeoutSeconds=180',
- 'attempts=captureAttempts','for(let attempt=1;attempt<=attempts;attempt++)','ensembleVariants.length!==18','ensemble:{days:14,expected:ensembleVariants.length',
+ 'for(let attempt=1;attempt<=captureAttempts;attempt++)','runCaptureOnce(first.item.url,first.target,more.map','ensembleVariants.length!==18','ensemble:{days:14,expected:ensembleVariants.length',
  'Widget-Rendering endgültig fehlgeschlagen'
 ])assert.ok(renderer.includes(token),`Renderer-Retryvertrag fehlt: ${token}`);
 assert.ok(!renderer.includes('await rm(target,{force:true})'),'Ein alter erfolgreicher Screenshot darf vor einem Retry nicht entfernt werden.');

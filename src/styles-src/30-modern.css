@@ -2209,11 +2209,9 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 .ensemble-metric-deck small,.ensemble-advanced-toggle small,.ensemble-advanced-toggle em,
 .ensemble-forecast-compass>header small,.ensemble-forecast-compass>div small,.ensemble-forecast-compass>div em,
 .model-change-radar .ensemble-advanced-body>footer,.ensemble-scenarios>.ensemble-advanced-body>p{font-size:var(--mid-text-micro)!important}
-.ensemble-date-axis-tick,.ensemble-external-date-labels>span{font-size:9.5px!important}
 .ensemble-temp-axis-title-left,.ensemble-rain-axis-title-left,.ensemble-wind-axis-title-left,.ensemble-rain-axis-title-right,
 .ensemble-temp-axis-title-bottom,.ensemble-rain-axis-title-bottom,.ensemble-wind-axis-title-bottom{font-size:10px!important}
 .ensemble-temp-axis-title-left small,.ensemble-rain-axis-title-left small,.ensemble-wind-axis-title-left small,.ensemble-rain-axis-title-right small{font-size:9.5px!important}
-.ensemble-temperature-canvas .recharts-cartesian-axis-tick tspan,.ensemble-rain-chart-core .recharts-cartesian-axis-tick tspan,.ensemble-wind-chart-core .recharts-cartesian-axis-tick tspan{font-size:10px!important}
 .ensemble-pro-tooltip,.rain-tooltip,.trend-tooltip{font-size:11px!important;line-height:1.4}
 .ensemble-pro-tooltip .trend-tooltip-head span,.ensemble-pro-tooltip .trend-tooltip-meta,.ensemble-pro-tooltip .trend-tooltip-matrix,
 .ensemble-pro-tooltip .tooltip-meta-line b,.ensemble-pro-tooltip .tooltip-meta-block b{font-size:10.5px!important}

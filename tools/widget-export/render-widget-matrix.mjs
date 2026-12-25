@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {mkdir,readFile,rm,stat,writeFile} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
+import {mkdir,readFile,rename,rm,stat,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {widgetUrlEnsembleVariants,widgetUrlExportVariants} from '../../src/widgetUrlExports.ts';
@@ -47,29 +48,29 @@ const captureTimeoutSeconds=180;
 // Keeps the whole job inside its 45 minutes even when the ensemble API is slow.
 const ensembleBudgetMs=15*60*1000;
 const sleep=milliseconds=>new Promise(resolve=>setTimeout(resolve,milliseconds));
-function runCaptureOnce(url,target){
+function runCaptureOnce(url,target,more=[]){
  return new Promise((resolve,reject)=>{
-  const child=spawn(process.execPath,[capture,'--url',url,'--output',target,'--width','1500','--height','1200','--timeout',String(captureTimeoutSeconds)],{stdio:'inherit'});
+  const child=spawn(process.execPath,[capture,'--url',url,'--output',target,'--width','1500','--height','1200','--timeout',String(captureTimeoutSeconds),...(more.length?['--more',JSON.stringify(more)]:[])],{stdio:'inherit'});
   child.once('error',reject);
   child.once('exit',code=>code===0?resolve():reject(new Error(`capture-widget.mjs endete mit Exit-Code ${code}.`)));
  });
 }
-async function runCapture(url,target,attempts=captureAttempts){
+async function runCapture(url,target){
  let lastError;
- for(let attempt=1;attempt<=attempts;attempt++){
+ for(let attempt=1;attempt<=captureAttempts;attempt++){
   // The capture performs an exclusive staged PNG write and an atomic rename.
   // Do not delete a previously valid image before a failed retry.
   if(attempt>1)await sleep(Math.min(5000,attempt*1500));
-  console.log(`Widget-Render ${path.basename(target)}: Versuch ${attempt}/${attempts} …`);
+  console.log(`Widget-Render ${path.basename(target)}: Versuch ${attempt}/${captureAttempts} …`);
   try{
    await runCaptureOnce(url,target);
    return;
   }catch(error){
    lastError=error;
-   if(attempt<attempts)console.warn(`Widget-Render ${path.basename(target)} fehlgeschlagen; erneuter Versuch folgt: ${error?.message||error}`);
+   if(attempt<captureAttempts)console.warn(`Widget-Render ${path.basename(target)} fehlgeschlagen; erneuter Versuch folgt: ${error?.message||error}`);
   }
  }
- throw new Error(`Widget-Rendering endgültig fehlgeschlagen nach ${attempts} Versuchen: ${path.basename(target)} (${lastError?.message||lastError||'unbekannter Fehler'})`,{cause:lastError});
+ throw new Error(`Widget-Rendering endgültig fehlgeschlagen nach ${captureAttempts} Versuchen: ${path.basename(target)} (${lastError?.message||lastError||'unbekannter Fehler'})`,{cause:lastError});
 }
 
 await rm(output,{recursive:true,force:true});
@@ -100,26 +101,35 @@ if(expectedNames.size)throw new Error(`Widget-Dateien fehlen: ${[...expectedName
 
 // Ensembles are additional: a missing ensemble run must never hold back the twelve standard images.
 // They live in their own manifest section, so downloaders that expect exactly twelve files keep working.
+const ensembleStaging=`${output}.ensemble`;
+await rm(ensembleStaging,{recursive:true,force:true});
+await mkdir(ensembleStaging,{recursive:true});
 const ensembleFiles=[],ensembleMissing=[],ensembleDeadline=Date.now()+ensembleBudgetMs;
-for(const item of ensembleVariants){
- const target=path.join(output,item.filename);
- if(Date.now()>ensembleDeadline){ensembleMissing.push(item.filename);continue}
- try{
-  console.log(`Rendere ${item.filename} …`);
-  await runCapture(item.url,target,2);
-  const bytes=await readFile(target),{width,height}=pngMetadata(bytes);
-  ensembleFiles.push({
-   filename:item.filename,
-   location:{slug:item.location.slug,name:item.location.name,latitude:item.location.latitude,longitude:item.location.longitude},
-   view:item.view,days:item.days,ensembleMetric:item.ensembleMetric,theme:item.theme,temperatureColors:item.temperatureColors,
-   sourceUrl:item.url,bytes:bytes.length,width,height,sha256:createHash('sha256').update(bytes).digest('hex')
-  });
- }catch(error){
-  await rm(target,{force:true});
-  ensembleMissing.push(item.filename);
-  console.warn(`::warning::14-Tage-Ensemble fehlt in diesem Paket: ${item.filename} (${error?.message||error})`);
+for(const slug of new Set(ensembleVariants.map(item=>item.location.slug))){
+ const group=ensembleVariants.filter(item=>item.location.slug===slug).map(item=>({item,target:path.join(ensembleStaging,item.filename)}));
+ for(let attempt=1;attempt<=2&&Date.now()<ensembleDeadline;attempt++){
+  const open=group.filter(({target})=>!existsSync(target));if(!open.length)break;
+  if(attempt>1)await sleep(20000);
+  console.log(`Rendere 14-Tage-Ensembles ${slug}: ${open.length} Bilder, Versuch ${attempt}/2 …`);
+  try{const [first,...more]=open;await runCaptureOnce(first.item.url,first.target,more.map(({item,target})=>({url:item.url,output:target})))}catch(error){console.warn(`14-Tage-Ensembles ${slug}: ${error?.message||error}`)}
+ }
+ for(const {item,target} of group){
+  try{
+   const bytes=await readFile(target),{width,height}=pngMetadata(bytes);
+   await rename(target,path.join(output,item.filename));
+   ensembleFiles.push({
+    filename:item.filename,
+    location:{slug:item.location.slug,name:item.location.name,latitude:item.location.latitude,longitude:item.location.longitude},
+    view:item.view,days:item.days,ensembleMetric:item.ensembleMetric,theme:item.theme,temperatureColors:item.temperatureColors,
+    sourceUrl:item.url,bytes:bytes.length,width,height,sha256:createHash('sha256').update(bytes).digest('hex')
+   });
+  }catch(error){
+   ensembleMissing.push(item.filename);
+   console.warn(`::warning::14-Tage-Ensemble fehlt in diesem Paket: ${item.filename} (${error?.message||error})`);
+  }
  }
 }
+await rm(ensembleStaging,{recursive:true,force:true});
 
 const manifest={schema:1,generatedAt:new Date().toISOString(),midVersion:version,stableSha:sourceStableSha,publicVersion,sourceHost:'https://www.midwx.app/',count:files.length,files,ensemble:{days:14,expected:ensembleVariants.length,count:ensembleFiles.length,missing:ensembleMissing,files:ensembleFiles}};
 await writeFile(path.join(output,'manifest.json'),`${JSON.stringify(manifest,null,2)}\n`);
