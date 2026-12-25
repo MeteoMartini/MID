@@ -37,7 +37,7 @@ for(const token of [
  "Maximum':'Minimum'} im 24-Stunden-Fenster",
  'className={`temperature-extreme ${extreme.kind}`',
  '<circle cx={extreme.item.x} cy={extreme.item.tempY}',
- '<text x={extreme.item.x}'
+ '<text x={clamp(extreme.item.x,chartDataLeft+16,chartDataLeft+chartDataWidth-16)}'
 ])assert.ok(cockpit.includes(token),`24-h-Tmax/Tmin-Kurvenmarkierung fehlt: ${token}`);
 const apparentFunction=source=>source.match(/^export function shortTermApparentChartPath\([\s\S]*?^\}/m)?.[0]??'';
 const apparentGapGuard='if(!Number.isFinite(point.x)||!Number.isFinite(point.y)){connected=false;continue}';

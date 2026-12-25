@@ -32,7 +32,6 @@ for(const token of [
  '.cockpit-weather-profile__signals',
  'display:flex!important',
  'overflow-x:auto!important',
- '.cockpit-weather-profile__toolbar',
  '.cockpit-weather-profile__info-card',
  '@media(max-width:430px)',
  '@media(max-width:850px) and (orientation:landscape)',

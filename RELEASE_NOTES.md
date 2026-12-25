@@ -1,3 +1,9 @@
+# MID v0.9.85.693
+
+- „Nächste 90 Minuten“: Alle sechs Karten passen ohne seitliches Scrollen in die Breite, jede Uhrzeit steht nur einmal.
+- 24-Stunden-Wetterprofil auf dem Handy lesbar: einheitlich 12 px Schrift, keine überlappenden Beschriftungen mehr, größere Tippflächen.
+- Werte der angetippten Stunde haben mehr Kontrast und werden nicht mehr verdeckt.
+
 # MID v0.9.85.692
 
 - Aktueller Niederschlag: Ohne Radar und Station war die Menge pro Stunde viermal zu klein. Der Zeitraum steht jetzt dabei, und trockenes Radar beendet modellierten Regen sofort.

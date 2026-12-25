@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const profile=readFileSync('src/ForecastCockpit.tsx','utf8'),app=readFileSync('src/App.tsx','utf8');
-const head=profile.slice(profile.indexOf('<header className="cockpit-meteogram-pro__head">'),profile.indexOf('</header>',profile.indexOf('<header className="cockpit-meteogram-pro__head">')));
+const head=profile.slice(profile.indexOf('<header className={`cockpit-meteogram-pro__head'),profile.indexOf('</header>',profile.indexOf('<header className={`cockpit-meteogram-pro__head')));
 assert.match(head,/cockpit-weather-profile__toolbar/);
 assert.match(head,/aria-expanded=\{profileLegendVisible\}/);
 assert.match(head,/aria-expanded=\{profileInfoOpen\}/);

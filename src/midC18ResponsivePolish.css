@@ -13,23 +13,6 @@ html[data-mid-design='next'] :is(.forecast-cockpit,.modern-planner-hub){font-var
 html[data-mid-design='next'] :is(button,a,summary):focus-visible{outline:2px solid var(--primary);outline-offset:3px}
 
 /* The 90-minute strip is a single timeline, on every screen size. */
-html[data-mid-design='next'] .cockpit-now90-grid{
- display:grid!important;grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:minmax(112px,1fr)!important;
- gap:0!important;overflow-x:auto!important;padding:4px 0!important;scroll-snap-type:x proximity;
-}
-html[data-mid-design='next'] .cockpit-now90-slot{
- min-width:0!important;margin:0!important;padding:10px!important;
- border:0!important;border-inline-end:1px solid var(--c8-line)!important;
- border-radius:0!important;background:transparent!important;box-shadow:none!important;
- scroll-snap-align:start;
-}
-html[data-mid-design='next'] .cockpit-now90-slot:last-child{border-inline-end:0!important}
-html[data-mid-design='next'] .cockpit-now90-slot.active{
- background:color-mix(in srgb,var(--primary) 7%,var(--surface))!important;
- box-shadow:inset 0 -3px var(--primary)!important;
-}
-html[data-mid-design='next'] .cockpit-now90-weather{white-space:normal!important;overflow:visible!important;min-height:2.5em;line-height:1.25!important}
-html[data-mid-design='next'] :is(.cockpit-now90-meta,.cockpit-now90-wind-text){white-space:nowrap!important}
 
 /* A section index with quiet rows, rather than another field of tiles. */
 html[data-mid-design='next'] .modern-planner-hub button{box-shadow:none!important;min-height:52px;white-space:normal}
@@ -50,7 +33,6 @@ html[data-mid-design='next'] .modern-planner-hub button{box-shadow:none!importan
 @media(max-width:850px){
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{box-shadow:0 3px 14px rgba(0,0,0,.1)!important;background:var(--surface)!important;backdrop-filter:none!important}
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button{min-height:44px!important}
- html[data-mid-design='next'] .cockpit-now90-grid{grid-auto-columns:minmax(108px,1fr)!important}
 }
 @media(max-height:500px) and (orientation:landscape){
  html[data-mid-design='next'] .top.settings-header{position:relative!important;top:auto!important}

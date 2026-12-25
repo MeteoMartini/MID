@@ -30,11 +30,6 @@ html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__sv
  }
 }
 
-@media(max-width:430px){
- html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__head{
-  padding-block:6px!important;
- }
-}
 
 @media(max-width:850px) and (orientation:landscape){
  html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__stage{

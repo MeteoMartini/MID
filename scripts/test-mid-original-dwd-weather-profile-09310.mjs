@@ -26,7 +26,7 @@ for(const token of [
   '24-h-Wetterprofil',
   'function shortTermImpactForInterval(signals:HazardItem[],startEpoch:number,endEpoch:number,point?:ShortTermForecastPoint)',
   'function shortTermPressureTrend(',
-  'chartWidth=Math.max(320,chartViewportWidth)',
+  'chartWidth=Math.max(240,chartViewportWidth)',
   'className="dewpoint-line"',
   'className="wind-line"',
   'className="gust-line"',
