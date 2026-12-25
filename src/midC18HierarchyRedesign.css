@@ -9,6 +9,10 @@ html[data-mid-design='next']{
 }
 
 /* Forecast · one workspace, clear master/detail hierarchy. */
+html[data-mid-design='next'] .forecast-cockpit.modern-workspace{
+ border-color:var(--mid18-primary-line)!important;
+ background:var(--mid-surface-base)!important;
+}
 html[data-mid-design='next'] .forecast-cockpit.modern-workspace>.cockpit-body{
  gap:var(--mid18-hierarchy-gap)!important;
 }
@@ -67,6 +71,10 @@ html[data-mid-design='next'] .radarlegend.compact{
 }
 
 /* Warnings · warning state first, event trace second. */
+html[data-mid-design='next'] .warnings-responsive-shell{
+ display:grid!important;
+ gap:10px!important;
+}
 html[data-mid-design='next'] .warnings-hybrid-head{
  padding:13px 14px!important;
  border:1px solid var(--mid18-primary-line)!important;

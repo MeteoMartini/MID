@@ -59,7 +59,11 @@ html[data-mid-design='next'] .short-term-strip{
  /* C13 war fachlich richtig, wurde aber bislang vom später geladenen Alt-CSS
     teilweise wieder überschrieben. C14 legt die reale Smartphone-Hierarchie fest. */
  html[data-mid-design='next'] .top.settings-header{
+  width:calc(100% - 4px)!important;
   margin:2px auto 0!important;
+  padding:4px 5px!important;
+  gap:4px 6px!important;
+  border-radius:14px!important;
  }
  html[data-mid-design='next'] .top.settings-header .brand-logo{
   height:28px!important;
@@ -68,6 +72,10 @@ html[data-mid-design='next'] .short-term-strip{
  html[data-mid-design='next'] .top.settings-header .compact-actions>button svg{
   width:16px!important;
   height:16px!important;
+ }
+ html[data-mid-design='next'] .top.settings-header .search{
+  grid-template-columns:minmax(0,1fr) 34px!important;
+  gap:4px!important;
  }
  html[data-mid-design='next'] .top.settings-header .search-input-shell,
  html[data-mid-design='next'] .top.settings-header .search input{

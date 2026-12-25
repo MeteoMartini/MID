@@ -70,7 +70,7 @@
 .ens-summary{display:flex;flex-wrap:wrap;gap:10px;color:var(--muted);font-size:12px}
 .ens-summary span{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid var(--border);border-radius:999px;background:var(--s2)}
 .ens-summary b{color:var(--text)}
-.ens-overview-grid{display:grid;margin-top:10px}
+.ens-overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-top:10px}
 .ens-card{display:grid;align-content:start;min-width:0;border:1px solid var(--border);border-radius:18px;background:var(--s2)}
 .ens-card header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .ens-card header strong,.ens-card header small{display:block}
@@ -664,7 +664,7 @@ footer a:hover{opacity:1;color:var(--accent)}
 .mid-map-tooltip.mid-contour-label:before{display:none}.mid-map-tooltip.mid-contour-label.isoheights{border-color:rgba(255,225,107,.95);color:#ffe16b}.mid-map-tooltip.mid-contour-label.tone-white{border-color:rgba(255,255,255,.78);background:rgba(7,18,30,.94);color:#fff;text-shadow:0 1px 1px #000}.mid-map-tooltip.mid-contour-label.isoheights.tone-white{border-color:rgba(255,255,255,.9);color:#fff}.mid-map-tooltip.mid-contour-label.tone-black{border-color:rgba(10,19,29,.7);background:rgba(255,255,255,.94);color:#0b1218;text-shadow:none}.mid-map-tooltip.mid-contour-label.isoheights.tone-black{border-color:rgba(10,19,29,.7);color:#0b1218}.mid-map-tooltip.mid-contour-label.tone-multicolor{background:rgba(8,18,30,.94);text-shadow:0 1px 1px rgba(0,0,0,.7)}.mid-map-tooltip.mid-contour-label.isobars.tone-multicolor{border-color:rgba(125,205,255,.95);color:#bfe6ff}.mid-map-tooltip.mid-contour-label.isoheights.tone-multicolor{border-color:rgba(255,196,104,.95);color:#ffd996}
 .mid-model-contour{stroke-linejoin:round;stroke-linecap:round}.mid-model-contour.halo{filter:none}.mid-model-contour.foreground.major{filter:drop-shadow(0 1px 2px rgba(0,0,0,.9))}
 @media(max-width:700px){.mid-map-tooltip.mid-contour-label{padding:2px 4px}}
-.composite-switch small{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.2em}
+.composite-switch small{white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.2em}
 @media(max-width:520px){.composite-switch small{min-height:2.1em}}
 
 /* v0.7.29: lazy Meteogramm mit Druckniveauprofilen */
@@ -866,6 +866,7 @@ footer a:hover{opacity:1;color:var(--accent)}
  font-size:10px;
  font-weight:750;
  opacity:.68;
+ touch-action:manipulation;
  transition:opacity .15s ease,border-color .15s ease,color .15s ease,transform .15s ease;
 }
 .meteogram-day-jump>button:hover,.meteogram-day-jump>button:active,.meteogram-day-jump>button:focus-visible{
@@ -917,9 +918,9 @@ footer a:hover{opacity:1;color:var(--accent)}
 .detaillegend.interactive button:focus-visible{outline:2px solid color-mix(in srgb,var(--primary) 72%,white);outline-offset:2px}
 .detaillegend.interactive button.active{border-color:color-mix(in srgb,var(--primary) 34%,var(--border));color:var(--text)}
 .detaillegend.interactive button.inactive{opacity:.38;filter:saturate(.35)}
-.detaillegend i.apparent{height:3px!important;border:0!important}
-.detaillegend i.dewpoint{opacity:.72}
-.detaillegend i.gustline{height:3px!important}
+.detaillegend i.apparent{height:3px!important;border:0!important;background:repeating-linear-gradient(90deg,var(--apparent-line) 0 7px,transparent 7px 11px)!important}
+.detaillegend i.dewpoint{background:var(--param-dewpoint)!important;opacity:.72}
+.detaillegend i.gustline{height:3px!important;background:repeating-linear-gradient(90deg,var(--param-gust) 0 7px,transparent 7px 11px)!important}
 .detaillegend i.direction{height:16px!important;background:none!important;color:#7bc8ef;font-size:15px;line-height:16px;text-align:center}
 .detaillegend i.direction::before{content:'↗'}
 @media(max-width:640px){.detaillegend.interactive{gap:5px}.detaillegend.interactive button{padding:5px 7px;font-size:10px}}
@@ -944,7 +945,7 @@ footer a:hover{opacity:1;color:var(--accent)}
 .brand-expanded b{display:inline;font-weight:900;color:inherit}
 
 /* MID v0.7.82.2 – Warnhinweise und Ensemble-Markierungen */
-.forecast-hazards .no-hazard{display:inline-flex;align-items:center;justify-content:flex-end;width:100%;min-width:0;border:0;background:transparent;color:var(--muted);font-weight:650;opacity:.72;padding:2px 1px;text-align:right;text-overflow:ellipsis;box-sizing:border-box}
+.forecast-hazards .no-hazard{display:inline-flex;align-items:center;justify-content:flex-end;width:100%;max-width:100%;min-width:0;overflow:hidden;border:0;background:transparent;color:var(--muted);font-weight:650;opacity:.72;padding:2px 1px;text-align:right;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box}
 .ensemble-hazard-marker circle{filter:drop-shadow(0 1px 2px rgba(0,0,0,.28))}
 .ensemble-hazard-marker text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI Emoji","Apple Color Emoji",sans-serif}
 .trend-tooltip,.trend-tooltip *{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-style:normal}
@@ -979,6 +980,10 @@ footer a:hover{opacity:1;color:var(--accent)}
 /* MID v0.7.89 – responsive und ressourcenschonende Darstellung */
 .viewport-gate,.module-shell{
   min-width:0;
+}
+.viewport-gate{
+  content-visibility:auto;
+  contain-intrinsic-size:auto 620px;
 }
 .module-shell-content{
   min-width:0;
@@ -1394,6 +1399,8 @@ button,input,select,textarea{font:inherit}
 .model-run-popover.app-portal-popover>strong{display:block;font-size:12px}.model-run-popover.app-portal-popover>p{margin:0;color:var(--muted)}
 
 /* v0.7.95.10 – sehr kompaktes Ensemble-Temperatur-Tooltip */
+@media(max-width:520px){
+}
 
 
 /* MID v0.7.95.25/26 – Modelllauf-Änderungsradar und erweiterte Funktionen */
@@ -1460,8 +1467,10 @@ button,input,select,[role="button"]{touch-action:manipulation}
 }
 
 /* MID v0.7.100.5 – Kompositbedienung, sichtbare Nowcast-Symbole und flüssigeres Scrollen */
+.composite-card{contain:layout paint style}
+.composite-switch.compact{grid-template-columns:auto minmax(0,1fr)!important;min-height:44px!important;padding:6px 8px!important;border-radius:12px!important;contain:layout paint style}
 .composite-switch.compact>span{min-width:0}
-.composite-switch.compact small{color:var(--muted)!important}
+.composite-switch.compact small{color:var(--muted)!important;font-size:6.6px!important;line-height:1.12!important}
 .composite-switch-icon{display:grid;place-items:center;background:color-mix(in srgb,var(--primary) 8%,var(--s2));font-size:15px;line-height:1}
 .composite-switch.active .composite-switch-icon{background:color-mix(in srgb,var(--primary) 16%,var(--s2))}
 .radarmap{contain:layout paint style;isolation:isolate;overscroll-behavior:contain}
@@ -1622,8 +1631,13 @@ button,input,select,[role="button"]{touch-action:manipulation}
 
 /* MID v0.7.108.1 – dauerhaft lesbare Achsentitel im Ensemble-Niederschlagsdiagramm */
 .ensemble-rain-plot{
+  display:grid;
+  grid-template-columns:44px minmax(0,1fr) 52px;
   gap:6px;
+  align-items:stretch;
+  width:100%;
   height:100%;
+  min-width:0;
 }
 .ensemble-rain-chart-core{
   min-height:0;
@@ -1685,8 +1699,13 @@ button,input,select,[role="button"]{touch-action:manipulation}
 
 /* MID v0.7.108.2 – dauerhaft lesbare Achsentitel im Ensemble-Temperaturdiagramm */
 .ensemble-temp-plot{
+  display:grid;
+  grid-template-columns:44px minmax(0,1fr) 52px;
   gap:6px;
+  align-items:stretch;
   flex:1 1 auto;
+  width:100%;
+  min-width:0;
   min-height:0;
 }
 .ensemble-temp-chart-core{
@@ -1968,7 +1987,7 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .wind-legend i.line.mean{border-top-width:2px;border-top-style:dashed}
 .wind-legend i.line.mean.wind{border-color:var(--param-wind)}
 .wind-legend i.line.mean.gust{border-color:var(--param-gust)}
-.ensemble-wind-plot{gap:6px;min-height:0}
+.ensemble-wind-plot{display:grid;grid-template-columns:44px minmax(0,1fr) 52px;gap:6px;align-items:stretch;flex:1 1 auto;width:100%;min-width:0;min-height:0}
 .ensemble-wind-chart-core{min-height:0}
 .ensemble-wind-chart-core>.recharts-responsive-container{min-width:0!important;min-height:0!important}
 .ensemble-wind-axis-title{color:var(--muted);font-size:10px;font-weight:700;line-height:1;letter-spacing:.01em;pointer-events:none;user-select:none}
@@ -2010,7 +2029,7 @@ button,input,select,[role="button"]{touch-action:manipulation}
 
 /* Reisewetter & Reiseplaner */
 /* v0.8.19.5 compact hourly thunder risk in the existing precipitation tile */
-.hour-tooltip-precipitation em{text-overflow:ellipsis}
+.hour-tooltip-precipitation em{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hourly-thunder-risk{display:inline-flex;align-items:center;gap:2px;font-weight:800;color:#d89a28}
 .hourly-thunder-risk.high{color:#e66b54}
 
@@ -2063,6 +2082,8 @@ button,input,select,[role="button"]{touch-action:manipulation}
 
 /* MID v0.8.24.1 – lesbare diagonale Datumsachse in allen Ensemble-Diagrammen */
 .ensemble-date-axis-tick{
+ font-weight:700;
+ letter-spacing:.01em;
  text-rendering:geometricPrecision;
  pointer-events:none;
  user-select:none;
@@ -2184,6 +2205,7 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .radarlegend.compact.collapsed .radarlegend-toggle{min-height:36px;padding:6px 8px}
 .radarlegend.compact.collapsed .radarlegend-toggle strong{font-size:var(--mid-text-xs)}
 .radarlegend.compact.collapsed .radarlegend-toggle small{font-size:var(--mid-text-micro)!important}
+.legend-active-chips em{font-size:var(--mid-text-micro);line-height:1.15}
 @media(pointer:coarse){
  .short-term-detail>header button{width:40px;height:40px;min-width:40px;min-height:40px}
  .radarlegend-toggle,.radarlegend.compact.collapsed .radarlegend-toggle{min-height:40px}
@@ -2228,7 +2250,8 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .ensemble-temperature-canvas{position:relative;display:block;min-width:0;min-height:0}
 .ensemble-temperature-canvas>.recharts-wrapper{overflow:visible}
 .ensemble-temperature-weather-overlay{position:absolute;inset:0;display:block}
-.compact-trend-tooltip{overflow:visible;overflow-wrap:normal;word-break:normal}
+.ensemble-temperature-weather-overlay.weather{z-index:0}
+.compact-trend-tooltip{width:min(336px,calc(100vw - 24px));max-width:min(336px,calc(100vw - 24px));min-width:0;gap:6px;padding:8px 9px;overflow:visible;overflow-wrap:normal;word-break:normal}
 .compact-trend-tooltip .trend-tooltip-head{display:flex;align-items:flex-start;justify-content:space-between;border-bottom:1px solid var(--border)}
 .compact-trend-tooltip .trend-tooltip-head strong{margin:0}
 .compact-trend-tooltip .trend-tooltip-head span{color:var(--muted)}
@@ -2238,7 +2261,7 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .compact-trend-tooltip .trend-tooltip-matrix>.rowlabel{color:var(--muted);font-weight:700}
 .compact-trend-tooltip .trend-tooltip-matrix>.matrix-value,.compact-trend-tooltip .trend-tooltip-matrix>.value-head{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .compact-trend-tooltip .trend-tooltip-meta{display:grid;border-top:1px solid var(--border)}
-.compact-trend-tooltip .tooltip-meta-line{display:grid}
+.compact-trend-tooltip .tooltip-meta-line{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:4px 7px;align-items:baseline}
 .compact-trend-tooltip .tooltip-meta-line b,.compact-trend-tooltip .tooltip-meta-block b{color:var(--muted);text-transform:uppercase}
 .compact-trend-tooltip .tooltip-meta-line span,.compact-trend-tooltip .tooltip-meta-block span{white-space:normal;overflow:visible;overflow-wrap:normal;word-break:normal}
 .compact-trend-tooltip .tooltip-meta-line span:last-child{text-align:right}
@@ -2271,6 +2294,8 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .ensemble-chart-precipitation{z-index:20}
 .ensemble-chart-wind{z-index:10}
 .ensemble-chart-export .recharts-tooltip-wrapper{z-index:100!important}
+.ensemble-temperature-weather-overlay.hazards{z-index:2}
+.ensemble-temperature-canvas>.recharts-wrapper{z-index:3}
 @supports selector(:has(*)){
  .ensemble-chart-export:has(.recharts-tooltip-wrapper[style*="visibility: visible"]){z-index:100}
 }
@@ -2318,6 +2343,7 @@ button,input,select,[role="button"]{touch-action:manipulation}
 
 /* Scroll-/Resize-Pfade bleiben messbar, lösen aber keine unnötigen Chart-Neuberechnungen aus. */
 .ensemble-chart-export.collapsed{contain:layout style}
+.ensemble-advanced-body,.ensemble-export-chart-body{content-visibility:auto;contain-intrinsic-size:auto 320px}
 @media(max-width:900px){.ensemble-scenarios>.ensemble-advanced-body>div{grid-template-columns:1fr}.ensemble-forecast-compass>div{grid-template-columns:1fr}}
 @media(max-width:620px){
  .ensemble-advanced-toggle{grid-template-columns:auto minmax(0,1fr) auto}
@@ -2331,8 +2357,12 @@ button,input,select,[role="button"]{touch-action:manipulation}
 
 /* MID v0.8.27.2 · umbruchfreie Ensemble-Tooltips, getrennte Windachse und direkte Favoritenbedienung */
 .compact-trend-tooltip .tooltip-meta-line>span{
+  display:inline-flex;
   align-items:baseline;
+  min-width:max-content;
+  white-space:nowrap!important;
   overflow-wrap:normal!important;
+  word-break:keep-all!important;
   flex:0 0 auto;
 }
 .compact-trend-tooltip .tooltip-meta-block>span{
@@ -2445,6 +2475,7 @@ button,input,select,[role="button"]{touch-action:manipulation}
 }
 .search input{caret-color:var(--primary)}
 .short-term-strip>button{-webkit-user-select:none}
+.short-term-strip>button:active{transform:scale(.988)}
 
 
 /* MID v0.8.27.12 · vereinheitlichte Ensemble-Tagesachsen, kompakte Detailpillen und direktere Suche/Short-Term-Touchreaktion */
@@ -2483,7 +2514,7 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .ensemble-temperature-canvas .recharts-cartesian-axis-tick-line,.ensemble-rain-chart-core .recharts-cartesian-axis-tick-line,.ensemble-wind-chart-core .recharts-cartesian-axis-tick-line{stroke:color-mix(in srgb,var(--text) 30%,transparent)}
 .ensemble-date-axis-tick{fill:var(--muted);paint-order:stroke fill;stroke:color-mix(in srgb,var(--surface) 92%,transparent);stroke-linejoin:round}
 .ensemble-date-axis-tick .weekday{fill:var(--text)}.ensemble-date-axis-tick .date{fill:var(--muted)}
-.ensemble-temperature-weather-overlay{overflow:visible;pointer-events:none}.ensemble-temperature-weather-overlay .ensemble-sky-strip{shape-rendering:geometricPrecision;filter:none}
+.ensemble-temperature-weather-overlay{overflow:visible;pointer-events:none}.ensemble-temperature-weather-overlay.weather{z-index:3}.ensemble-temperature-weather-overlay .ensemble-sky-strip{shape-rendering:geometricPrecision;filter:none}
 .trend-chart-toolbar,.wind-trend-toolbar,.rain-legend{margin-bottom:10px}
 .rain-legend{display:flex;align-items:center;color:var(--muted);font-size:9px}.rain-legend>span,.rain-legend>button{display:inline-flex;align-items:center;gap:6px}.rain-legend>button{border:0;background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer}.rain-legend>button.inactive{opacity:.45}
 
@@ -2835,8 +2866,8 @@ html.mid-settings-open{overflow:hidden}
 
 
 /* MID v0.8.33.1 · kompakte Tooltip-Metazeilen und zuverlässige Erstberührung */
-.ensemble-pro-tooltip .trend-tooltip-meta .tooltip-meta-line.single-value{align-items:baseline}
-.ensemble-pro-tooltip .trend-tooltip-meta .tooltip-meta-line.single-value>.tooltip-meta-value{grid-column:2!important;display:block!important;font-variant-numeric:tabular-nums}
+.ensemble-pro-tooltip .trend-tooltip-meta .tooltip-meta-line.single-value{grid-template-columns:76px minmax(0,1fr)!important;align-items:baseline}
+.ensemble-pro-tooltip .trend-tooltip-meta .tooltip-meta-line.single-value>.tooltip-meta-value{grid-column:2!important;display:block!important;min-width:0;white-space:nowrap!important;overflow-wrap:normal!important;word-break:keep-all!important;text-align:left!important;font-variant-numeric:tabular-nums}
 .search-input-shell,.search-input-shell input,.favorite-toggle,.favorite-strip button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .search-input-shell{cursor:text}
 .favorite-toggle,.favorite-strip button{cursor:pointer}
@@ -2933,7 +2964,7 @@ body,#root{
 /* MID v0.9.2.0 · optionale Prognose-Cockpits */
 /* MID v0.9.4.0 · professionelle Synoptik- und Ensemble-Cockpit-Fortsetzung */
 .forecast-cockpit::before{position:absolute;z-index:0;top:-130px;right:-90px;width:330px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(43,151,255,.16),transparent 68%);content:"";pointer-events:none}
-.cockpit-empty{display:grid;min-height:150px;place-items:center;background:color-mix(in srgb,var(--s2) 50%,transparent);font-size:9px}.cockpit-focus-card>strong{white-space:nowrap}
+.cockpit-empty{display:grid;min-height:150px;place-items:center;background:color-mix(in srgb,var(--s2) 50%,transparent);font-size:9px}.cockpit-focus-card>strong{color:var(--param-temperature);font-size:20px;white-space:nowrap}
 .cockpit-mini-ribbon{height:31px;min-width:0;padding:4px 6px;border-radius:10px;background:color-mix(in srgb,var(--surface) 70%,transparent)}.cockpit-mini-ribbon i{display:block;flex:1;min-width:2px;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,var(--accent),var(--primary));opacity:.78}.cockpit-mini-ribbon.seven i{height:72%;background:var(--weather-regime-quiet)}.cockpit-mini-ribbon.seven i.wet{height:94%;background:var(--weather-regime-wet)}.cockpit-mini-ribbon.seven i.showery{height:94%;background:var(--weather-regime-showery)}.cockpit-mini-ribbon.seven i.sunny{height:56%;background:var(--weather-regime-sunny)}.cockpit-mini-ribbon.seven i.warm{height:56%;background:var(--weather-regime-warm)}.cockpit-mini-ribbon.seven i.windy{height:82%;background:var(--weather-regime-windy)}.cockpit-mini-ribbon.seven i.quiet{background:var(--weather-regime-quiet)}
 @media(max-width:900px){.cockpit-focus-card{grid-template-columns:1fr auto 1fr}.cockpit-focus-card>span:last-child{grid-column:1/-1}}
 @media(max-width:680px){.cockpit-focus-card{grid-template-columns:1fr auto;gap:7px}.cockpit-focus-card>span:nth-child(3),.cockpit-focus-card>span:last-child{grid-column:1/-1}}
@@ -3181,8 +3212,8 @@ body,#root{
 .forecast-inline-detail-row{align-items:stretch;gap:8px;padding:8px 9px}
 .forecast-inline-detail-row>time{display:grid;place-items:center;align-self:center}
 .forecast-inline-detail-weather{justify-items:center;align-content:center;gap:5px;min-width:0;padding:6px 8px;border-radius:14px;background:linear-gradient(180deg,rgba(118,162,214,.16),rgba(118,162,214,.06));text-align:center}
-.forecast-inline-detail-weather small{color:var(--text);font-size:9px;font-weight:750;line-height:1.22;text-align:center;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.forecast-inline-detail-temp{display:grid;align-content:center;justify-items:center;border:1px solid color-mix(in srgb,#e4a949 42%,var(--border));background:linear-gradient(180deg,color-mix(in srgb,#f8d979 30%,var(--surface)),color-mix(in srgb,#efb14d 20%,var(--surface)));color:var(--text)}
+.forecast-inline-detail-weather small{max-width:100%;color:var(--text);font-size:9px;font-weight:750;line-height:1.22;text-align:center;white-space:normal;overflow:visible;text-overflow:clip;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.forecast-inline-detail-temp{display:grid;align-content:center;justify-items:center;gap:3px;padding:9px 8px;border:1px solid color-mix(in srgb,#e4a949 42%,var(--border));border-radius:16px;background:linear-gradient(180deg,color-mix(in srgb,#f8d979 30%,var(--surface)),color-mix(in srgb,#efb14d 20%,var(--surface)));color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.30)}
 .forecast-inline-detail-metrics{align-content:center}
 .forecast-inline-detail-metrics b{font-size:11.5px}
 .forecast-inline-detail-metrics small{font-size:9.6px;line-height:1.2}
@@ -3219,7 +3250,7 @@ body,#root{
 .composite-title-actions{display:flex;align-items:center;gap:7px}.composite-data-state{display:inline-flex!important;align-items:center;gap:6px;padding:6px 9px;border:1px solid var(--border);border-radius:999px;background:var(--s2);color:var(--muted)!important;font-weight:850;letter-spacing:.02em;text-transform:none!important}.composite-data-state>i{width:7px;height:7px;border-radius:50%;background:#e3a43b;box-shadow:0 0 0 3px color-mix(in srgb,#e3a43b 14%,transparent)}.composite-data-state.ready>i{background:#31b97d;box-shadow:0 0 0 3px color-mix(in srgb,#31b97d 16%,transparent)}
 .composite-view-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:5px;border:1px solid var(--border);border-radius:17px;background:color-mix(in srgb,var(--s2) 78%,var(--surface))}.composite-view-tabs>button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;padding:8px 12px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--muted);text-align:left;transition:.18s ease}.composite-view-tabs>button:hover{background:color-mix(in srgb,var(--primary) 5%,var(--surface));color:var(--text)}.composite-view-tabs>button.active{border-color:color-mix(in srgb,var(--primary) 48%,var(--border));background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 16%,var(--surface)),color-mix(in srgb,var(--primary) 7%,var(--surface)));color:var(--text);box-shadow:0 5px 16px color-mix(in srgb,var(--primary) 10%,transparent)}.composite-view-tabs>button>svg{flex:0 0 auto;color:var(--primary)}.composite-view-tabs b,.composite-view-tabs small{display:block}.composite-view-tabs b{font-size:11px}.composite-view-tabs small{margin-top:2px;color:var(--muted);white-space:nowrap}
 .composite-presets{display:flex;align-items:center;gap:6px;overflow-x:auto;margin:8px 0 10px;padding:1px 1px 3px;scrollbar-width:none}.composite-presets::-webkit-scrollbar{display:none}.composite-presets>span{flex:0 0 auto;margin-right:2px;color:var(--muted);font-size:8px;font-weight:850;text-transform:uppercase;letter-spacing:.08em}.composite-presets>button{flex:0 0 auto;min-height:30px;padding:5px 9px;border:1px solid var(--border);border-radius:999px;background:var(--s2);color:var(--text);font-size:8px;font-weight:800}.composite-presets>button:hover{border-color:color-mix(in srgb,var(--primary) 48%,var(--border));background:color-mix(in srgb,var(--primary) 9%,var(--s2))}
-.composite-layer-toolbar{margin-bottom:9px;padding:10px;border:1px solid var(--border);border-radius:17px;background:color-mix(in srgb,var(--s2) 56%,var(--surface))}.composite-layer-toolbar>header{display:flex;align-items:baseline;gap:8px;margin-bottom:7px}.composite-layer-toolbar>header strong{font-size:10px}.composite-layer-toolbar>header small{color:var(--muted)}.composite-layer-switches{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;overflow:visible!important;margin:0!important;padding:0!important}.composite-switch.compact{flex:none!important;min-width:0!important;border-radius:13px!important;contain:layout style!important}.composite-switch-icon{width:28px;height:28px;border-radius:9px}
+.composite-layer-toolbar{margin-bottom:9px;padding:10px;border:1px solid var(--border);border-radius:17px;background:color-mix(in srgb,var(--s2) 56%,var(--surface))}.composite-layer-toolbar>header{display:flex;align-items:baseline;gap:8px;margin-bottom:7px}.composite-layer-toolbar>header strong{font-size:10px}.composite-layer-toolbar>header small{color:var(--muted)}.composite-layer-switches{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;overflow:visible!important;margin:0!important;padding:0!important}.composite-switch.compact{flex:none!important;min-width:0!important;border-radius:13px!important;contain:layout style!important}.composite-switch.compact small{margin-top:3px!important;font-size:7.5px!important;line-height:1.2!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important}.composite-switch-icon{width:28px;height:28px;border-radius:9px}
 .composite-advanced{margin:0 0 9px;border:1px solid var(--border);border-radius:15px;background:var(--surface)}.composite-advanced>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 11px;cursor:pointer;list-style:none}.composite-advanced>summary::-webkit-details-marker{display:none}.composite-advanced>summary>svg:first-child{color:var(--primary)}.composite-advanced>summary>svg:last-child{margin-left:auto;transition:transform .18s}.composite-advanced[open]>summary>svg:last-child{transform:rotate(180deg)}.composite-advanced>summary span,.composite-advanced>summary b,.composite-advanced>summary small{display:block}.composite-advanced>summary b{font-size:10px}.composite-advanced>summary small{margin-top:2px;color:var(--muted)}.composite-advanced-content{display:grid;gap:9px;padding:0 10px 10px;border-top:1px solid var(--border)}.composite-advanced-switches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding-top:9px}.composite-advanced-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.composite-advanced-fields>label{display:grid;gap:4px;min-width:0;padding:8px;border:1px solid var(--border);border-radius:12px;background:var(--s2)}.composite-advanced-fields span{color:var(--muted);font-weight:800}.composite-advanced-fields select{min-width:0;padding:0 7px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font-weight:750}
 .composite-map-status{position:absolute;z-index:650;top:10px;left:10px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1px 7px;max-width:min(300px,calc(100% - 64px));padding:8px 10px;border:1px solid rgba(255,255,255,.28);border-radius:13px;background:rgba(7,20,34,.84);color:#f7fbff;box-shadow:0 8px 24px rgba(0,0,0,.2);backdrop-filter:blur(12px)}.composite-map-status>span{grid-row:1/3;display:inline-flex;align-items:center;justify-content:center;min-height:22px;padding:3px 7px;border-radius:999px;background:#277ebf;color:#fff;font-weight:900;text-transform:uppercase}.composite-map-status>span.nowcast,.composite-map-status>span.forecast{background:#d48a1d}.composite-map-status>b{min-width:0;font-size:10px}.composite-map-status>small{overflow:hidden;color:rgba(247,251,255,.72);text-overflow:ellipsis;white-space:nowrap}.composite-locate-button{top:10px;right:10px;border-radius:12px}.radarmap{height:min(68vh,620px);min-height:430px;border-radius:19px;background:#102235;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
 .composite-timeline-card{margin-top:9px;padding:10px 11px;border:1px solid var(--border);border-radius:17px;background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 5%,var(--s2)),var(--s2))}.composite-timeline-card>header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.composite-timeline-card>header>div:first-child{display:grid;gap:1px}.composite-timeline-card>header strong{font-size:10px}.composite-timeline-card>header small{color:var(--muted)}.composite-time-kinds{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px}.composite-time-kinds>span{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-weight:800}.composite-time-kinds i{width:7px;height:7px;border-radius:3px;background:#268bd3}.composite-time-kinds .projection i{background:#d68a1c}.composite-timeline-main{display:grid;grid-template-columns:auto minmax(100px,1fr) auto auto;align-items:center;gap:9px}.composite-timeline-range{position:relative;display:grid;min-width:0;padding-top:12px}.composite-frame-markers{position:absolute;top:0;left:2px;right:2px;display:flex;align-items:center;justify-content:space-between;height:10px;pointer-events:none}.composite-frame-markers>i{width:4px;height:7px;border-radius:3px;background:#268bd3;opacity:.55}.composite-frame-markers>i.nowcast,.composite-frame-markers>i.forecast{background:#d68a1c}.composite-frame-markers>i.active{height:10px;opacity:1}.composite-timeline-range input{width:100%;accent-color:var(--primary)}.composite-timeline-card time{display:grid;min-width:90px;justify-items:end;line-height:1.08;font-variant-numeric:tabular-nums}.composite-timeline-card time>span{font-size:15px;font-weight:900}.composite-timeline-card time>small{margin-top:2px;color:var(--muted);white-space:nowrap}.composite-timeline-card time.future>span,.composite-timeline-card time.future>small{color:#d99937}.composite-live-button{padding:7px 10px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--muted);font-weight:900}.composite-live-button.active{border-color:color-mix(in srgb,#31b97d 55%,var(--border));background:color-mix(in srgb,#31b97d 11%,var(--surface));color:#31b97d}
@@ -3232,6 +3263,7 @@ body,#root{
 .composite-view-tabs>button{min-height:44px}
 .composite-view-tabs small{font-size:var(--mid-text-micro)!important;line-height:1.2}
 .composite-layer-toolbar>header small{font-size:var(--mid-text-micro);line-height:1.3}
+.composite-switch.compact small{font-size:var(--mid-text-micro)!important;line-height:1.25!important}
 .composite-advanced>summary small{font-size:var(--mid-text-micro);line-height:1.3}
 .composite-advanced-fields span{font-size:var(--mid-text-micro);line-height:1.25}
 .composite-advanced-fields select{height:36px;font-size:var(--mid-text-xs)}
@@ -3288,7 +3320,7 @@ body,#root{
 .extreme-map-column{min-width:0}.extreme-map{position:relative;height:610px;overflow:hidden;border:1px solid var(--border);border-radius:19px}.extreme-maplibre{width:100%;height:100%}
 .extreme-map .maplibregl-ctrl-top-right{top:8px;right:8px}.extreme-map .maplibregl-ctrl-group{border-radius:10px;overflow:hidden}
 .extreme-map-legend{position:absolute;z-index:45;right:10px;bottom:23px;display:grid;border:1px solid rgba(255,255,255,.62);border-radius:12px;color:#182537;box-shadow:0 7px 22px rgba(13,34,52,.2);backdrop-filter:blur(8px)}
-.extreme-map-legend>strong,.extreme-map-legend>small{grid-column:1/-1}.extreme-map-legend>strong{text-transform:uppercase;letter-spacing:.08em}.extreme-map-legend i{display:grid;place-items:center;color:#fff;font-style:normal;font-weight:650}.extreme-map-legend>span:nth-of-type(2) i{color:#1f2937}
+.extreme-map-legend>strong,.extreme-map-legend>small{grid-column:1/-1}.extreme-map-legend>strong{text-transform:uppercase;letter-spacing:.08em}.extreme-map-legend i{display:grid;width:25px;height:18px;place-items:center;color:#fff;font-style:normal;font-weight:650}.extreme-map-legend>span:nth-of-type(2) i{color:#1f2937}
 .extreme-maplibre .mid-maplibre-canvas.extreme-outlook-areas{filter:saturate(1.08);transform:translateZ(0)}
 .extreme-map-label{background:transparent!important;border:0!important}.extreme-map-label>span{display:grid;border:1.5px solid rgba(255,255,255,.95);border-radius:8px;line-height:1;text-align:center;transform:translateZ(0)}.extreme-map-label small{margin-top:2px;font-weight:650}
 .extreme-map-empty{position:absolute;z-index:44;left:50%;top:50%;display:grid;gap:4px;width:min(360px,calc(100% - 28px));padding:14px 16px;border:1px solid rgba(255,255,255,.7);border-radius:14px;background:rgba(255,255,255,.92);color:#16263a;box-shadow:0 12px 32px rgba(14,35,53,.18);text-align:center;transform:translate(-50%,-50%);backdrop-filter:blur(8px)}.extreme-map-empty b{font-size:.875rem}.extreme-map-empty span{color:#607084;line-height:1.45}
@@ -3322,7 +3354,7 @@ body,#root{
 .extreme-map-label>span{border-color:rgba(255,255,255,.98);box-shadow:0 2px 8px rgba(15,34,53,.46)}
 
 /* MID v0.9.66.10 · kompakte Kartenlegende ohne redundanten Erklärungstext */
-.extreme-map-legend{grid-template-columns:repeat(2,minmax(0,1fr))}
+.extreme-map-legend{grid-template-columns:repeat(2,minmax(0,1fr));width:178px;gap:5px 7px;padding:8px 9px}
 .extreme-map-legend>strong{grid-column:1/-1;margin-bottom:1px}
 .extreme-map-legend>span{display:grid;white-space:nowrap}
 .extreme-map-legend i{border-radius:5px}
@@ -3333,7 +3365,7 @@ body,#root{
 
 /* MID v0.9.66.11 · Kartenmethodik nur noch im Info-Popover */
 .extreme-map-note-action{display:flex;align-items:center;justify-content:flex-end;margin:3px 3px 0}
-.extreme-map-method-trigger>button{padding:0;border-radius:50%}
+.extreme-map-method-trigger>button{width:28px;height:28px;min-width:28px;padding:0;border-radius:50%}
 
 .card.module-shell[data-mid-view="extreme-outlook"]{margin-bottom:22px}
 @media(max-width:720px){.card.module-shell[data-mid-view="extreme-outlook"]{margin-bottom:26px}}
@@ -3416,6 +3448,7 @@ body,#root{
 :is(.navigation-concept-settings)>header>small{color:var(--muted);font-size:var(--settings-copy-caption);line-height:1.45}
 .dashboard-bottom-tabs button:focus-visible{outline:2px solid color-mix(in srgb,var(--primary) 78%,white);outline-offset:2px}
 @media(max-width:700px){:is(.navigation-concept-settings){padding:12px}}
+@media(max-width:850px) and (orientation:landscape){}
 
 /* MID v0.9.80.4 · Klima: interaktive Werte, Bedeckungsanteile und geschichtete Windrose. */
 .climate-summary .temperature strong{display:flex;align-items:center;gap:7px}.climate-summary .temperature strong i{font-style:normal}.climate-summary .temperature .tmax{color:var(--param-temperature-max-climate,#a86d16)}.climate-summary .temperature .tmean{color:var(--param-temperature-mean-climate,#c17b2a)}.climate-summary .temperature .tmin{color:var(--param-temperature-min-climate,#6c61a8)}
@@ -3577,13 +3610,14 @@ body,#root{
 .weatherwidget.modern.compact .widgetgrid{gap:5px;padding:7px}
 .weatherwidget.modern.compact .widgetday{padding:8px;border-radius:12px}
 .weatherwidget.modern.compact .widgetday-head strong{font-size:13px}
+.weatherwidget.modern.compact .widgetlabel{min-height:2.55em;font-size:10px;line-height:1.25}
 .weatherwidget.modern.compact .widgettemps{gap:5px;margin-top:5px}
 .weatherwidget.modern.compact .widgettemps strong{font-size:26px}
 .weatherwidget.modern.compact .widgettemps em{font-size:20px}
 .weatherwidget.modern.compact .widgetmeta{gap:3px;margin-top:5px}
-.weatherwidget.modern.compact .widgetmeta span{padding:4px 5px;border-radius:9px;line-height:1.32}
+.weatherwidget.modern.compact .widgetmeta span{padding:4px 5px;border-radius:9px;font-size:9px;line-height:1.32}
 .weatherwidget.modern.compact .widgethazards{gap:4px;margin-top:5px}
-.weatherwidget.modern.compact .widgethazards span{padding:4px 5px;line-height:1}
+.weatherwidget.modern.compact .widgethazards span{padding:4px 5px;font-size:8.5px;line-height:1}
 .weatherwidget.modern.compact footer{padding:0 10px 9px}
 
 /* MID v0.9.17.0 · Prognose-Kompass im Cockpit und kompakte lokale Gefahrenhinweise */
@@ -3723,13 +3757,13 @@ body,#root{
 
 /* MID v0.9.76.11 – standortzentrierter Ausschnitt des amtlichen DWD-Originalbilds */
 
-.cockpit-weather-profile{gap:7px}
+.cockpit-weather-profile{--profile-dew:#68a4c4;--profile-wind:#38a56d;--profile-gust:#a66ac9;--profile-cloud:#6f7d88;--profile-prob:#2c95d2;--profile-pressure:#5c83a8;gap:7px}
 .cockpit-weather-profile .cockpit-meteogram-pro__stage{padding:0}.cockpit-weather-profile .cockpit-meteogram-pro__canvas{height:auto;min-height:0}.cockpit-weather-profile .cockpit-meteogram-pro__legend{margin-top:-1px}
 .cockpit-weather-profile .cockpit-meteogram-pro__svg .lane-bg{fill:var(--mg-plot);stroke:var(--mg-plot-border)}
 .cockpit-weather-profile .profile-lane-label{fill:var(--mg-muted);}.cockpit-weather-profile .profile-scale-label{fill:var(--mg-muted);}
 .cockpit-weather-profile .dewpoint-line{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2 5;opacity:.96}.cockpit-weather-profile .probability-line{fill:none;stroke-width:2;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}.cockpit-weather-profile .probability-point{stroke:color-mix(in srgb,var(--mg-plot) 82%,white);stroke-width:1;vector-effect:non-scaling-stroke}.cockpit-weather-profile .probability-point.active{stroke-width:2;filter:drop-shadow(0 0 3px rgba(44,149,210,.65))}.cockpit-weather-profile .rain-bar{opacity:.96;filter:drop-shadow(0 1px 1px rgba(0,0,0,.14))}
-.cockpit-weather-profile .wind-line{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.cockpit-weather-profile .gust-line{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:9 4;opacity:.96}
-.cockpit-weather-profile .pressure-line{fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;opacity:.98;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 1.2px color-mix(in srgb,var(--profile-pressure) 34%,transparent))}.cockpit-weather-profile .pressure-point{stroke:color-mix(in srgb,var(--mg-plot) 82%,white);stroke-width:.85;vector-effect:non-scaling-stroke;opacity:.98}.cockpit-weather-profile .pressure-point.active{stroke-width:1.45;filter:drop-shadow(0 0 2.5px color-mix(in srgb,var(--profile-pressure) 68%,transparent))}
+.cockpit-weather-profile .wind-line{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.cockpit-weather-profile .gust-line{fill:none;stroke:var(--profile-gust);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:9 4;opacity:.96}
+.cockpit-weather-profile .pressure-line{fill:none;stroke:var(--profile-pressure);stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;opacity:.98;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 1.2px color-mix(in srgb,var(--profile-pressure) 34%,transparent))}.cockpit-weather-profile .pressure-point{stroke:color-mix(in srgb,var(--mg-plot) 82%,white);stroke-width:.85;vector-effect:non-scaling-stroke;opacity:.98}.cockpit-weather-profile .pressure-point.active{stroke-width:1.45;filter:drop-shadow(0 0 2.5px color-mix(in srgb,var(--profile-pressure) 68%,transparent))}
 .cockpit-weather-profile .cloud-opacity-band{stroke:none;shape-rendering:geometricPrecision;pointer-events:auto}
 .cockpit-weather-profile .cloud-layer-label{fill:var(--mg-text);opacity:.9}.cockpit-weather-profile .cloud-layer-label.total{opacity:.76}.cockpit-weather-profile .thermal-feel-band,.cockpit-weather-profile .impact-band{stroke:rgba(255,255,255,.12);stroke-width:.45;shape-rendering:geometricPrecision}.cockpit-weather-profile .thermal-feel-band.active,.cockpit-weather-profile .impact-band.active{stroke:#fff;stroke-width:1.8;filter:drop-shadow(0 0 3px rgba(255,255,255,.42))}.cockpit-weather-profile .temperature-line{stroke-width:2.75}.cockpit-weather-profile .apparent-line{stroke-width:1.9}.cockpit-weather-profile .selected-time-line{stroke:#9ad0ff;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 2px rgba(154,208,255,.35))}.cockpit-weather-profile .selected-time-value-pill rect{fill:var(--mg-tooltip);stroke:color-mix(in srgb,currentColor 42%,var(--mg-tooltip-border))}.cockpit-weather-profile .selected-time-value-pill text{fill:currentColor;font-variant-numeric:tabular-nums}.cockpit-weather-profile .selected-time-value-pill.temperature{color:var(--text)}.cockpit-weather-profile .selected-time-value-pill.precipitation{color:color-mix(in srgb,var(--param-precipitation) 40%,var(--text))}.cockpit-weather-profile .selected-time-value-pill.wind{color:var(--param-wind)}.cockpit-weather-profile .selected-time-value-pill.pressure{color:var(--param-pressure)}.cockpit-weather-profile .selected-time-value-pill.cloud{color:var(--param-cloud)}.cockpit-weather-profile .profile-wind-direction-arrow{filter:drop-shadow(0 0 1px rgba(0,0,0,.28))}.cockpit-weather-profile .profile-wind-direction-arrow .wind-arrow-halo{fill:none;stroke:color-mix(in srgb,var(--mg-plot) 96%,#04131f);stroke-width:3.35;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}.cockpit-weather-profile .profile-wind-direction-arrow .wind-arrow-core{fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .cockpit-weather-profile .cockpit-meteogram-pro__svg-weather>.mid-weather-pictogram{filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 1px 2px rgba(0,0,0,.18))}
@@ -3745,7 +3779,7 @@ body,#root{
 .cockpit-weather-profile .profile-axis-tick.pressure{stroke:color-mix(in srgb,var(--profile-pressure) 56%,transparent)}.cockpit-weather-profile .profile-scale-label.pressure{fill:color-mix(in srgb,var(--profile-pressure) 72%,var(--mg-muted))}
 .cockpit-weather-profile .profile-axis-unit{fill:var(--mg-muted);paint-order:stroke fill;stroke:color-mix(in srgb,var(--mg-plot) 94%,transparent);stroke-width:2px;stroke-linejoin:round}
 .cockpit-weather-profile .profile-axis-unit.left{text-anchor:end}.cockpit-weather-profile .profile-axis-unit.right{text-anchor:start}.cockpit-weather-profile .profile-scale-label.left{text-anchor:end}
-.cockpit-weather-profile .profile-axis .axis-label{fill:var(--mg-muted);paint-order:stroke fill;stroke:color-mix(in srgb,var(--mg-plot) 96%,transparent);stroke-width:2px;stroke-linejoin:round}
+.cockpit-weather-profile .profile-axis .axis-label{fill:var(--mg-muted);font-variant-numeric:tabular-nums;paint-order:stroke fill;stroke:color-mix(in srgb,var(--mg-plot) 96%,transparent);stroke-width:2px;stroke-linejoin:round}
 .cockpit-weather-profile .profile-axis .profile-scale-label{fill:var(--mg-muted);paint-order:stroke fill;stroke:color-mix(in srgb,var(--mg-plot) 96%,transparent);stroke-width:2px;stroke-linejoin:round}.cockpit-weather-profile .profile-axis .profile-scale-label.left,.cockpit-weather-profile .profile-axis .axis-label.left{text-anchor:end}.cockpit-weather-profile .profile-axis .profile-scale-label.right,.cockpit-weather-profile .profile-axis .axis-label.right,.cockpit-weather-profile .profile-probability-scale{text-anchor:start}
 .cockpit-weather-profile .profile-probability-scale{fill:color-mix(in srgb,var(--profile-prob) 78%,var(--mg-text));paint-order:stroke fill;stroke:color-mix(in srgb,var(--mg-plot) 96%,transparent);stroke-width:2px;stroke-linejoin:round}
 .cockpit-weather-profile .profile-time-axis{stroke:color-mix(in srgb,var(--mg-muted) 42%,transparent);stroke-width:1;vector-effect:non-scaling-stroke}
@@ -3954,7 +3988,7 @@ body,#root{
 .precipitation-type-legend.symbol-legend span>b{display:inline-grid;place-items:center;width:14px;height:14px;font-size:11px;line-height:1}
 
 /* MID v0.9.40.16 · Favoriten-/Sektionsdarstellung */
-.module-shell-toggle{-webkit-tap-highlight-color:transparent}
+.module-shell-toggle{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
 /* MID v0.9.40.16 · meteorologische Niederschlagsart-Symbole */
 .radar-phase-symbol{pointer-events:none;user-select:none;transform:translateZ(0);color:#0a1018}
@@ -3995,7 +4029,7 @@ html[data-mid-density="comfortable"]{
 .viewport-gate.ready{contain:layout style}
 .section-sticky-controls{position:sticky;top:calc(var(--mid-safe-top) + var(--mid-context-bar,0px) + 4px);z-index:34;min-width:0;border:1px solid color-mix(in srgb,var(--border) 72%,transparent);border-radius:calc(var(--mid-ui-radius) - 2px);background:color-mix(in srgb,var(--surface) 91%,transparent);box-shadow:0 7px 22px rgba(4,18,31,.09);backdrop-filter:blur(16px)}
 .long-range-controls{display:flex;align-items:center;gap:var(--mid-ui-gap);padding:6px}.long-range-controls .long-range-model-selector{flex:1 1 auto;min-width:0;padding:0}.long-range-legend-toggle{flex:0 0 auto;padding:7px 10px;border:1px solid color-mix(in srgb,#42bff5 28%,var(--border));border-radius:999px;background:color-mix(in srgb,var(--panel) 92%,transparent);color:var(--muted);font-weight:650;white-space:nowrap}.long-range-legend-toggle.active{border-color:color-mix(in srgb,#42bff5 58%,var(--border));background:color-mix(in srgb,#42bff5 10%,var(--panel));color:var(--text)}
-.long-range-dwd{display:grid;gap:9px;padding:var(--mid-ui-card-pad);border:1px solid color-mix(in srgb,#f2b84b 32%,var(--border));border-radius:var(--mid-ui-radius);background:linear-gradient(145deg,color-mix(in srgb,#f2b84b 5%,var(--panel)),color-mix(in srgb,var(--panel) 96%,transparent))}.long-range-dwd>header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.long-range-dwd>header>div{display:grid;gap:2px}.long-range-dwd>header span{color:#d89b27;font-weight:650;letter-spacing:.13em}.long-range-dwd h4{margin:0;color:var(--text);font-size:.875rem}.long-range-dwd p{margin:0;color:var(--muted)}.long-range-dwd>header>em{color:var(--muted);font-style:normal;white-space:nowrap}.long-range-dwd-periods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--mid-ui-card-gap)}.long-range-dwd-periods>article{display:grid;gap:7px;min-width:0;padding:9px;border:1px solid color-mix(in srgb,var(--border) 70%,transparent);border-radius:11px;background:color-mix(in srgb,var(--surface) 72%,transparent)}.long-range-dwd-periods article>header{display:grid;gap:1px}.long-range-dwd-periods article>header small{color:var(--muted)}.long-range-dwd-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.long-range-dwd-values>span{display:grid;gap:2px;min-width:0}.long-range-dwd-values small{color:var(--muted)}.long-range-dwd-values b{font-variant-numeric:tabular-nums}.long-range-dwd-values em{font-style:normal;font-weight:650}.long-range-dwd-values .quality-better{color:#3fae72}.long-range-dwd-values .quality-similar{color:var(--muted)}.long-range-dwd-values .quality-worse{color:#df6b6b}.long-range-dwd-values .quality-unknown{color:#d89b27}.long-range-dwd>footer,.long-range-dwd.pending>small{color:var(--muted)}
+.long-range-dwd{display:grid;gap:9px;padding:var(--mid-ui-card-pad);border:1px solid color-mix(in srgb,#f2b84b 32%,var(--border));border-radius:var(--mid-ui-radius);background:linear-gradient(145deg,color-mix(in srgb,#f2b84b 5%,var(--panel)),color-mix(in srgb,var(--panel) 96%,transparent))}.long-range-dwd>header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.long-range-dwd>header>div{display:grid;gap:2px}.long-range-dwd>header span{color:#d89b27;font-weight:650;letter-spacing:.13em}.long-range-dwd h4{margin:0;color:var(--text);font-size:.875rem}.long-range-dwd p{margin:0;color:var(--muted)}.long-range-dwd>header>em{color:var(--muted);font-style:normal;white-space:nowrap}.long-range-dwd-periods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--mid-ui-card-gap)}.long-range-dwd-periods>article{display:grid;gap:7px;min-width:0;padding:9px;border:1px solid color-mix(in srgb,var(--border) 70%,transparent);border-radius:11px;background:color-mix(in srgb,var(--surface) 72%,transparent)}.long-range-dwd-periods article>header{display:grid;gap:1px}.long-range-dwd-periods article>header strong{font-size:.75rem}.long-range-dwd-periods article>header small{color:var(--muted)}.long-range-dwd-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.long-range-dwd-values>span{display:grid;gap:2px;min-width:0}.long-range-dwd-values small{color:var(--muted)}.long-range-dwd-values b{font-variant-numeric:tabular-nums}.long-range-dwd-values em{font-style:normal;font-weight:650}.long-range-dwd-values .quality-better{color:#3fae72}.long-range-dwd-values .quality-similar{color:var(--muted)}.long-range-dwd-values .quality-worse{color:#df6b6b}.long-range-dwd-values .quality-unknown{color:#d89b27}.long-range-dwd>footer,.long-range-dwd.pending>small{color:var(--muted)}
 .long-range-c3s-status{display:block;margin-top:2px;color:var(--muted)}.long-range-model-strip article.live{border-color:color-mix(in srgb,#39a96b 38%,var(--border));background:color-mix(in srgb,#39a96b 6%,var(--surface))}
 .density-compact .module-shell-toggle{padding:12px 14px}.density-compact .module-shell-content{padding:0 9px 9px}.density-compact .long-range-panel{gap:9px}.density-compact .long-range-grid>article,.density-compact .long-range-overview,.density-compact .long-range-models{padding:9px}.density-comfortable .module-shell-toggle{padding:17px 19px}.density-comfortable .module-shell-content{padding:0 15px 15px}.density-comfortable .long-range-panel{gap:14px}
 @media(max-width:820px){.long-range-dwd-periods{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -4003,10 +4037,17 @@ html[data-mid-density="comfortable"]{
 .trend-chart-toolbar.section-sticky-controls,.rain-chart-toolbar.section-sticky-controls,.wind-trend-toolbar.section-sticky-controls{padding:6px 8px;margin-inline:-2px}
 
 /* MID v0.9.41.2 · mobiles Temperatur-Ensemble-Tooltip: lesbare Metazeilen ohne Größenänderung */
+@media(max-width:620px){
+  .compact-trend-tooltip .trend-tooltip-meta .tooltip-meta-line{
+    align-items:start!important;
+  }
+}
 
 /* MID v0.9.41.3 · mobile Temperatur-Ensemble-Metazeilen rechtsbündig und kollisionsfrei */
 @media(max-width:620px){
   .compact-trend-tooltip .trend-tooltip-meta .tooltip-meta-line{
+    grid-template-columns:76px minmax(0,1fr)!important;
+    column-gap:8px!important;
     row-gap:1px!important;
     align-items:baseline!important;
   }
@@ -4031,6 +4072,12 @@ html[data-mid-density="comfortable"]{
     line-height:1.18!important;
   }
 }
+@media(max-width:360px){
+  .compact-trend-tooltip .trend-tooltip-meta .tooltip-meta-line{
+    grid-template-columns:72px minmax(0,1fr)!important;
+    column-gap:7px!important;
+  }
+}
 
 
 /* MID v0.9.41.4 · Event-Wetterplaner + helle Schneefallgrenze */
@@ -4039,16 +4086,17 @@ html[data-mid-density="comfortable"]{
 .event-timeline{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(108px,1fr);gap:10px;overflow:auto;padding-bottom:4px}.event-timeline article{display:grid;justify-items:center;gap:5px;padding:12px 10px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,.03) 100%);border:1px solid rgba(255,255,255,.08);text-align:center}.event-timeline time{font-size:.75rem;font-weight:650;color:#cde2f7}.event-timeline strong{font-size:1.25rem;color:#fff}.event-timeline small{color:#d9e7f4;line-height:1.25}
 @media(max-width:430px){.dashboard-section-quick{grid-template-columns:repeat(5,minmax(0,1fr))}.event-timeline{grid-auto-columns:minmax(96px,1fr)}}
 
-.danger-lite{border-color:rgba(255,102,102,.22)!important;background:rgba(255,102,102,.06)!important}
+.danger-lite{border-color:rgba(255,102,102,.22)!important;color:#ff9d9d!important;background:rgba(255,102,102,.06)!important}
 
 /* MID v0.9.42.0 · unaufdringliches Event-Center in der Top-Leiste */
 .event-center-header-control{position:relative;display:grid;place-items:center}
 .compact-actions .event-center-header-button{position:relative;display:grid!important;place-items:center;width:42px;height:42px;padding:0;color:var(--text);transition:color .16s ease,background .16s ease,box-shadow .16s ease}
+.compact-actions .event-center-header-button.has-update{color:#ff6f6f;background:color-mix(in srgb,#ff5f5f 11%,var(--s3));box-shadow:inset 0 0 0 1px color-mix(in srgb,#ff6565 22%,transparent)}
 .event-center-header-button>i{position:absolute;top:7px;right:7px;width:8px;height:8px;border:2px solid var(--surface);border-radius:50%;background:#ff4f4f;box-shadow:0 0 0 3px rgba(255,79,79,.12);pointer-events:none}
 @media(max-width:700px){.compact-actions .event-center-header-button{width:40px;height:40px}}
 
 /* MID v0.9.43.0 · Event-Center/Planer: Mehrfachfavoriten, Theme-Harmonisierung, kompakte Methodik und Flugwetter-Hazards */
-:root{--event-favorite:#ffd166}
+:root{--event-danger:#ff9b92;--event-watch:#ffd37a;--event-info:#91d8ff;--event-favorite:#ffd166;--event-good:#70dfa0}
 :root[data-theme=light]{--event-danger:#a8322a;--event-watch:#7b5600;--event-info:#006f9f;--event-favorite:#8a6200;--event-good:#167749}
 .danger-lite{border-color:color-mix(in srgb,#c93c35 28%,var(--border))!important;color:var(--event-danger)!important;background:color-mix(in srgb,#c93c35 7%,var(--surface))!important}
 :root[data-theme=light] .event-timeline strong{color:var(--text)}
@@ -4176,7 +4224,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* MID v0.9.53.43 · Designsystem: semantische Farben, Typografie, Radien, Abstände und gemeinsame UI-Primitiven */
 :root{
  --mid-space-1:4px;--mid-space-2:6px;--mid-space-3:8px;--mid-space-4:10px;--mid-space-5:12px;--mid-space-6:14px;--mid-space-7:16px;--mid-space-8:20px;--mid-space-9:24px;
- --mid-radius-compact:10px;--mid-radius-control:12px;--mid-radius-panel:16px;--mid-radius-card:20px;--mid-radius-pill:999px;--mid-line-compact:1.25;
+ --mid-radius-compact:10px;--mid-radius-control:12px;--mid-radius-panel:16px;--mid-radius-card:20px;--mid-radius-pill:999px;
+ --mid-text-micro:9.5px;--mid-text-xs:10px;--mid-text-sm:11px;--mid-text-meta:12px;--mid-text-body:12.5px;--mid-text-label:13px;--mid-line-compact:1.25;
  --mid-status-good:#57d58a;--mid-status-watch:#ffd37a;--mid-status-caution:#ff9b92;--mid-status-info:#91d8ff;--mid-status-neutral:var(--muted);
  --mid-status-good-bg:color-mix(in srgb,var(--mid-status-good) 12%,var(--surface));
  --mid-status-watch-bg:color-mix(in srgb,var(--mid-status-watch) 12%,var(--surface));
@@ -4409,6 +4458,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 .detaillegend i.apparent{background:repeating-linear-gradient(90deg,var(--apparent-line) 0 5px,transparent 5px 9px)!important}
 .detaillegend i.probability{background:repeating-linear-gradient(90deg,var(--param-precipitation) 0 4px,transparent 4px 7px)!important}
 .detaillegend i.pressureline{background:var(--param-pressure)!important}
+.detaillegend i.precipitation-bar{background:linear-gradient(90deg,var(--param-precipitation) 0 25%,var(--param-precipitation-snow) 25% 50%,var(--param-precipitation-mixed) 50% 75%,var(--param-precipitation-storm) 75% 100%)!important}
 
 /* MID v0.9.77.25 – Season: kompakter Modell-Overlay statt Katalog-/Statuskarten */
 .long-range-model-comparison{display:grid;gap:10px}.long-range-model-overlay{display:grid;gap:9px;min-width:0}.long-range-model-overlay>header{display:flex;align-items:center;gap:8px}.long-range-model-overlay>header>div{display:grid;gap:2px}.long-range-model-overlay>header small{color:var(--muted)}.long-range-model-line-legend{display:flex;flex-wrap:wrap;gap:5px 10px;padding:0 4px 2px}.long-range-model-line-legend>span{display:grid;grid-template-columns:18px auto;grid-template-areas:"line label" "line meta";align-items:center;column-gap:5px;min-width:0}.long-range-model-line-legend i{grid-area:line;width:18px;height:0;border-top-width:2.5px;border-top-style:solid}.long-range-model-line-legend b{grid-area:label}.long-range-model-line-legend small{grid-area:meta;color:var(--muted)}.long-range-comparison-metric{max-width:430px}
@@ -4920,6 +4970,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 
 /* v0.9.79.15 cascade lock: spätere Modern-Module dürfen das gemeinsame UI-Raster nicht zurücksetzen. */
 @media(max-width:850px){.navigation-bottom-tabs .dashboard-bottom-tabs button::before{content:"";position:absolute;top:1px;left:50%;width:18px;height:3px;border-radius:999px;background:var(--primary);opacity:0;transform:translateX(-50%) scaleX(.45);transition:opacity .16s ease,transform .16s ease}.navigation-bottom-tabs .dashboard-bottom-tabs button.active::before{opacity:1;transform:translateX(-50%) scaleX(1)}}
+@media(max-width:850px) and (orientation:landscape){}
 
 /* MID v0.9.80.4 · Klima-/Widget-Verträge */
 .climate-summary-detail{grid-column:2;display:block;color:var(--muted);font-size:.75rem;font-style:normal;line-height:1.25}
@@ -4930,7 +4981,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 .weatherwidget.modern.compact .widgetmeta-sun>b{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:16px;line-height:1;white-space:nowrap}
 .weatherwidget.modern.compact .widgetmeta-sun>b>svg{flex:0 0 auto}
 .climate-cloud-shares .climate-cloud-stack .clear{background:#f4f7f9}.climate-cloud-shares .climate-cloud-stack .few{background:#dce2e6}.climate-cloud-shares .climate-cloud-stack .medium{background:#b8c0c6}.climate-cloud-shares .climate-cloud-stack .high{background:#87939c}.climate-cloud-shares .climate-cloud-stack .overcast{background:#596773}
-.climate-cloud-legend span{min-height:44px;padding:6px 7px;border:1px solid color-mix(in srgb,var(--border) 92%,transparent);border-radius:9px;background:color-mix(in srgb,var(--surface) 96%,var(--s2));color:var(--text)!important}
+.climate-cloud-legend span{min-height:44px;padding:6px 7px;border:1px solid color-mix(in srgb,var(--border) 92%,transparent);border-radius:9px;background:color-mix(in srgb,var(--surface) 96%,var(--s2));color:var(--text)!important;line-height:1.18}
 .climate-cloud-legend span.clear,.climate-cloud-legend span.few,.climate-cloud-legend span.medium,.climate-cloud-legend span.high,.climate-cloud-legend span.overcast{background:color-mix(in srgb,var(--surface) 96%,var(--s2))}
 .climate-cloud-legend .clear i{background:#f4f7f9}.climate-cloud-legend .few i{background:#dce2e6}.climate-cloud-legend .medium i{background:#b8c0c6}.climate-cloud-legend .high i{background:#87939c}.climate-cloud-legend .overcast i{background:#596773}
 .climate-cloud-legend b{color:var(--text)!important;font-weight:650}.climate-cloud-legend i{border-color:color-mix(in srgb,var(--text) 18%,var(--border))}
@@ -5037,6 +5088,10 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{
   -webkit-backdrop-filter:blur(28px) saturate(1.24);
  }
+ .navigation-bottom-tabs .dashboard-bottom-tabs button{min-height:54px!important;border-radius:19px!important;transition:background-color .16s ease,color .16s ease,transform .16s ease}
+}
+@media(max-width:850px) and (orientation:landscape){
+ .navigation-bottom-tabs .dashboard-bottom-tabs button{min-height:46px!important}
 }
 @media(max-width:850px) and (prefers-reduced-transparency:reduce){
  .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -5161,11 +5216,12 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 
 /* MID v0.9.84.68 · UI-Audit: Ensemble-Offenlegung und Prognose-Kompass lesbarer */
 .ensemble-advanced-toggle{min-height:40px}
-.ensemble-advanced-toggle small{line-height:1.2}
-.ensemble-advanced-toggle em{line-height:1.35}
+.ensemble-advanced-toggle small{font-size:var(--mid-text-micro);line-height:1.2}
+.ensemble-advanced-toggle em{font-size:var(--mid-text-xs);line-height:1.35}
 .model-change-radar .ensemble-advanced-body>footer{line-height:1.45}
 .ensemble-scenarios>.ensemble-advanced-body>p{line-height:1.45}
-.ensemble-forecast-compass>div small,.ensemble-forecast-compass>div em{line-height:1.35}
+.ensemble-forecast-compass>header small{font-size:var(--mid-text-micro)}
+.ensemble-forecast-compass>div small,.ensemble-forecast-compass>div em{font-size:var(--mid-text-micro);line-height:1.35}
 .consistency-legend.simple>span{font-size:var(--mid-text-micro);line-height:1.3}
 .quickfacts .quickfact.weather>small,.model-change-models{font-size:var(--mid-text-micro);line-height:1.25}
 @media(pointer:coarse){.ensemble-advanced-toggle{min-height:44px}}
@@ -5225,6 +5281,8 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 
 /* Mobile Navigation: fünf Bereiche bleiben sichtbar, mit iOS-typischer Trefffläche und lesbarem Label. */
 @media(max-width:850px){
+ .navigation-bottom-tabs .dashboard-bottom-tabs button{min-height:58px!important;padding:5px 4px!important;border-radius:18px!important;}
+ .navigation-bottom-tabs .dashboard-bottom-tabs button svg{width:21px;height:21px}
  .navigation-bottom-tabs .modern-planner-hub>header small{font-size:11px}
  .navigation-bottom-tabs .modern-planner-hub>header p{font-size:12px;line-height:1.4}
  .navigation-bottom-tabs .modern-planner-hub>header>button{min-height:44px;font-size:11px}
@@ -5692,6 +5750,15 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  .navigation-bottom-tabs .settings-header .brand{
   justify-self:start;
  }
+ .settings-header .compact-actions,
+ .navigation-bottom-tabs .settings-header .compact-actions{
+  grid-area:actions;
+  justify-self:end!important;
+  min-width:0;
+  gap:4px!important;
+ }
+ .settings-header .search-stack,
+ .navigation-bottom-tabs .settings-header .search-stack{grid-area:search;min-width:0;width:100%}
 }
 @media(max-width:350px){
  .settings-header .compact-actions,
@@ -5866,7 +5933,12 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 @media(max-width:430px){
  .top.settings-header,
  .navigation-bottom-tabs>.top.settings-header{
+  grid-template-columns:minmax(0,1fr) max-content!important;
+  grid-template-areas:'brand actions' 'search search'!important;
   justify-content:stretch!important;
+  align-items:center!important;
+  column-gap:8px!important;
+  row-gap:8px!important;
  }
  .settings-header .compact-actions,
  .navigation-bottom-tabs .settings-header .compact-actions{
@@ -6151,12 +6223,12 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
   transition:transform .18s ease,color .16s ease!important;
  }
  .navigation-bottom-tabs .dashboard-bottom-tabs button span{
-  overflow-wrap:normal!important;
   display:block!important;
   justify-self:center!important;
   width:auto!important;
   max-width:100%!important;
   word-break:keep-all!important;
+  overflow-wrap:normal!important;
   hyphens:none!important;
   text-align:center!important;
  }
@@ -6174,7 +6246,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  .navigation-bottom-tabs .dashboard-bottom-tabs button{padding-inline:1px!important;border-radius:17px!important}
 }
 @media(max-width:850px) and (orientation:landscape){
- .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{border-radius:23px!important}
+ .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{max-width:560px!important;bottom:max(6px,var(--mid-safe-bottom))!important;padding:4px 5px!important;border-radius:23px!important}
  .navigation-bottom-tabs .dashboard-bottom-tabs button{gap:1px!important;border-radius:16px!important}
 }
 @media(prefers-reduced-motion:reduce){
@@ -6236,6 +6308,9 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 
 /* MID v0.9.84.94 · Simulationssichere Bottom-Bar-Lage & geglättete Tagesansicht */
 @media(max-width:850px){
+ .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{
+  bottom:max(14px,calc(var(--mid-safe-bottom) + 2px))!important;
+ }
  .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs[data-fixed="true"]{
   transform:translate3d(0,0,0)!important;
   opacity:1!important;
@@ -6402,6 +6477,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
    vertikale Taktung statt individueller Kartenstapel. */
 html[data-mid-design='next'] .mid-page-grid{display:grid;align-content:start;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor,.mid-page-grid>.dashboard-planner-section{display:grid;min-width:0;margin:0;}
+html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor[data-dashboard-section='current']{order:-1}
 html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor>:is(.card,.module-shell,.short-term-forecast,.forecast-cockpit,.modern-map-focus-shell),html[data-mid-design='next'] .mid-page-grid>.dashboard-planner-section{margin:0!important}
 html[data-mid-design='next'] .app>footer{display:flex;align-items:center;gap:10px;min-height:48px;margin-top:var(--mid-page-gap,14px);padding:10px clamp(10px,1.8vw,18px);border-top:1px solid var(--mid-surface-line);background:color-mix(in srgb,var(--mid-surface-raised) 72%,transparent)}
 @media(min-width:851px){
@@ -6627,7 +6703,7 @@ html[data-mid-design='next'] [data-mid-view='forecast'] .forecast-date strong{fo
 html[data-mid-design='next'] [data-mid-view='forecast'] .forecast-icon{gap:8px}html[data-mid-design='next'] .forecast-icon .weather-period-icons{filter:drop-shadow(0 3px 6px rgba(21,58,84,.14))}
 html[data-mid-design='next'] [data-mid-view='forecast'] .forecast-barwrap{padding-inline:3px}html[data-mid-design='next'] .forecast-barwrap:after{content:"";display:block;height:2px;margin-top:5px;border-radius:2px;background:linear-gradient(90deg,var(--param-temperature-min),var(--param-temperature-max))}
 html[data-mid-design='next'] [data-mid-view='forecast'] .forecast-meta{font-variant-numeric:tabular-nums}html[data-mid-design='next'] .forecast-meta small{font-size:9px}
-html[data-mid-design='next'] [data-mid-view='forecast'] .forecast-inline-detail{position:relative;z-index:1}
+html[data-mid-design='next'] [data-mid-view='forecast'] .forecast-inline-detail{position:relative;z-index:1;padding:14px 16px!important;border-top:2px solid color-mix(in srgb,var(--param-wind,var(--accent)) 58%,var(--mid-surface-line))!important;background:linear-gradient(180deg,color-mix(in srgb,var(--param-wind,var(--accent)) 7%,var(--mid-surface-raised)),var(--mid-surface-base))!important}
 html[data-mid-design='next'] [data-mid-view='forecast'] .forecast-inline-detail-head:before{content:"GEWÄHLTER TAG · ZEIT-LUPE";display:block;color:var(--muted);font-weight:900}
 html[data-mid-design='next'] [data-mid-view='forecast'] .forecast-inline-detail-grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}html[data-mid-design='next'] .forecast-inline-detail-row.active{box-shadow:inset 3px 0 0 var(--param-wind,var(--accent));background:color-mix(in srgb,var(--param-wind,var(--accent)) 7%,var(--mid-surface-base))!important}
 @media(max-width:900px){html[data-mid-design='next'] [data-mid-view='forecast'] .forecastrow{grid-template-columns:64px minmax(0,1fr) minmax(118px,1fr);gap:8px}html[data-mid-design='next'] .forecast-meta{grid-column:2}html[data-mid-design='next'] .forecast-hazards{grid-column:3;grid-row:1 / span 2}html[data-mid-design='next'] [data-mid-view='forecast'] .forecast-inline-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -6637,9 +6713,10 @@ html[data-mid-design='next'] [data-mid-view='forecast'] .forecast-inline-detail-
 /* Warnungen sind ein eigenständiger Zeitverlauf: amtliche Lage und MID-Analyse
    bleiben fachlich getrennt, aber als ein klarer Ereigniseinstieg erreichbar. */
 html[data-mid-design='next'] .warnings-responsive-shell{overflow:hidden;border:1px solid var(--mid-surface-line);border-top:3px solid color-mix(in srgb,var(--warning-color,#d66a52) 68%,var(--mid-surface-line));border-radius:var(--mid-content-radius);background:var(--mid-surface-base)}
+html[data-mid-design='next'] .warnings-hybrid-head{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:11px;padding:14px 15px!important;border-bottom:1px solid var(--mid-surface-line);background:color-mix(in srgb,var(--mid-surface-raised) 84%,transparent)}
 html[data-mid-design='next'] .warnings-hybrid-head:before{content:"";grid-column:1;grid-row:1/-1;width:2px;height:100%;border-radius:2px;background:linear-gradient(var(--warning-color,#d66a52),transparent)}
 html[data-mid-design='next'] .warnings-hybrid-icon{grid-column:1;grid-row:1/-1;margin-left:8px}html[data-mid-design='next'] .warnings-hybrid-head small{font-size:.75rem;font-weight:650;letter-spacing:.12em}html[data-mid-design='next'] .warnings-hybrid-head span{font-variant-numeric:tabular-nums}
-html[data-mid-design='next'] .warnings-extreme-entry{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid color-mix(in srgb,#9d5b99 38%,var(--mid-surface-line));border-radius:var(--mid-control-radius);background:color-mix(in srgb,#9d5b99 10%,var(--mid-control-surface));color:var(--text);font-size:.75rem;font-weight:650;line-height:1;white-space:nowrap}html[data-mid-design='next'] .warning-event-tab-head{justify-content:space-between}html[data-mid-design='next'] .warning-event-tab-head strong{font-size:.875rem}html[data-mid-design='next'] .warning-event-tab-head span{font-size:.75rem;font-variant-numeric:tabular-nums}html[data-mid-design='next'] .warning-event-count{flex:0 0 auto;font:900 .75rem/1 ui-monospace,SFMono-Regular,Menlo,monospace!important}html[data-mid-design='next'] .warning-event-count.active{border-color:color-mix(in srgb,#dc7c4d 48%,var(--mid-surface-line));background:color-mix(in srgb,#dc7c4d 12%,var(--mid-control-surface));color:var(--text)!important}html[data-mid-design='next'] .warning-event-track{grid-template-columns:repeat(auto-fit,minmax(232px,1fr));border-top:1px solid var(--mid-surface-line);background:var(--mid-surface-line)}html[data-mid-design='next'] .warning-event-row{min-height:68px;background:var(--mid-surface-base)}html[data-mid-design='next'] .warning-event-row:hover,html[data-mid-design='next'] .warning-event-row:focus-visible{outline:0}html[data-mid-design='next'] .warning-event-row>i{width:3px;align-self:stretch;border-radius:3px;background:#e6b64d}html[data-mid-design='next'] .warning-event-row.orange>i,html[data-mid-design='next'] .warning-event-row.medium>i{background:#e28639}html[data-mid-design='next'] .warning-event-row.red>i,html[data-mid-design='next'] .warning-event-row.high>i{background:#d95a4e}html[data-mid-design='next'] .warning-event-row.purple>i,html[data-mid-design='next'] .warning-event-row.extreme>i{background:#9d5b99}html[data-mid-design='next'] .warning-event-origin{padding:4px 5px;border:1px solid var(--mid-surface-line);border-radius:999px}html[data-mid-design='next'] .warning-event-main strong{text-overflow:ellipsis}html[data-mid-design='next'] .warning-event-main small{overflow:hidden;font-variant-numeric:tabular-nums;text-overflow:ellipsis}html[data-mid-design='next'] .warning-event-main small b{font-size:inherit}html[data-mid-design='next'] .warning-event-empty{font-size:.75rem}
+html[data-mid-design='next'] .warnings-extreme-entry{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid color-mix(in srgb,#9d5b99 38%,var(--mid-surface-line));border-radius:var(--mid-control-radius);background:color-mix(in srgb,#9d5b99 10%,var(--mid-control-surface));color:var(--text);font-size:.75rem;font-weight:650;line-height:1;white-space:nowrap}html[data-mid-design='next'] .warning-event-tab-head{justify-content:space-between}html[data-mid-design='next'] .warning-event-tab-head strong{font-size:.875rem}html[data-mid-design='next'] .warning-event-tab-head span{font-size:.75rem;font-variant-numeric:tabular-nums}html[data-mid-design='next'] .warning-event-count{flex:0 0 auto;font:900 .75rem/1 ui-monospace,SFMono-Regular,Menlo,monospace!important}html[data-mid-design='next'] .warning-event-count.active{border-color:color-mix(in srgb,#dc7c4d 48%,var(--mid-surface-line));background:color-mix(in srgb,#dc7c4d 12%,var(--mid-control-surface));color:var(--text)!important}html[data-mid-design='next'] .warning-event-track{grid-template-columns:repeat(auto-fit,minmax(232px,1fr));border-top:1px solid var(--mid-surface-line);background:var(--mid-surface-line)}html[data-mid-design='next'] .warning-event-row{position:relative;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:8px;min-height:68px;padding:10px 12px;border:0;background:var(--mid-surface-base);color:var(--text);text-align:left}html[data-mid-design='next'] .warning-event-row:hover,html[data-mid-design='next'] .warning-event-row:focus-visible{outline:0}html[data-mid-design='next'] .warning-event-row>i{width:3px;align-self:stretch;border-radius:3px;background:#e6b64d}html[data-mid-design='next'] .warning-event-row.orange>i,html[data-mid-design='next'] .warning-event-row.medium>i{background:#e28639}html[data-mid-design='next'] .warning-event-row.red>i,html[data-mid-design='next'] .warning-event-row.high>i{background:#d95a4e}html[data-mid-design='next'] .warning-event-row.purple>i,html[data-mid-design='next'] .warning-event-row.extreme>i{background:#9d5b99}html[data-mid-design='next'] .warning-event-origin{padding:4px 5px;border:1px solid var(--mid-surface-line);border-radius:999px}html[data-mid-design='next'] .warning-event-main strong{text-overflow:ellipsis}html[data-mid-design='next'] .warning-event-main small{overflow:hidden;font-variant-numeric:tabular-nums;text-overflow:ellipsis}html[data-mid-design='next'] .warning-event-main small b{font-size:inherit}html[data-mid-design='next'] .warning-event-empty{font-size:.75rem}
 html[data-mid-design='next'] .extreme-outlook-panel .extreme-outlook-panel{padding:.75rem 0 0;border:0;border-radius:0}html[data-mid-design='next'] .extreme-outlook-panel{padding:clamp(.75rem,2vw,1.25rem);border:1px solid var(--mid-surface-line);border-top:3px solid #9d5b99;border-radius:var(--mid-content-radius);background:var(--mid-surface-base);box-shadow:none}
 html[data-mid-design='next'] .extreme-selected-region dt{overflow-wrap:anywhere;hyphens:auto}
 @media(max-width:620px){html[data-mid-design='next'] .warnings-hybrid-head{padding:12px!important}html[data-mid-design='next'] .warnings-extreme-entry{justify-content:center;margin-top:2px}html[data-mid-design='next'] .warnings-hybrid-head>div{grid-column:2}html[data-mid-design='next'] .warnings-hybrid-icon{grid-column:1}html[data-mid-design='next'] .warning-event-tab-head{padding-inline:12px}html[data-mid-design='next'] .warning-event-track{grid-template-columns:1fr}html[data-mid-design='next'] .warning-event-row{min-height:64px;padding-inline:10px}html[data-mid-design='next'] .warning-event-main strong{font-size:.75rem}html[data-mid-design='next'] .warning-event-main small{font-size:.75rem}}
@@ -7022,11 +7099,13 @@ html[data-mid-design='next'] .modern-map-focus-shell,html[data-mid-design='next'
 
 /* P3/P4 — only the selected top-level workspace owns the canvas. */
 html[data-mid-design='next'] .navigation-bottom-tabs:not([data-modern-workspace='plan']) #mid-modern-planner,html[data-mid-design='next'] .navigation-bottom-tabs:not([data-modern-workspace='plan']) .dashboard-planner-section{display:none!important}
+html[data-mid-design='next'] .modern-map-focus-shell{overflow:hidden;border:1px solid var(--c7-line)!important;border-radius:var(--c7-radius)!important;background:var(--c7-panel)!important}
 html[data-mid-design='next'] .modern-planner-hub{border:1px solid var(--c7-line)!important;border-radius:var(--c7-radius)!important;background:var(--c7-panel)!important}
 
 /* P5 — phone, tablet and touch-safe overrides. */
 @media (max-width:850px){
   html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{
+    left:max(8px,var(--mid-safe-left))!important;right:max(8px,var(--mid-safe-right))!important;
     bottom:calc(8px + var(--mid-safe-bottom))!important;transform:translate3d(0,0,0)!important;
   }
 }
@@ -7069,11 +7148,12 @@ html[data-mid-design='next'] .modern-planner-actions>button{border-radius:18px!i
    dieselbe ruhige Bedienhierarchie wie die Konzeptansicht. */
 html[data-mid-design='next'] .modern-map-focus-shell .composite-focus-mode{padding:clamp(10px,1.7vw,20px)!important}
 html[data-mid-design='next'] .modern-map-focus-shell .composite-view-tabs{
- display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px!important;
  border:1px solid color-mix(in srgb,var(--c7c-line) 56%,transparent)!important;border-radius:19px!important;
  background:color-mix(in srgb,var(--c7c-raised) 78%,transparent)!important;
 }
-html[data-mid-design='next'] .modern-map-focus-shell .composite-view-tabs>button{border-radius:14px!important;justify-content:flex-start!important;
+html[data-mid-design='next'] .modern-map-focus-shell .composite-view-tabs>button{
+ min-height:56px!important;border-radius:14px!important;justify-content:flex-start!important;padding:9px 12px!important;
 }
 html[data-mid-design='next'] .modern-map-focus-shell .composite-view-tabs>button.active{
  border-color:transparent!important;background:var(--primary)!important;color:#fff!important;
@@ -7098,9 +7178,17 @@ html[data-mid-design='next'] .modern-map-focus-shell .composite-data-state{
 }
 /* Kurzfrist ist eine Zeitmatrix: ein durchgehender Datenkörper statt einer
    Reihe einzelner Kacheln. Nur der ausgewählte Zeitpunkt wird hervorgehoben. */
-html[data-mid-design='next'] .short-term-strip{grid-auto-flow:column;grid-auto-columns:minmax(92px,1fr);
+html[data-mid-design='next'] .short-term-matrix>header{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:8px 10px;
+ border-bottom:1px solid color-mix(in srgb,var(--c7c-line) 38%,transparent);background:color-mix(in srgb,var(--c7c-raised) 62%,transparent);
+ color:var(--muted);font-size:9px;font-weight:850;letter-spacing:.07em;text-transform:uppercase;
 }
-html[data-mid-design='next'] .short-term-strip>button{align-content:start;margin:0!important;
+html[data-mid-design='next'] .short-term-strip{
+ display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(92px,1fr);overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:inline proximity;
+ background:transparent!important;
+}
+html[data-mid-design='next'] .short-term-strip>button{grid-template-rows:24px 34px 30px minmax(34px,auto) minmax(34px,auto);align-content:start;gap:4px;
+ min-width:92px;min-height:178px;margin:0!important;padding:9px 7px!important;scroll-snap-align:start;border-right:1px solid color-mix(in srgb,var(--c7c-line) 34%,transparent)!important;color:var(--text)!important;
 }
 html[data-mid-design='next'] .short-term-strip>button.active{
  position:relative;
@@ -7133,6 +7221,7 @@ html[data-mid-design='next'] .composite-frame-markers>i.forecast{background:#735
  html[data-mid-design='next'] .modern-map-focus-shell .composite-layer-toolbar{padding:9px!important;border-radius:16px!important}
  html[data-mid-design='next'] .modern-map-focus-shell .composite-layer-switches{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  html[data-mid-design='next'] .modern-map-focus-shell .composite-switch.compact{min-height:58px!important}
+ html[data-mid-design='next'] .short-term-matrix>header{padding-inline:8px}
  html[data-mid-design='next'] .short-term-strip{grid-auto-columns:86px!important}
  html[data-mid-design='next'] .short-term-strip>button{padding-inline:5px!important}
 }
@@ -7155,9 +7244,16 @@ html[data-mid-design='next'][data-theme='dark'][data-mid-design='next']{
 /* The header becomes a compact control dock; the weather data starts below it. */
 html[data-mid-design='next'] .top.settings-header .brand{padding-inline:7px}
 html[data-mid-design='next'] .top.settings-header .brand-logo{filter:none}
-html[data-mid-design='next'] .top.settings-header .secondary.locate,
-html[data-mid-design='next'] .top.settings-header .compact-actions>button{ box-shadow:none!important;
+html[data-mid-design='next'] .top.settings-header .search-input-shell{
+ min-height:52px; border-radius:17px!important; border-color:var(--c8-line)!important;
+ background:var(--c8-raised)!important;
 }
+html[data-mid-design='next'] .top.settings-header .secondary.locate,
+html[data-mid-design='next'] .top.settings-header .compact-actions>button{
+ min-width:48px; min-height:48px; border-radius:16px!important; border-color:var(--c8-line)!important;
+ background:var(--c8-raised)!important; box-shadow:none!important;
+}
+html[data-mid-design='next'] .header-favorites .favorite-bubbles>button{ border-radius:14px!important}
 
 /* Location is an information strip, never another hero card. */
 html[data-mid-design='next'] .mid-page-grid{gap:12px!important}
@@ -7172,7 +7268,8 @@ html[data-mid-design='next'] .modern-map-focus-shell :is(.composite-view-tabs,.c
 /* The mobile bar is visibly floating, while desktop keeps its dedicated rail. */
 @media(max-width:850px){
  html[data-mid-design='next'] .top.settings-header .brand-expanded{display:none!important}
- html[data-mid-design='next'] .dashboard-section-quick.dashboard-bottom-tabs{left:50%!important; transform:translateX(-50%)!important; border:1px solid var(--c8-line)!important; background:color-mix(in srgb,var(--surface) 88%,transparent)!important; box-shadow:0 18px 42px rgba(7,33,54,.18)!important; backdrop-filter:blur(20px) saturate(1.1)}
+ html[data-mid-design='next'] .dashboard-section-quick.dashboard-bottom-tabs{left:50%!important; bottom:max(11px,env(safe-area-inset-bottom))!important; width:calc(100% - 22px)!important; transform:translateX(-50%)!important; border:1px solid var(--c8-line)!important; border-radius:22px!important; background:color-mix(in srgb,var(--surface) 88%,transparent)!important; box-shadow:0 18px 42px rgba(7,33,54,.18)!important; backdrop-filter:blur(20px) saturate(1.1)}
+ html[data-mid-design='next'] .dashboard-bottom-tabs button{min-height:58px!important; border-radius:16px!important}
  html[data-mid-design='next'] .dashboard-bottom-tabs button.active{background:color-mix(in srgb,var(--primary) 15%,var(--c8-paper))!important; box-shadow:inset 0 3px 0 var(--primary)!important}
 }
 @media(prefers-reduced-motion:reduce){html[data-mid-design='next'] .top.settings-header{backdrop-filter:none}}
@@ -7181,6 +7278,14 @@ html[data-mid-design='next'] .modern-map-focus-shell :is(.composite-view-tabs,.c
    This layer deliberately removes duplicate current-condition presentation and
    turns the location block into a compact context header. Parameter colours and
    meteorological source logic stay untouched. */
+html[data-mid-design='next'] .top.settings-header .search-input-shell{
+ min-height:48px!important;
+}
+html[data-mid-design='next'] .top.settings-header .secondary.locate,
+html[data-mid-design='next'] .top.settings-header .compact-actions>button{
+ min-width:44px!important;
+ min-height:44px!important;
+}
 
 /* The location belongs before the weather statement and is context, not content. */
 /* Current precip/hazard information already has its proper place in the current
@@ -7197,6 +7302,27 @@ html[data-mid-design='next'] .modern-map-focus-shell :is(.composite-view-tabs,.c
 
 /* Preserve room for the floating mobile navigation. It may never cover weather
    values, cards, data status or the footer. */
+@media(max-width:850px){
+ html[data-mid-design='next'] .top.settings-header{
+  width:calc(100% - 16px)!important;
+  margin-top:6px!important;
+  padding:7px!important;
+ }
+ html[data-mid-design='next'] .top.settings-header .search-input-shell{
+  min-height:46px!important;
+ }
+ html[data-mid-design='next'] .top.settings-header .secondary.locate,
+ html[data-mid-design='next'] .top.settings-header .compact-actions>button{
+  min-width:44px!important;
+  min-height:44px!important;
+ }
+ html[data-mid-design='next'] .mid-page-grid{
+  padding-bottom:calc(116px + env(safe-area-inset-bottom))!important;
+ }
+ html[data-mid-design='next'] .app>footer{
+  margin-bottom:calc(96px + env(safe-area-inset-bottom))!important;
+ }
+}
 
 /* MID-C11 · Heute: a single calm 24-hour timeline.
    Meteorological values, source semantics and warning thresholds are untouched.
@@ -7610,7 +7736,9 @@ html[data-mid-design='next'] .forecast-cockpit.modern-workspace>footer{
  margin:0!important;
  padding:8px 14px!important;
  border:0!important;
+ border-top:1px solid var(--c8-line)!important;
  border-radius:0!important;
+ background:color-mix(in srgb,var(--c8-raised) 62%,transparent)!important;
  color:var(--muted)!important;
  box-shadow:none!important;
 }
@@ -7685,6 +7813,9 @@ html[data-mid-design='next'] .cockpit-focus-card.fourteen small{
 
 
 @media(max-width:850px){
+ html[data-mid-design='next'] .forecast-cockpit.modern-workspace>footer{
+  padding:7px 10px calc(7px + env(safe-area-inset-bottom))!important;
+ }
  html[data-mid-design='next'] .cockpit-focus-card.fourteen{
   grid-template-columns:1fr!important;
  }
@@ -7736,12 +7867,18 @@ html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor[data-dashb
   min-width:0!important;
   padding:0 2px!important;
  }
+ html[data-mid-design='next'] .top.settings-header .brand-logo{
+  width:30px!important;
+  height:30px!important;
+  border-radius:9px!important;
+ }
  html[data-mid-design='next'] .top.settings-header .compact-actions{
   grid-area:actions!important;
   justify-self:end!important;
  }
  html[data-mid-design='next'] .top.settings-header .compact-actions>button{
   padding:0!important;
+  border-radius:11px!important;
  }
  html[data-mid-design='next'] .top.settings-header .search-stack{
   grid-area:search!important;
@@ -7749,12 +7886,22 @@ html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor[data-dashb
   grid-row:auto!important;
   min-width:0!important;
  }
+ html[data-mid-design='next'] .top.settings-header .search{
+  grid-template-columns:minmax(0,1fr) 36px!important;
+ }
+ html[data-mid-design='next'] .top.settings-header .search-input-shell{
+  min-height:36px!important;
+  height:36px!important;
+  padding:0 8px!important;
+  border-radius:11px!important;
+ }
  html[data-mid-design='next'] .top.settings-header .search-input-shell>svg{width:16px!important;height:16px!important}
  html[data-mid-design='next'] .top.settings-header .search input{
   font-size:12px!important;
  }
  html[data-mid-design='next'] .top.settings-header .secondary.locate{
   padding:0!important;
+  border-radius:11px!important;
  }
  html[data-mid-design='next'] .top.settings-header .secondary.locate span{display:none!important}
  html[data-mid-design='next'] .top.settings-header .header-favorites{
@@ -7769,6 +7916,10 @@ html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor[data-dashb
   border:0!important;
   background:transparent!important;
  }
+ html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button{
+  padding:4px 7px!important;
+  border-radius:10px!important;
+ }
  html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button small{display:none!important}
  html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button span{font-size:9.5px!important}
  html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button b{padding:2px 4px!important}
@@ -7778,6 +7929,7 @@ html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor[data-dashb
 
  /* Location/warning context is a narrow strip directly above Aktuell. Region and
     exact coordinate metadata remain available in the single-line meta field. */
+ html[data-mid-design='next'] .mid-page-grid{gap:7px!important;padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
 
  /* Current conditions become one compact atmosphere panel. */
  /* Near-term precipitation and source quality stay visible, but use the same
@@ -7800,6 +7952,11 @@ html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor[data-dashb
 
 @media(max-width:430px){
  html[data-mid-design='next'] .top.settings-header{width:calc(100% - 4px)!important}
+ html[data-mid-design='next'] .top.settings-header .compact-actions>button:nth-last-child(1){display:none!important}
+}
+
+@media(max-width:360px){
+ html[data-mid-design='next'] .top.settings-header .compact-actions>button:nth-last-child(2){display:none!important}
 }
 
 @media(prefers-reduced-motion:reduce){
@@ -7809,6 +7966,15 @@ html[data-mid-design='next'] .mid-page-grid>.dashboard-section-anchor[data-dashb
 /* MID-C13 · compact does not mean hard to tap.
    Visual density is reduced without shrinking coarse-pointer targets below the
    existing MID 36 px minimum. Reload/settings stay reachable on small phones. */
+@media(max-width:850px){
+ html[data-mid-design='next'] .top.settings-header .search{
+  grid-template-columns:minmax(0,1fr) 38px!important;
+ }
+ html[data-mid-design='next'] .top.settings-header .search-input-shell{
+  min-height:38px!important;
+  height:38px!important;
+ }
+}
 @media(max-width:430px){
  html[data-mid-design='next'] .top.settings-header .compact-actions>button:nth-last-child(1){display:grid!important}
 }
@@ -8076,7 +8242,11 @@ html[data-mid-design='next'] .short-term-strip{
  /* C13 war fachlich richtig, wurde aber bislang vom später geladenen Alt-CSS
     teilweise wieder überschrieben. C14 legt die reale Smartphone-Hierarchie fest. */
  html[data-mid-design='next'] .top.settings-header{
+  width:calc(100% - 4px)!important;
   margin:2px auto 0!important;
+  padding:4px 5px!important;
+  gap:4px 6px!important;
+  border-radius:14px!important;
  }
  html[data-mid-design='next'] .top.settings-header .brand-logo{
   height:28px!important;
@@ -8085,6 +8255,10 @@ html[data-mid-design='next'] .short-term-strip{
  html[data-mid-design='next'] .top.settings-header .compact-actions>button svg{
   width:16px!important;
   height:16px!important;
+ }
+ html[data-mid-design='next'] .top.settings-header .search{
+  grid-template-columns:minmax(0,1fr) 34px!important;
+  gap:4px!important;
  }
  html[data-mid-design='next'] .top.settings-header .search-input-shell,
  html[data-mid-design='next'] .top.settings-header .search input{
@@ -8136,7 +8310,15 @@ html[data-mid-design='next'] .short-term-strip{
 
 
 html[data-mid-design='next'] .cockpit-weather-profile{
+ min-width:0!important;
+ max-width:100%!important;
  overflow:hidden!important;
+}
+html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__stage,
+html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__canvas,
+html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__svg{
+ min-width:0!important;
+ max-width:100%!important;
 }
 html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__stage{
  overflow:hidden!important;
@@ -8172,6 +8354,10 @@ html[data-mid-design='next'] .cockpit-short-term,
 html[data-mid-design='next'] .cockpit-weather-profile,
 html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__stage{
  min-width:0!important;
+ max-width:100%!important;
+}
+html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__svg{
+ width:100%!important;
  max-width:100%!important;
 }
 
@@ -8449,6 +8635,10 @@ html[data-mid-design='next'] .top.settings-header{
  width:min(1520px,calc(100% - 24px))!important;
  margin:10px auto 0!important;
  padding:8px 10px 7px!important;
+ border:1px solid var(--d201-header-line)!important;
+ border-radius:22px!important;
+ background:color-mix(in srgb,var(--mid-control-surface) 94%,transparent)!important;
+ box-shadow:0 12px 28px rgba(3,28,51,.09)!important;
 }
 html[data-mid-design='next'][data-theme='dark'] .top.settings-header{box-shadow:0 14px 32px rgba(0,0,0,.24)!important}
 html[data-mid-design='next'] .top.settings-header .brand{
@@ -8533,16 +8723,25 @@ html[data-mid-design='next'] .header-favorites{
 }
 html[data-mid-design='next'] .header-favorites .favorite-bubbles{
  display:flex!important;
+ gap:4px!important;
  min-width:0!important;
  overflow-x:auto!important;
+ padding:1px!important;
  scrollbar-width:none!important;
  scroll-snap-type:x proximity!important;
 }
 html[data-mid-design='next'] .header-favorites .favorite-bubbles::-webkit-scrollbar{display:none!important}
 html[data-mid-design='next'] .header-favorites .favorite-bubbles>button{
  display:grid!important;
+ grid-template-columns:auto auto minmax(0,1fr) auto!important;
+ grid-template-rows:auto auto!important;
  align-items:center!important;
  flex:0 0 auto!important;
+ min-width:112px!important;
+ max-width:220px!important;
+ padding:6px 9px!important;
+ border:1px solid transparent!important;
+ border-radius:13px!important;
  color:var(--text)!important;
  scroll-snap-align:start!important;
 }
@@ -8571,8 +8770,10 @@ html[data-mid-design='next'] .header-favorites .favorite-bubbles>button>b{
 }
 html[data-mid-design='next'] .header-favorites .favorite-bubbles>button.active{
  border-color:color-mix(in srgb,var(--accent) 40%,var(--d201-header-line))!important;
+ background:color-mix(in srgb,var(--accent) 8%,var(--mid-surface-base))!important;
  box-shadow:inset 0 2px 0 var(--accent)!important;
 }
+html[data-mid-design='next'] .header-favorites .favorite-bubbles>button>svg{grid-column:2!important;grid-row:1/3!important}
 
 /* Standort ist Kontext: kompakt, aber vollständig lesbar. */
 
@@ -8801,6 +9002,7 @@ html[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__datafield
    under the floating bottom navigation. Classic remains untouched. */
 
 @media(max-width:850px){
+ html[data-mid-design='next'] .mid-page-grid{padding-bottom:calc(122px + var(--mid-safe-bottom))!important}
 
  html[data-mid-design='next'] .top.settings-header{
   width:calc(100% - 18px)!important;
@@ -8861,6 +9063,12 @@ html[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__datafield
   backdrop-filter:blur(20px) saturate(1.06)!important;
   -webkit-backdrop-filter:blur(20px) saturate(1.06)!important;
  }
+ html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button{
+  min-height:48px!important;
+  grid-template-rows:19px 12px!important;
+  border-radius:16px!important;
+ }
+ html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button svg{width:18px!important;height:18px!important}
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button.active{
   background:color-mix(in srgb,var(--primary) 11%,transparent)!important;
   box-shadow:inset 0 2px 0 var(--primary)!important;
@@ -8882,6 +9090,9 @@ html[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__datafield
    Final visual corrections from the v0.9.85.44 iPhone audit. Classic stays untouched. */
 
 @media(max-width:850px){
+ html[data-mid-design='next'] .mid-page-grid{
+  padding-bottom:calc(18px + env(safe-area-inset-bottom))!important;
+ }
 
  /* Standortkopf: Warnlage vollständig lesbar, ohne aus dem Viewport zu ragen. */
 
@@ -8895,10 +9106,20 @@ html[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__datafield
  /* Bottom-Bar: reservierter Raum passt zur realen Höhe, kein doppelter Leerraum. */
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{
   bottom:max(6px,var(--mid-safe-bottom))!important;
+  padding:4px!important;
+  border-radius:21px!important;
  }
  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-bottom-tabs button{
+  min-height:46px!important;
+  grid-template-rows:18px 11px!important;
   gap:1px!important;
+  padding:3px 2px!important;
+  border-radius:15px!important;
  }
+}
+
+
+@media(max-width:850px) and (orientation:landscape){
 }
 
 /* MID Design 2.0.1 · v0.9.85.45 · critical mobile current-view pass
@@ -9013,6 +9234,10 @@ html[data-mid-design='next']{
 }
 
 /* Forecast · one workspace, clear master/detail hierarchy. */
+html[data-mid-design='next'] .forecast-cockpit.modern-workspace{
+ border-color:var(--mid18-primary-line)!important;
+ background:var(--mid-surface-base)!important;
+}
 html[data-mid-design='next'] .forecast-cockpit.modern-workspace>.cockpit-body{
  gap:var(--mid18-hierarchy-gap)!important;
 }
@@ -9071,6 +9296,9 @@ html[data-mid-design='next'] .radarlegend.compact{
 }
 
 /* Warnings · warning state first, event trace second. */
+html[data-mid-design='next'] .warnings-responsive-shell{
+ gap:10px!important;
+}
 html[data-mid-design='next'] .warnings-hybrid-head{
  padding:13px 14px!important;
  border:1px solid var(--mid18-primary-line)!important;
@@ -9141,7 +9369,13 @@ html[data-mid-design='next'] :is(
 ){
  color:var(--muted)!important;
 }
+html[data-mid-design='next'] .forecast-source-diagnostics{
+ border-color:color-mix(in srgb,var(--mid-surface-line) 78%,transparent)!important;
+ border-radius:var(--mid18-secondary-radius)!important;
+}
 html[data-mid-design='next'] .forecast-source-diagnostics>summary{
+ min-height:38px!important;
+ background:color-mix(in srgb,var(--mid-surface-raised) 48%,transparent)!important;
  font-size:10px!important;
  color:var(--muted)!important;
 }
@@ -10639,8 +10873,11 @@ html[data-mid-design='next'] :is(
 /* Phone/tablet portrait: label first, preview below. No text/chart overlap. */
 @media(max-width:850px){
  html[data-mid-design='next'] .ensemble-metric-deck>button{
+  grid-template-rows:auto 30px!important;
   align-content:start!important;
   align-items:stretch!important;
+  gap:6px!important;
+  padding:9px 8px!important;
   text-align:left!important;
  }
  html[data-mid-design='next'] .ensemble-metric-deck>button>span{
@@ -10679,6 +10916,9 @@ html[data-mid-design='next'] :is(
 @media(max-width:390px){
  html[data-mid-design='next'] .ensemble-metric-deck{
   grid-template-columns:repeat(3,minmax(112px,1fr))!important;
+ }
+ html[data-mid-design='next'] .ensemble-metric-mini{
+  height:28px!important;
  }
 }
 /* Design Evolution 1.14: interactive chart details keep their own controls reachable. */
@@ -10722,6 +10962,7 @@ html[data-mid-design='next'] .warning-event-tab{
  max-width:100%!important;
 }
 html[data-mid-design='next'] .warning-event-track{
+ overflow-x:auto!important;
  overscroll-behavior-x:contain!important;
  -webkit-overflow-scrolling:touch;
 }
@@ -11685,11 +11926,23 @@ html[data-mid-design='next'] #current-weather-metrics>.sun-moon-card{
    Rein visuelle Geometrie; Wetterfachlogik und Datenquellen bleiben unverändert. */
 
 html[data-mid-design='next'] .cockpit-weather-profile{
+  --mid-d-profile-track-min:620px;
   scroll-margin-bottom:calc(var(--mid18-mobile-nav-reserve,76px) + 14px);
 }
 html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__stage[data-mid-profile-axis='shared-24h']{
+  width:100%;
+  max-width:100%;
   overflow-x:auto!important;
+  overflow-y:hidden!important;
+  overscroll-behavior-inline:contain;
+  scrollbar-width:thin;
   -webkit-overflow-scrolling:touch;
+  touch-action:pan-x pan-y;
+}
+html[data-mid-design='next'] .cockpit-weather-profile [data-mid-profile-track='shared-24h']{
+  width:max(100%,var(--mid-d-profile-track-min))!important;
+  min-width:var(--mid-d-profile-track-min)!important;
+  max-width:none!important;
 }
 html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__svg,
 html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__overlay,

@@ -101,8 +101,12 @@ html[data-mid-design='next'] :is(
 /* Phone/tablet portrait: label first, preview below. No text/chart overlap. */
 @media(max-width:850px){
  html[data-mid-design='next'] .ensemble-metric-deck>button{
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto 30px!important;
   align-content:start!important;
   align-items:stretch!important;
+  gap:6px!important;
+  padding:9px 8px!important;
   text-align:left!important;
  }
  html[data-mid-design='next'] .ensemble-metric-deck>button>span{
@@ -141,6 +145,9 @@ html[data-mid-design='next'] :is(
 @media(max-width:390px){
  html[data-mid-design='next'] .ensemble-metric-deck{
   grid-template-columns:repeat(3,minmax(112px,1fr))!important;
+ }
+ html[data-mid-design='next'] .ensemble-metric-mini{
+  height:28px!important;
  }
 }
 /* Design Evolution 1.14: interactive chart details keep their own controls reachable. */

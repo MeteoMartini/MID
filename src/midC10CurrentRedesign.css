@@ -2,6 +2,17 @@
    This layer deliberately removes duplicate current-condition presentation and
    turns the location block into a compact context header. Parameter colours and
    meteorological source logic stay untouched. */
+html[data-mid-design='next'] .top.settings-header .search-input-shell{
+ min-height:48px!important;
+}
+html[data-mid-design='next'] .top.settings-header .secondary.locate,
+html[data-mid-design='next'] .top.settings-header .compact-actions>button{
+ min-width:44px!important;
+ min-height:44px!important;
+}
+html[data-mid-design='next'] .header-favorites .favorite-bubbles>button{
+ min-height:44px!important;
+}
 
 /* The location belongs before the weather statement and is context, not content. */
 /* Current precip/hazard information already has its proper place in the current
@@ -18,3 +29,27 @@
 
 /* Preserve room for the floating mobile navigation. It may never cover weather
    values, cards, data status or the footer. */
+@media(max-width:850px){
+ html[data-mid-design='next'] .top.settings-header{
+  width:calc(100% - 16px)!important;
+  margin-top:6px!important;
+  padding:7px!important;
+ }
+ html[data-mid-design='next'] .top.settings-header .search-input-shell{
+  min-height:46px!important;
+ }
+ html[data-mid-design='next'] .top.settings-header .secondary.locate,
+ html[data-mid-design='next'] .top.settings-header .compact-actions>button{
+  min-width:44px!important;
+  min-height:44px!important;
+ }
+ html[data-mid-design='next'] .header-favorites .favorite-bubbles>button{
+  min-height:44px!important;
+ }
+ html[data-mid-design='next'] .mid-page-grid{
+  padding-bottom:calc(116px + env(safe-area-inset-bottom))!important;
+ }
+ html[data-mid-design='next'] .app>footer{
+  margin-bottom:calc(96px + env(safe-area-inset-bottom))!important;
+ }
+}

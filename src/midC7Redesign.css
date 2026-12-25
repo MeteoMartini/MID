@@ -26,6 +26,7 @@ html[data-mid-design='next'] .modern-map-focus-shell,html[data-mid-design='next'
   html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs button{justify-content:flex-start!important}
 }
 @media (min-width:851px) and (max-width:1120px){
+  html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{width:72px!important}
   html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs button{justify-content:center!important}
   html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs button span{display:none}
 }
@@ -34,11 +35,13 @@ html[data-mid-design='next'] .modern-map-focus-shell,html[data-mid-design='next'
 
 /* P3/P4 — only the selected top-level workspace owns the canvas. */
 html[data-mid-design='next'] .navigation-bottom-tabs:not([data-modern-workspace='plan']) #mid-modern-planner,html[data-mid-design='next'] .navigation-bottom-tabs:not([data-modern-workspace='plan']) .dashboard-planner-section{display:none!important}
+html[data-mid-design='next'] .modern-map-focus-shell{overflow:hidden;border:1px solid var(--c7-line)!important;border-radius:var(--c7-radius)!important;background:var(--c7-panel)!important}
 html[data-mid-design='next'] .modern-planner-hub{border:1px solid var(--c7-line)!important;border-radius:var(--c7-radius)!important;background:var(--c7-panel)!important}
 
 /* P5 — phone, tablet and touch-safe overrides. */
 @media (max-width:850px){
   html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs{
+    left:max(8px,var(--mid-safe-left))!important;right:max(8px,var(--mid-safe-right))!important;
     bottom:calc(8px + var(--mid-safe-bottom))!important;transform:translate3d(0,0,0)!important;
   }
 }

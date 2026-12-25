@@ -3,11 +3,23 @@
    Rein visuelle Geometrie; Wetterfachlogik und Datenquellen bleiben unverändert. */
 
 html[data-mid-design='next'] .cockpit-weather-profile{
+  --mid-d-profile-track-min:620px;
   scroll-margin-bottom:calc(var(--mid18-mobile-nav-reserve,76px) + 14px);
 }
 html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__stage[data-mid-profile-axis='shared-24h']{
+  width:100%;
+  max-width:100%;
   overflow-x:auto!important;
+  overflow-y:hidden!important;
+  overscroll-behavior-inline:contain;
+  scrollbar-width:thin;
   -webkit-overflow-scrolling:touch;
+  touch-action:pan-x pan-y;
+}
+html[data-mid-design='next'] .cockpit-weather-profile [data-mid-profile-track='shared-24h']{
+  width:max(100%,var(--mid-d-profile-track-min))!important;
+  min-width:var(--mid-d-profile-track-min)!important;
+  max-width:none!important;
 }
 html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__svg,
 html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__overlay,
