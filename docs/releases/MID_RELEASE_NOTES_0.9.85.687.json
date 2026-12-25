@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.687",
+  "date": "2026-12-25",
+  "title": "Höhenangaben bei amtlichen Warnungen, Satellit und Wetterübersicht vollständig",
+  "external": [
+    "Amtliche Warnungen des DWD und von MeteoSchweiz nennen den Höhenbereich, zum Beispiel „Nur oberhalb 1500 m“, und ordnen den gewählten Ort ein. Die Warnung bleibt immer sichtbar.",
+    "Neben dem Radar bleibt das letzte Satellitenbild sichtbar, höchstens 60 Minuten alt und mit eigener Uhrzeit.",
+    "Winter- und Sommerübersicht: Es werden nur noch Modelle mit vollständiger Übersicht angeboten.",
+    "Hoch- und Tiefdruckzentren erscheinen in allen Karten mit Isobaren."
+  ],
+  "internal": [
+    "#1390, #1391. Zwei frühere Kartenfestlegungen (kein Satellit im Nowcast, keine H/T im Synoptik-Komposit) auf Nutzerbefund geändert, Prüfungen angepasst.",
+    "Warnstufe, amtlicher Text, Zählung und Sichtbarkeit unverändert; andere Länder ohne Höhenangabe, weil die Einheit nicht geprüft ist.",
+    "Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.686: Main = mid-stable = Tag 3a7d67e62913b1242a303b3c8c50868981bc6b1e."
+  ]
+}
