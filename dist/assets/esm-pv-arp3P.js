@@ -1,1 +1,0 @@
-import{co as e}from"./index-_dhar1LZ.js";var t;{let e=t||(t={});e.Dark=`DARK`,e.Light=`LIGHT`,e.Default=`DEFAULT`}var n;{let e=n||(n={});e.None=`NONE`,e.Slide=`SLIDE`,e.Fade=`FADE`}var r=e(`StatusBar`);export{r as StatusBar,t as Style};
