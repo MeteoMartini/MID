@@ -6,12 +6,26 @@ import {decodeNativeMapGzip} from './nativeMapCompression';
 import {mercatorY} from './precipitationTotals';
 import type {NativeFieldKind,NativeFrameRef} from './nativeModelFields';
 export type SynopticFrame={hour:number;resolutionKm?:number;time:string;file:string;sha256:string;bytes:number;decodedBytes:number;encoding:'gzip-json';cloudWeather?:boolean};
-export type SynopticModel={base?:string;label:string;run:string;resolutionKm:number;license:string;frames:SynopticFrame[];cloudWeatherFrames?:SynopticFrame[];overviewFrames?:NativeFrameRef[];surface?:Partial<Record<NativeFieldKind,{unit:string;frames:NativeFrameRef[]}>>};
+export type SynopticModel={base?:string;label:string;run:string;resolutionKm:number;license:string;frames:SynopticFrame[];cloudWeatherFrames?:SynopticFrame[];overviewFrames?:NativeFrameRef[];surface?:Partial<Record<NativeFieldKind,{unit:string;frames:NativeFrameRef[]}>>;/** Terms past the end of this run, all from one earlier run that reaches further. */previous?:SynopticModel};
 type Contours={type:'FeatureCollection';features:{type:'Feature';properties:{level:number;label:string;spacingKm?:number};geometry:{type:'LineString';coordinates:number[][]}}[]};
 export type SynopticField={schema:string;model:string;run:string;time:string;resolutionKm:number;unit:string;scale:number;lats:number[];lons:number[];centers?:ModelPressureCenter[];thetae:(number|null)[];height:Contours;pressure:Contours;humidity:Contours;thetaContours?:Contours;wind:number[][];cloudWeather?:{cloudUnit:'%';weatherUnit:'WMO 4677';cloudScale:number;cloud:(number|null)[];weather:(number|null)[];sleet?:number[]}};
 export type SynopticIndex={schema:string;models:Record<string,SynopticModel>};
 export const OPTIONAL_D2_CLOUD_HOURS=Object.freeze([13,14,16,17]);
 const HOURS=[0,3,6,9,12,15,18,21,24,30,36,42,48,60,72,180,...Array.from({length:13},(_,i)=>96+i*24)],CORE_HOURS=[0,3,6,9,12,18,24,36,48],MODELS=['icon-d2','icon-eu','icon','gfs','ifs'],MAX_HORIZON:Record<string,number>={'icon-d2':48,'icon-eu':120,icon:180,gfs:384,ifs:360};
+const modelTerms=(m:SynopticModel)=>[...m.frames,...(m.cloudWeatherFrames??[]),...(m.overviewFrames??[])];
+export const synopticLastTerm=(m:SynopticModel)=>Math.max(...modelTerms(m).map(f=>Date.parse(f.time)));
+/** The kept terms with their plain file names, or undefined. A damaged addition never hides the newest run. */
+function admittedPrevious(id:string,model:SynopticModel):SynopticModel|undefined{
+ const p=model.previous,run=Date.parse(p?.run??''),end=synopticLastTerm(model);
+ if(!p||!Number.isFinite(run)||run>=Date.parse(model.run)||Date.now()-run>24*3600000||typeof p.label!=='string'||!Number.isFinite(p.resolutionKm)||!Array.isArray(p.frames)||!p.frames.length)return undefined;
+ const admit=<T extends NativeFrameRef|SynopticFrame>(frames:T[],prefix:string):T[]=>{
+  if(!Array.isArray(frames)||frames.length>40||new Set(frames.map(f=>f.hour)).size!==frames.length||frames.some(f=>!Number.isInteger(f.hour)||f.hour<0||f.hour>MAX_HORIZON[id]||Date.parse(f.time)!==run+f.hour*3600000||Date.parse(f.time)<=end||f.file!==`prev-${id}-${prefix}${String(f.hour).padStart(3,'0')}.bin`||f.encoding!=='gzip-json'||![f.bytes,f.decodedBytes].every(n=>Number.isInteger(n)&&n!>0&&n!<=12000000)||!/^[a-f0-9]{64}$/.test(f.sha256)))throw Error('Frühere Termine ungültig.');
+  return frames.map(f=>({...f,file:f.file.slice(5)}));
+ };
+ try{return {label:p.label,run:p.run,resolutionKm:p.resolutionKm,license:p.license,frames:admit(p.frames,''),
+  ...(p.cloudWeatherFrames?{cloudWeatherFrames:admit(p.cloudWeatherFrames,'cw-')}:{}),...(p.overviewFrames?{overviewFrames:admit(p.overviewFrames,'ov-')}:{}),
+  ...(p.surface?{surface:Object.fromEntries(Object.entries(p.surface).map(([kind,field])=>[kind,{unit:field!.unit,frames:admit(field!.frames,`${kind}-`)}]))}:{})}}catch{return undefined}
+}
 const sha=async(bytes:ArrayBuffer)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
 export async function loadEstablishedSynopticIndex(signal:AbortSignal){
  const {meta,base}=await readRucDataCatalog(signal),key=meta.synopticFields?.key,match=typeof key==='string'?key.match(/^runs\/[a-zA-Z0-9_-]+__synoptic_(?:optional_d2_)?([a-f0-9]{16})\/synoptic-fields\/index.json$/):null;if(!match)throw Error('Synoptik-Datenkatalog noch nicht veröffentlicht. Bitte erneut laden.');
@@ -20,7 +34,7 @@ export async function loadEstablishedSynopticIndex(signal:AbortSignal){
  for(const [id,m] of Object.entries(index.models)){const stamp=Date.parse(m.run);if(!MODELS.includes(id)||!Number.isFinite(stamp)||stamp>Date.now()+3600000||Date.now()-stamp>24*3600000||typeof m.label!=='string'||!Number.isFinite(m.resolutionKm)||m.resolutionKm<1||m.resolutionKm>100||!Array.isArray(m.frames)||m.frames.length<9||m.frames.length>30||!CORE_HOURS.every(h=>m.frames.some(f=>f.hour===h))||new Set(m.frames.map(f=>f.hour)).size!==m.frames.length||m.frames.some(f=>!(HOURS.includes(f.hour)||(id==='icon-d2'&&[1,2,4,5].includes(f.hour)))||(f.resolutionKm!==undefined&&(!Number.isFinite(f.resolutionKm)||f.resolutionKm<1||f.resolutionKm>100))||f.hour>(id==='icon'&&[6,18].includes(new Date(stamp).getUTCHours())?120:MAX_HORIZON[id])||Date.parse(f.time)!==stamp+f.hour*3600000||f.file!==`${id}-${String(f.hour).padStart(3,'0')}.bin`||f.encoding!=='gzip-json'||!Number.isInteger(f.bytes)||f.bytes<1||f.bytes>12000000||!Number.isInteger(f.decodedBytes)||f.decodedBytes<1||f.decodedBytes>12000000||!/^[a-f0-9]{64}$/.test(f.sha256)))throw Error('Modelllauf oder vollständige Termine ungültig.')}
  for(const [id,m] of Object.entries(index.models))if(m.cloudWeatherFrames!==undefined&&(!['icon-d2','icon-eu','icon'].includes(id)||!Array.isArray(m.cloudWeatherFrames)||m.cloudWeatherFrames.length>40||new Set(m.cloudWeatherFrames.map(f=>f.hour)).size!==m.cloudWeatherFrames.length||m.cloudWeatherFrames.some(f=>!Number.isInteger(f.hour)||!(f.hour>=0&&f.hour<=12||(id==='icon-d2'&&OPTIONAL_D2_CLOUD_HOURS.includes(f.hour))||[15,18,21,24,30,36,42,48].includes(f.hour)||f.hour>=60&&f.hour%12===0)||f.hour>(id==='icon'&&[6,18].includes(new Date(m.run).getUTCHours())?120:MAX_HORIZON[id])||Date.parse(f.time)!==Date.parse(m.run)+f.hour*3600000||f.file!==`${id}-cw-${String(f.hour).padStart(3,'0')}.bin`||f.encoding!=='gzip-json'||!Number.isInteger(f.bytes)||f.bytes<1||f.bytes>12000000||!Number.isInteger(f.decodedBytes)||f.decodedBytes<1||f.decodedBytes>12000000||!/^[a-f0-9]{64}$/.test(f.sha256))))throw Error('Wolken-/Wettertermine ungültig.');
  // Only the locally verified RUC loader may supply an independent asset base.
- for(const model of Object.values(index.models))delete model.base;
+ for(const [id,model] of Object.entries(index.models)){delete model.base;const previous=admittedPrevious(id,model);delete model.previous;if(previous)model.previous=previous}
  return {index,base:rucDataObjectUrl(base,key).slice(0,-10)};
 }
 /** Independent RUC failure cannot hide established models, or vice versa. */

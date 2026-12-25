@@ -18,7 +18,7 @@ try{
  assert.ok(unified.includes("eligibleCloudIsobarModel(modelId)&&cloudIsobars"));
  assert.ok(unified.includes("value.run===catalog.index.run&&value.time===cloudPressureTime"));
  assert.ok(unified.includes('linesActive?selectedCloudIsobars:null'));
- assert.ok(unified.includes('loadSynopticField(synopticCatalog.catalog.base,modelId,synopticCloudModel,frame,c.signal)'));
+ assert.ok(unified.includes('loadSynopticField(shownSynoptic.catalog.base,modelId,synopticCloudModel,frame,c.signal)'));
  assert.ok(unified.includes('synopticCloudModel?.run===cloudData.run'));
  assert.ok(unified.includes('synopticCloudModel.frames.some(f=>f.time===cloudData.time)'));
  assert.ok(unified.includes('matchingCloudIsobars(cloudData,selectedCloudIsobars)'));
