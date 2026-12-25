@@ -56,10 +56,10 @@
  border:1px solid var(--border);border-radius:.75rem;background:none;color:var(--text);font:inherit;font-size:.75rem;line-height:1.35;text-align:center;font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation;
 
  & > small{color:var(--muted);font-size:.75rem}
+ & > svg{width:1.75rem;height:1.75rem;max-width:100%}
  &[aria-expanded='true']{border-color:var(--accent);background:var(--s2)}
  &:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 }
-.now90 :global(.cockpit-now90-slot) :global(.mid-weather-pictogram){width:1.75rem;height:1.75rem}
 .now90 :global(.cockpit-now90-temp){min-width:0;max-width:100%;padding:.125rem .25rem;font-size:1rem;font-weight:600;line-height:1.2}
 .now90 :global(:is(.cockpit-now90-weather,.cockpit-now90-meta,.cockpit-now90-wind)){display:none;min-width:0;max-width:100%;color:var(--muted);overflow-wrap:anywhere}
 .now90 :global(.cockpit-now90-meta) > i{flex:none;width:.5rem;height:.5rem;border-radius:50%}

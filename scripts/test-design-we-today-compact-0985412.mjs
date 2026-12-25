@@ -66,6 +66,7 @@ assert.ok(styles.includes("opacity:.20!important;"),'Inline-Opacity muss von Fok
 const workspace=await readFile(new URL('../src/design-recoding/ShortTermWorkspace.module.css',import.meta.url),'utf8');
 for(const token of [
  '.now90 :global(.cockpit-now90-grid){display:grid;grid-template-columns:repeat(var(--now90-count),minmax(0,1fr))',
+ '& > svg{width:1.75rem;height:1.75rem;max-width:100%}',
  '.now90 :global(.mid-we-now90-selected){display:flex',
  '.headRow :global(.mid-we-parameter-controls){display:grid;grid-row:2;grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))',
  "&[aria-pressed='true'],&[aria-expanded='true']{border-color:var(--accent)",

@@ -1,3 +1,9 @@
+## MID v0.9.85.693 · 2026-12-25 · Heute: 90 Minuten ohne Scrollen, lesbares 24-h-Profil
+
+- #1407: rund 75 konkurrierende Stilregeln durch einen Eigentümer ersetzt.
+- Meteorologie, Schwellen, Warnlogik und Datenquellen unverändert.
+- Nicht geprüft: echte Geräte, VoiceOver.
+
 ## MID v0.9.85.692 · 2026-12-25 · Aktueller Niederschlag, Klimahäufigkeiten und Flugdiagnosen fachlich korrigiert
 
 - #1416, #1417, #1418, #1419.
