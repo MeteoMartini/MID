@@ -1,3 +1,9 @@
+## MID v0.9.85.691 · 2026-12-25 · ICON-Karten bis +180 h, Ausblick nach DWD-Schwellen
+
+- #1405, #1411 (Nachtrag), #1404, #1406.
+- Die drei DWD-Originalläufe werden im Source-Gate einmal statt doppelt geprüft und gleichzeitig gerechnet; die Pflichtprüfung bleibt.
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
 ## MID v0.9.85.690 · 2026-12-25 · Extremwetter-Ausblick repariert, Warnmengen und Schneemengen richtig
 
 - #1408, #1409, #1411. Warnschwellen unverändert.
