@@ -1,3 +1,11 @@
+# MID v0.9.85.683
+
+- Ort und Zeithorizonte (Ab jetzt, 7, 14, 46 Tage, Saison) stehen in einer Leiste und verdecken sich nicht mehr. Suche und Knöpfe sind auf dem Handy wieder da.
+- Amtliche Warnungen und MID-Hinweise nutzen denselben Kartenaufbau, bleiben aber klar getrennt.
+- Schrift ist in Warnungen, Klima, Bergwetter, Wasser, Reise, Events und Prognosegüte einheitlich und größer.
+- Wochen- und Saisondiagramme zeigen Werte per Antippen und Tastatur; Datenlücken heißen „keine Daten“.
+- Ein Fehler in der Karte legt nicht mehr die ganze App lahm.
+
 # MID v0.9.85.682
 
 - Fehlen Wind oder Windrichtung in den Modelldaten, zeigt MID „–“ statt Windstille oder Nordwind.

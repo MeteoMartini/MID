@@ -1,3 +1,11 @@
+## MID v0.9.85.683 · 2026-12-25 · Einheitliche Gestaltung, reparierte Kopfleiste, schnellerer Start
+
+- #1325, #1326, #1329, #1331: gemeinsame Bausteine statt Einzellösungen; rund 3.700 ersetzte oder unerreichbare CSS-Regeln entfernt.
+- Sieben Prüfungen entfernter Ansichten entfallen, weitere an den neuen Aufbau angepasst; Begründung in docs/design.
+- Absturzschutz für den Kartenbereich (Idee aus #868).
+- Vier langsame Browserprüfungen laufen mit begrenzter Parallelität statt nacheinander; Fälle, Prüfungen und Zeitlimits unverändert.
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
 ## MID v0.9.85.682 · 2026-12-25 · Fehlende Wetterdaten ehrlich anzeigen, Modelldaten zuverlässiger laden
 
 - Gesamtaudit C1 und C2. Datenkatalog: höchstens drei Versuche, nur bei 404, Prüfsumme unverändert Pflicht.
