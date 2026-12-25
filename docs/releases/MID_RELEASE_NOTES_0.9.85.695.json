@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "0.9.85.695",
+  "date": "2026-12-25",
+  "title": "Amtliche Warnungen für jeden Ort, klare Kartenlegende",
+  "external": [
+    "Amtliche Warnungen erscheinen jetzt auch für Orte, bei denen das Land nicht gespeichert ist, etwa aus geteilten Links oder älteren Favoriten.",
+    "Fällt die Ortsprognose aus, bleiben Radar und Karten nutzbar. Statt einer leeren Seite steht dort, was fehlt und was weiter funktioniert.",
+    "Ein unvollständiger Warnabruf ist als solcher erkennbar und gilt nie als Entwarnung.",
+    "Radarlegende: Jede Farbe steht am richtigen Wert; im hellen Design gut lesbar. Knöpfe, Auswahlfelder und Quellenhinweise der Karten sind einheitlich gestaltet.",
+    "Ortszeile mit Landesname und „MEZ“ statt „DE“ und „GMT+1“."
+  ],
+  "internal": [
+    "#1429, #1430.",
+    "Außerhalb Deutschlands hängt die Landbestimmung bei fehlender Angabe weiter am Geodienst im Browser.",
+    "Nicht geprüft: echte Geräte, Safari, VoiceOver."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.694: Main = mid-stable = Tag OFFEN."
+  ]
+}
