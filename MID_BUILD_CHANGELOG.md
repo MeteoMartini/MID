@@ -1,3 +1,9 @@
+## MID v0.9.85.684 · 2026-12-25 · Einheitliche Gestaltung für Reise, Flug, Events, Suche und Einstellungen
+
+- #1335, #1340, #1347, #1380, #1381: gemeinsame Bausteine statt Einzellösungen; ersetzte CSS-Regeln entfernt.
+- Die Fokusprüfung der Favoriten misst jetzt das sichtbare Element statt einer ausgeblendeten Altleiste.
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
 ## MID v0.9.85.683 · 2026-12-25 · Einheitliche Gestaltung, reparierte Kopfleiste, schnellerer Start
 
 - #1325, #1326, #1329, #1331: gemeinsame Bausteine statt Einzellösungen; rund 3.700 ersetzte oder unerreichbare CSS-Regeln entfernt.
