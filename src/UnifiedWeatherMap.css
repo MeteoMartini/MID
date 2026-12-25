@@ -123,3 +123,52 @@ html .unified-weather-map.unified-weather-map .radarlegend-toggle small{display:
 }
 /* Source notices below the map: 1.7:1 before, 7.2:1 now on the light notice background. */
 html[data-theme='light'] .unified-weather-map .source.warning{color:#7a4a00;border-color:rgba(122,74,0,.35)}
+
+/* Map finish: one readable text size, tokens instead of browser defaults, a legend that covers nothing it needs. */
+html .unified-weather-map.unified-weather-map{
+ & .composite-data-state{font-size:12px!important;font-weight:650;letter-spacing:0}
+ & .composite-map-status :is(b,span,small){font-size:12px!important}
+ & .composite-time-kinds>span,& .composite-playback-speed>span{font-size:12px}
+ & .composite-advanced>summary b{font-size:14px!important}
+ & .composite-advanced :is(.layer-opacity-controls,.composite-extra-layer-grid) :is(span,b,small){font-size:12px!important}
+ & .composite-advanced button small{font-size:12px!important}
+ & .composite-playback-speed select{min-height:44px;padding:0 10px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:14px!important;font-weight:600}
+ & .maplibregl-ctrl-attrib{font-size:12px!important;line-height:1.45}
+ & .maplibregl-ctrl-attrib-button{background-position:center;background-repeat:no-repeat}
+ & input[type=checkbox]{flex:none;width:20px;height:20px;accent-color:var(--primary)}
+ & fieldset{min-width:0;margin:8px 0;padding:8px 12px 12px;border:1px solid var(--border);border-radius:12px;font-size:14px}
+ & fieldset>legend{padding:0 6px;color:var(--muted);font-size:12px;font-weight:650}
+ & .unified-source-info button{padding:0 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);font:inherit;font-size:14px;font-weight:600}
+ /* The legend stays dark in both themes, so its text must not follow the light theme. */
+ & .radarlegend{--text:#f7fbff;--muted:#c3d2df;--border:rgba(255,255,255,.22);color:var(--text)}
+ /* The source credit below the legend has to stay readable. */
+ & .radarlegend.compact.collapsed{bottom:56px}
+ & .radarlegend.expanded{z-index:1200;width:min(340px,calc(100% - 16px));max-width:none;max-height:calc(100% - 16px);right:8px;bottom:8px;overflow:hidden auto!important;overscroll-behavior:contain}
+ & .radarlegend.expanded .radarlegend-toggle{max-width:none}
+ & .radarlegend.expanded :is(em,span,small){font-size:12px!important;line-height:1.4}
+ & .radarlegend .nowcast-object-legend>div{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+ & .radarlegend .nowcast-object-legend span{min-width:0;overflow-wrap:anywhere;hyphens:auto}
+ /* Every colour keeps its place on one row; the palettes differ in length. */
+ & .compact-scale>i{grid-template-columns:none;grid-auto-columns:1fr;grid-auto-flow:column;height:9px}
+}
+html:not([data-theme='light']) .unified-weather-map.unified-weather-map{
+ & .maplibregl-ctrl-attrib{background:var(--surface);color:var(--text)}
+ & .maplibregl-ctrl-attrib a{color:var(--muted)}
+ & .maplibregl-ctrl-group{background:var(--surface)}
+ & .maplibregl-ctrl-group button+button{border-top-color:var(--border)}
+ & :is(.maplibregl-ctrl-attrib-button,.maplibregl-ctrl-icon){filter:invert(1)}
+ & .composite-locate-button{color:var(--text)!important}
+}
+/* Disclosure rows below the map, including the INCA row next to the panel, share one look. */
+:is(html .unified-weather-map .unified-favorites,.unified-source-info,.geosphere-inca){
+ min-width:0;
+ padding:0 12px;
+ border-top:1px solid var(--border);
+ font-size:14px;
+
+ & > summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;font-size:14px;font-weight:650;cursor:pointer;list-style:none}
+ & > summary::-webkit-details-marker{display:none}
+ & > summary::after{flex:none;width:8px;height:8px;margin:-4px 4px 0 12px;border:solid var(--muted);border-width:0 2px 2px 0;content:'';transform:rotate(45deg)}
+ &[open] > summary::after{margin-top:4px;transform:rotate(225deg)}
+ & > summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:12px}
+}
