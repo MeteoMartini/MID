@@ -2,6 +2,10 @@
 
 Die Selbstheilung wiederholt den Installer höchstens einmal und nur vollständig, wenn derselbe Git-Tree sein Source-Gate bestanden hat und keine Auslieferung begonnen hat. Ein zweiter Fehler bleibt HOLD. Von Hand wird weiterhin kein Installer gestartet oder wiederholt; vor einem HOLD-Befund das Ergebnis der Selbstheilung abwarten. Regeln und Belege: `docs/evidence/MID_INSTALLER_PROVEN_RERUN_2026_12_24.md`.
 
+## .694 – Recovery nach nicht anerkanntem öffentlichen Ausgangsstand
+
+Installer `51845376442` für Main `4ac7b1a887f1f8ef41bbb76d46c607a9a32feb08` scheiterte in beiden Versuchen (Original und einmalige Selbstheilung) vor dem Build an der Prüfung des veröffentlichten Stands .693. #1428 ist ausschließlich an diesen Vorfall gebunden (`pagesBaseline694`, zwölf Pfade). Belege und Grenzen: `docs/evidence/MID_PAGES_BASELINE_694_2026_12_25.md`. Persönliche native Freigabe sowie frische Source-, A/B-, Signer-, Consumer-, Worker-, Pages-, Stable- und Kataloggates bleiben verbindlich. Lehre: Nach einem Katalogfehler erst prüfen, ob der Installer den veröffentlichten Stand als Ausgangsstand anerkennt; vorher keinen Nachfolger auf Ready setzen.
+
 ## .666 – Recovery nach verlorenen Stylesheet-Belegen im Favoritentest
 
 Installer `51540096024/1` für Main `44a779e28f163aeecdc3f933c6b8705ec745c90e` scheiterte nach zehn bestandenen Signaturprüfungen an genau einem Core-Regressionstest. #1344 ist ausschließlich an diesen Vorfall gebunden (`cssCheckpoint666`, zwölf Pfade). Belege und Grenzen: `docs/evidence/MID_CSS_CHECKPOINT_666_2026_12_24.md`. Persönliche native Freigabe sowie frische Source-, A/B-, Signer-, Consumer-, Worker-, Pages-, Stable- und Kataloggates bleiben verbindlich.

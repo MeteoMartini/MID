@@ -237,7 +237,7 @@ function inventoryAuthorityFixture(inventoryIncident=legacyInventoryIncident,inv
  const i=f.identity,r=i.transport.recovery;
  const pin={schema:'mid.worker-recovery-candidate.v1',pr:i.pr,baseSha:i.baseSha,stableSha:r.stableSha,headSha:i.headSha,treeSha:i.mergeTreeSha,files:inventoryRecoveryPaths.map(path=>({path,sha:'a'.repeat(40)}))};
  const key='contents/tools/recovery/worker-candidate-pins.json?ref='+r.rootSha;
- const setPin=value=>{const b=Buffer.from(JSON.stringify({[inventoryIncident.version==='0.9.85.666'?'cssCheckpoint666':inventoryIncident.version==='0.9.85.663'?'runStatus663':inventoryIncident.version==='0.9.85.662'?'dispatchHold662':inventoryIncident.pr===1308?'mapBudget656':inventoryIncident.pr===1286?'inventory649':inventoryIncident.pr===1258?'inventory634':'inventory623']:value}));f.data[key]={type:'file',path:'tools/recovery/worker-candidate-pins.json',size:b.length,encoding:'base64',sha:createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),content:b.toString('base64')};};setPin(pin);
+ const setPin=value=>{const b=Buffer.from(JSON.stringify({[inventoryIncident.version==='0.9.85.694'?'pagesBaseline694':inventoryIncident.version==='0.9.85.666'?'cssCheckpoint666':inventoryIncident.version==='0.9.85.663'?'runStatus663':inventoryIncident.version==='0.9.85.662'?'dispatchHold662':inventoryIncident.pr===1308?'mapBudget656':inventoryIncident.pr===1286?'inventory649':inventoryIncident.pr===1258?'inventory634':'inventory623']:value}));f.data[key]={type:'file',path:'tools/recovery/worker-candidate-pins.json',size:b.length,encoding:'base64',sha:createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),content:b.toString('base64')};};setPin(pin);
  f.data['actions/runs/300/approvals'][0].environments[0].id=29405966480;
  return {...f,pin,setPin,key};
 }
@@ -346,3 +346,17 @@ for(const [name,mutate] of [
  ['transferred approval',f=>f.data['actions/runs/300/approvals'][0].comment+='old'],['retried installer',f=>f.data['actions/runs/'+css666.installer].run_attempt=2],
  ['successful installer',f=>f.data['actions/runs/'+css666.installer].conclusion='success'],['reused old Source',f=>f.identity.sourceRunId=css666.source],['different incident PR',f=>f.identity.pr++]
 ])test('.666 authority rejects '+name,async()=>{const f=inventoryAuthorityFixture(css666,cssCheckpoint666Paths);mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_(?:NATIVE_RECOVERY|NATIVE_INVENTORY)_/);});
+
+import {pagesBaseline694Incident as baseline694,pagesBaseline694Paths} from './native-inventory-recovery.mjs';
+const authority694=()=>{const f=inventoryAuthorityFixture(baseline694,pagesBaseline694Paths);f.data['actions/runs/'+baseline694.installer].run_attempt=2;return f;};
+test('.694 authority requires its own pin, the exactly once repeated Installer and a new personal approval',async()=>{
+ const f=authority694();assert.equal(validateReleaseIdentity(f.identity),true);assert.equal(recoveryStableSha(f.identity),baseline694.stable);
+ const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(r.stableSha,baseline694.stable);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);
+});
+for(const [name,mutate] of [
+ ['missing pin',f=>f.setPin(undefined)],['wrong head',f=>{f.pin.headSha='1'.repeat(40);f.setPin(f.pin);}],['extra scope',f=>{f.pin.files.push({path:'src/App.tsx',sha:'1'.repeat(40)});f.setPin(f.pin);}],
+ ['old root',f=>f.identity.transport.recovery.rootSha=baseline694.previousRoot],['missing personal approval',f=>f.data['actions/runs/300/approvals']=[]],
+ ['transferred approval',f=>f.data['actions/runs/300/approvals'][0].comment+='old'],['first installer attempt',f=>f.data['actions/runs/'+baseline694.installer].run_attempt=1],
+ ['third installer attempt',f=>f.data['actions/runs/'+baseline694.installer].run_attempt=3],['successful installer',f=>f.data['actions/runs/'+baseline694.installer].conclusion='success'],
+ ['reused old Source',f=>f.identity.sourceRunId=baseline694.source],['different incident PR',f=>f.identity.pr++]
+])test('.694 authority rejects '+name,async()=>{const f=authority694();mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_(?:NATIVE_RECOVERY|NATIVE_INVENTORY)_/);});
