@@ -1,3 +1,11 @@
+# MID v0.9.85.695
+
+- Amtliche Warnungen erscheinen jetzt auch für Orte, bei denen das Land nicht gespeichert ist, etwa aus geteilten Links oder älteren Favoriten.
+- Fällt die Ortsprognose aus, bleiben Radar und Karten nutzbar. Statt einer leeren Seite steht dort, was fehlt und was weiter funktioniert.
+- Ein unvollständiger Warnabruf ist als solcher erkennbar und gilt nie als Entwarnung.
+- Radarlegende: Jede Farbe steht am richtigen Wert; im hellen Design gut lesbar. Knöpfe, Auswahlfelder und Quellenhinweise der Karten sind einheitlich gestaltet.
+- Ortszeile mit Landesname und „MEZ“ statt „DE“ und „GMT+1“.
+
 # MID v0.9.85.694
 
 - Pollenflug: Bisher fehlte die Anzeige auf 43 % der Fläche, darunter Berlin, Hamburg, München und Stuttgart. Jetzt sind alle DWD-Regionen, Tage und amtlichen Stufen lesbar.
