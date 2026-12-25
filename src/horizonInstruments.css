@@ -54,7 +54,7 @@
 .long-range-panel :is(.long-range-overview,.long-range-grid>article,.long-range-model-overlay)>header strong{font-size:.875rem;line-height:1.35}
 .long-range-panel :is(.long-range-overview,.long-range-grid>article,.long-range-model-overlay)>header small{font-size:.75rem;line-height:1.5}
 .long-range-panel .long-range-models>header h4,[data-fourteen-development] h4{font-size:1rem;line-height:1.35;margin:0}
-.long-range-panel :is(.long-range-info,.long-range-chart-notes,.long-range-source-list small,.subseasonal-source-list small){font-size:.75rem;line-height:1.5}
+.long-range-panel :is(.long-range-info,.long-range-source-list small,.subseasonal-source-list small){font-size:.75rem;line-height:1.5}
 .long-range-panel .long-range-models>header{min-width:0;flex-wrap:wrap}
 .long-range-panel :is(h3,h4,strong,small,p),[data-fourteen-development] :is(h4,strong,small,p){overflow-wrap:anywhere}
 

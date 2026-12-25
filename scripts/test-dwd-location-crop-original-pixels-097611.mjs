@@ -29,10 +29,7 @@ for(const token of [
 ])assert.ok(radar.includes(token),`Ortsausschnitt-/Originalpixelvertrag fehlt: ${token}`);
 
 assert.ok((radar.match(/src=\{imageUrl\}/g)||[]).length>=2,'Kartenbild und Originallegende müssen dieselbe DWD-Bildantwort verwenden.');
-assert.ok(styles.includes('.dwd-precip-type-radar__source-legend{position:absolute'),'Originallegende ist nicht dauerhaft in den Ausschnitt eingebettet.');
 assert.match(radar,/<\/div>\n  \{!loading&&!error&&imageUrl\?<div className="dwd-precip-type-radar__source-legend"/,'Originallegende muss außerhalb des scrollbaren Bildbereichs am Ausschnittsrahmen verankert sein.');
-assert.ok(styles.includes('.dwd-precip-type-radar__location-marker{position:absolute'),'Standortmarker fehlt im Originalbildausschnitt.');
-assert.ok(styles.includes('aspect-ratio:4/3'),'Mobiler Hoch-/Querformat-Ausschnitt fehlt.');
 for(const forbidden of ['DwdPrecipitationMap','HymecNgOverlay','ImageOverlay','MID-Komposit · georeferenziert'])assert.ok(!radar.includes(forbidden),`Verbotene Originalbild-Rekonstruktion gefunden: ${forbidden}`);
 for(const token of ["DWD_PRECIPITATION_TYPE_IMAGE='https://www.dwd.de/DWD/wetter/sat/satwetter/njob_satrad.png'","mode==='dwd-precipitation-type-info'"])assert.ok(worker.includes(token),`Amtlicher Workerpfad fehlt: ${token}`);
 

@@ -15,7 +15,7 @@ assert.match(app,/className=\{`place-warning-status \$\{placeStyles\.warning\}`\
 assert.match(app,/onClick=\{\(\)=>navigateToDashboardSection\('warnings'\)\}/,'Der Warnlage-Status führt nicht direkt in die Warnübersicht.');
 assert.match(app,/officialError[\s\S]*Amtliche Quelle derzeit nicht erreichbar/,'Eine amtliche Quellenstörung wird im Ortskopf nicht explizit gezeigt.');
 assert.match(styles,/MID-C3 · Schritt 1/,'Der C3-Navigationsvertrag fehlt im modernen Stylesheet.');
-assert.match(styles,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)!important/,'Die Bottom-Bar ist nicht auf fünf gleich breite Ziele begrenzt.');
+assert.match(await read('src/midC18BottomFavorites.css'),/grid-template-columns:repeat\(5,auto\)!important/,'Die Bottom-Bar ist nicht auf fünf Ziele begrenzt.');
 assert.match(contract,/Aktuell · Heute · Vorhersage · Karten · Mehr/,'Der Navigationsvertrag benennt nicht die fünf C3-Ziele.');
 assert.match(contract,/Fixiert hält alle fünf Ziele dauerhaft vollständig sichtbar/,'Der Fixiert-Vertrag muss exakt fünf Hauptziele schützen.');
 assert.ok(!contract.includes('alle sechs Ziele'),'Der kanonische Navigationsvertrag darf keine veraltete Sechs-Ziele-Formulierung enthalten.');

@@ -9,7 +9,6 @@ html[data-mid-design='next']{
 
 /* Source / freshness metadata stays complete but visually subordinate. */
 html[data-mid-design='next'] :is(
- .current-compact-source,
  .forecast-source-diagnostics,
  .cockpit-footer-info
 ){
@@ -84,7 +83,6 @@ html[data-mid-design='next'] .composite-advanced>summary{
   padding-bottom:0!important;
  }
  html[data-mid-design='next'] .app.navigation-bottom-tabs :is(
- .hero.current-compact,
  .forecast-cockpit.modern-workspace,
  .composite-card,
  .warnings-responsive-shell

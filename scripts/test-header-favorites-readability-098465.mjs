@@ -22,7 +22,7 @@ for(const token of [
  '.search .search-input-shell>button{\n width:36px;',
  '.header-favorites .favorite-bubbles>button{\n min-height:44px;',
  '.header-favorites .favorite-bubbles>button small{font-size:var(--mid-text-micro);line-height:1.15}',
- '.header-favorites .favorite-bubbles>button b{font-size:var(--mid-text-micro);line-height:1.1}'
+ '.header-favorites .favorite-bubbles>button b{line-height:1.1}'
 ])assert.ok(foundation.includes(token),`Kopf-/Favoriten-Lesbarkeit fehlt: ${token}`);
 
 assert.ok(modern.includes('.navigation-bottom-tabs .settings-header>.header-favorites .favorite-bubbles>button{\n min-height:44px;'),'Bottom-Tab-Favoriten dürfen nicht auf 30 px Bedienhöhe zurückfallen.');

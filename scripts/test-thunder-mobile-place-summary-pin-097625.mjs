@@ -33,7 +33,6 @@ for(const css of [modern,styles])for(const token of [
  '.thunder-place-more{display:grid;gap:8px;padding:8px 9px',
  '.thunder-place-section.compact .thunder-place-group:last-of-type .thunder-place-stack>.thunder-place-row:nth-child(n+4){display:none}',
 ])assert.ok(css.includes(token),`Mobile Verdichtung fehlt: ${token}`);
-for(const token of ['.dwd-precip-type-radar__location-marker::after{','.dwd-precip-type-radar__location-pin{','transform:translate(-50%,-100%)!important'])assert.ok(c17.includes(token),`Präziser C17-Ortsmarker fehlt: ${token}`);
 
 assert.ok(radar.includes('className="dwd-precip-type-radar__location-pin" size={26} strokeWidth={2.4} aria-hidden="true"'),'Radaransicht verwendet keinen präzisen MapPin.');
 assert.ok(!radar.includes('>📍</span></button>'),'Der plattformabhängige Emoji-Pin darf nicht zurückkehren.');

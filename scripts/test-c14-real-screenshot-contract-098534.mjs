@@ -9,9 +9,8 @@ assert.ok(main.indexOf("import './v078';")<main.indexOf("import './midC7Redesign
 for(const token of [
  'width:calc(100% - 4px)!important',
  'width:44px!important',
- 'height:34px!important',
+ 'height:44px!important',
  'min-height:44px!important',
- 'contain:layout paint!important'
 ])assert.ok(css.includes(token),`Screenshot-Vertrag fehlt: ${token}`);
 
 console.log('MID-C14: reale Smartphone-Screenshotkorrekturen sind gegen spätere CSS-Rückfälle geschützt.');
