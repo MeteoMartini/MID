@@ -1,6 +1,6 @@
 # Vertikalprofil: gemeinsame Diagnosen für Meteogramm und Eventplaner
 
-Stand: 25.12.2026, Basis Stable v0.9.85.688 (`6f94d41b96e6d1bc0b4b4734bad3bfc3b68298bb`).
+Stand: 25.12.2026, Basis Stable v0.9.85.690 (`5cd9eadf2fd430540338b88e164ebdad06fba83c`).
 
 | Diagnose | bisher | jetzt |
 |---|---|---|
