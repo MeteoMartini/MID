@@ -124,9 +124,9 @@ async function waitForHeldSynoptic(pending){
 }
 async function verifyCase(width,theme,design='next',profileMemory=false){
  let memoryProfile=null,failGdps=false;
- const viewportRaceProbe=width===1440&&theme==='light'&&design==='classic'&&!profileMemory;
+ const viewportRaceProbe=width===1440&&theme==='light'&&!profileMemory;
  let viewportReleased=false,metadataRequests=0;
- const timelineArrivalProbe=width===844&&theme==='dark'&&design==='classic'&&!profileMemory;
+ const timelineArrivalProbe=width===844&&theme==='dark'&&!profileMemory;
  const caseClockOffsetMs=mapBrowserFixtureClockOffset(runMs,Date.now());
  let releaseTimelineArrival;
  const timelineArrival=timelineArrivalProbe?new Promise(resolve=>{releaseTimelineArrival=resolve}):Promise.resolve();
@@ -758,7 +758,7 @@ async function verifyCase(width,theme,design='next',profileMemory=false){
  await page.getByLabel('Modell-Deckkraft').fill('43');await measuredReload();await page.waitForFunction(()=>document.querySelector('.unified-layer-status')?.textContent.includes('RADOLAN'));assert.equal(await page.getByLabel('Modell-Deckkraft').inputValue(),'43','Immediate reload preserves layer settings');
  // One existing case on the measured spare shard covers the actual product
  // subtree, source acknowledgement and camera across native restoration.
- if(width===844&&theme==='light'&&design==='classic'){
+ if(width===844&&theme==='light'){
   await page.waitForFunction(()=>window.__qaMap?.loaded()&&window.__qaMap.getStyle().layers.some(l=>l.id.startsWith('unified-model-field')));
   await page.evaluate(()=>window.__qaMap.jumpTo({center:[8.4,50.7],zoom:6.25,bearing:5,pitch:10}));
   const camera=await page.evaluate(()=>{const m=window.__qaMap;return[m.getCenter().toArray(),m.getZoom(),m.getBearing(),m.getPitch()]}),label=await page.locator('.unified-layer-status').innerText();

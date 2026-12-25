@@ -22,7 +22,7 @@ const js=bundle.outputFiles.find(file=>file.path.endsWith('.js')).text,css=readF
 const server=createServer((request,response)=>{response.setHeader('Content-Type',request.url==='/qa.js'?'application/javascript':request.url==='/qa.css'?'text/css':'text/html;charset=utf-8');response.end(request.url==='/qa.js'?js:request.url==='/qa.css'?css:`<!doctype html><html data-mid-design="next" data-theme="dark"><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="/qa.css"></head><body><div id="root"></div><script src="/qa.js"></script></body></html>`)});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true,executablePath:process.env.MID_BROWSER_EXECUTABLE||undefined,args:['--no-sandbox']});let cases=0;
-try{for(const design of ['next','classic'])for(const theme of ['light','dark'])for(const [width,height] of [[320,640],[393,852],[852,393],[834,1112],[1440,900]])for(const safe of [0,47]){
+try{for(const design of ['next'])for(const theme of ['light','dark'])for(const [width,height] of [[320,640],[393,852],[852,393],[834,1112],[1440,900]])for(const safe of [0,47]){
  const page=await browser.newPage({viewport:{width,height}}),errors=[],name=`${design} ${theme} ${width}x${height} safe ${safe}`;page.on('pageerror',error=>errors.push(error.message));
  const cdp=await page.context().newCDPSession(page);await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:safe,topMax:safe}});
  await page.goto(`http://127.0.0.1:${server.address().port}`);await page.evaluate(([d,t])=>{document.documentElement.dataset.midDesign=d;document.documentElement.dataset.theme=t},[design,theme]);

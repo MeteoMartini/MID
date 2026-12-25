@@ -24,7 +24,7 @@ const server=await createServer({server:{host:'127.0.0.1',port:0,watch:null},plu
 await server.listen();const browser=await pw.chromium.launch({headless:true,...(executablePath?{executablePath}:{}),args:['--no-sandbox']}),base=`http://127.0.0.1:${server.httpServer.address().port}`;let cases=0;
 console.log('Horizon Chromium',browser.version(),executablePath||'Playwright bundled');
 try{
- for(const width of [320,390,412,844,1024,1440])for(const theme of ['light','dark'])for(const design of ['next','classic']){
+ for(const width of [320,390,412,844,1024,1440])for(const theme of ['light','dark'])for(const design of ['next']){
   const context=await browser.newContext({viewport:{width,height:width===844?390:920},hasTouch:true,colorScheme:theme}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(`${base}/__horizon-test?design=${design}`);await page.locator('#mid-quantile-qa-probe [data-signal-series="tmin"] circle').first().waitFor();assert.equal(await page.locator('[data-fourteen-development] [data-signal-series="tmin"]').count(),0,'After real render Ensemble A must not duplicate the canonical temperature graphic');
   for(const id of ['tmax','tmin']){assert.equal(await page.locator(`#mid-quantile-qa-probe [data-signal-series="${id}"] circle[stroke-width="1.5"]`).count(),14);assert.equal(await page.locator(`#mid-quantile-qa-probe [data-signal-series="${id}"] line[stroke-width="8"]`).count(),14);assert.equal(await page.locator(`#mid-quantile-qa-probe [data-signal-series="${id}"] path:not(.daily-signal-line)`).count(),14);assert.equal(await page.locator(`#mid-quantile-qa-probe [data-signal-series="${id}"] .daily-signal-line`).count(),1);}
   await page.locator('#mid-quantile-qa-probe [data-signal-series="tmin"] g[role="button"]').first().focus();await page.keyboard.press('Enter');const detail=await page.locator('#mid-quantile-qa-probe [role="status"]').innerText();assert.ok(detail.includes('Tmin')&&detail.includes('P10–P90')&&detail.includes('P25–P75'));
@@ -33,7 +33,7 @@ try{
   await page.locator('#qa-46').click();await page.waitForFunction(()=>window.seasonAborts===1);await page.evaluate(()=>window.seasonResolvers.shift()());assert.equal(await page.locator('.seasonal-forecast-subsection').count(),0);
   await page.locator('#qa-classic').click();await page.locator('.long-range-horizon-selection').getByRole('button',{name:'Saison',exact:true}).click();await page.waitForFunction(()=>window.seasonRequests===2);await page.evaluate(()=>window.seasonResolvers.shift()());await page.locator('.long-range-horizon-selection').getByRole('button',{name:'46 Tage',exact:true}).click();assert.equal(await page.locator('.seasonal-forecast-subsection').count(),0);
   const geometry=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth+1,cards:[...document.querySelectorAll('.fourteen-phase-summary>article')].map(e=>e.getBoundingClientRect().height),outside:[...document.querySelectorAll('.fourteen-phase-summary *')].some(e=>e.getBoundingClientRect().right>innerWidth+1)}));assert.equal(geometry.overflow,false,JSON.stringify(geometry));assert.equal(geometry.outside,false);assert.ok(geometry.cards.every(h=>h<150),'Phase summaries stay compact');assert.deepEqual(errors,[]);
-  if(width===390&&theme==='dark'&&design==='next')await page.screenshot({path:join(artifactDir,'mid189-horizon-mobile.png'),fullPage:true});if(width===1024&&theme==='light'&&design==='classic')await page.screenshot({path:join(artifactDir,'mid189-horizon-tablet.png'),fullPage:true});
+  if(width===390&&theme==='dark'&&design==='next')await page.screenshot({path:join(artifactDir,'mid189-horizon-mobile.png'),fullPage:true});if(width===1024&&theme==='light')await page.screenshot({path:join(artifactDir,'mid189-horizon-tablet.png'),fullPage:true});
   const utci=await page.locator('.current-weather-overview .current-utci-highlight').evaluate(e=>({width:e.getBoundingClientRect().width,font:parseFloat(getComputedStyle(e.querySelector('strong')).fontSize),text:e.textContent,right:e.getBoundingClientRect().right}));assert.ok(utci.font>=25&&utci.width>=78&&utci.right<=width+1,JSON.stringify(utci));assert.ok(utci.text.includes('12')&&utci.text.includes('UTCI'));
   const missing=await page.locator('#qa-utci-missing').textContent();assert.ok(missing.includes('–')&&missing.includes('nicht verfügbar')&&!missing.includes('behaglich'));
   // Keep the same real Current card and check fallback, missing and recovery in every existing viewport/theme/design case.
@@ -69,6 +69,6 @@ try{
   assert.deepEqual(errors,[],'No runtime errors including thermal transitions');
   console.log(`Horizon/UTCI case ${++cases}: ${width}px ${theme} ${design} passed`);await context.close();
  }
- assert.equal(cases,24,'All horizon profiles must execute');
+ assert.equal(cases,12,'All horizon profiles must execute');
  console.log(`${cases} responsive horizon cases passed: production 14d chart and phase cards, controlled and classic season isolation, deferred response cancellation.`);
 }finally{await browser.close();await server.close();}

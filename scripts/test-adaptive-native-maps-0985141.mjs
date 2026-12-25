@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {build} from 'esbuild';
 import {gzipSync} from 'node:zlib';
+import {runBounded} from '../tools/ci/bounded-process.mjs';
 const temp=mkdtempSync(join(tmpdir(),'mid141-contract-')),read=p=>readFileSync(p,'utf8');
 const originalLocation=globalThis.location;
 globalThis.location=new URL('https://www.midwx.app/');
@@ -78,7 +79,7 @@ try{
  const panel=read('src/WeatherMapsPanel.tsx'),prepare=read('tools/ruc/prepare_ruc_pages.py'),observedBuilder=read('tools/ruc/build_observed_precipitation.py');assert.ok(panel.includes('<NativeModelMap')&&panel.includes("'observed-totals'"));assert.ok(prepare.includes("'modelFields':model_fields")&&prepare.includes("'observedPrecipitation':observed"));assert.ok(observedBuilder.includes('stamp.minute==50')&&observedBuilder.includes('values[~valid]=-1'));assert.ok(read('src/precipitationTotalsExport.ts').includes('totalsStartAt(data,frame)'));
  console.log('MID141: independent parameter ranges, zero/trace amounts, non-overlapping observations, missing-cell semantics, native raster/time integrity and SHA256 verified.');
 }finally{if(originalLocation===undefined)delete globalThis.location;else globalThis.location=originalLocation;rmSync(temp,{recursive:true,force:true})}
-// Keep the identical sequential imports and CI predicate. Log only stage names
+// Log only stage names
 // and completion time, so external cancellation identifies the unfinished stage.
 async function runStage(name,load){
  const started=performance.now();console.log('MID141 stage START '+name);
@@ -88,9 +89,12 @@ async function runStage(name,load){
 await runStage('verify-model-map-presentation-0985148.mjs',()=>import('./verify-model-map-presentation-0985148.mjs'));
 await runStage('verify-model-map-point-0985149.mjs',()=>import('./verify-model-map-point-0985149.mjs'));
 if(process.env.CI==='true'||process.env.MID_BROWSER_QA==='1'){
- await runStage('verify-native-model-browser-0985141.mjs',()=>import('./verify-native-model-browser-0985141.mjs'));
- await runStage('verify-viewport-extrema-browser-0985317.mjs',()=>import('./verify-viewport-extrema-browser-0985317.mjs'));
- await runStage('verify-provider-time-browser-0985318.mjs',()=>import('./verify-provider-time-browser-0985318.mjs'));
- await runStage('verify-compact-ensemble-browser-0985143.mjs',()=>import('./verify-compact-ensemble-browser-0985143.mjs'));
- await runStage('verify-forecast-views-browser-0985145.mjs',()=>import('./verify-forecast-views-browser-0985145.mjs'));
+ // The forecast views share nothing with the map stages, so both halves use the runner together.
+ const views=runBounded(process.execPath,['scripts/verify-forecast-views-browser-0985145.mjs'],{timeoutMs:720000});views.catch(()=>{});
+ try{
+  await runStage('verify-native-model-browser-0985141.mjs',()=>import('./verify-native-model-browser-0985141.mjs'));
+  await runStage('verify-viewport-extrema-browser-0985317.mjs',()=>import('./verify-viewport-extrema-browser-0985317.mjs'));
+  await runStage('verify-provider-time-browser-0985318.mjs',()=>import('./verify-provider-time-browser-0985318.mjs'));
+  await runStage('verify-compact-ensemble-browser-0985143.mjs',()=>import('./verify-compact-ensemble-browser-0985143.mjs'));
+ }finally{await views;}
 }
