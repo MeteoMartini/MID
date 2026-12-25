@@ -8,8 +8,8 @@ const [worker,panel,pkg,baseline]=await Promise.all([
 const failures=[];
 const need=(where,text,token)=>{if(!text.includes(token))failures.push(`${where}: fehlt ${token}`)};
 for(const token of ['const DWD_SATELLITE_MAX_AGE_MINUTES=210','maxAgeMinutes:210','latest>=now-maxAgeMinutes*60000','timeVerified:false','snapshotRevision'])need('Worker',worker,token);
-need('RadarPanel',panel,'satelliteUntimed?(liveFollow?');
-need('RadarPanel',panel,'satelliteBlend=targetSeconds>referenceSeconds+90?[]');
+need('RadarPanel',panel,'untimed:satelliteUntimed');
+need('RadarPanel',panel,'satelliteBlend=satelliteFramesAt(');
 need('RadarPanel',panel,'latestOnly');
 const pv=JSON.parse(pkg).version,bv=JSON.parse(baseline).releaseVersion;if(pv!==bv)failures.push(`Versionen nicht synchron: ${pv}/${bv}`);
 

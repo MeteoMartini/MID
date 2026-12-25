@@ -47,6 +47,11 @@ html[data-mid-design='next'] .composite-primary-layers>summary:focus-visible,.co
 
 /* MID C39 · kompakte Kartenüberlagerungen: Quellen bleiben über Status/Details abrufbar,
  * Copyright-Attribution und 44px-Bedienziele bleiben sichtbar. */
+/* Tablets have room for status and product in one line each. */
+@media(min-width:601px) and (max-width:850px){
+ html[data-mid-design='next'] .unified-weather-map .composite-map-status{max-width:min(calc(100% - 84px),420px)!important}
+ html[data-mid-design='next'] .unified-weather-map .composite-map-status b{overflow-wrap:normal}
+}
 @media(max-width:600px){
  html[data-mid-design='next'] .unified-weather-map .composite-map-status{
   width:auto!important;max-width:min(calc(100% - 72px),300px)!important;min-height:38px!important;max-height:44px!important;

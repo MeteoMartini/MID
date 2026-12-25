@@ -6,12 +6,12 @@ import {alphabeticalMapOptions} from './mapOptionOrdering';
 import type {WeatherMapCatalog} from './WeatherMapsData';
 import type {SynopticIndex} from './nativeSynopticFields';
 import {iconSurfaceSources} from './iconSurfaceFields';
-import {overviewSources} from './iconOverviewCatalog';
+import {isOverviewMap,overviewSources} from './iconOverviewCatalog';
 
 export const UNIFIED_MAP_PARAMETERS:{id:string;label:string;detail:string}[]=[
  {id:'synoptic',label:'Synoptik-Komposit',detail:'Theta-E 850 hPa · Höhenlinien 500 hPa · MSL · Feuchte 700 hPa · Strömung 300 hPa'},
- {id:'winter-berge',label:'Winter & Berge · Wetterübersicht',detail:'Regen, Schneeregen, Schnee und gefrierender Regen nach Stärke, Schneehöhe am Boden, Isobaren mit Hoch- und Tiefzentren und Schichtdicke 500–1000 hPa aus einem Modelllauf und Termin. ICON-D2-RUC: Niederschlag mit 2-m-Isothermen. Keine Glätteprognose'},
- {id:'sommer-gewitter',label:'Sommer · Wetterübersicht',detail:'Temperatur 2 m, Bewölkung, Niederschlag nach Phase und Stärke, Gewitter im Modellwetter und Isobaren mit Hoch- und Tiefzentren aus einem Modelllauf und Termin; Böen-Linien zuschaltbar. ICON-D2-RUC: Niederschlag mit Böen-Linien. Keine amtliche Warnung'},
+ {id:'winter-berge',label:'Winter & Berge · Wetterübersicht',detail:'Regen, Schneeregen, Schnee und gefrierender Regen nach Stärke, Schneehöhe am Boden, Isobaren mit Hoch- und Tiefzentren und Schichtdicke 500–1000 hPa aus einem Modelllauf und Termin. Keine Glätteprognose'},
+ {id:'sommer-gewitter',label:'Sommer · Wetterübersicht',detail:'Temperatur 2 m, Bewölkung, Niederschlag nach Phase und Stärke, Gewitter im Modellwetter und Isobaren mit Hoch- und Tiefzentren aus einem Modelllauf und Termin; Böen-Linien zuschaltbar. Keine amtliche Warnung'},
  {id:'temperature',label:'Temperatur · 2 m',detail:'Momentanwert'},
  {id:'precipitation',label:'Niederschlag · 1 h',detail:'Stundensumme bis zum Rastertermin'},
  {id:'totals',label:'Niederschlagssumme',detail:'6 / 12 / 24 / 48 h ab Modelllaufstart'},
@@ -33,8 +33,9 @@ export function availableUnifiedParameters(index:NativeIndex|null,hasTotals:bool
 }
 /** Both selectors use this single verified capability matrix. */
 export function unifiedSources(parameter:string,index:NativeIndex|null,hasTotals:boolean,hasObserved:boolean,rucIndex:NativeIndex|null=null,catalog:WeatherMapCatalog|null=null,synoptic:SynopticIndex|null=null):{id:string;label:string}[]{
+ // The older field pair knows neither phase nor snow depth: it only stands in while no model has the complete overview.
+ const complete=isOverviewMap(parameter)?overviewSources(synoptic):[];if(complete.length)return complete;
  if(seasonalMapKinds(parameter))return [...new Map([
-  ...overviewSources(synoptic),
   ...(index?.schema!=='mid.ruc.map-fields.v1'&&seasonalMapFrames(index,parameter).length?[{id:'icon-d2',label:'DWD ICON-D2 · geprüfte Felder'}]:[]),
   ...(rucIndex?.schema==='mid.ruc.map-fields.v1'&&seasonalMapFrames(rucIndex,parameter).length?[{id:'icon-d2-ruc',label:'DWD ICON-D2-RUC · geprüfte Felder'}]:[]),
   ...iconSurfaceSources(synoptic,parameter).map(source=>({...source,label:source.label+' · geprüfte Felder'})),
