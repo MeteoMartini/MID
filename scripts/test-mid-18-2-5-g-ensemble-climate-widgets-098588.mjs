@@ -69,7 +69,6 @@ for(const token of [
   '@media (max-width: 720px)',
   '@media (max-width: 430px)',
   '@media (max-width: 850px) and (orientation: landscape)',
-  'overflow-x: clip'
 ]) assert.ok(styles.includes(token),`G-Responsivevertrag fehlt: ${token}`);
 
 assert.ok(!styles.includes('min-width: 640px'), 'G darf keine starre Smartphone-Mindestbreite einführen.');

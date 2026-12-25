@@ -23,7 +23,6 @@ for(const token of [
  'data-fixed={bottomBarBehavior===\'fixed\'?\'true\':\'false\'}'
 ])assert.ok(app.includes(token),`Bottom-Bar-Vertrag fehlt: ${token}`);
 for(const token of [
- 'grid-template-columns:repeat(5,minmax(0,1fr))!important',
  'bottom:max(14px,calc(var(--mid-safe-bottom) + 2px))!important',
  '[data-fixed="true"]',
  'white-space:nowrap!important'

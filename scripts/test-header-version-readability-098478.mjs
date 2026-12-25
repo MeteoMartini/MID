@@ -12,7 +12,7 @@ assert.match(app,/className="brand-version">v\{VERSION\}<\/small>/,'Header verwe
 assert.match(modern,/MID v0\.9\.84\.78 · Header-Audit/,'v0.9.84.78 Header-Audit-Marker fehlt.');
 assert.match(modern,/\.settings-header \.brand-version\{[\s\S]*?white-space:nowrap!important;[\s\S]*?overflow:visible!important;[\s\S]*?text-overflow:clip!important;[\s\S]*?max-width:none!important;/,'Versionslabel ist nicht app-weit gegen Abschneiden geschützt.');
 assert.match(modern,/@media\(max-width:430px\)\{[\s\S]*?\.top\.settings-header,[\s\S]*?\.navigation-bottom-tabs>\.top\.settings-header\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)!important;[\s\S]*?grid-template-areas:'brand' 'actions' 'search'!important;/,'iPhone-Header trennt Marke, Aktionen und Suche nicht in eigene Zeilen.');
-assert.match(modern,/\.settings-header \.brand-version,[\s\S]*?\.navigation-bottom-tabs \.settings-header \.brand-version\{[\s\S]*?font-size:clamp\(13px,4vw,15px\)!important;/,'Mobile Versionsanzeige bleibt zu klein oder ungeschützt.');
+assert.match(await readFile(new URL('../src/midC18TypographyReadability.css',import.meta.url),'utf8'),/\.brand-version\{font-size:\.75rem;font-weight:600;line-height:1\.35\}/,'Versionsanzeige braucht genau eine lesbare Schriftgröße.');
 assert.match(modern,/\.settings-header \.compact-actions,[\s\S]*?grid-area:actions;[\s\S]*?justify-self:end!important;/,'Aktionsleiste besitzt im schmalen Header keinen eigenen Layoutbereich.');
 assert.match(modern,/\.settings-header \.search-stack,[\s\S]*?grid-area:search;[\s\S]*?width:100%/,'Suche erhält im schmalen Header keine volle eigene Zeile.');
 

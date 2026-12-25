@@ -52,7 +52,7 @@ html[data-mid-design='next'] .modern-map-focus-shell .composite-switch.compact{
  background:color-mix(in srgb,var(--surface) 80%,transparent)!important;
 }
 html[data-mid-design='next'] .modern-map-focus-shell .composite-switch.active{background:color-mix(in srgb,var(--primary) 12%,var(--c7c-raised))!important}
-html[data-mid-design='next'] .modern-map-focus-shell :is(.radarmap,.composite-map-frame){border-radius:21px!important;overflow:hidden}
+html[data-mid-design='next'] .modern-map-focus-shell :is(.radarmap){border-radius:21px!important;overflow:hidden}
 html[data-mid-design='next'] .modern-map-focus-shell .composite-data-state{
  border-radius:999px!important;border-color:color-mix(in srgb,var(--c7c-line) 62%,transparent)!important;
  background:color-mix(in srgb,var(--surface) 86%,transparent)!important;box-shadow:0 7px 18px rgba(8,36,59,.12)!important;

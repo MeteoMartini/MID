@@ -14,4 +14,4 @@ html:root .current-utci-caption>.event-app-info{flex-shrink:0;margin:0}
 html:root .current-utci-highlight>span{font-size:11px;font-weight:800;letter-spacing:.07em;color:var(--muted)}
 html:root .current-utci-highlight>strong{font-size:clamp(25px,4vw,31px)!important;line-height:1.05!important;color:var(--text)!important}
 html:root .current-utci-highlight>strong>small{font-size:14px!important;font-weight:650;color:var(--muted)}
-html:root .current-utci-highlight>em{font-size:11px;line-height:1.35;font-style:normal;font-weight:700;color:var(--current-utci-tone);white-space:normal}
+html:root .current-utci-highlight>em{font-size:.75rem;line-height:1.35;font-style:normal;font-weight:700;color:var(--current-utci-tone);white-space:normal}

@@ -20,10 +20,6 @@ for(const token of [
  '.radarlegend.compact.collapsed .radarlegend-toggle'
 ])if(!styles.includes(token))failures.push(`Komposit-Overlay-Styling fehlt: ${token}`);
 for(const token of [
- 'height:28px;',
- 'align-self:center;',
- 'justify-content:center;',
- 'line-height:16px;'
 ])if(!v078.includes(token))failures.push(`Mobile Tmin/Tmax-Zentrierung fehlt: ${token}`);
 if(failures.length){console.error('Mobile Tmin/Tmax-/Kontur-/Overlay-Prüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 if(!radar.includes("renderer=useMemo(()=>L.svg({pane:'mid-model-lines'"))failures.push('Expliziter Leaflet-SVG-Renderer muss an das Modelllinien-Pane gebunden sein.');

@@ -1,3 +1,4 @@
+import {seaStateLabel} from './seaState';
 import {ForecastPrecipitationValue} from './ForecastAmountValue';
 import {useDisplayPreference,displayChoice,displayBoolean} from './useDisplayPreference';
 import {sumCompletePrecipitation} from './waterPrecipitationAggregation';
@@ -37,7 +38,6 @@ function dateTimeLabel(value:string,timezone?:string){const epoch=localIsoToEpoc
 function cardinal(degrees:number){if(!Number.isFinite(degrees))return'–';const labels=['N','NNO','NO','ONO','O','OSO','SO','SSO','S','SSW','SW','WSW','W','WNW','NW','NNW'];return labels[Math.round(((degrees%360)+360)%360/22.5)%16]}
 function normalizeBearing(degrees:number){return((degrees%360)+360)%360}
 function haversineKm(lat1:number,lon1:number,lat2:number,lon2:number){const r=6371,toRad=(value:number)=>value*Math.PI/180,dLat=toRad(lat2-lat1),dLon=toRad(lon2-lon1),a=Math.sin(dLat/2)**2+Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;return 2*r*Math.asin(Math.sqrt(a))}
-function waveClass(height:number){if(!Number.isFinite(height))return'–';if(height<.1)return'glatt';if(height<.5)return'ruhig';if(height<1.25)return'leicht bewegt';if(height<2.5)return'mäßig';if(height<4)return'grob';return'sehr grob'}
 function waterTemperatureClass(value:number){if(!Number.isFinite(value))return'';if(value<10)return'sehr kalt';if(value<15)return'kalt';if(value<20)return'frisch';if(value<25)return'mild';return'warm'}
 function seaLevelText(value:number){const label=formatWeatherValue(value,'waterLevel');return label==='–'?label:`${value>0&&label!=='0'?'+':''}${label} m`}
 function metric(data:MarineForecast|undefined,key:string){return num(data?.current?.[key])}
@@ -124,7 +124,7 @@ export default function WaterSportsPanel({loc,weather,hours,unit,config,thunderR
   {marineRequested&&!loading&&!marineUsable&&<PlanNotice tone="watch" icon={<AlertTriangle size={16}/>}><strong>Kein geeignetes Meeresgitter am Standort</strong>{error||`Das nächste Marine-Modellgitter liegt ${Number.isFinite(gridDistance)?`${Math.round(gridDistance)} km`:'zu weit'} entfernt. Meereswerte werden ausgeblendet.`}</PlanNotice>}
   <PlanSection title="Wasser & Wellen"><EvidenceValues items={[
    {id:'temperature',label:<><Thermometer size={14}/>Wassertemperatur</>,value:Number.isFinite(waterTemp)?`${formatNumber(waterTemp)} °C`:'–',meta:Number.isFinite(waterTemp)?`${waterTemperatureClass(waterTemp)} · modellierte Meeresoberfläche`:marineRequested?'nicht verfügbar':'keine offene Binnenquelle'},
-   {id:'wave',label:<><Waves size={14}/>Signifikante Wellenhöhe</>,value:Number.isFinite(waveHeight)?`${formatNumber(waveHeight)} m`:'–',meta:Number.isFinite(waveHeight)?`${waveClass(waveHeight)} · kombinierter Seegang`:'kombinierter Seegang'},
+   {id:'wave',label:<><Waves size={14}/>Signifikante Wellenhöhe</>,value:Number.isFinite(waveHeight)?`${formatNumber(waveHeight)} m`:'–',meta:Number.isFinite(waveHeight)?`${seaStateLabel(waveHeight)} · kombinierter Seegang`:'kombinierter Seegang'},
    {id:'direction',label:<><Compass size={14}/>Wellenrichtung</>,value:Number.isFinite(waveDirection)?`aus ${cardinal(waveDirection)}`:'–',meta:Number.isFinite(waveDirection)?`${Math.round(waveDirection)}° · Herkunft`:'Richtung nicht verfügbar'},
    {id:'period',label:<><Timer size={14}/>Wellenperiode</>,value:Number.isFinite(wavePeriod)?`${formatNumber(wavePeriod)} s`:'–',meta:Number.isFinite(wavePeakPeriod)?`Peak ${formatNumber(wavePeakPeriod)} s`:'mittlere Periode'},
    {id:'swell',label:<><Activity size={14}/>Dünung</>,value:Number.isFinite(swellHeight)?`${formatNumber(swellHeight)} m`:'–',meta:Number.isFinite(swellDirection)?`aus ${cardinal(swellDirection)} · ${formatNumber(swellPeriod)} s`:'keine getrennte Dünung'},
