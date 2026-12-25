@@ -10,7 +10,7 @@ const [ensemble,climate,widgetSettings,widgetImage,widgetUrls,styles,main]=await
   read('src/widgetImageExport.ts'),
   read('src/widgetUrlExports.ts'),
   read('src/midC18WorkPackageG.css'),
-  readPresentationEntrySources(),
+  readPresentationEntrySources()
 ]);
 
 // Ensemble: bestehende 14-Tage-Fachlogik bleibt erhalten; jeder Mini-Datenpunkt besitzt
@@ -63,8 +63,6 @@ for(const token of [
   '.climate-visual-grid',
   '.climate-month-grid',
   '.climate-chart',
-  '.apple-widget-readiness-grid > article',
-  '.apple-widget-feed-card code',
   'min-height: 44px',
   'overflow-wrap: anywhere',
   '@media (max-width: 900px)',

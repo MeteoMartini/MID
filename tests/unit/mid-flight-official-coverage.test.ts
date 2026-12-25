@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {officialCoverage,type CrossSectionData} from '../../src/flightRouteBriefing';
+import {formatAltitudeBand,officialCoverage,type CrossSectionData} from '../../src/flightRouteBriefing';
 
 type Checkpoint=NonNullable<CrossSectionData['officialBriefing']>[number];
 const checkpoint=(label:string,statuses?:string[]):Checkpoint=>({id:label,label,fraction:0,distanceKm:0,validTime:'2026-12-24T10:00:00Z',signals:[],sources:statuses?.map((status,index)=>({id:`${index}`,label:`Quelle ${index}`,status}))});
@@ -21,5 +21,9 @@ describe('route briefing: an official all-clear needs answered sources',()=>{
  it('ignores sources that are not part of the installation',()=>{
   expect(coverage([checkpoint('Start',['available','not-configured']),checkpoint('Ziel',['used'])]).state).toBe('complete');
   expect(coverage([checkpoint('Start',['not-configured'])]).state).toBe('none');
+ });
+ it('names one height once and a band with both limits',()=>{
+  expect(formatAltitudeBand(56,56)).toBe('5600 ft MSL');
+  expect(formatAltitudeBand(50,100)).toBe('5000 ft MSL–10000 ft MSL');
  });
 });

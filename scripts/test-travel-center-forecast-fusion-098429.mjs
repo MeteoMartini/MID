@@ -6,9 +6,9 @@ const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw),test='scripts/test
 
 // Reise-Center: eigener persistenter Vertrag statt Favoriten-/Event-Speicher.
 assert.ok(center.includes("TRAVEL_CENTER_STORAGE_KEY='mid:travel-center:v1'")&&center.includes('readDurableStorageValue')&&center.includes('writeDurableStorageValue'),'Reise-Center muss dauerhaft und getrennt gespeichert werden.');
-for(const token of ['Festgepinnte Reisen','travel-center-quick-metrics','Tmax / Tmin','Regentage','Sonne/Tag','Windmaximum','Schneehöhe','Wasser',"label:'Details'",'Planung bearbeiten','Reise festpinnen'])assert.ok(panel.includes(token),`Reise-Center/Übersicht unvollständig: ${token}`);
-assert.ok(panel.includes("workspaceView==='detail'&&analysis&&active")&&panel.includes('travel-metrics')&&panel.includes('travel-daily-climate'),'Vollständige bisherige Reiseauswertung muss hinter Details erhalten bleiben.');
-assert.ok(styles.includes('@media(max-width:520px)')&&styles.includes('.travel-center-quick-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}'),'iPhone-Layout der angehefteten Reisen fehlt.');
+for(const token of ['Festgepinnte Reisen','Höchst / Tiefst','Regentage','Sonne/Tag','Windmaximum','Schneehöhe','Wasser',"label:'Details'",'Planung bearbeiten','Reise festpinnen'])assert.ok(panel.includes(token),`Reise-Center/Übersicht unvollständig: ${token}`);
+assert.ok(panel.includes("workspaceView==='detail'&&analysis&&active")&&panel.includes("{id:'temperature'")&&panel.includes('<PlanStrip label="Tage im Reisezeitraum">'),'Vollständige bisherige Reiseauswertung muss hinter Details erhalten bleiben.');
+assert.ok(/--evidence-min:7\.5rem/.test((await import('node:fs')).readFileSync('src/design-recoding/Planner.module.css','utf8')),'iPhone-Layout der angehefteten Reisen fehlt.');
 
 // Prognosehierarchie: aktuelle Modelle nur in ihrem Horizont; keine Scheingenauigkeit ab Tag 15.
 assert.ok(fusion.includes('MEDIUM_LAST_LEAD=13')&&fusion.includes('SUBSEASONAL_LAST_LEAD=45'),'Horizontgrenzen für Tages-/Witterungssignal fehlen.');
@@ -17,7 +17,7 @@ assert.ok(fusion.includes("models:'ecmwf_ec46_ensemble_mean'")&&fusion.includes(
 assert.ok(fusion.includes("models:'ncep_gefs05_ensemble_mean'")&&fusion.includes('gefsCorroboration'),'GEFS muss als unabhängige Bestätigung statt rohe Doppelstimme verwendet werden.');
 assert.ok(fusion.includes('loadSeasonalForecast')&&fusion.includes('modelShareForSeasonal')&&fusion.includes('independenceKey'),'Saison-Multi-Modellpfad mit Unabhängigkeitsgruppen fehlt.');
 assert.ok(fusion.includes('DWD GCFS2.2 / EPISODES')&&fusion.includes('qualityFactor'),'DWD-Saison-/EPISODES-Gütemaße müssen als Qualitätsanker berücksichtigt werden.');
-assert.ok(panel.includes('Quellen')||panel.includes('travel-source-details'),'Quellen-/Gewichtungstransparenz fehlt.');
+assert.ok(panel.includes('Quellen')||panel.includes('analysis.sourceStatuses'),'Quellen-/Gewichtungstransparenz fehlt.');
 assert.ok(panel.includes('modelCoveredDays')&&panel.includes('modelSharePct')&&panel.includes('modelFamilyCount'),'Modellanteil und Familienzahl werden im Detail nicht kenntlich gemacht.');
 assert.ok(planner.includes("sourceMode='Nur Klimatologie'")&&planner.includes('Aus aktueller Modelllage und Klimareferenz'),'Reisetext muss zwischen Klima-only und modellgestützter Erwartung unterscheiden.');
 

@@ -118,7 +118,7 @@
         "mountain",
         "water"
       ],
-      "state": "type_scale_value_hierarchy_readable_mountain_temperatures_and_ventilation_head_prepared_20261223_shared_profile_primitives_open",
+      "state": "water_and_ventilation_views_and_profile_table_prepared_20261224_mountain_view_open",
       "dependsOn": [
         "R0",
         "R1"
@@ -132,7 +132,7 @@
         "event-planner",
         "flight-meteorology"
       ],
-      "state": "type_scale_shared_head_tabs_fields_and_place_search_prepared_20261223_result_views_open",
+      "state": "shared_head_fields_result_overview_bell_route_briefing_and_meteogram_prepared_20261224",
       "dependsOn": [
         "R0",
         "R1"

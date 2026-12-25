@@ -24,7 +24,7 @@ assert.ok(app.includes("type SkybarDisplayMode='band'|'squares'")&&app.includes(
 assert.ok(app.includes("detailSkyBarHourCells(allDayHours)")&&!app.includes("allDayHours.slice(0,24)")&&app.includes("xEndPositions={allDayHours.map(hour=>xEpoch(hour.epoch+3600000))}"),'Quadratmodus muss die unveränderte Einzelstundenfolge und alle 23/24/25 realen Stundenpositionen verwenden.');
 assert.ok(app.includes('24 Stundenquadrate')&&app.includes('Eine gleich große Zelle je Einzelstunde'),'Persistente Einstellungsoption für die Stundenquadrate fehlt.');
 assert.ok(app.includes('data-skybar-display={skybarDisplayMode}')&&app.includes('data-mid-skybar="squares"'),'Forecast muss den gewählten Darstellungsmodus sichtbar rendern.');
-assert.ok(polish.includes("[data-skybar-display='squares'] .mid-skybar-note")&&polish.includes('.settings-skybar-preview.squares'),'Quadratmodus braucht passende Legenden-/Einstellungspolitur.');
+assert.ok(polish.includes("[data-skybar-display='squares'] .mid-skybar-note"),'Quadratmodus braucht passende Legenden-/Einstellungspolitur.');
 assert.ok(cockpit.includes('shortTermNinetyMinutePoints(adjusted,profileNow)')&&cockpit.includes('now90SkyCells=detailSkyBarHourCells(now90)'),'90-Minuten-Kurzfrist muss dieselbe Wetterzustandslogik in sechs 15-Minuten-Zellen verwenden.');
 assert.ok(cockpit.includes('data-skybar-display={skybarDisplayMode}')&&cockpit.includes('profileSkyBarHourCells=detailSkyBarHourCells')&&cockpit.includes('skyBarHourCells=detailSkyBarHourCells(skyBarSamples)')&&cockpit.includes('skybarPositionEnds=skyBarHours.map(')&&cockpit.includes('xEndPositions={skybarPositionEnds}'),'Quadratmodus muss Profil und 7-Tage-Wetterstreifen aus derselben Skybar-Logik ableiten.');
 verifyForecastDaySkyContract();

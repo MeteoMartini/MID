@@ -67,67 +67,6 @@ html[data-mid-design='next'] .radar-nowcast-popover dd{
 }
 
 /* Settings preview for the two equivalent hourly representations. */
-html[data-mid-design='next'] .skybar-display-settings{
- display:grid;
- gap:10px;
-}
-html[data-mid-design='next'] .skybar-display-settings>header{
- display:grid;
- gap:3px;
-}
-html[data-mid-design='next'] .skybar-display-settings>header>span{
- color:var(--muted);
- font-size:9.5px;
- font-weight:850;
- letter-spacing:.045em;
- text-transform:uppercase;
-}
-html[data-mid-design='next'] .skybar-display-settings>header>strong{
- font-size:14px;
-}
-html[data-mid-design='next'] .skybar-display-settings>header>small{
- color:var(--muted);
- font-size:10.5px;
- line-height:1.4;
-}
-html[data-mid-design='next'] .skybar-display-grid{
- grid-template-columns:repeat(2,minmax(0,1fr))!important;
-}
-html[data-mid-design='next'] .settings-skybar-preview{
- display:flex;
- align-items:center;
- justify-content:center;
- gap:3px;
- min-height:28px;
- margin-bottom:3px;
-}
-html[data-mid-design='next'] .settings-skybar-preview.band i{
- display:block;
- width:22px;
- border-radius:0;
-}
-html[data-mid-design='next'] .settings-skybar-preview.band i:nth-child(1){height:4px;background:#ffc229}
-html[data-mid-design='next'] .settings-skybar-preview.band i:nth-child(2){height:7px;background:#aeb3b9}
-html[data-mid-design='next'] .settings-skybar-preview.band i:nth-child(3){height:5px;background:var(--param-precipitation)}
-html[data-mid-design='next'] .settings-skybar-preview.band i:nth-child(4){height:8px;background:var(--param-precipitation-mixed)}
-html[data-mid-design='next'] .settings-skybar-preview.squares{
- gap:2px;
-}
-html[data-mid-design='next'] .settings-skybar-preview.squares i{
- display:block;
- width:10px;
- height:10px;
- border:1px solid color-mix(in srgb,var(--text) 14%,transparent);
- border-radius:2px;
-}
-html[data-mid-design='next'] .settings-skybar-preview.squares i:nth-child(1),
-html[data-mid-design='next'] .settings-skybar-preview.squares i:nth-child(2){background:#ffc229}
-html[data-mid-design='next'] .settings-skybar-preview.squares i:nth-child(3),
-html[data-mid-design='next'] .settings-skybar-preview.squares i:nth-child(4){background:#aeb3b9}
-html[data-mid-design='next'] .settings-skybar-preview.squares i:nth-child(5),
-html[data-mid-design='next'] .settings-skybar-preview.squares i:nth-child(6){background:var(--param-precipitation)}
-html[data-mid-design='next'] .settings-skybar-preview.squares i:nth-child(7){background:var(--param-precipitation-snow)}
-html[data-mid-design='next'] .settings-skybar-preview.squares i:nth-child(8){background:var(--param-precipitation-mixed)}
 
 /* Square mode is a different visual encoding of the same hourly decision logic.
    Keep the old thickness explanation out of this mode. */
@@ -236,9 +175,6 @@ html[data-mid-design='next'] [data-mid-skybar='squares']{
   line-height:1.15!important;
  }
 
- html[data-mid-design='next'] .skybar-display-grid{
-  grid-template-columns:1fr!important;
- }
 }
 
 @media(max-width:390px){

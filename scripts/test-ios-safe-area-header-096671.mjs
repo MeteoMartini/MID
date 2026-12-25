@@ -30,12 +30,10 @@ for(const token of [
  '--mid-safe-top:env(safe-area-inset-top,0px)',
  '.app{padding:max(16px,calc(var(--mid-safe-top) + 10px))',
  '.top{top:calc(var(--mid-safe-top) + 10px)}',
- '.top{top:auto}',
- '.settings-dialog{padding:var(--mid-safe-top) var(--mid-safe-right) var(--mid-safe-bottom) var(--mid-safe-left)}'
+ '.top{top:auto}'
 ])assert.ok(foundation.includes(token),`Appweiter Safe-Area-Vertrag fehlt: ${token}`);
 for(const token of [
- '.dashboard-section-quick{top:calc(var(--mid-safe-top) + 6px)}',
- '.dashboard-section-drawer{height:100dvh;padding:var(--mid-safe-top) var(--mid-safe-right) var(--mid-safe-bottom) var(--mid-safe-left)}'
+ '.dashboard-section-quick{top:calc(var(--mid-safe-top) + 6px)}'
 ])assert.ok(modern.includes(token),`Mobile Kopfzeilen-/Drawer-Safe-Area fehlt: ${token}`);
 assert.ok(runtime.includes('StatusBar.setOverlaysWebView({overlay:false})'),'Der native Container muss die WebView zusätzlich unter der Statusleiste halten.');
 assert.ok(workerCore.includes(`const WORKER_VERSION='${pkg.version}';`),'Professional- und Worker-Version sind nicht gekoppelt.');

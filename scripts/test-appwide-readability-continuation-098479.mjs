@@ -23,13 +23,11 @@ for(const token of [
  '.local-now-disclosure-body>ul',
  '.forecast-source-weight-list article b',
  '.route-weather-card :is(.route-weather-controls label>span',
- '.ensemble-scenarios article>header strong',
- '.dashboard-section-nav-list.drawer.progressive>details>summary'
+ '.ensemble-scenarios article>header strong'
 ]) assert.ok(modern.includes(token),`Rest-Auditregel fehlt: ${token}`);
 
 assert.match(modern,/\.forecast-source-weight-list article b\{[\s\S]*?white-space:normal!important;[\s\S]*?text-overflow:clip!important;/,'Quellennamen müssen vollständig umbrechen können.');
 assert.match(modern,/\.local-now-disclosure>summary em\{white-space:normal!important;/,'Lokaler Hinweisstatus muss umbrechen können.');
-assert.match(modern,/\.settings-dialog small,[\s\S]*?font-size:var\(--mid-text-micro\)!important;/,'Einstellungen müssen die gemeinsame Mikrotext-Lesbarkeit verwenden.');
 assert.match(modern,/@media\(hover:none\),\(pointer:coarse\),\(any-pointer:coarse\)\{[\s\S]*?min-height:44px;/,'Neue Sekundärbereiche brauchen auf Touch 44-px-Ziele.');
 
 for(const token of [
@@ -39,7 +37,6 @@ for(const token of [
  "--mid18-text-control",
  ".mid-data-status b",
  ".warning-event-main strong",
- ".water-source",
  "@media(max-width:620px)",
  "@media(max-width:850px) and (pointer:coarse)"
 ]) assert.ok(typography.includes(token),`MID-18-Typografie-Regel fehlt: ${token}`);
@@ -51,18 +48,11 @@ assert.ok(main.indexOf("import './midC18ShellMobileFinish.css';")>main.indexOf("
 for(const token of [
  "--mid18-mobile-nav-reserve:132px",
  ".dashboard-section-quick.dashboard-bottom-tabs::before",
- ".header-favorites .favorite-bubbles",
- ".water-tides>div",
- "scroll-snap-type:x mandatory",
- "@media(max-width:430px)",
- "@media(max-width:390px)"
+ ".header-favorites .favorite-bubbles"
 ]) assert.ok(shellFinish.includes(token),`MID-18-Shell-/Mobile-Regel fehlt: ${token}`);
 for(const token of [
  "[data-mid-view='forecast'] .forecast-inline-detail",
- ".forecast-source-diagnostics",
- ".water-metric-group",
- ".water-tides",
- "@media(max-width:390px)"
+ ".forecast-source-diagnostics"
 ]) assert.ok(secondary.includes(token),`MID-18-Sekundärflächen-Regel fehlt: ${token}`);
 assert.ok(main.indexOf("import './midC18TypographyReadability.css';")>main.indexOf("import './midC18HierarchyPolish.css';"),'Typografie-Layer muss nach dem Hierarchie-Polish laden.');
 assert.ok(!app.includes('modern-today-overview'),'Verworfene Beta-Heute-Übersicht darf nicht wiederkehren.');

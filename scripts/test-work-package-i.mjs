@@ -21,8 +21,8 @@ const checks=[
  ['Warnungen Kernmodul',mods.includes("CORE_DASHBOARD_MODULES:DashboardModuleId[]=['current','favorites','warnings','short-term','forecast','composite']")],
  ['Kernmodule erzwungen',mods.includes('for(const id of CORE_DASHBOARD_MODULES)enabled[id]=true')],
  ['Kernmodule UI geschützt',panel.includes('disabled={core}')],
- ['Ein Scroll-Owner Mehr',css.includes('.dashboard-section-nav-list{flex:1 1 auto;min-height:0;overflow-y:auto')],
- ['Settings Responsive',css.includes('@media (max-width:720px)')]
+ ['Ein Scroll-Owner Mehr',/\.body\{[^}]*\{flex:none\}\s*min-height:0;overflow-y:auto/.test(fs.readFileSync('src/design-recoding/Overlays.module.css','utf8'))],
+ ['Settings Responsive',fs.readFileSync('src/design-recoding/Settings.module.css','utf8').includes('@media(max-width:720px)')]
 ];
 let failed=0;
 for(const [name,ok] of checks){console.log(`${ok?'✓':'✗'} ${name}`);if(!ok)failed++}

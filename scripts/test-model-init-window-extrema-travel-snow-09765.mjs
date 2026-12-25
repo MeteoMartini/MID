@@ -36,7 +36,7 @@ for(const token of [
  "preference==='snow'&&!climateDataset.snowDepthIncluded",
  'Schneehöhe ist das Optimierungskriterium',
  'Kumulierter Schneefall wird separat zusätzlich ausgewiesen',
- "labelText={mode==='fixed'||analysis.snowDepthIncluded?'Schneelage':'Schneefall'}",
+ "{mode==='fixed'||analysis.snowDepthIncluded?'Schneelage':'Schneefall'}</>",
  "Schneefall Σ ${formatWeatherAmount(active.summary.snowfallTotal,'snowfall')}",
  'Ø Tagesmax.-Schneehöhe (Stundenwerte)',
  'Schneehöhe: Mittel der stündlich ermittelten Tagesmaxima, modelliert; kein kontinuierliches Maximum.',

@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-const [app,modules,settings,planner,styles]=await Promise.all([
+const [app,modules,settings,planner,]=await Promise.all([
  readFile(new URL('../src/App.tsx',import.meta.url),'utf8'),
  readFile(new URL('../src/dashboardModules.ts',import.meta.url),'utf8'),
  readFile(new URL('../src/DashboardModuleSettings.tsx',import.meta.url),'utf8'),
- readFile(new URL('../src/EventPlannerPanel.tsx',import.meta.url),'utf8'),
- readFile(new URL('../src/styles.css',import.meta.url),'utf8')
+ readFile(new URL('../src/EventPlannerPanel.tsx',import.meta.url),'utf8')
 ]);
 assert.ok(app.includes("{id:'planning',label:'Planen & Profile',modules:['event-planner','travel-planner','mountain','water']}"),'Planen & Profile fehlt in der I.1-I.5-Sektionsnavigation.');
 assert.ok(app.includes("dashboard-planner-section${navigationMode==='bottom-tabs'?' modern-planner-section':''}"),'Eigenständige sichtbare Planer-Sektion fehlt.');
@@ -16,10 +15,8 @@ assert.ok(app.includes('<ModernPlannerHub eventEnabled={dashboardModuleSettings.
 assert.match(modules,/{id:'event-planner',label:'Eventplaner'/,'Eventplaner fehlt im Modulkatalog.');
 assert.match(modules,/{id:'travel-planner',label:'Reiseplaner'/,'Reiseplaner fehlt im Modulkatalog.');
 assert.match(settings,/checked=\{settings\.enabled\[id\]\}/,'Module sind in den Einstellungen nicht separat schaltbar.');
-assert.match(planner,/<div className="event-choice-block(?: compact)?"><span>Rahmen<\/span><div className="event-chip-row">/,'Rahmen-Auswahl fehlt.');
-assert.match(planner,/<div className="event-choice-block(?: compact)?(?: activity)?"><span>Aktivität<\/span><div className="event-chip-grid">/,'Aktivitäts-Auswahl fehlt.');
-assert.match(styles,/\.event-chip-row,\.event-chip-grid\{display:flex;flex-wrap:wrap/,'Rahmen/Aktivität sind nicht als platzsparende Flex-Chips gestaltet.');
-assert.match(styles,/\.event-chip-row button,\.event-chip-grid button\{display:inline-flex[\s\S]*?min-height:36px[\s\S]*?border-radius:999px/,'Event-Auswahlflächen sind nicht deutlich kompakt ausgeführt.');
-assert.doesNotMatch(styles,/\.event-chip-row\{grid-template-columns:repeat\(3/,'Altes großflächiges Rahmen-Grid ist noch aktiv.');
-assert.doesNotMatch(styles,/\.event-chip-grid\{grid-template-columns:repeat\(4/,'Altes großflächiges Aktivitäts-Grid ist noch aktiv.');
+assert.match(planner,/<PlanChoices label="Rahmen" value=\{environment\} options=\{ENVIRONMENT_OPTIONS\}/,'Rahmen-Auswahl fehlt.');
+assert.match(planner,/<PlanChoices label="Aktivität" value=\{activity\} options=\{ACTIVITY_CHOICES\}/,'Aktivitäts-Auswahl fehlt.');
+assert.match(await readFile(new URL('../src/design-recoding/Planner.module.css',import.meta.url),'utf8'),/\.choices\{\s*display:flex;\s*flex-wrap:wrap/,'Rahmen/Aktivität sind nicht als platzsparende Auswahl gestaltet.');
+assert.match(await readFile(new URL('../src/design-recoding/Planner.tsx',import.meta.url),'utf8'),/aria-pressed=\{option\.id===value\}/,'Auswahlzustand ist für Hilfstechnik nicht erkennbar.');
 console.log('Planen & Profile: sichtbare Planer-Sektion mit separat schaltbarem Event-/Reiseplaner und kompakter Rahmen-/Aktivitätsauswahl geprüft.');

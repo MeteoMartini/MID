@@ -18,8 +18,10 @@ assert.match(app,/localTemperatureCorrectionSignificant\?<span>ΔT/,'Nur relevan
 assert.match(app,/terrainWindCorrectionSignificant\?<span>Gelände-Wind/,'Nur relevante Gelände-Windkorrekturen sollen kompakt numerisch hervorgehoben werden.');
 assert.match(app,/temperatureAndWindNearModel\?<span>Temp\.\/Wind nahe Modell/,'Marginale Temperatur-/Windkorrekturen sollen kompakt zusammengefasst werden.');
 assert.match(app,/meteorologisch vernachlässigbar/,'Detailinfo muss kleine Temperaturkorrekturen fachlich einordnen.');
-assert.match(app,/event-center-header-weather-icon[\s\S]*WeatherPictogram/,'Glockenliste muss vor jedem Event ein Wetterpiktogramm zeigen.');
-assert.match(app,/day=\{summary\?\.isDay!==false\}/,'Glockenpiktogramm muss den gespeicherten Event-Tag-/Nachtstatus verwenden.');
-assert.match(panel,/day=\{recordPlan\?\.summary\.isDay!==false\}/,'Event-Center-Übersicht muss denselben Tag-/Nachtstatus verwenden.');
-assert.match(styles,/\.event-center-header-weather-icon/,'Piktogramm der Glockenliste muss kompakt gestaltet sein.');
+const eventValues=(await import('node:fs')).readFileSync('src/EventSummaryValues.tsx','utf8');
+assert.match(app,/<EventWeatherIcon plan=\{record\.plan\}/,'Glockenliste muss vor jedem Event ein Wetterpiktogramm zeigen.');
+assert.match(panel,/<EventWeatherIcon plan=\{recordPlan\}/,'Übersicht muss dasselbe Wetterpiktogramm zeigen.');
+assert.match(eventValues,/day=\{summary\.isDay!==false\}/,'Piktogramm muss den gespeicherten Tag-/Nachtstatus verwenden.');
+assert.match(eventValues,/summary&&present\(code\)\?<WeatherPictogram[\s\S]*role="img"/,'Ohne gültigen Wettercode darf kein Klarwetter-Symbol erscheinen.');
+assert.doesNotMatch(app+panel,/weatherCode\?\?0/,'Fehlende Wettercodes dürfen nicht zu Code 0 (klar) werden.');
 console.log('MID v0.9.53.19 Hyperlokal-Signifikanz und Event-Glockenpiktogramm geprüft.');

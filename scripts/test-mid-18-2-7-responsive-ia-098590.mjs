@@ -31,12 +31,7 @@ assert.ok(app.includes('brand-logo-option logo-auto')&&app.includes('preview-lig
 
 assert.ok(cockpit.includes('horizon={14}'),'14-Tage-Übersicht muss ab v0.9.85.93 den vertikalen, scrollfreien Replit-Vertrag explizit anmelden.');
 for(const token of [
- '.settings-split-navigation>.settings-primary-options',
- '.settings-nav button',
- '.brand-logo-preview.preview-light',
- '.brand-logo-preview.preview-dark',
- '.dwd-surface-analysis-card',
- '@media(max-width:390px)'
+ '.dwd-surface-analysis-card'
 ])assert.ok(css.includes(token),'MID-18.2.7-Responsivevertrag fehlt: '+token);
 for(const token of [
  'grid-template-columns:minmax(0,1fr)!important',

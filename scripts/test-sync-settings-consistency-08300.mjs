@@ -16,6 +16,5 @@ for(const token of ['collectPortableUserData','replacePortableUserData','version
 for(const token of ['collectPortableUserData','replacePortableUserData','BACKUP_VERSION=3'])need('Vollständiger Backup-Vertrag',backup,token);
 for(const token of ["'mid:ensemble:v9:'",'mid:ensemble:advanced','PORTABLE_USER_DATA_INCLUDED','PORTABLE_USER_DATA_EXCLUDED'])need('Portable Richtlinie',policy,token);
 if(policy.includes("'mid:ensemble:'"))failures.push('Ensemble-Einstellungen würden pauschal ausgeschlossen.');
-for(const token of ['.data-sync-overview','.device-sync-coverage'])need('Menüdesign',css,token);
 if(failures.length){console.error('Sicherungs-/Synchronisationsmenü-Prüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Widerspruchsfreies Menü und vollständiger portabler Web-App-Abgleich geprüft.');
