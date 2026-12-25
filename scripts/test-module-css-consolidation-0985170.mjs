@@ -260,6 +260,8 @@ function historicalDisplaySource(name,source){
   windDirectionDescription:[["if(!Number.isFinite(deg))return'Windrichtung nicht verfügbar';",""]],
   WindDirectionArrow:[["const description=windDirectionDescription(direction);if(!Number.isFinite(direction))return <span role=\"img\" aria-label={description} title={description}>–</span>;const to=windToDegrees(direction),","const to=windToDegrees(direction),description=windDirectionDescription(direction),"]]
  }[name]??[]){assert.equal(source.split(current).length-1,1,name+': reviewed missing-direction delta must occur exactly once');source=source.replace(current,historical);}
+ // User request 25.12.2026: the altitude range of an official warning precedes its validity.
+ if(name==='officialAlertValidity')for(const [current,historical] of [["'',altitude=alertAltitudeLabel(alert);return[altitude&&`Nur ${altitude}`,alert.preliminary","'';return[alert.preliminary"]]){assert.equal(source.split(current).length-1,1,'Reviewed warning altitude delta must occur exactly once');source=source.replace(current,historical);}
  if(name==='Widget'){const current="style={{width:`${previewWidth}px`,'--mid-temperature-text':dark?'#f3f8ff':'#11253d'} as CSSProperties}",historical="style={{width:`${previewWidth}px`}}";assert.equal(source.split(current).length-1,1,'Reviewed widget text theme owner must occur exactly once');source=source.replace(current,historical);}
  if(name==='Forecast'){const current='<div className="forecast-barwrap" style={{gridTemplateColumns:\'max-content minmax(0,1fr) max-content\'}}>',historical='<div className="forecast-barwrap">';assert.equal(source.split(current).length-1,1,'Reviewed temperature text must fit its background');source=source.replace(current,historical);}
  if(name==='Forecast')for(const [current,historical] of [["color:minTone.textColor","color:minTone.color"],["color:maxTone.textColor","color:maxTone.color"]]){assert.equal(source.split(current).length-1,1,'Reviewed temperature text delta must occur exactly once');source=source.replace(current,historical);}
@@ -338,7 +340,7 @@ const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWea
 // sources on the comparison copy only; production keeps the change.
 {
  const raw=gunzipSync(Buffer.from(read('scripts/fixtures/unreachable-css-retirement-20261223.json.gz.base64'),'base64'));
- assert.equal(createHash('sha256').update(raw).digest('hex'),'8d091fd1a095b3dade0bebac80918ca6bf534ba614333dcdb97ba1d06a13bbb1');
+ assert.equal(createHash('sha256').update(raw).digest('hex'),'9744a88bb9fba322489f0dc8894f1236ef596a049d26e6831f51941afe0ee9b3');
  const delta=JSON.parse(raw),blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
  assert.equal(delta.base,'1a8f81887b015f5d399fc46e2cc618f71b98bbc4');
  const restored=new Map();

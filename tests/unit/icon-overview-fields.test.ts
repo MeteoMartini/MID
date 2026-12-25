@@ -21,6 +21,11 @@ describe('summer and winter overview of the ICON models',()=>{
  it('offers the complete overview per model and withdraws it on a damaged reference',()=>{
   const catalogue=index('icon-d2','icon-eu','icon');
   for(const id of ['winter-berge','sommer-gewitter'])expect(unifiedSources(id,null,false,false,null,null,catalogue).map(s=>s.id)).toEqual(['icon-d2','icon-eu','icon']);
+  // The RUC pair (rain and isotherms or gusts) stands in only while no model has the complete overview.
+  const pair=(hour:number,intervalHours:number)=>({hour,time:new Date(Date.parse(run)+hour*3600000).toISOString(),file:'f.json',sha256:'a'.repeat(64),bytes:9,intervalHours});
+  const ruc={schema:'mid.ruc.map-fields.v1',modelId:'icon-d2-ruc',sampling:'nearest-native-cell',run,products:{precipitation:{unit:'mm/1 h',frames:[pair(1,1)]},temperature:{unit:'°C',frames:[pair(1,0)]}}} as never;
+  expect(unifiedSources('winter-berge',null,false,false,ruc).map(s=>s.id)).toEqual(['icon-d2-ruc']);
+  expect(unifiedSources('winter-berge',null,false,false,ruc,null,catalogue).map(s=>s.id)).toEqual(['icon-d2','icon-eu','icon']);
   expect(availableUnifiedParameters(null,false,false,null,null,catalogue).map(p=>p.id)).toEqual(expect.arrayContaining(['winter-berge','sommer-gewitter']));
   expect(overviewSources(catalogue)[0].resolutionKm).toBe(4.4);expect(overviewSources(null)).toEqual([]);
   for(const bad of [{file:'icon-ov-004.bin'},{time:run},{intervalHours:2},{sha256:'x'},{bytes:0}])expect(overviewFrames(model('icon',[{...ref(),...bad}]),'icon')).toEqual([]);
