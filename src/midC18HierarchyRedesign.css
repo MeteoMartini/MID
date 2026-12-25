@@ -16,17 +16,6 @@ html[data-mid-design='next'] .forecast-cockpit.modern-workspace{
 html[data-mid-design='next'] .forecast-cockpit.modern-workspace>.cockpit-body{
  gap:var(--mid18-hierarchy-gap)!important;
 }
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace :is(.cockpit-day-row,.cockpit-fourteen-day,.seven-day-band>button){
- transition:background .16s ease,box-shadow .16s ease!important;
-}
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace :is(.cockpit-day-row,.cockpit-fourteen-day,.seven-day-band>button).active{
- background:color-mix(in srgb,var(--accent) 6%,var(--mid-surface-base))!important;
- box-shadow:inset 3px 0 0 var(--accent)!important;
-}
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace :is(.cockpit-brief,.cockpit-brief.compact-fourteen){
- border-color:var(--mid-surface-line)!important;
- background:var(--mid18-soft-surface)!important;
-}
 html[data-mid-design='next'] .forecast-cockpit.modern-workspace>footer{
  border-top:1px solid var(--mid-surface-line)!important;
  background:transparent!important;
@@ -155,7 +144,7 @@ html[data-mid-design='next'] .warnings-hybrid-head{
  background:linear-gradient(100deg,color-mix(in srgb,var(--param-warning,#d7922d) 8%,var(--mid-surface-base)),var(--mid-surface-base) 62%)!important;
 }
 html[data-mid-design='next'] .warnings-hybrid-head strong{
- font-size:17px!important;
+ font-size:1rem!important;
  line-height:1.2!important;
 }
 html[data-mid-design='next'] .warning-event-tab{
@@ -169,32 +158,6 @@ html[data-mid-design='next'] .warning-event-tab{
 html[data-mid-design='next'] .warning-event-tab-head{
  min-height:48px!important;
  padding:9px 11px!important;
-}
-html[data-mid-design='next'] .official-warnings{
- order:1;
- margin:0!important;
- border:1px solid color-mix(in srgb,var(--param-warning,#d7922d) 46%,var(--mid-surface-line))!important;
- border-radius:16px!important;
- background:var(--mid-surface-base)!important;
- box-shadow:none!important;
-}
-html[data-mid-design='next'] .official-warnings.compact.clear{
- border-color:var(--mid-surface-line)!important;
- background:var(--mid18-soft-surface)!important;
-}
-html[data-mid-design='next'] .official-warnings.compact.unavailable{
- border-style:dashed!important;
-}
-html[data-mid-design='next'] .hazards-responsive-card{
- order:2;
- margin:0!important;
- border:1px solid var(--mid-surface-line)!important;
- border-radius:14px!important;
- background:var(--mid-surface-base)!important;
- box-shadow:none!important;
-}
-html[data-mid-design='next'] .hazards-responsive-head{
- min-height:54px!important;
 }
 
 /* Tide / water · assessment and water/tide signal dominate; metric decks flatten. */
@@ -218,7 +181,7 @@ html[data-mid-design='next'] .water-assessment{
  background:linear-gradient(110deg,color-mix(in srgb,var(--param-water,#4d9bc5) 8%,var(--mid-surface-base)),var(--mid-surface-base) 66%)!important;
 }
 html[data-mid-design='next'] .water-assessment>div>strong{
- font-size:17px!important;
+ font-size:1rem!important;
 }
 html[data-mid-design='next'] .water-metric-group{
  margin:0!important;
@@ -310,8 +273,6 @@ html[data-mid-design='next'] .water-source{
   justify-self:start!important;
  }
  html[data-mid-design='next'] .warning-event-tab{border-radius:12px!important}
- html[data-mid-design='next'] .official-warnings,
- html[data-mid-design='next'] .hazards-responsive-card{border-radius:12px!important}
  html[data-mid-design='next'] .water-panel-toolbar{
   align-items:stretch!important;
   flex-direction:column!important;

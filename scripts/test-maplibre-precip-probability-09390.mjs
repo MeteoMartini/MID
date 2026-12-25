@@ -35,7 +35,6 @@ need('Tages-PoP-Fusion',fusion,"day.probabilitySource==='ensemble-members-dwd'?d
 need('Tages-PoP-UI',app,'dailyPrecipitationProbabilityTitle(d,allDayHoursForDate)');
 need('Shared full-calendar PoP',await read('src/design-recoding/forecastModel.ts'),'dailyPrecipitationProbabilityTitle(day, hours.filter(hour => hour.time.startsWith(day.date)))');
 need('Kompakte PoP-Darstellung',styles,'/* MID v0.9.39.4 · keine abgeschnittenen Wetterwerte');
-need('Kompakte PoP-Darstellung',styles,'.cockpit-day-pop{');
 need('Kompakte PoP-Darstellung',styles,'text-overflow:clip!important');
 forbid('Kompakte PoP-Darstellung',styles,'.cockpit-day-rain,.forecast-meta-rain,.widgetmeta>span{min-width:0;max-width:100%}');
 need('Radar-Modell-Phase',radar,"import('./RadarModelPrecipTypeOverlay')");

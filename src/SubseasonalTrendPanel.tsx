@@ -4,10 +4,11 @@ import {nativeSubseasonalNumber,hasConsecutiveSubseasonalDates,hasCompleteSubsea
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Cloud,CloudRain,Gauge,Info,RefreshCw,ThermometerSun,Wind as WindIcon} from 'lucide-react';
 import {guardedOpenMeteoFetch} from './openMeteoGuard';
-import {AppPortalPopover} from './AppPortalPopover';
 import {formatDecimalFixed} from './format';
-import {HorizonSignalChart,useSignalChartWidth,type SignalSeries} from './HorizonSignalChart';
+import {HorizonSignalChart,type SignalSeries} from './HorizonSignalChart';
 import type {Location,WindUnit} from './weather';
+import {PeriodChart} from './design-recoding/PeriodChart';
+import {ModuleHead} from './design-recoding/ModuleHead';
 
 type RawMetricKey='temperature_max'|'temperature_min'|'precipitation'|'pressure'|'cloud'|'wind';
 type ViewMetric='temperature'|'precipitation'|'pressure'|'cloud'|'wind';
@@ -91,20 +92,6 @@ interface ApiPayload{
   daily_units?:Record<string,string>;
   error?:boolean;
   reason?:string;
-}
-
-interface ChartPoint{
-  week:TrendWeek;
-  index:number;
-  x:number;
-  mean:number;
-  p10:number;
-  p25:number;
-  p75:number;
-  p90:number;
-  climate:number;
-  raw:TrendWeekValue|null;
-  rawClimate:number;
 }
 
 interface MultiSeriesDefinition{
@@ -495,44 +482,9 @@ function niceTicks(min:number,max:number,count:number){
   return ticks;
 }
 
-function axisLabel(value:number,metric:RawMetricKey,windUnit:WindUnit){
-  if(metric==='wind')return formatDecimalFixed(convertWind(value,windUnit),0);
-  return formatDecimalFixed(value,0);
-}
-
 function valueToDisplay(value:number,metric:RawMetricKey,windUnit:WindUnit){
   if(!Number.isFinite(value))return Number.NaN;
   return metric==='wind'?convertWind(value,windUnit):value;
-}
-
-function pathFromPoints(points:{x:number;y:number}[]){
-  return points.length?`M ${points.map(point=>`${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' L ')}`:'';
-}
-
-function polygonFromBands(top:{x:number;y:number}[],bottom:{x:number;y:number}[]){
-  if(!top.length||!bottom.length||top.length!==bottom.length)return '';
-  return `${top.map(point=>`${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(' ')} ${[...bottom].reverse().map(point=>`${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(' ')}`;
-}
-
-function pointsForMetric(weeks:TrendWeek[],climateWeeks:ClimateWeek[],metric:RawMetricKey,windUnit:WindUnit,width:number,margin:{top:number;right:number;bottom:number;left:number},y:(value:number)=>number):ChartPoint[]{
-  const usableWidth=width-margin.left-margin.right;
-  return weeks.map((week,index)=>{
-    const value=week.values[metric];
-    const climate=climateNumber(climateWeeks,week.id,metric);
-    return {
-      week,
-      index,
-      x:margin.left+(index+.5)*usableWidth/Math.max(1,weeks.length),
-      mean:y(valueToDisplay(value?.mean??Number.NaN,metric,windUnit)),
-      p10:y(valueToDisplay(value?.p10??Number.NaN,metric,windUnit)),
-      p25:y(valueToDisplay(value?.p25??Number.NaN,metric,windUnit)),
-      p75:y(valueToDisplay(value?.p75??Number.NaN,metric,windUnit)),
-      p90:y(valueToDisplay(value?.p90??Number.NaN,metric,windUnit)),
-      climate:y(valueToDisplay(climate,metric,windUnit)),
-      raw:value,
-      rawClimate:climate
-    };
-  });
 }
 
 function buildRange(weeks:TrendWeek[],climateWeeks:ClimateWeek[],metrics:RawMetricKey[],windUnit:WindUnit){
@@ -555,145 +507,32 @@ function buildRange(weeks:TrendWeek[],climateWeeks:ClimateWeek[],metrics:RawMetr
   else if(min===max){const pad=Math.abs(min||1)*0.15||1;min-=pad;max+=pad;}
   else{const pad=(max-min)*0.12;min-=pad;max+=pad;}
   const ticks=niceTicks(min,max,5);
-  return {ticks,min:ticks[0],max:ticks[ticks.length-1]};
+  return {ticks,low:ticks[0],high:ticks[ticks.length-1]};
 }
 
-function LegendLine({label,color,dashed=false}:{label:string;color:string;dashed?:boolean}){
-  return <span className={dashed?'climate':''}><i style={{borderTopColor:color,borderTopStyle:dashed?'dashed':'solid'}}/>{label}</span>;
-}
-
-function SpreadLegend(){
-  return <><span className="spread outer-spread"><i/>P10–P90</span><span className="spread inner-spread"><i/>P25–P75</span></>;
-}
-
-function CombinedTrendChart({weeks,climateWeeks,series,windUnit,ariaLabel}:{weeks:TrendWeek[];climateWeeks:ClimateWeek[];series:MultiSeriesDefinition[];windUnit:WindUnit;ariaLabel:string}){
-  const activeAnchorRef=useRef<HTMLButtonElement|null>(null);
-  const [activeIndex,setActiveIndex]=useState<number|null>(null);
-  useEffect(()=>{setActiveIndex(null);},[series.map(item=>item.id).join('|'),weeks.map(week=>week.id).join('|')]);
-  const [chartRef,width]=useSignalChartWidth(),height=244,margin={top:12,right:16,bottom:48,left:46};
-  const usableHeight=height-margin.top-margin.bottom;
-  const primaryMetric=series[0]?.id??'temperature_max';
-  const range=buildRange(weeks,climateWeeks,series.map(item=>item.id),windUnit);
-  const scaleY=(value:number)=>margin.top+usableHeight-((value-range.min)/(range.max-range.min||1))*usableHeight;
-  const seriesPoints=series.map(item=>({definition:item,points:pointsForMetric(weeks,climateWeeks,item.id,windUnit,width,margin,scaleY)}));
-  const xReference=seriesPoints[0]?.points??[];
-  const activeWeek=xReference[activeIndex??-1]??null;
-  const activeSeries=activeIndex===null?[]:seriesPoints.map(entry=>entry.points[activeIndex]).filter(Boolean) as ChartPoint[];
-  const activeY=activeSeries.length?mean(activeSeries.map(point=>point.mean).filter(Number.isFinite) as number[]):Number.NaN;
-  const pointButtonY=(index:number)=>{
-    const values=seriesPoints.map(entry=>entry.points[index]?.mean).filter(Number.isFinite) as number[];
-    return values.length?mean(values):height/2;
-  };
-
-  const renderBand=(points:ChartPoint[],color:string,upper:keyof ChartPoint,lower:keyof ChartPoint,className:string)=>{
-    const top=points.filter(point=>Number.isFinite(point[upper] as number)).map(point=>({x:point.x,y:point[upper] as number}));
-    const bottom=points.filter(point=>Number.isFinite(point[lower] as number)).map(point=>({x:point.x,y:point[lower] as number}));
-    if(top.length!==bottom.length||top.length<=1)return null;
-    const inner=className.includes('inner');
-    return <polygon className={className} points={polygonFromBands(top,bottom)} style={{fill:color,fillOpacity:inner?0.28:0.11,stroke:color,strokeOpacity:inner?0.34:0.18,strokeWidth:inner?1.15:.8}} />;
-  };
-
-  return <div ref={chartRef} className="subseasonal-chart" onClick={event=>{if(event.target===event.currentTarget)setActiveIndex(null);}}>
-    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel}>
-      {range.ticks.map(tick=>{
-        const y=scaleY(tick);
-        return <g key={tick}>
-          <line x1={margin.left} x2={width-margin.right} y1={y} y2={y} stroke="currentColor" opacity="0.1" />
-          <text x={margin.left-8} y={y+4} textAnchor="end" className="axis-label" fill="currentColor" opacity="0.55">{axisLabel(tick,primaryMetric,windUnit)}</text>
-        </g>;
-      })}
-      {xReference.map(point=><line key={`x-${point.week.id}`} x1={point.x} x2={point.x} y1={margin.top} y2={height-margin.bottom} stroke="currentColor" opacity="0.05" />)}
-      {seriesPoints.map(entry=><g key={`bands-${entry.definition.id}`}>
-        {renderBand(entry.points,entry.definition.color,'p90','p10','anomaly-plume outer')}
-        {renderBand(entry.points,entry.definition.color,'p75','p25','anomaly-plume inner')}
-      </g>)}
-      {seriesPoints.map(entry=>{
-        const climatePoints=entry.points.filter(point=>Number.isFinite(point.climate)).map(point=>({x:point.x,y:point.climate}));
-        return climatePoints.length>1?<path key={`climate-${entry.definition.id}`} d={pathFromPoints(climatePoints)} fill="none" stroke={entry.definition.climateColor} strokeWidth={1.9} strokeDasharray="4 4" strokeLinecap="round" strokeLinejoin="round" />:null;
-      })}
-      {seriesPoints.map(entry=>{
-        const meanPoints=entry.points.filter(point=>Number.isFinite(point.mean)).map(point=>({x:point.x,y:point.mean}));
-        return meanPoints.length>1?<path key={`mean-${entry.definition.id}`} d={pathFromPoints(meanPoints)} fill="none" stroke={entry.definition.color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />:null;
-      })}
-      {seriesPoints.map(entry=>entry.points.filter(point=>Number.isFinite(point.mean)).map(point=><circle key={`dot-${entry.definition.id}-${point.week.id}`} cx={point.x} cy={point.mean} r={4} fill={entry.definition.color} className="trend-point"/>))}
-      {xReference.map(point=><g key={`label-${point.week.id}`}>
-        <text x={point.x} y={height-26} textAnchor="middle" className="month-label" fill="currentColor" opacity="0.75">{formatDate(point.week.startDate).replace(/\.$/,'')}</text>
-        <text x={point.x} y={height-8} textAnchor="middle" className="month-label" fill="currentColor" opacity="0.55">{formatDate(point.week.endDate).replace(/\.$/,'')}</text>
-      </g>)}
-    </svg>
-    {xReference.map((point,index)=>seriesPoints.some(entry=>Number.isFinite(entry.points[index]?.mean))?<button
-      key={`hit-${point.week.id}`}
-      type="button"
-      className={`subseasonal-point-hit ${activeIndex===index?'active':''}`}
-      style={{left:`${(point.x/width)*100}%`,top:`${(pointButtonY(index)/height)*100}%`}}
-      onClick={event=>{event.stopPropagation();activeAnchorRef.current=event.currentTarget;setActiveIndex(current=>current===index?null:index);}}
-      aria-label={point.week.label}
-    />:null)}
-    <AppPortalPopover anchorRef={activeAnchorRef} open={Boolean(activeWeek&&activeSeries.length&&Number.isFinite(activeY))} onClose={()=>setActiveIndex(null)} className="subseasonal-point-tooltip subseasonal-point-tooltip-portal" width={360} positionKey={activeIndex} role="dialog" ariaLabel={activeWeek?`Witterungstrend ${activeWeek.week.label}`:'Witterungstrend'} swipeToDismiss>
-      {activeWeek&&<><strong>{activeWeek.week.label}</strong>
-      <small>{formatDate(activeWeek.week.startDate)} – {formatDate(activeWeek.week.endDate)}</small>
-      {seriesPoints.map(entry=>{
-        const point=entry.points[activeIndex!];
-        if(!point?.raw)return null;
-        return <span key={`tooltip-${entry.definition.id}`} className="subseasonal-tooltip-series" style={{borderLeftColor:entry.definition.color}}><b style={{color:entry.definition.color}}>{entry.definition.label}</b><em>Mittel {formatMetric(point.raw.mean,entry.definition.id,windUnit)}</em><small>P25–P75 {formatMetric(point.raw.p25,entry.definition.id,windUnit)} – {formatMetric(point.raw.p75,entry.definition.id,windUnit)}</small><small>P10–P90 {formatMetric(point.raw.p10,entry.definition.id,windUnit)} – {formatMetric(point.raw.p90,entry.definition.id,windUnit)}</small>{Number.isFinite(point.rawClimate)?<small>Klima 1991–2020 {formatMetric(point.rawClimate,entry.definition.id,windUnit)}</small>:null}</span>;
-      })}</>}
-    </AppPortalPopover>
-  </div>;
-}
-
-function ScalarTrendChart({weeks,climateWeeks,metric,windUnit}:{weeks:TrendWeek[];climateWeeks:ClimateWeek[];metric:RawMetricKey;windUnit:WindUnit}){
-  const activeAnchorRef=useRef<HTMLButtonElement|null>(null);
-  const [activeIndex,setActiveIndex]=useState<number|null>(null);
-  useEffect(()=>{setActiveIndex(null);},[metric,weeks.map(week=>week.id).join('|')]);
-  const [chartRef,width]=useSignalChartWidth(),height=244,margin={top:12,right:16,bottom:48,left:46};
-  const usableHeight=height-margin.top-margin.bottom;
-  const range=buildRange(weeks,climateWeeks,[metric],windUnit);
-  const scaleY=(value:number)=>margin.top+usableHeight-((value-range.min)/(range.max-range.min||1))*usableHeight;
-  const points=pointsForMetric(weeks,climateWeeks,metric,windUnit,width,margin,scaleY);
-  const outerTop=points.filter(point=>Number.isFinite(point.p90)).map(point=>({x:point.x,y:point.p90}));
-  const outerBottom=points.filter(point=>Number.isFinite(point.p10)).map(point=>({x:point.x,y:point.p10}));
-  const innerTop=points.filter(point=>Number.isFinite(point.p75)).map(point=>({x:point.x,y:point.p75}));
-  const innerBottom=points.filter(point=>Number.isFinite(point.p25)).map(point=>({x:point.x,y:point.p25}));
-  const meanPoints=points.filter(point=>Number.isFinite(point.mean)).map(point=>({x:point.x,y:point.mean}));
-  const climatePoints=points.filter(point=>Number.isFinite(point.climate)).map(point=>({x:point.x,y:point.climate}));
-  const activePoint=activeIndex===null?null:points[activeIndex]??null;
-  return <div ref={chartRef} className="subseasonal-chart" onClick={event=>{if(event.target===event.currentTarget)setActiveIndex(null);}}>
-    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Witterungstrend ${rawMetricDefinition(metric).label}`}>
-      {range.ticks.map(tick=>{
-        const y=scaleY(tick);
-        return <g key={tick}>
-          <line x1={margin.left} x2={width-margin.right} y1={y} y2={y} stroke="currentColor" opacity="0.1" />
-          <text x={margin.left-8} y={y+4} textAnchor="end" className="axis-label" fill="currentColor" opacity="0.55">{axisLabel(tick,metric,windUnit)}</text>
-        </g>;
-      })}
-      {points.map(point=><line key={`x-${point.week.id}`} x1={point.x} x2={point.x} y1={margin.top} y2={height-margin.bottom} stroke="currentColor" opacity="0.05" />)}
-      {outerTop.length===outerBottom.length&&outerTop.length>1?<polygon className="anomaly-plume outer" points={polygonFromBands(outerTop,outerBottom)} style={{fill:'var(--trend-color)',fillOpacity:.11,stroke:'var(--trend-color)',strokeOpacity:.18,strokeWidth:.8}} />:null}
-      {innerTop.length===innerBottom.length&&innerTop.length>1?<polygon className="anomaly-plume inner" points={polygonFromBands(innerTop,innerBottom)} style={{fill:'var(--trend-color)',fillOpacity:.28,stroke:'var(--trend-color)',strokeOpacity:.34,strokeWidth:1.15}} />:null}
-      {climatePoints.length>1?<path className="climate-reference-line" d={pathFromPoints(climatePoints)} />:null}
-      {meanPoints.length>1?<path className="anomaly-mean-line" fill="none" d={pathFromPoints(meanPoints)} />:null}
-      {meanPoints.map((point,index)=><circle key={`dot-${index}`} cx={point.x} cy={point.y} r={4} fill="currentColor" className="trend-point" />)}
-      {points.map(point=><g key={`label-${point.week.id}`}>
-        <text x={point.x} y={height-26} textAnchor="middle" className="month-label" fill="currentColor" opacity="0.75">{formatDate(point.week.startDate).replace(/\.$/,'')}</text>
-        <text x={point.x} y={height-8} textAnchor="middle" className="month-label" fill="currentColor" opacity="0.55">{formatDate(point.week.endDate).replace(/\.$/,'')}</text>
-      </g>)}
-    </svg>
-    {points.map(point=>Number.isFinite(point.mean)?<button
-      key={`hit-${point.week.id}`}
-      type="button"
-      className={`subseasonal-point-hit ${activeIndex===point.index?'active':''}`}
-      style={{left:`${(point.x/width)*100}%`,top:`${(point.mean/height)*100}%`}}
-      onClick={event=>{event.stopPropagation();activeAnchorRef.current=event.currentTarget;setActiveIndex(current=>current===point.index?null:point.index);}}
-      aria-label={`${point.week.label}: ${formatMetric(point.raw?.mean??Number.NaN,metric,windUnit)}`}
-    />:null)}
-    <AppPortalPopover anchorRef={activeAnchorRef} open={Boolean(activePoint&&activePoint.raw&&Number.isFinite(activePoint.mean))} onClose={()=>setActiveIndex(null)} className="subseasonal-point-tooltip subseasonal-point-tooltip-portal" width={340} positionKey={activeIndex} role="dialog" ariaLabel={activePoint?`Witterungstrend ${activePoint.week.label}`:'Witterungstrend'} swipeToDismiss>
-      {activePoint&&activePoint.raw&&<><strong>{activePoint.week.label}</strong>
-      <small>{formatDate(activePoint.week.startDate)} – {formatDate(activePoint.week.endDate)}</small>
-      <span>Mittel: {formatMetric(activePoint.raw.mean,metric,windUnit)}</span>
-      <span>P25–P75: {formatMetric(activePoint.raw.p25,metric,windUnit)} – {formatMetric(activePoint.raw.p75,metric,windUnit)}</span>
-      <span>P10–P90: {formatMetric(activePoint.raw.p10,metric,windUnit)} – {formatMetric(activePoint.raw.p90,metric,windUnit)}</span>
-      {Number.isFinite(activePoint.rawClimate)?<span>Klimamittel 1991–2020: {formatMetric(activePoint.rawClimate,metric,windUnit)}</span>:null}</>}
-    </AppPortalPopover>
-  </div>;
+/** Absolute weekly values on the shared period renderer; climate stays a dashed reference. */
+function WeeklyTrendChart({weeks,climateWeeks,metric,windUnit,combined}:{weeks:TrendWeek[];climateWeeks:ClimateWeek[];metric:ViewMetric;windUnit:WindUnit;combined:boolean}){
+  const keys=metricRawKeys(metric),meanName=combined?'Multi-Modell-Mittel':'Ensemble-Mittel';
+  const series=keys.map(key=>{
+    const definition=TEMPERATURE_SERIES.find(item=>item.id===key),display=(value:number|undefined)=>valueToDisplay(value??Number.NaN,key,windUnit);
+    return {
+      id:key,
+      label:definition?`${meanName} ${definition.label}`:meanName,
+      color:definition?.color??'var(--trend-color)',
+      referenceLabel:definition?`Klimamittel ${definition.label} 1991–2020`:'Klimamittel 1991–2020',
+      referenceColor:definition?.climateColor??'color-mix(in srgb,var(--trend-color) 72%,var(--muted))',
+      format:(value:number)=>key==='wind'?`${formatDecimalFixed(value,0)} ${windUnitLabel(windUnit)}`:formatMetric(value,key,windUnit),
+      points:weeks.map(week=>{const value=week.values[key];return {mean:display(value?.mean),low:display(value?.p10),q25:display(value?.p25),q75:display(value?.p75),high:display(value?.p90),reference:display(climateNumber(climateWeeks,week.id,key))};})
+    };
+  });
+  const axisDate=(value:string)=>formatDate(value).replace(/\.$/,'');
+  return <PeriodChart
+    label={`Witterungstrend ${viewMetricDefinition(metric).label}: absolute Wochenwerte`}
+    periods={weeks.map(week=>({id:week.id,label:`${week.label} · ${formatDate(week.startDate)} – ${formatDate(week.endDate)}`,axis:[axisDate(week.startDate),axisDate(week.endDate)] as const}))}
+    series={series}
+    scale={buildRange(weeks,climateWeeks,keys,windUnit)}
+    tickLabel={value=>formatDecimalFixed(value,0)}
+  />;
 }
 
 function metricSelectorFromStorage(stored:string|null):ViewMetric{
@@ -798,17 +637,16 @@ export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location
   const cacheLabel=data?.cacheStatus==='fresh-cache'?`Cache · ${data.cacheAgeMinutes} min`:data?.cacheStatus==='stale-cache'?`Fallback-Cache · ${data.cacheAgeMinutes} min`:data?.cacheStatus==='mixed-stale'?`teilweise Cache · ${data.cacheAgeMinutes} min`:'';
 
   return <section className={`section-panel long-range-panel subseasonal-trend ${def.colorClass}`}>
-    <header className="section-head long-range-head subseasonal-head">
-      <div>
-        <h3>Wochenentwicklung</h3>
-        {selectedWeeks.length?<p className="subseasonal-date-range">{formatDate(selectedWeeks[0].startDate)}{selectedWeeks[0].startDate.slice(0,4)} – {formatDate(selectedWeeks[selectedWeeks.length-1].endDate)}{selectedWeeks[selectedWeeks.length-1].endDate.slice(0,4)}</p>:null}
-        {data?<small className="long-range-cache-state">Datenabruf {formatDateTime(data.fetchedAt)} UTC{cacheLabel?` · ${cacheLabel}`:''}</small>:null}
-      </div>
-      <div className="long-range-head-actions">
+    <ModuleHead
+      title="Wochenentwicklung"
+      level={4}
+      description={selectedWeeks.length?`${formatDate(selectedWeeks[0].startDate)}${selectedWeeks[0].startDate.slice(0,4)} – ${formatDate(selectedWeeks[selectedWeeks.length-1].endDate)}${selectedWeeks[selectedWeeks.length-1].endDate.slice(0,4)}`:null}
+      note={data?`Datenabruf ${formatDateTime(data.fetchedAt)} UTC${cacheLabel?` · ${cacheLabel}`:''}`:null}
+      actions={<>
         <button type="button" onClick={()=>load(true)} aria-label="Witterungstrend aktualisieren" disabled={refreshing}>{refreshing?<RefreshCw size={18} className="spin"/>:<RefreshCw size={18}/>}</button>
         <button type="button" onClick={()=>setInfoOpen(open=>!open)} aria-expanded={infoOpen} aria-controls="subseasonal-method-details" aria-label="Methodik und Quellen anzeigen"><Info size={18}/></button>
-      </div>
-    </header>
+      </>}
+    />
 
     {loading?<p className="section-status">Witterungstrend wird geladen…</p>:null}
     {!loading&&error?<p className="section-status error">{error}</p>:null}
@@ -819,7 +657,7 @@ export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location
         <div className="long-range-model-selector subseasonal-model-selector">
           <button type="button" className={activeView==='combined'?'active':''} onClick={()=>setView('combined')}>
             <b>Multi-Modell</b>
-            <small>{models.length} unabhängige Familien</small>
+            <small>{models.length} {models.length===1?'Familie':'Familien'}</small>
           </button>
           {models.map(model=><button key={model.id} type="button" className={activeView===model.id?'active':''} onClick={()=>setView(model.id)}>
             <b>{model.family}</b>
@@ -854,29 +692,15 @@ export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location
             </div>
           </header>
           <div className="long-range-model-selector"><button type="button" className={anomalyMode?'active':''} aria-pressed={anomalyMode} onClick={()=>setAnomalyMode(true)}>Abweichung & Unsicherheit</button><button type="button" className={!anomalyMode?'active':''} aria-pressed={!anomalyMode} onClick={()=>setAnomalyMode(false)}>Absolute Wochenwerte</button></div>
-          {!anomalyMode&&<div className="subseasonal-chart-legend">
-            {metric==='temperature'?<>
-              <LegendLine label={activeView==='combined'?'Multi-Modell-Mittel Tmax':'Ensemble-Mittel Tmax'} color="var(--param-temperature-max)"/>
-              <LegendLine label={activeView==='combined'?'Multi-Modell-Mittel Tmin':'Ensemble-Mittel Tmin'} color="var(--param-temperature-min)"/>
-              <LegendLine label="Klimamittel Tmax" color="var(--param-temperature-max-climate)" dashed/>
-              <LegendLine label="Klimamittel Tmin" color="var(--param-temperature-min-climate)" dashed/>
-              <SpreadLegend/>
-            </>:<>
-              <LegendLine label={activeView==='combined'?'Multi-Modell-Mittel':'Ensemble-Mittel'} color="currentColor"/>
-              <LegendLine label="Klimamittel 1991–2020" color="currentColor" dashed/>
-              <SpreadLegend/>
-            </>}
-          </div>}
-          {anomalyMode?<WeeklyAnomalyChart weeks={selectedWeeks} climateWeeks={climateWeeks} metric={metric} windUnit={windUnit}/>:metric==='temperature'?<CombinedTrendChart weeks={selectedWeeks} climateWeeks={climateWeeks} series={TEMPERATURE_SERIES} windUnit={windUnit} ariaLabel="Witterungstrend Temperatur mit Tmax und Tmin"/>:<ScalarTrendChart weeks={selectedWeeks} climateWeeks={climateWeeks} metric={metricRawKeys(metric)[0]} windUnit={windUnit}/>}
+          {anomalyMode?<WeeklyAnomalyChart weeks={selectedWeeks} climateWeeks={climateWeeks} metric={metric} windUnit={windUnit}/>:<WeeklyTrendChart weeks={selectedWeeks} climateWeeks={climateWeeks} metric={metric} windUnit={windUnit} combined={activeView==='combined'}/>}
           <footer>
-            <span>Außen P10–P90 · innen P25–P75</span>
             <span>{activeView==='combined'?'Modellfamilien gleich gewichtet':'Ensemblemitglieder des gewählten Modells'}</span>
           </footer>
         </article>
       </div>
 
       <details className="long-range-models subseasonal-comparison">
-        <summary className="subseasonal-comparison-summary"><strong>Wochenvergleich nach Modell</strong><small>{combined.length} Wochenblöcke · Einzelwerte öffnen</small></summary>
+        <summary className="subseasonal-comparison-summary"><strong>Wochenvergleich nach Modell</strong> <small>{combined.length} Wochenblöcke · Einzelwerte öffnen</small></summary>
         <div className="subseasonal-comparison-content">
           <header className="subseasonal-comparison-heading"><h4>{def.label} je Wochenblock</h4></header>
           <div className="long-range-model-strip">

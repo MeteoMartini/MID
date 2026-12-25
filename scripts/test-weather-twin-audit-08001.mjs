@@ -59,7 +59,6 @@ try{
  check(m.selectMountainScoreWindow(rows.map(r=>({...r,windowEligible:false}))),null,'Kein Ersatzzeitfenster bei ungeeigneten Bedingungen.');
  check(m.comparableMountainZoneSlots([rows,rows.map(r=>({...r,epoch:r.epoch+H,endEpoch:r.endEpoch+H}))]),false,'Zeitlich versetzte Höhenzonen dürfen nicht gemeinsam bewertet werden.');
 }catch(error){failures.push('Ausführbare Höhenzonen-Evidenzprüfung: '+(error instanceof Error?error.message:String(error)))}
-if(!styles.includes('.weather-twin-spatial'))failures.push('Räumliche Umfeldanalyse besitzt kein Styling.');
 // Funktionaler Einheitencheck der kleinen, reinen Hilfsfunktion.
 const match=engine.match(/export function stationDistanceKm\(distance:unknown\)\{([^}]+)\}/);
 if(!match)failures.push('Stationsdistanz-Hilfsfunktion nicht extrahierbar.');

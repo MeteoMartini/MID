@@ -29,7 +29,7 @@ for(const token of [
 for(const token of [
   'fetchTravelClimatology',
   'climate-panel',
-  'climate-head',
+  'Modellierte Klimareferenz · 1991–2020',
   'climate-controls',
   'climate-summary',
   'climate-cloud-card',

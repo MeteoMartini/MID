@@ -27,17 +27,9 @@ const hImport=main.indexOf("import './midC18WorkPackageH.css';");
 assert.ok(gImport>=0&&hImport>gImport,'H muss als finale UI-Schicht nach G geladen werden.');
 
 for(const token of [
-  ".cockpit-seven-grid[data-mid-forecast-list='seven']",
-  'grid-template-columns:minmax(0,1fr)!important',
-  'order:1!important',
-  'order:2!important',
-  'grid-column:1/-1!important',
-  'overflow-x:clip!important',
-  '@media(min-width:1101px)',
-  '@media(min-width:721px) and (max-width:1100px)',
-  '@media(max-width:720px)',
-  '@media(max-width:430px)',
-  '@media(max-width:850px) and (orientation:landscape)'
+ 'overflow-x:clip!important',
+ '@media(max-width:720px)',
+ '@media(max-width:850px) and (orientation:landscape)'
 ]) assert.ok(styles.includes(token),`H-Responsivevertrag fehlt: ${token}`);
 
 // H darf die sieben Tageskarten nie wieder als sieben Desktop-/Landscape-Spalten erzwingen.

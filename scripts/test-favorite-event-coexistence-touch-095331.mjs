@@ -17,7 +17,7 @@ need(app,'limit=poi?180:450','großzügigere reine Auswahlzuordnung');
 need(app,'return favorites.find(item=>favoriteLocationsIdentical(item.location,location))','strikter Stored-Favorite-Abgleich');
 need(app,'return matchingStoredFavorite(favorites,location)??favorites.find(item=>favoriteLocationsEquivalentForSelection(item.location,location))','nicht-mutierende Näherungszuordnung');
 need(app,'useLayoutEffect(()=>{favoritesPersistRef.current=favorites;navigationFavoritesRef.current=favorites},[favorites])','commit-sichere Favoriten-Refs');
-need(app,'className={`favorite-toggle${locationIsFavorite?\' active\':\'\'}`} onClick={()=>toggleFavorite(loc)}','einzelner semantischer Click-Pfad des Favoritensterns');
+need(app,'className={`favorite-toggle ${placeStyles.favorite}`} onClick={()=>toggleFavorite(loc)}','einzelner semantischer Click-Pfad des Favoritensterns');
 
 if(app.includes('favoriteTogglePointerAt=useRef(0)'))failures.push('Zeitbasierter Pointer-/Click-Doppelpfad ist beim Favoritenstern noch vorhanden.');
 if(/className=\{`favorite-toggle[\s\S]{0,450}onPointerUp=/.test(app))failures.push('Favoritenstern besitzt weiterhin einen zusätzlichen onPointerUp-Mutationspfad.');

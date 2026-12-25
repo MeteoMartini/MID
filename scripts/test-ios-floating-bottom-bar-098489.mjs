@@ -41,13 +41,12 @@ assert.ok(!app.includes('downDistance>=96')&&!app.includes("window.addEventListe
 assert.ok(!app.includes('Bottom-Leiste · Beta'),'Beta-Bezeichnung darf nicht mehr gerendert werden');
 assert.ok(!app.includes('navigation-concept-settings'),'Alter Bedienkonzept-Einstellungsblock muss entfernt sein');
 for(const token of [
-  '--mid18-mobile-nav-reserve',
-  '.dashboard-section-quick.dashboard-bottom-tabs.is-scroll-hidden',
-  'transform:none!important',
-  'visibility:visible!important',
-  'grid-template-columns:repeat(5,minmax(0,1fr))',
-  'overflow-x:auto!important',
-  'white-space:nowrap!important'
+ '--mid18-mobile-nav-reserve',
+ 'transform:none!important',
+ 'visibility:visible!important',
+ 'grid-template-columns:repeat(5,minmax(0,1fr))',
+ 'overflow-x:auto!important',
+ 'white-space:nowrap!important'
 ])assert.ok(bottomPolish.includes(token),`Finaler Bottom-Bar-/Favoriten-CSS-Vertrag fehlt: ${token}`);
 assert.ok(main.includes("import './midC18BottomFavorites.css';"),'Finaler B-Polish-Layer muss produktiv geladen werden.');
 assert.ok(main.indexOf('midC18BottomFavorites.css')>main.indexOf('midC18WarningTimeline.css'),'B-Polish muss nach der Warnungs-Timeline geladen werden.');

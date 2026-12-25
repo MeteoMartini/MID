@@ -1,24 +1,7 @@
 /* MID 18.2.5 · Arbeitspaket G · Ensemble / Klima / Widgets
    Reine Darstellungs-/Interaktionsschicht. Meteorologische Daten- und Fachlogik bleiben unangetastet. */
 
-.ensemble-panel,
-.climate-panel,
-.apple-widget-settings,
-.ensemble-pro-card,
-.ensemble-pro-chart,
-.ensemble-pro-summary-grid,
-.ensemble-pro-brief-grid,
-.climate-head,
-.climate-controls,
-.climate-summary,
-.climate-cloud-card,
-.climate-visual-grid,
-.climate-main-chart,
-.climate-wind-card,
-.climate-month-grid,
-.apple-widget-readiness-grid,
-.apple-widget-readiness-grid > article,
-.apple-widget-feed-card {
+.ensemble-panel,.climate-panel,.apple-widget-settings,.ensemble-pro-card,.ensemble-pro-chart,.ensemble-pro-summary-grid,.ensemble-pro-brief-grid,.climate-controls,.climate-summary,.climate-cloud-card,.climate-visual-grid,.climate-main-chart,.climate-wind-card,.climate-month-grid,.apple-widget-readiness-grid,.apple-widget-readiness-grid > article,.apple-widget-feed-card {
   min-width: 0;
 }
 
@@ -101,46 +84,17 @@
 }
 
 /* Klima: bestehende Produktionsinstrumente ruhiger und responsiv staffeln. */
-.climate-head,
-.climate-controls,
-.climate-main-chart > header,
-.climate-wind-card > header,
-.climate-cloud-card > header,
-.climate-month-grid article > header {
+.climate-controls,.climate-main-chart > header,.climate-wind-card > header,.climate-cloud-card > header,.climate-month-grid article > header {
   min-width: 0;
   gap: 10px;
   flex-wrap: wrap;
 }
 
-.climate-head > div,
-.climate-controls > *,
-.climate-summary > article,
-.climate-main-chart > header > *,
-.climate-wind-card > header > *,
-.climate-cloud-card > header > *,
-.climate-month-grid article,
-.climate-month-grid article > header > *,
-.climate-windrose,
-.climate-cloud-shares,
-.climate-cloud-legend,
-.climate-legend,
-.climate-insight,
-.climate-panel footer {
+.climate-controls > *,.climate-summary > article,.climate-main-chart > header > *,.climate-wind-card > header > *,.climate-cloud-card > header > *,.climate-month-grid article,.climate-month-grid article > header > *,.climate-windrose,.climate-cloud-shares,.climate-cloud-legend,.climate-legend,.climate-insight,.climate-panel footer {
   min-width: 0;
 }
 
-.climate-head p,
-.climate-state,
-.climate-summary small,
-.climate-summary-detail,
-.climate-main-chart small,
-.climate-wind-card small,
-.climate-cloud-card small,
-.climate-month-grid small,
-.climate-cloud-legend span,
-.climate-wind-legend span,
-.climate-panel footer,
-.climate-favorite-name span {
+.climate-state,.climate-summary small,.climate-summary-detail,.climate-main-chart small,.climate-wind-card small,.climate-cloud-card small,.climate-month-grid small,.climate-cloud-legend span,.climate-wind-legend span,.climate-panel footer,.climate-favorite-name span {
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -312,11 +266,7 @@
     overflow-x: clip;
   }
 
-  .climate-head,
-  .climate-controls,
-  .climate-main-chart > header,
-  .climate-wind-card > header,
-  .climate-cloud-card > header {
+  .climate-controls,.climate-main-chart > header,.climate-wind-card > header,.climate-cloud-card > header {
     align-items: flex-start;
   }
 

@@ -34,3 +34,12 @@
  .temperature{grid-column:3}
  .wind{justify-content:flex-start}
 }
+/* Plot text uses SVG user units (1 unit = 1 CSS px). Lane names sit inside their lane, numbers in the gutter. */
+.plot.plot :global(:is(.profile-lane-label,.axis-label,.profile-scale-label,.profile-probability-scale,.profile-axis-unit,.cloud-layer-label,.wind-warning-threshold-label,.profile-bottom-date)),
+.plot.plot :global(:is(.profile-bottom-time,.profile-solar-marker,.profile-window-labels,.profile-selected-time-tag,.time)) :is(text,b,small){font-size:10px;font-weight:600;letter-spacing:0}
+.plot.plot :global(.wind-warning-threshold-label){fill:var(--text)}
+.plot.plot :global(.profile-lane-label){fill:var(--text);font-weight:650;paint-order:stroke;stroke-width:3px}
+.plot.plot :global(.profile-lane-unit-label){font-size:10px;font-weight:400;letter-spacing:0}
+.plot.plot :global(.temperature-extreme) text{font-size:12px;font-weight:650;letter-spacing:0}
+.plot.plot :global(.profile-selected-time-tag) text{fill:var(--text);stroke:none}
+.plot.plot :global(.profile-selected-time-tag) rect{fill:none}

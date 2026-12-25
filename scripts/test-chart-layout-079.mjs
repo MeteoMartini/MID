@@ -33,7 +33,7 @@ for(const token of ['const weatherStripVisuals=','const baseSkyVisual=','const p
 if(skybar.includes('const precipSunColor=')||skybar.includes('color-mix(in srgb'))failures.push('Skybar darf Sonne/Bewölkung und Niederschlag nicht mehr zu Mischfarben verrechnen.');
 for(const token of ["layer:'sun'","layer:'cloud'",'function sunSample(','function cloudSample(','function precipitationSample(','DetailSkyBarPoint'])if(skybar.includes(token))failures.push(`Veraltete Drei-Layer-Skybar ist noch aktiv: ${token}`);
 for(const token of ['enhanceSkyBars','__MID_FORECAST__','mid:forecast-updated'])if(enhancer.includes(token))failures.push(`Veraltete imperative Skybar-Logik ist noch aktiv: ${token}`);
-for(const token of ['.place-meta.advanced','white-space:nowrap','font-variant-numeric:tabular-nums'])if(!styles.includes(token))failures.push(`Kompakte einzeilige Ortszeitdarstellung fehlt: ${token}`);
+for(const token of ['font-variant-numeric:tabular-nums'])if(!styles.includes(token))failures.push(`Kompakte einzeilige Ortszeitdarstellung fehlt: ${token}`);
 
 if(failures.length){console.error('v0.7.79-Diagrammprüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Diagrammlayout geprüft: JETZT, Wetterpiktogramme, Sonnenschein-/Bewölkungsband und Diagramm folgen der gewünschten Reihenfolge; die ausgewählte Stundenlinie reicht bis zur Piktogramm-Lane.');

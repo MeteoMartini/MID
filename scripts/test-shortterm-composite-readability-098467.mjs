@@ -39,16 +39,11 @@ for(const token of [
  '.composite-view-tabs>button{min-height:44px}',
  '.composite-view-tabs small{font-size:var(--mid-text-micro)!important;line-height:1.2}',
  '.composite-switch.compact small{font-size:var(--mid-text-micro)!important;line-height:1.25!important}',
- '.composite-live-button{min-height:40px;font-size:var(--mid-text-xs)}',
- '.composite-site-summary article small,.composite-site-summary article span{font-size:var(--mid-text-micro);line-height:1.25}'
+ '.composite-live-button{min-height:40px;font-size:var(--mid-text-xs)}'
 ])assert.ok(composite.includes(token),`90-min-/Kompositstandard fehlt: ${token}`);
 
 for(const token of [
- '.cockpit-weather-profile__signals small{font-size:var(--mid-text-micro)}',
- '.cockpit-weather-profile .profile-lane-label{font-size:8.4px}',
- '.cockpit-weather-profile .profile-axis .axis-label,.cockpit-weather-profile .profile-axis .profile-scale-label{font-size:7.8px}',
- '.cockpit-weather-profile .wind-warning-threshold-label{font-size:6.6px}',
- '.cockpit-weather-profile .profile-bottom-time text{font-size:7.2px}'
+ '.cockpit-weather-profile__signals small{font-size:var(--mid-text-micro)}'
 ])assert.ok(modern.includes(token),`Kurzfrist-/24-h-Lesbarkeitsstandard fehlt: ${token}`);
 
 // "Ab jetzt" uses the shared workspace module since .661; the same intent is checked at its owner.

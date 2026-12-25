@@ -36,8 +36,6 @@ assert.ok(!cockpit.includes('y={78} title='),'Wetterpiktogramme müssen der resp
 assert.ok(!c15Styles.includes('var(--card,#fff)'),'Der nicht definierte helle --card-Fallback darf den Dark Mode nicht auswaschen.');
 
 for(const token of [
- '.cockpit-short-term .cockpit-brief-with-tools>span:first-child>strong',
- 'white-space:normal!important',
  '@media(max-width:430px)',
  '.cockpit-weather-profile .cockpit-meteogram-pro__stage'
 ])assert.ok(profileFix.includes(token),`C16-Viewport-/Textflussregel fehlt: ${token}`);

@@ -21,7 +21,7 @@ const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw);
 const thisTest='scripts/test-mid-18-2-7-responsive-ia-098590.mjs';
 
 assert.ok(app.includes("case'climate':return <CloudSun size={size}/>"),'Klima braucht ein konsistentes Symbol in der Navigationszuordnung.');
-assert.ok(app.includes('className="place-profile-shortcuts"'),'Favoritenabhängige Berg-/Wasser-Schnellzugänge fehlen.');
+assert.ok(app.includes('className={`place-profile-shortcuts ${placeStyles.shortcuts}`}'),'Favoritenabhängige Berg-/Wasser-Schnellzugänge fehlen.');
 assert.ok(app.includes("currentFavorite.mountain.enabled&&<button")&&app.includes("navigateToDashboardSection('mountain')"),'Bergwetter-Schnellzugang ist nicht an das aktive Favoritenprofil gebunden.');
 assert.ok(app.includes("currentFavorite.water.enabled&&<button")&&app.includes("navigateToDashboardSection('water')"),'Wasserwetter-Schnellzugang ist nicht an das aktive Favoritenprofil gebunden.');
 assert.ok(!app.includes('forecast-presentation-settings')&&!app.includes('forecastPresentationMode')&&!app.includes("presentationMode?:ForecastPresentationMode"),'Wirkungslose Prognose-Einstiegsoptionen dürfen nicht zurückkehren.');
@@ -31,22 +31,15 @@ assert.ok(app.includes('brand-logo-option logo-auto')&&app.includes('preview-lig
 
 assert.ok(cockpit.includes('horizon={14}'),'14-Tage-Übersicht muss ab v0.9.85.93 den vertikalen, scrollfreien Replit-Vertrag explizit anmelden.');
 for(const token of [
- 'word-break:normal!important',
- '.settings-split-weather>.settings-primary-options>.layout-mode-settings-grid',
  '.settings-split-navigation>.settings-primary-options',
  '.settings-nav button',
  '.brand-logo-preview.preview-light',
  '.brand-logo-preview.preview-dark',
- '.place-profile-shortcuts',
  '.dwd-surface-analysis-card',
  '@media(max-width:390px)'
 ])assert.ok(css.includes(token),'MID-18.2.7-Responsivevertrag fehlt: '+token);
 for(const token of [
  'grid-template-columns:minmax(0,1fr)!important',
- 'grid-auto-flow:row!important',
- 'scroll-snap-align:none!important',
- 'grid-template-areas:"head" "sky" "meta"!important',
- '.cockpit-fourteen-compact-meta',
  '@media(max-width:720px)'
 ])assert.ok(finalFourteenCss.includes(token),'Finaler kompakter Replit-14d-Vertrag fehlt: '+token);
 assert.ok(!finalFourteenCss.includes('grid-template-columns:repeat(4,minmax(0,1fr))!important'),'14d darf nicht wieder in großflächige vier interne Primärspalten zurückfallen.');

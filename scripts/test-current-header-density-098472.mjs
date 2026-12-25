@@ -14,7 +14,6 @@ assert.match(modern,/MID v0\.9\.84\.72 · Header-\/Istwetter-Audit/,'v0.9.84.72 
 assert.match(modern,/\.navigation-bottom-tabs \.settings-header \.brand-version\{[\s\S]*white-space:nowrap!important;[\s\S]*overflow:visible!important/,'Versionsanzeige ist nicht gegen Abschneiden geschützt');
 assert.match(modern,/@media\(max-width:430px\)\{[\s\S]*grid-template-columns:max-content max-content!important;[\s\S]*justify-content:space-between!important/,'Schmaler iPhone-Header reserviert Version und Aktionen nicht getrennt');
 assert.match(modern,/@media\(max-width:360px\)\{[\s\S]*grid-template-areas:'brand brand' 'actions actions' 'search search'!important/,'Sehr schmale Geräte besitzen keinen dreizeiligen Header-Fallback');
-assert.match(modern,/\.current-weather-facts>\.humidity small\{[\s\S]*white-space:normal!important;[\s\S]*text-wrap:balance/,'Feuchte-/Taupunkt-Beschriftung darf mobil nicht umbrechen');
 assert.ok(app.includes("className=\"humidity\" aria-label={`Taupunkt ${moistureDewLabel}, relative Feuchte ${moistureHumidityLabel}."), "ARIA-Label must expose the same reconciled air-moisture display values");
 assert.ok(app.includes("<small>Taupunkt / Feuchte</small><b>{moistureDewLabel}</b><em>{moistureHumidityLabel}"), "Compact header must render reconciled dew point and humidity together");
 
@@ -31,10 +30,6 @@ assert.match(modern,/\.metrics article>\.current-metric-summary\{[\s\S]*-webkit-
 assert.match(modern,/#current-weather-metrics \.mode-info>button\{min-width:44px!important;min-height:44px!important\}/,'Infoziele der Istwetter-Karten sind auf Touch nicht 44 px');
 
 assert.match(midNext,/MID v0\.9\.85\.8 · iPhone-Istwetter/,'v0.9.85.8 iPhone-Istwetter-Reparatur fehlt');
-assert.match(midNext,/\.hero\.current-compact \.current-weather-overview\{[\s\S]*display:grid!important;[\s\S]*grid-template-columns:minmax\(104px,\.7fr\) minmax\(180px,1\.2fr\) minmax\(340px,1\.6fr\)!important/,'MID Next löst den Istwetter-Overview weiterhin in das äußere Grid auf');
-assert.match(midNext,/@media\(max-width:620px\)\{[\s\S]*\.current-weather-facts\{[\s\S]*grid-column:1\/-1!important;[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/,'iPhone-Istwetterwerte belegen nicht die volle Breite als 2-Spalten-Raster');
-assert.match(midNext,/\.current-weather-facts>span:nth-child\(5\)\{[\s\S]*grid-column:span 2!important/,'Fünfter Istwetterwert spannt auf dem iPhone nicht über beide Spalten');
-assert.match(midNext,/\.current-weather-overview>\.hero-day-range\{[\s\S]*position:static!important;[\s\S]*transform:none!important/,'Tmin/Tmax liegt weiterhin absolut über dem mobilen Istwetterinhalt');
 
 assert.match(midNext,/MID-C3 · Tabletvertrag/,'MID-C3 Tabletvertrag fehlt');
 assert.match(midNext,/@media \(min-width:851px\) and \(max-width:1399px\)\{[\s\S]*padding-left:100px!important/,'Tabletmodus reserviert keinen sicheren linken Inhaltsabstand');

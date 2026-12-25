@@ -20,9 +20,9 @@ for(const token of [
   'className="profile-time-axis bottom"',
   'profile-time-tick',
   'profile-lane-unit-label',
-  '>°C</text>',
-  '>mm</text>',
-  '>hPa</text>',
+  '>°C</tspan>',
+  '>mm</tspan>',
+  '>hPa</tspan>',
   "unit==='kmh'?'km/h':unit==='ms'?'m/s':unit==='mph'?'mph':'kt'",
   'x={leftScaleLabelX}',
   'chartRainScale.ticks.slice().reverse().map',
@@ -40,7 +40,7 @@ for(const token of [
   'background:color-mix(in srgb,var(--mg-shell) 54%,transparent)',
   '.cockpit-weather-profile .cockpit-meteogram-pro__svg .day-separator',
   '.cockpit-weather-profile .profile-bottom-date{',
-  '.cockpit-weather-profile .profile-axis .axis-label{fill:var(--mg-muted);font:800 8px/1 Inter,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;paint-order:stroke fill;'
+  '.cockpit-weather-profile .profile-axis .axis-label{fill:var(--mg-muted);font-variant-numeric:tabular-nums;paint-order:stroke fill;'
 ])need('Achsen-Styles',styles,token);
 
 if(cockpit.includes('cockpit-meteogram-pro__overlay calendar'))failures.push('24-h-Wetterprofil: dominante obere Kalenderzeile muss entfernt bleiben');

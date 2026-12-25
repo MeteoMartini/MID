@@ -66,8 +66,8 @@ try{
  assert.equal(readForecastOpen(false,()=> '0'),false,'legacy closed');
  assert.equal(readForecastOpen(false,()=> null),false,'missing is closed');
  assert.ok(app.includes('initialForecastDetailsOpen(hourlyDetailOnly)'),'Actual Forecast must use safe reader');
- assert.ok(comparison.includes('strokeDasharray={item.dash||undefined}'),'legend must reuse exact line dash');
- assert.ok(comparison.includes('<svg aria-hidden="true" focusable="false" viewBox="0 0 27 10"'),'legend SVG should be decorative');
+ assert.ok(comparison.includes('dash:item.dash')&&(await import('node:fs')).readFileSync('src/design-recoding/PeriodChart.tsx','utf8').match(/strokeDasharray=\{source\.dash\|\|undefined\}/g).length===2,'legend must reuse exact line dash');
+ assert.ok((await import('node:fs')).readFileSync('src/design-recoding/PeriodChart.tsx','utf8').includes('<svg aria-hidden="true" focusable="false"'),'legend SVG should be decorative');
 
 
  const layoutStart=app.indexOf('function initialLayoutMode():LayoutMode{'),layoutEnd=app.indexOf('\nfunction collapseStoredStandardModules()',layoutStart);

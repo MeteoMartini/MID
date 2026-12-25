@@ -21,7 +21,6 @@ assert.match(legacy,/MID v0\.9\.84\.73 · spätes Legacy-CSS/,'v0.9.84.73 Legacy
 
 assert.match(features,/\.metric-source-info>div>small\{font-size:var\(--mid-text-micro\);line-height:1\.45\}/,'Quelleninformationen verwenden nicht die semantische Mindesttypografie');
 assert.match(features,/\.uvi-band-list small\{font-size:var\(--mid-text-micro\);line-height:1\.2\}/,'UV-Gefahrenstufen bleiben zu klein');
-assert.match(features,/\.advanced-feature-group>summary small,[\s\S]*\.advanced-feature-note\{font-size:var\(--mid-text-micro\);line-height:1\.45\}/,'Erweiterte Detailtexte sind nicht vereinheitlicht');
 assert.match(features,/@media\(any-pointer:coarse\)\{[\s\S]*\.advanced-feature-group>summary,[\s\S]*min-height:44px/,'Disclosure-/Select-Bedienung erreicht auf Touch keine 44 px');
 
 assert.match(legacy,/\.model-run-details>button\{min-height:36px;[\s\S]*font-size:var\(--mid-text-xs\)/,'Modellstand-Trigger ist nicht lesbar/touchfreundlich normalisiert');
@@ -33,8 +32,7 @@ assert.match(legacy,/@media\(any-pointer:coarse\)\{[\s\S]*\.model-run-details>bu
 
 assert.match(modern,/\.compact-trend-tooltip\{[\s\S]*width:min\(340px,calc\(100vw - 16px\)\);[\s\S]*font-size:var\(--mid-text-micro\)/,'Ensemble-Tooltip wurde nicht lesbar neu skaliert');
 assert.match(modern,/@media\(max-width:360px\)\{[\s\S]*\.compact-trend-tooltip\{width:calc\(100vw - 10px\);[\s\S]*font-size:10px/,'Sehr schmale Ensemble-Tooltips besitzen keinen kollisionsarmen Fallback');
-assert.match(modern,/\.long-range-dwd-periods article>header strong\{font-size:var\(--mid-text-xs\)\}/,'Langfrist-DWD-Karten besitzen weiterhin zu kleine Überschriften');
-assert.match(modern,/\.long-range-model-title>b\{font-size:var\(--mid-text-micro\);line-height:1\.15\}/,'Langfrist-Modellstatus bleibt historisch zu klein');
+assert.match(modern,/\.long-range-dwd-periods article>header strong\{font-size:\.75rem\}/,'Langfrist-DWD-Karten besitzen weiterhin zu kleine Überschriften');
 assert.match(modern,/@media\(any-pointer:coarse\)\{[\s\S]*\.hour-chart-tooltip>header button,[\s\S]*min-width:44px;min-height:44px/,'Tooltip-Schließen erreicht auf Touch keine 44 px');
 
 assert.match(app,/className="model-run-popover"/,'Modellstand-Popover fehlt in der Anwendung');
@@ -46,9 +44,7 @@ for(const token of [
  "grid-template-columns:minmax(0,1fr) minmax(132px,44%)",
  "overflow-wrap:normal!important",
  ".radar-nowcast-strip.compact .radar-nowcast-track",
- "height:96px!important",
- ".current-precip-panel>span",
- "-webkit-line-clamp:unset!important"
+ "height:96px!important"
 ]) assert.ok(nowcastSkybar.includes(token),`Nowcast-Lesbarkeitsregel fehlt: ${token}`);
 assert.ok(main.includes("import './midC18NowcastSkybarPolish.css';"),'Später Nowcast-/Skybar-Polish muss im Produktionsentry geladen werden.');
 

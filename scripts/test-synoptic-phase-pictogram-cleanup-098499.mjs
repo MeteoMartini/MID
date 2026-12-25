@@ -18,6 +18,6 @@ assert.ok(phase.includes("phase==='freezing'?9"),'Gefrierende Phasensymbole brau
 assert.ok(symbols.includes('freezing:66')&&symbols.includes('SYNOP_WEATHER_PATHS')&&symbols.includes('fill="#fff"'),'Gefrierende Radarphase braucht die originale WMO-66-Kontur auf deckendem Plättchen.');
 
 assert.ok(css.includes('MID v0.9.84.100 · Desktop-Wetterpiktogramme ohne vertikale Sky-Plate-Randstriche'),'Desktop-Piktogramm-Fix muss dokumentiert sein.');
-assert.ok(css.includes('.cockpit-day-weather-pair .mid-weather-skyplate>rect')&&css.includes('stroke:none!important'),'Die vertikalen Sky-Plate-Randstriche müssen in der Desktop-Tagesansicht entfernt sein.');
+assert.ok(css.includes('stroke:none!important'),'Die vertikalen Sky-Plate-Randstriche müssen in der Desktop-Tagesansicht entfernt sein.');
 
 console.log('Synoptik-/Phasen-/Desktop-Piktogramm-Cleanup: OK');

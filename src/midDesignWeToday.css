@@ -12,15 +12,6 @@ html[data-mid-design='next'] .forecast-cockpit [data-mid-we-today='true']{
  box-shadow:none!important;
  gap:.75rem!important;
 }
-html[data-mid-design='next'] .forecast-cockpit .cockpit-brief{
- border-radius:16px!important;
- background:linear-gradient(115deg,color-mix(in srgb,var(--s2) 86%,var(--surface)),var(--surface))!important;
-}
-html[data-mid-design='next'] .forecast-cockpit .cockpit-brief>span:first-child>strong{
- font-size:clamp(14px,1.8vw,19px)!important;
- line-height:1.32!important;
- overflow-wrap:anywhere;
-}
 html[data-mid-design='next'] .forecast-cockpit [data-mid-we-today='true']>.cockpit-meteogram-pro__head{
  display:grid!important;
  grid-template-columns:minmax(0,1fr) minmax(0,auto)!important;
@@ -239,7 +230,7 @@ html[data-mid-design='next'] .forecast-cockpit .mid-we-now90-selected{
  html[data-mid-design='next']:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true']>.cockpit-meteogram-pro__head>.cockpit-weather-profile__toolbar{
   display:flex!important;
   width:100%!important;max-width:100%!important;min-width:0!important;
-  flex:1 1 auto!important;flex-wrap:wrap!important;
+  flex:1 1 auto!important;
   align-items:center!important;justify-content:space-between!important;
   padding:0!important;margin:0!important;gap:4px!important;
  }
@@ -254,11 +245,13 @@ html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true'] .
 html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true'] .mid-we-label-short{display:none}
 @media(max-width:850px){
  html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true']>.cockpit-meteogram-pro__head{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:5px!important}
- html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true']>.cockpit-meteogram-pro__head>.cockpit-weather-profile__toolbar{display:flex!important;width:100%!important;max-width:100%!important;min-width:0!important;flex-wrap:wrap!important;justify-content:space-between!important;gap:3px!important}
+ html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true']>.cockpit-meteogram-pro__head>.cockpit-weather-profile__toolbar{display:flex!important;width:100%!important;max-width:100%!important;min-width:0!important;flex-wrap:nowrap!important;justify-content:space-between!important;gap:3px!important}
+ html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true']>.cockpit-meteogram-pro__head>.cockpit-weather-profile__toolbar>button{padding:0 4px!important;font-size:.75rem!important}
  html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true'] .mid-we-label-long{display:none}
  html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true'] .mid-we-label-short{display:inline}
 }
 
+@media(max-width:479px){html:root .forecast-cockpit .cockpit-weather-profile[data-mid-we-today='true']>.cockpit-meteogram-pro__head>.cockpit-weather-profile__toolbar{flex-wrap:wrap!important}}
 
 /* Design-WE 1.2 · Functional chart focus repair.
    The shared path factory sets SVG opacity inline; the previous unqualified

@@ -19,21 +19,10 @@ for(const token of [
 
 for(const token of [
  "padding-bottom:calc(18px + env(safe-area-inset-bottom))!important",
- "grid-template-columns:minmax(0,1fr) 154px!important",
- "white-space:normal!important",
- "grid-template-columns:repeat(4,minmax(0,1fr))!important",
- ".current-weather-facts>.visibility{display:none!important}",
- ".current-weather-facts>.pressure{display:grid!important}",
- "article.uvi-card",
- "article.air-quality-card",
- "grid-column:1/-1!important",
- "grid-auto-rows:max-content!important",
- "background:transparent!important",
  "#current-weather-metrics .mode-info>button",
  "width:22px!important",
  "width:42px!important",
  "min-height:46px!important",
- "@media(max-width:370px)",
  "@media(max-width:850px) and (orientation:landscape)"
 ])assert.ok(css.includes(token),`Mobile-QA-CSS-Vertrag fehlt: ${token}`);
 

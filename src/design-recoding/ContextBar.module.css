@@ -1,4 +1,6 @@
-/* Sole owner of the sticky place head and its horizon switch. */
+/* Sole owner of the sticky place head and its horizon switch.
+   Focused and targeted content always lands below it (WCAG 2.2, 2.4.11). */
+:global(html){scroll-padding-top:calc(env(safe-area-inset-top,0px) + var(--mid-context-bar,0px) + 12px)}
 .sentinel{display:block;height:0}
 .bar{
  position:sticky;

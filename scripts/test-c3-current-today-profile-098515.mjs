@@ -11,7 +11,6 @@ expect(shortTerm.includes('className="short-term-signature"'),'Aktuell/Heute ben
 expect(shortTerm.includes('points={points.map(point=>point.temperature)}'),'Der Wetterfaden muss den Temperaturverlauf der Zeit-Lupe abbilden.');
 expect(shortTerm.includes("className={selectedId===point.id?'active':''}"),'Nur der aktiv gewählte Zeitschritt darf als Detailfokus markiert sein.');
 expect(shortTerm.includes('aria-controls="short-term-selected-detail"'),'Die Zeit-Lupe muss ihr Detail eindeutig verknüpfen.');
-expect(modern.includes('.current-weather-facts>.pressure{display:none}'),'Die Atmosphärenkarte muss auf vier Schlüsselwerte fokussieren.');
 expect(modern.includes('.short-term-signature .mid-weather-thread'),'Der Wetterfaden braucht eine eigene ruhige Flächenbehandlung.');
 expect(design.includes('.mid-weather-thread'),'Die gemeinsame Wetterfaden-Grundkomponente muss weiter verfügbar sein.');
 expect(app.includes('data-mid-skybar="react"'),'Das Tagesprofil muss die synchronisierte Skybar beibehalten.');

@@ -27,6 +27,6 @@ assert.ok(cockpit.includes('stopOpacity={item.fadeIn?0:nightBandOpacity}'),'Nach
 assert.ok(cockpit.includes('stopOpacity={item.fadeOut?0:nightBandOpacity}'),'Nachtband-Fade-out am Sonnenaufgang fehlt.');
 assert.ok(css.includes('.cockpit-weather-profile .profile-bottom-date{'),'CSS für die kompaktere untere Tagesmarke fehlt.');
 assert.ok(css.includes('.cockpit-weather-profile .profile-selected-time-tag rect{'),'CSS für die Uhrzeit an der blauen Auswahlachse fehlt.');
-assert.ok(css.includes('.cockpit-weather-profile .profile-axis .axis-label{fill:var(--mg-muted);font:800 8px/1 Inter,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;paint-order:stroke fill;'),'Achsenbeschriftungen wurden nicht gegen Überdeckung gehärtet.');
+assert.ok(css.includes('.cockpit-weather-profile .profile-axis .axis-label{fill:var(--mg-muted);font-variant-numeric:tabular-nums;paint-order:stroke fill;'),'Achsenbeschriftungen wurden nicht gegen Überdeckung gehärtet.');
 
 console.log('24-h-Wetterprofil: Zeitpille entfernt, Seitenränder verdichtet, Achsen vereinheitlicht und Nachtmarkierung als dezentes Fade geschützt.');
