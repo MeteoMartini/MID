@@ -14,12 +14,12 @@ const [extreme,builder,core,panel,areas,signals,contract]=await Promise.all([
 
 // I1-I4 threshold contract for every hazard family.
 for(const token of [
- "rain:{unit:'mm',windows:[1,6,24],levels:[{intensity:1,values:{1:15,6:20,24:40}},{intensity:2,values:{1:25,6:35,24:60}},{intensity:3,values:{1:40,6:60,24:90}},{intensity:4,values:{1:60,6:90,24:140}}]}",
+ "rain:{unit:'mm',windows:[1,6,12,24],levels:[{intensity:1,values:{1:15,6:20,12:25,24:30}},{intensity:2,values:{1:15,6:20,12:25,24:30}},{intensity:3,values:{1:25,6:35,12:40,24:50}},{intensity:4,values:{1:40,6:60,12:70,24:80}}]}",
  "levels:[70,90,110,140]",
  "levels:[80,100,125,155]",
  "levels:[90,110,140,170]",
- "snow:{unit:'cm',windows:[6,24]",
- "{intensity:4,values:{6:30,24:50}}",
+ "snow:{unit:'cm',windows:[6,12,24]",
+ "{intensity:4,values:{6:20,12:25,24:40},mountainValues:{6:30,12:50,24:60}}",
  "ice:{unit:'mm glaze equivalent',levels:[{intensity:1,value:.1},{intensity:2,value:.5},{intensity:3,value:2,durationHours:3},{intensity:4,value:5}]}",
  "capeJkg:[400,800,1500,2500]",
  "lapseRateKkm:[5.5,6,6.5,7]",
@@ -30,8 +30,9 @@ for(const token of [
 assert.ok(extreme.includes("function dachExtremeProbabilityBand(probability){return probability>=80?'P4':probability>=60?'P3':probability>=30?'P2':probability>=10?'P1':'P0'}"),'P0-P4 boundary mapping changed unexpectedly.');
 assert.ok(panel.includes('P1–P4 bezeichnet die Wahrscheinlichkeit, dass die jeweils dargestellte I-Stufe erreicht oder überschritten wird.'),'UI must explain that P and I describe different dimensions.');
 
-// Period windows must never borrow precipitation/snow from the previous outlook period.
-assert.ok(extreme.includes('const first=endIndex-windowHours+1;if(first<start)continue;'),'Rolling hazard windows must remain inside the selected outlook period.');
+// Short windows stay inside their period. Totals of 12/24 h may begin earlier (owner decision 2026-12-25),
+// if at least half of their hours lie in the period; never before now.
+assert.ok(extreme.includes('return first>=earliest&&(first>=start||windowHours>=12&&2*(endIndex-start+1)>=windowHours)'),'Only 12/24-h totals may begin before the selected outlook period.');
 
 // A subthreshold deterministic RUC value may not manufacture a high I probability.
 assert.ok(extreme.includes('if(!Number.isFinite(value)||!Number.isFinite(threshold)||value<threshold)return 0;'),'RUC support must be zero below the actual I threshold.');
