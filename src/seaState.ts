@@ -1,2 +1,0 @@
-/** Seegang nach WMO-Codetabelle 3700, signifikante Wellenhöhe in Metern. */
-export function seaStateLabel(height:number){if(!Number.isFinite(height))return'–';if(height<.1)return'glatt';if(height<.5)return'ruhig';if(height<1.25)return'leicht bewegt';if(height<2.5)return'mäßig';if(height<4)return'grob';if(height<6)return'sehr grob';if(height<9)return'hoch';if(height<=14)return'sehr hoch';return'außergewöhnlich schwer'}
