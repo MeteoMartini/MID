@@ -92,6 +92,9 @@ jobs:
       contents: read
     strategy:
       fail-fast: false
+      # Audit nach der Promotion, kein Release-Gate: von 20 gleichzeitigen Rechnern
+      # bleiben genug für das Source-Gate des Nachfolgers frei. Alle zehn Teile laufen.
+      max-parallel: 5
       matrix:
         include:
           - {shard: 'core-1/4', map_group: ''}

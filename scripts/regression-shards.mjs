@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {regressionSuite} from './regression-suite.mjs';
 
 export const REGRESSION_HEAVY_SHARDS=Object.freeze({
@@ -13,49 +14,43 @@ export const REGRESSION_SHARD_NAMES=Object.freeze(['core',...Object.keys(REGRESS
 // developer verification; only the CI source gate uses these disjoint subsets.
 export const REGRESSION_CORE_SUBSHARDS=Object.freeze(['core-1/4','core-2/4','core-3/4','core-4/4']);
 /**
- * Append newly registered scientific regressions after the SHA-measured legacy
- * modulo assignment. This prevents alphabetically inserted filenames from
- * silently moving ~1087 existing tests and invalidating the evidence-backed
- * heavy/core cost budget. Additions always execute in an existing mandatory
- * shard and are still accounted for exactly once.
+ * Every Core test keeps its job when other tests are added or removed. The former
+ * assignment by list position moved hundreds of tests when v0.9.85.683 retired seven:
+ * core-4/4 then reached its 780 s cap (Source 51727775611/1) while core-3/4 took ~240 s.
+ * The slowest tests have a measured place (medians of five runs on .683/.684, 25 Dec 2026);
+ * all others follow a stable hash of their own name. Nothing is omitted or shortened.
  */
-export const REGRESSION_CORE_STABLE_ADDITIONS=Object.freeze([
- Object.freeze({test:'test-current-moisture-0985462.mjs',destination:'core-4/4'}),
- Object.freeze({test:'test-codeql-4393-pin-0985475.mjs',destination:'core-1/4'}),
- Object.freeze({test:'test-current-surroundings-temperature-0985476.mjs',destination:'core-4/4'}),
- Object.freeze({test:'test-lazy-notifications-settings-0985482.mjs',destination:'core-1/4'}),
- Object.freeze({test:'test-lazy-optional-settings-0985483.mjs',destination:'core-1/4'}),
- Object.freeze({test:'test-deferred-mountain-css-0985483.mjs',destination:'core-3/4'}),
- Object.freeze({test:'test-startup-asset-evidence-0985482.mjs',destination:'core-3/4'}),
- Object.freeze({test:'test-startup-js-gate-0985482.mjs',destination:'core-4/4'}),
- Object.freeze({test:'test-css-ownership-0985484.mjs',destination:'core-3/4'})
-]);
-
-// Budget-neutral test scheduling, measured on actual SHA-bound Source gate #42568701822:
-// core-2/4 was 776.3 s against its unchanged 780 s step cap, while the other
-// core jobs took 85.5–146.7 s. Transfer only three expensive complete tests
-// to underloaded mandatory jobs, exchanging three lightweight complete tests.
-// Never omit, duplicate, shorten, mock or downgrade any regression.
-export const REGRESSION_CORE_BALANCE_SWAPS=Object.freeze([
- Object.freeze({slow:'test-compact-profile-location-0985235.mjs',destination:'core-1/4',light:'test-mid-original-dwd-weather-profile-09310.mjs'}),
- Object.freeze({slow:'test-favorites-profile-0985242.mjs',destination:'core-1/4',light:'test-pollen-compact-dwd-levels-0985129.mjs'}),
- Object.freeze({slow:'test-module-css-consolidation-0985170.mjs',destination:'core-4/4',light:'test-mid-weather-profile-axes-09322.mjs'}),
-]);
-
+export const REGRESSION_CORE_PLACES=Object.freeze({
+ 'test-favorites-profile-0985242.mjs':'core-1/4',
+ 'test-build-parity-0985377.mjs':'core-1/4',
+ 'test-current-skybar-canonical-0985230.mjs':'core-1/4',
+ 'test-c21-current-weather-0985197.mjs':'core-1/4',
+ 'test-skybar-quarter-consistency-0985152.mjs':'core-1/4',
+ 'test-compact-profile-location-0985235.mjs':'core-2/4',
+ 'test-forecast-horizon-quantiles-0985189.mjs':'core-2/4',
+ 'test-seven-day-ecmwf-hourly-09781.mjs':'core-2/4',
+ 'test-search-browser-startup-0985365.mjs':'core-2/4',
+ 'test-modern-forecast-horizon-viewport.mjs':'core-2/4',
+ 'test-forecast-design-visibility-0985415.mjs':'core-3/4',
+ 'test-widget-location-header-0985192.mjs':'core-3/4',
+ 'test-map-scalar-annotations-0985316.mjs':'core-3/4',
+ 'test-regression-parallel-execution-0985168.mjs':'core-3/4',
+ 'test-ruc-independent-data.mjs':'core-3/4',
+ 'test-popover-regression.mjs':'core-4/4',
+ 'test-location-intelligence-0985240.mjs':'core-4/4',
+ 'test-module-css-consolidation-0985170.mjs':'core-4/4',
+ 'test-forecast-archive-range-0985244.mjs':'core-4/4',
+ 'test-c23-cloud-missing-0985206.mjs':'core-4/4',
+ 'test-update-recovery-0985223.mjs':'core-4/4',
+});
+export function regressionCoreShard(name){
+ return REGRESSION_CORE_PLACES[name]??REGRESSION_CORE_SUBSHARDS[createHash('sha256').update(name).digest().readUInt32BE(0)%REGRESSION_CORE_SUBSHARDS.length];
+}
 export function regressionCoreSubshards(core){
+ const stale=Object.keys(REGRESSION_CORE_PLACES).filter(name=>!core.includes(name));
+ if(stale.length)throw new Error('Core places reference unknown tests: '+stale.join(', '));
  const parts=Object.fromEntries(REGRESSION_CORE_SUBSHARDS.map(name=>[name,[]]));
- const newNames=new Set(REGRESSION_CORE_STABLE_ADDITIONS.map(row=>row.test));
- if(newNames.size!==REGRESSION_CORE_STABLE_ADDITIONS.length||
-    REGRESSION_CORE_STABLE_ADDITIONS.some(row=>!REGRESSION_CORE_SUBSHARDS.includes(row.destination)||core.filter(name=>name===row.test).length!==1))
-  throw new Error('Core science additions missing, duplicate or unassigned');
- const previouslyQualified=core.filter(name=>!newNames.has(name));
- for(const [index,name] of previouslyQualified.entries())parts[REGRESSION_CORE_SUBSHARDS[index%REGRESSION_CORE_SUBSHARDS.length]].push(name);
- for(const {slow,destination,light} of REGRESSION_CORE_BALANCE_SWAPS){
-  const overloaded=parts['core-2/4'],spare=parts[destination],fromIndex=overloaded.indexOf(slow),toIndex=spare?.indexOf(light)??-1;
-  if(destination==='core-2/4'||fromIndex<0||toIndex<0)throw new Error('Stale core balance swap: '+slow+' <-> '+light);
-  overloaded[fromIndex]=light;spare[toIndex]=slow;
- }
- for(const {test,destination} of REGRESSION_CORE_STABLE_ADDITIONS)parts[destination].push(test);
+ for(const name of core)parts[regressionCoreShard(name)].push(name);
  for(const name of REGRESSION_CORE_SUBSHARDS)parts[name].sort();
  const assigned=REGRESSION_CORE_SUBSHARDS.flatMap(name=>parts[name]);
  if(assigned.length!==core.length||new Set(assigned).size!==core.length||core.some(name=>!assigned.includes(name)))throw new Error('Core subshards do not cover every required regression exactly once.');

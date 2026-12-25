@@ -22,6 +22,7 @@ const expected=['core-1/4','core-2/4','core-3/4','core-4/4','heavy-browser-state
 const actual=[...matrix.matchAll(/^\s+- \{shard: '([^']+)', map_group: '([^']*)'\}$/gm)].map(m=>m[1]+(m[2]?'@'+m[2]:''));
 assert.deepEqual(actual,expected,'Exactly 4 separate Core shards, 3 Heavy specials and 3 split map groups must be required');
 assert.match(matrix,/fail-fast: false/,'Failing a shard must not cancel untested mandatory cases');
+assert.deepEqual(matrix.match(/max-parallel: \d+/g),['max-parallel: 5'],'The post-promotion audit must leave runners for the successor source gate and still run every shard');
 assert.doesNotMatch(matrix,/continue-on-error:/,'No weakened or best-effort shard');
 assert.match(matrix,/MID_REGRESSION_SHARD: \$\{\{ matrix\.shard \}\}/);
 assert.match(matrix,/MID_MAP_QA_SHARD: \$\{\{ matrix\.map_group \}\}/);
