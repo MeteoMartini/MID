@@ -1,3 +1,12 @@
+## MID v0.9.85.681 · 2026-12-25 · Events und Reisen aktuell, klare Wetterlegende, einheitliche Rundung
+
+- #1370 (#1045): Automatik startet bei freier Abrufschlange; fällt eine Quelle aus, bleibt der letzte Stand.
+- #1375: Legende, Farben und Texte nach DWD-Codeliste; nie gezeichnete Wetterzeichen entfernt.
+- #1377: Nutzerentscheidung vom 24.12.2026 zur Anzeige; Rohwerte, Schwellen, Warnstufen und Exporte unverändert.
+- Favoritenleiste: Der vom Browser nachgereichte Klick wird auch an seiner Position erkannt, wenn die Leiste inzwischen gerollt ist.
+- Radar-Browserprüfung leitet App-Importe aus App.tsx ab; fehlende Importe brechen das Gate nicht mehr.
+- Nicht geprüft: echte Geräte, VoiceOver. Bei geschlossener App gibt es keine Aktualisierung.
+
 ## MID v0.9.85.680 · 2026-12-25 · Glatteis sichtbar, Regenende erkannt, Modellläufe richtig datiert
 
 - #1369 (#1045): gemeinsame Regel für Tag, Nacht, Kurzwort, Event und Bergwetter; nur Gewitter geht vor.

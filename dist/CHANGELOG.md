@@ -1,3 +1,11 @@
+# MID v0.9.85.681
+
+- Ein Tipp auf einen Favoriten wählt sicher genau diesen Ort. Bisher konnte auf langsamen Geräten der Nachbar ausgewählt werden.
+- Gespeicherte Events und Reisen aktualisieren sich beim Öffnen, bei der Rückkehr zur App und auf Knopfdruck. Jede Karte nennt ihren Stand.
+- Die Legende der Karte „Signifikantes Wetter“ zeigt nur mögliche Zustände; jede Farbe hat genau eine Bedeutung.
+- Regenmengen erscheinen ohne „ca.“, Neuschnee in ganzen Zentimetern (darunter „<1 cm“).
+- Wind ab morgen ist überall gleich gerundet. Favoritenhinweise und Szenarien nutzen die gewählte Windeinheit.
+
 # MID v0.9.85.680
 
 - Gefrierender Regen bestimmt jetzt das Tages- und Nachtsymbol, auch wenn er nur kurz oder schwach auftritt.

@@ -1,3 +1,7 @@
+# MID v0.9.85.681 · Events und Reisen aktuell, klare Wetterlegende, einheitliche Rundung
+
+- Promovierte v0.9.85.680: Main = mid-stable = Tag c7de19d861b7e16c1937a27f131511231895a5a9.
+
 # MID v0.9.85.680 · Glatteis sichtbar, Regenende erkannt, Modellläufe richtig datiert
 
 - Promovierte v0.9.85.679: Main = mid-stable = Tag 45209a165df74994c42107cf941d17c3d81b18c7.
