@@ -16,7 +16,7 @@ const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw);
 const testPath='scripts/test-mid-18-2-4-today-profile-098580.mjs';
 
 for(const token of [
-  'const timeLabelStepMs=3*3600000',
+  'const timeLabelStepMs=(chartDataWidth<200?6:3)*3600000',
   'profileHourGridPoints=profileHourlyPoints.filter',
   'profileHourGridPoints.map(item=><line',
   'profileXForEpoch(point.epoch)',

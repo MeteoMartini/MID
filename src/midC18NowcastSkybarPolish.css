@@ -203,8 +203,7 @@ html[data-mid-design='next'] [data-mid-skybar='squares']{
 
 
 /* MID v0.9.85.57 · reduzierte Wetterzustandsleisten in Aktuell/Kurzfrist */
-.current-weather-thread-sky,
-.cockpit-now90-sky{
+.current-weather-thread-sky{
   display:flex;
   align-items:center;
   justify-content:center;
@@ -213,25 +212,20 @@ html[data-mid-design='next'] [data-mid-skybar='squares']{
   overflow:hidden;
 }
 .current-weather-thread-sky{margin-top:3px}
-.cockpit-now90-sky{margin:2px 0 8px}
-.current-weather-thread-sky>svg,
-.cockpit-now90-sky>svg{
+.current-weather-thread-sky>svg{
   display:block;
   width:min(100%,240px);
   height:auto;
   max-height:32px;
   overflow:visible;
 }
-.current-weather-thread-sky[data-skybar-display='band']>svg,
-.cockpit-now90-sky:not([data-skybar-display='squares'])>svg{
+.current-weather-thread-sky[data-skybar-display='band']>svg{
   width:100%;
   max-height:18px;
 }
 @media(max-width:430px){
-  .current-weather-thread-sky>svg,
-  .cockpit-now90-sky>svg{width:min(100%,210px);max-height:28px}
-  .current-weather-thread-sky[data-skybar-display='band']>svg,
-  .cockpit-now90-sky:not([data-skybar-display='squares'])>svg{width:100%;max-height:17px}
+  .current-weather-thread-sky>svg{width:min(100%,210px);max-height:28px}
+  .current-weather-thread-sky[data-skybar-display='band']>svg{width:100%;max-height:17px}
 }
 
 /* MID v0.9.85.138 · gleichmäßig gerasterte Radar-Nowcast-y-Achse */
