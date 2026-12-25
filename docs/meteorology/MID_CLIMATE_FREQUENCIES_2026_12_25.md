@@ -1,6 +1,6 @@
 # Klima: Häufigkeiten aus echten Tagen
 
-Stand: 25.12.2026, Basis Stable v0.9.85.688 (`6f94d41b96e6d1bc0b4b4734bad3bfc3b68298bb`).
+Stand: 25.12.2026, Basis Stable v0.9.85.690 (`5cd9eadf2fd430540338b88e164ebdad06fba83c`).
 
 **Fehler:** Bewölkungsanteile und Windrose wurden aus 30-jährigen Mittelwerten je Kalendertag
 gebildet. Das Mittel aus bedeckten und klaren Tagen ist „wolkig“. Klare und bedeckte Tage
