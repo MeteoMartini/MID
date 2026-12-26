@@ -1,3 +1,8 @@
+## MID v2026.12.26.4 · 2026-12-26 · Klima und Langfristtrend klarer aufgebaut
+
+- #1457: 258 alte CSS-Regeln ersetzt oder entfernt; Berechnungen, Quellen und Schwellen unverändert.
+- #1459 (#1065): Installer-Datei für Node.js 24.24.0 vorab registriert, noch ohne Wirkung.
+
 ## MID v2026.12.26.3 · 2026-12-26 · Niederschlagsarten klar unterscheidbar, Fluggefahren in Stufen
 
 - #1451 (zu #446): Grenzen 2500/1500/700/300/200 ft über Grund; Nebel gilt als RED und bleibt schraffiert.
