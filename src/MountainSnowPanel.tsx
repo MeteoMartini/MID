@@ -6,7 +6,7 @@ import {formatDateOnly,formatInZone} from './ForecastDisplayPrimitives';
 import {formatWeatherValue} from './weatherValueFormat';
 import {wind,type WindUnit} from './weather';
 import {mountainDayAccumulation,mountainTimeEpoch,type MountainLevelForecast} from './mountainSports';
-import {loadMountainSnowReport,mountainSnowLatest,mountainSnowOutlook,mountainSnowPast,type MountainConditions,type MountainSnowOutlook,type MountainSnowReport,type MountainSnowStation} from './mountainSnowReport';
+import {loadMountainSnowReport,mountainSnowLatest,mountainSnowOutlook,mountainSnowPast,type MountainConditions,type MountainResortReport,type MountainSnowOutlook,type MountainSnowReport,type MountainSnowStation} from './mountainSnowReport';
 
 const H=3600000,DAY=24*H,ROLE={summit:'Berg',middle:'Mitte',valley:'Tal'} as const;
 const depth=(value:number|undefined)=>formatWeatherValue(value,'snowDepth');
@@ -67,6 +67,18 @@ function Conditions({rows,unit}:{rows:{level:MountainLevelForecast;measured:Moun
  </section>;
 }
 
+function ResortReport({resort,timezone}:{resort:MountainResortReport;timezone:string}){
+ const {liftsOpen,liftsTotal,slopesOpenKm,slopesTotalKm,snowLowCm,snowHighCm}=resort;
+ return <section className={styles.block} aria-label={`Meldung des Skigebiets ${resort.name}`}><header><h3>Skigebiet {resort.name}</h3><p>Angaben des Betreibers</p></header>
+  <dl className={styles.resort}>
+   {liftsTotal!==undefined&&<div><dt>Lifte offen</dt><dd><b>{liftsOpen}</b> von {liftsTotal}</dd></div>}
+   {slopesTotalKm!==undefined&&<div><dt>Pisten offen (km)</dt><dd><b>{Math.round(slopesOpenKm!)}</b> von {Math.round(slopesTotalKm)}</dd></div>}
+   {snowHighCm!==undefined&&<div><dt>Schnee gemeldet</dt><dd><b>{snowLowCm}–{snowHighCm}</b> cm</dd></div>}
+  </dl>
+  <p><a href={resort.url} target="_blank" rel="noreferrer">Schneebericht des Skigebiets</a> · abgerufen {measuredAt(resort.checkedAt,timezone)}</p>
+ </section>;
+}
+
 export function MountainSnowPanel({levels,unit}:{levels:MountainLevelForecast[];unit:WindUnit}){
  const points=levels.map(({latitude,longitude,elevation})=>({latitude,longitude,elevation})),key=JSON.stringify(points),[state,setState]=useState<{key:string;report?:MountainSnowReport;failed?:boolean}>({key:''}),[nonce,setNonce]=useState(0);
  useEffect(()=>{
@@ -91,6 +103,7 @@ export function MountainSnowPanel({levels,unit}:{levels:MountainLevelForecast[];
    {state.failed&&!loading&&<p className={styles.notice} role="status">Schneemessungen sind gerade nicht erreichbar. <button type="button" onClick={()=>setNonce(value=>value+1)}>Erneut laden</button></p>}
    <SnowChart rows={rows} now={now}/>
   </section>
+  {report?.resort&&<ResortReport resort={report.resort} timezone={timezone}/>}
   <Conditions rows={measured} unit={unit}/>
   <FreshSnow levels={sorted} now={now}/>
   {report&&<details className={styles.stations}><summary><span>Messstationen und Quellen</span><small>{report.nearby.length?`${report.nearby.length} weitere ${report.nearby.length===1?'Station':'Stationen'} im Umkreis`:'Herkunft der Messwerte'}</small></summary>

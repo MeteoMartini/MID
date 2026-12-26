@@ -94,6 +94,19 @@ async function mountainSnowCached(origin,name,ttlSeconds,load){
  return value;
 }
 const mountainSnowJson=url=>fetchJson(url,{},AbortSignal.timeout(9000));
+/** Skigebiete mit eigener öffentlicher Kurzmeldung. Gemeldete Werte sind Betreiberangaben, keine Messungen, und ersetzen keine Station. */
+const MOUNTAIN_RESORTS=[{name:'Sölden',lat:46.955,lon:10.985,radiusKm:7,feed:'https://www.soelden.com/de/nui/live-info/widget-data?documentId=526',url:'https://www.soelden.com/de/live-infos/schneebericht'}];
+const mountainResortFor=points=>MOUNTAIN_RESORTS.find(resort=>points.some(point=>distance(point.lat,point.lon,resort.lat,resort.lon)/1000<=resort.radiusKm));
+function mountainResortRow(items){
+ if(!Array.isArray(items))return undefined;
+ const pair=(icon,pattern)=>{const match=pattern.exec(String(items.find(item=>item?.icon===icon)?.label??'').trim());if(!match)return undefined;const [a,b]=match.slice(1).map(cell=>Number(cell.replace(',','.')));return a<=b&&b<=1000?[a,b]:undefined};
+ const snow=pair('snow',/^(\d{1,3})\s*[-–]\s*(\d{1,3})\s*cm$/),lifts=pair('lift',/^(\d{1,3})\s*\/\s*(\d{1,3})$/),slopes=pair('skislope',/^(\d{1,3}(?:,\d)?)\s*\/\s*(\d{1,3}(?:,\d)?)\s*km$/);
+ return snow||lifts||slopes?{...(snow?{snowLowCm:snow[0],snowHighCm:snow[1]}:{}),...(lifts?{liftsOpen:lifts[0],liftsTotal:lifts[1]}:{}),...(slopes?{slopesOpenKm:slopes[0],slopesTotalKm:slopes[1]}:{})}:undefined;
+}
+async function mountainResortReport(origin,points){
+ const resort=mountainResortFor(points);if(!resort)return undefined;
+ try{const row=await mountainSnowCached(origin,'resort-'+resort.name,1800,async()=>{const parsed=mountainResortRow(await mountainSnowJson(resort.feed));if(!parsed)throw new Error('Skigebietsmeldung nicht lesbar');return{...parsed,checkedAt:Date.now()}});return{name:resort.name,url:resort.url,...row}}catch{return undefined}
+}
 async function mountainSnowTirol(origin,now){
  const rows=await alpineObservationFeed(origin),series=new Map(rows.map(row=>[row.stationId,[]]));
  await Promise.all([7,3,1].map(async days=>{
@@ -114,7 +127,9 @@ async function mountainSnowReport(origin,points){
  const selected=[...picked.values()],ids=source=>selected.filter(row=>row.source===source),failed=[],rows=[];
  const task=async(source,run)=>{try{rows.push(...await run())}catch{failed.push(MOUNTAIN_SNOW_SOURCES[source].provider)}};
  const withSeries=(list,series)=>list.map(row=>({...row,series:series.get(row.id)??[]}));
+ let resort;
  await Promise.all([
+  mountainResortReport(origin,points).then(value=>{resort=value}),
   inBox(46.3,48.2,9.4,13.5)&&task('T',()=>mountainSnowTirol(origin,now)),
   ids('G').length&&task('G',async()=>{const start=new Date(now-8*24*MOUNTAIN_SNOW_H).toISOString().slice(0,10),end=new Date(now).toISOString().slice(0,10),list=ids('G');return withSeries(list,mountainSnowGeoSphereSeries(await mountainSnowJson(`https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1d?parameters=sh,sh_manu&station_ids=${list.map(row=>row.id).join(',')}&start=${start}&end=${end}`)))}),
   ids('I').length&&task('I',async()=>{const list=ids('I'),daily=await mountainSnowCached(origin,'slf-daily',1800,async()=>(await mountainSnowJson('https://measurement-api.slf.ch/public/api/imis/daily-snow?period_in_days=7')).map(({station_code,measure_date,HS})=>({station_code,measure_date,HS}))),live=await Promise.all(list.map(row=>mountainSnowCached(origin,'slf-live-v2-'+row.id,900,async()=>{const items=await mountainSnowJson(`https://measurement-api.slf.ch/public/api/imis/station/${row.id}/measurements?period_in_days=1`),latest=items.reduce((found,item)=>!found||item.measure_date>found.measure_date?item:found,undefined),kmh=value=>number(value)===undefined?undefined:Math.round(value*36)/10;return{snow:items.filter(item=>item.HS!==null).slice(0,60).map(({station_code,measure_date,HS})=>({station_code,measure_date,HS})),weather:latest&&mountainWeatherReading(Date.parse(latest.measure_date),latest.TA_30MIN_MEAN,latest.RH_30MIN_MEAN,kmh(latest.VW_30MIN_MEAN),kmh(latest.VW_30MIN_MAX))}}).catch(()=>({snow:[]}))));return withSeries(list,mountainSnowImisSeries(daily,live.flatMap(item=>item.snow))).map((row,index)=>({...row,weather:live[index].weather}))}),
@@ -130,5 +145,5 @@ async function mountainSnowReport(origin,points){
   if(others.length>=10)break;
   if(![...shown,...others].some(other=>Math.abs(other.elevation-row.elevation)<=15&&distance(other.lat,other.lon,row.lat,row.lon)<=600))others.push(row);
  }
- return{schema:'mid-mountain-snow-v1',conditions:mountainWeatherAssign(points,rows,now),levels:points.map((point,index)=>assigned[index]?present(assigned[index],point):null),nearby:others.map(row=>present(row)).sort((a,b)=>b.elevation-a.elevation),unavailable:[...new Set(failed)]};
+ return{schema:'mid-mountain-snow-v1',resort,conditions:mountainWeatherAssign(points,rows,now),levels:points.map((point,index)=>assigned[index]?present(assigned[index],point):null),nearby:others.map(row=>present(row)).sort((a,b)=>b.elevation-a.elevation),unavailable:[...new Set(failed)]};
 }

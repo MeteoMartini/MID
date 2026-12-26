@@ -6,7 +6,8 @@ export type MountainSnowKind='automatic'|'daily'|'manual'|'resort';
 export type MountainSnowStation={id:string;name:string;provider:string;url:string;license:string;kind:MountainSnowKind;lat:number;lon:number;elevation:number;distanceKm:number;series:[epoch:number,cm:number][]};
 type StationValue={name:string;elevation:number;epoch:number;value:number};
 export type MountainConditions={temperature?:StationValue&{humidity?:number};wind?:StationValue&{gust?:number}};
-export type MountainSnowReport={conditions:MountainConditions[];levels:(MountainSnowStation|null)[];nearby:MountainSnowStation[];unavailable:string[]};
+export type MountainResortReport={name:string;url:string;checkedAt:number;snowLowCm?:number;snowHighCm?:number;liftsOpen?:number;liftsTotal?:number;slopesOpenKm?:number;slopesTotalKm?:number};
+export type MountainSnowReport={resort?:MountainResortReport;conditions:MountainConditions[];levels:(MountainSnowStation|null)[];nearby:MountainSnowStation[];unavailable:string[]};
 export type MountainSnowHour={epoch:number;temperature:number;snowfall:number};
 export type MountainSnowPoint={epoch:number;value:number;low:number;high:number};
 export type MountainSnowOutlook={points:MountainSnowPoint[];days:Partial<Record<1|3|7,MountainSnowPoint>>&Record<number,MountainSnowPoint>};
@@ -30,11 +31,17 @@ function validConditions(raw:unknown):MountainConditions{
  const source=raw as {temperature?:{humidity?:unknown};wind?:{gust?:unknown}}|null|undefined,temperature=validValue(source?.temperature,-60,45),wind=validValue(source?.wind,0,300),humidity=source?.temperature?.humidity,gust=source?.wind?.gust;
  return{...(temperature?{temperature:{...temperature,...(finite(humidity,0,100)?{humidity}:{})}}:{}),...(wind?{wind:{...wind,...(finite(gust,wind.value,400)?{gust}:{})}}:{})};
 }
+function validResort(raw:unknown):MountainResortReport|undefined{
+ const r=raw as MountainResortReport|null|undefined;
+ if(!r||!text(r.name)||typeof r.url!=='string'||!r.url.startsWith('https://')||!finite(r.checkedAt,0,4e12))return undefined;
+ const pair=(low:unknown,high:unknown):[number,number]|[undefined,undefined]=>finite(low,0,1000)&&finite(high,low,1000)?[low,high]:[undefined,undefined],[snowLowCm,snowHighCm]=pair(r.snowLowCm,r.snowHighCm),[liftsOpen,liftsTotal]=pair(r.liftsOpen,r.liftsTotal),[slopesOpenKm,slopesTotalKm]=pair(r.slopesOpenKm,r.slopesTotalKm);
+ return snowHighCm===undefined&&liftsTotal===undefined&&slopesTotalKm===undefined?undefined:{name:r.name,url:r.url,checkedAt:r.checkedAt,snowLowCm,snowHighCm,liftsOpen,liftsTotal,slopesOpenKm,slopesTotalKm};
+}
 export function validMountainSnowReport(raw:unknown,levelCount:number):MountainSnowReport|undefined{
  const report=raw as MountainSnowReport&{schema?:string}|null;
  if(report?.schema!=='mid-mountain-snow-v1'||!Array.isArray(report.levels)||report.levels.length!==levelCount||!Array.isArray(report.nearby))return undefined;
  const conditions=Array.isArray(report.conditions)?report.conditions as unknown[]:[];
- return{conditions:report.levels.map((_,index)=>validConditions(conditions[index])),levels:report.levels.map(validStation),nearby:report.nearby.map(validStation).filter((s):s is MountainSnowStation=>s!==null),unavailable:Array.isArray(report.unavailable)?report.unavailable.filter(text):[]};
+ return{resort:validResort(report.resort),conditions:report.levels.map((_,index)=>validConditions(conditions[index])),levels:report.levels.map(validStation),nearby:report.nearby.map(validStation).filter((s):s is MountainSnowStation=>s!==null),unavailable:Array.isArray(report.unavailable)?report.unavailable.filter(text):[]};
 }
 export async function loadMountainSnowReport(points:{latitude:number;longitude:number;elevation:number}[],signal?:AbortSignal){
  const raw=await fetchWorkerJson<{error?:string}>('mountain-snow',{points:points.map(p=>`${p.latitude.toFixed(4)},${p.longitude.toFixed(4)},${Math.round(p.elevation)}`).join(';')},{purpose:'general',signal,timeoutMs:20000,maxAgeMs:10*60000,staleIfErrorMs:3*H});

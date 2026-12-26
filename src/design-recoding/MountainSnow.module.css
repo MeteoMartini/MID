@@ -85,3 +85,13 @@
  & td{vertical-align:middle}
  & tbody th small{white-space:normal}
 }
+.resort{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(6rem,1fr));
+ gap:.75rem;
+ margin:0;
+
+ & dt{color:var(--muted);font-size:.75rem}
+ & dd{margin:.125rem 0 0;color:var(--text);& b{font-size:1.25rem;font-weight:700}}
+}
+.block > p a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:underline;text-underline-offset:.14em}

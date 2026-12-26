@@ -4,7 +4,7 @@ const source=readFileSync('worker-src/27-mountain-snow-report.js','utf8'),statio
 const distance=(a:number,b:number,c:number,d:number)=>{const t=(x:number)=>x*Math.PI/180,h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 12742000*Math.asin(Math.sqrt(h))};
 type Row={source:string;id:string;name:string;lat:number;lon:number;elevation:number;series:[number,number][]};
 type Api=Record<string,(...args:any[])=>any>&{MOUNTAIN_SNOW_STATIONS:[string,string,string,number,number,number][]};
-const api=Function('distance','number','WORKER_VERSION',`${stations}\n${source}\nreturn{MOUNTAIN_SNOW_STATIONS,mountainSnowPoints,mountainSnowAssign,mountainSnowGeoSphereSeries,mountainSnowImisSeries,mountainSnowDwdSeries,mountainSnowRomeEpoch,mountainSnowCurrent,mountainSnowBolzanoRows,mountainWeatherReading,mountainWeatherAssign}`)(distance,(v:unknown)=>v===null||v===undefined||v===''||!Number.isFinite(Number(v))?undefined:Number(v),'test') as Api;
+const api=Function('distance','number','WORKER_VERSION',`${stations}\n${source}\nreturn{MOUNTAIN_SNOW_STATIONS,mountainSnowPoints,mountainSnowAssign,mountainSnowGeoSphereSeries,mountainSnowImisSeries,mountainSnowDwdSeries,mountainSnowRomeEpoch,mountainSnowCurrent,mountainSnowBolzanoRows,mountainWeatherReading,mountainWeatherAssign,mountainResortFor,mountainResortRow}`)(distance,(v:unknown)=>v===null||v===undefined||v===''||!Number.isFinite(Number(v))?undefined:Number(v),'test') as Api;
 const now=Date.UTC(2026,11,25,20),H=3600000,row=(source:string,id:string,elevation:number,values:[number,number][],lat=47,lon=11):Row=>({source,id,name:id,lat,lon,elevation,series:values});
 
 describe('Gemessene Schneehöhen je Höhenstufe',()=>{
@@ -80,5 +80,20 @@ describe('Aktuelle Stationswerte je Höhenstufe',()=>{
  it('liest Südtiroler Wetterwerte auch ohne Schneehöhe',()=>{
   const rows=api.mountainSnowBolzanoRows([{id:'1',name:'A',latitude:46.5,longitude:11.7,altitude:2055,hs:'--',t:'0.3',rh:'97',ff:'5.4',wMax:'18.7',lastUpdated:'2026-12-25T20:40:00'}],{});
   expect(rows).toHaveLength(1);expect(rows[0].series).toEqual([]);expect(rows[0].weather).toMatchObject({temperature:.3,humidity:97,wind:5.4,gust:18.7});
+ });
+});
+
+describe('Meldung des Skigebiets',()=>{
+ const items=[{label:'2,0 °C',icon:'weather-1'},{label:'20-163 cm',icon:'snow'},{label:'12/31',icon:'lift'},{label:'52,1/147,2km',icon:'skislope'}];
+ it('liest Schnee, Lifte und Pisten aus der Meldung',()=>{
+  expect(api.mountainResortRow(items)).toEqual({snowLowCm:20,snowHighCm:163,liftsOpen:12,liftsTotal:31,slopesOpenKm:52.1,slopesTotalKm:147.2});
+ });
+ it('lässt Unlesbares, Vertauschtes und Unplausibles weg statt zu raten',()=>{
+  expect(api.mountainResortRow([{label:'163-20 cm',icon:'snow'},{label:'40/31',icon:'lift'},{label:'0/147,2km',icon:'skislope'}])).toEqual({slopesOpenKm:0,slopesTotalKm:147.2});
+  expect(api.mountainResortRow([{label:'–',icon:'snow'}])).toBeUndefined();expect(api.mountainResortRow({})).toBeUndefined();
+ });
+ it('ordnet nur Orte im Skigebiet zu',()=>{
+  expect(api.mountainResortFor([{lat:46.966,lon:11.007,elevation:1370}])?.name).toBe('Sölden');
+  expect(api.mountainResortFor([{lat:46.87,lon:11.03,elevation:1900}])).toBeUndefined();
  });
 });

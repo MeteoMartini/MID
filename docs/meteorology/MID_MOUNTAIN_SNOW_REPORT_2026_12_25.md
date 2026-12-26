@@ -57,6 +57,14 @@ Temperatur, Feuchte, Wind und Böen je Höhenstufe aus denselben Diensten: lawin
 - Fehlt eine Messung, steht dort der gedämpft gesetzte Modellwert der laufenden Stunde mit Hinweis.
 - Deutschland hat hier noch keine Messwerte: Die verwendeten DWD-Tagesdaten enthalten keine aktuellen Werte.
 
+## Meldung des Skigebiets: Sölden als Muster (26.12.2026)
+
+Auf Wunsch des Projekteigentümers zeigt MID für Sölden offene Lifte, offene Pistenkilometer und die gemeldete Schneehöhe aus der öffentlichen Kurzmeldung von soelden.com, höchstens alle 30 Minuten abgerufen.
+
+- Betreiberangaben stehen getrennt von den Messungen, mit Link und Abrufzeit. Die Quelle nennt keinen eigenen Zeitstempel. Sie fließen weder in die Schneelage noch in die Prognose ein.
+- Unlesbare oder unplausible Angaben entfallen einzeln.
+- **Rechte:** Impressum und englische Geschäftsbedingungen von Ötztal Tourismus enthalten bei der Durchsicht am 26.12.2026 weder eine Freigabe noch ein ausdrückliches Verbot der Datenübernahme (keine Rechtsprüfung). Vor der Veröffentlichung ist die Zustimmung von Ötztal Tourismus / Bergbahnen Sölden zu klären.
+
 ## Weitere Änderungen
 
 - Der Kernabruf enthält 72 statt 24 vergangene Stunden, damit auch ältere Messungen lückenlos fortgeschrieben werden.
