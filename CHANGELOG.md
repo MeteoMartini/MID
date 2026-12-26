@@ -1,3 +1,9 @@
+# MID v0.9.85.698
+
+- Info-Knöpfe sehen überall gleich aus: ein kleiner, ruhiger Kreis mit großer Tippfläche. Die Texte darin sind größer.
+- Aktuell: Symbol und Bezeichnung der Messwerte stehen in einer Zeile.
+- Temperaturspannen mit negativen Werten lesen sich eindeutig, zum Beispiel „-2 bis 1 °C“.
+
 # MID v0.9.85.697
 
 - Vorhersage: Jeder Tag steht in einer kompakten Zeile mit Symbol, Temperaturspanne, Niederschlag und Wind. So passen mehr Tage auf einen Blick.
