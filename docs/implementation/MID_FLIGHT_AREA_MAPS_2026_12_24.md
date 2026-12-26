@@ -27,8 +27,7 @@ mit der Rechnung aus exakter Temperatur und exaktem Druck überein; Untergrenze,
 Die Stufen beschreiben Wassergehalt, keine amtliche Vereisungsstärke.
 
 ## Nicht enthalten
-Allgemeine Sichtweite, Turbulenz in der Höhe, Gebirgswellen, Jetstream, Wolkenobergrenze der Gewitter: dafür liegt keine
-belegte Ableitung vor. Keine amtliche Flugwetterberatung, kein GAFOR, kein SIGMET.
+Allgemeine Sichtweite, Gebirgswellen als eigene Gefahr, Jetstream-Achse mit Windgeschwindigkeit, Wolkenobergrenze der Gewitter. Keine amtliche Flugwetterberatung, kein GAFOR, kein SIGMET.
 
 ## Betrieb
 `flightFrames` (27 Termine stündlich) und `flightIcingFrames` (9 Termine, alle 3 h) im Synoptik-Index, rund 7,6 MB je Lauf.
@@ -58,3 +57,27 @@ Auftrag des Projekteigentümers. Eine Farbskala für alle Gefahren wie in den Ve
 - Grenze: Modelle können den Wassergehalt unterschätzen, und große Tropfen fehlen in dieser Größe. Starke Vereisung ist auch unter 1,2 g/m³ möglich. Kein Vergleich mit Pilotenmeldungen.
 - Große MOD- und SEV-Gebiete tragen einen Namen, etwa „MOD ICE + GUST“ (Blöcke von rund 45 km, ab acht zusammenhängenden). Kleinere bleiben nur farbig.
 - Kartenbasis: Küsten, Grenzen, Flüsse und Orte aus denselben Vektorkacheln wie die Umfeldkarte (`UnifiedVectorReference`), vorher vereinfachte Natural-Earth-Grenzen.
+
+## Turbulenz, CAT, Windscherung und Cb (26.12.2026)
+Auftrag des Projekteigentümers. Neue Datei `icon-d2-ft-HHH.bin` (`flightTurbulenceFrames`, 9 Termine, alle 3 h) und das Feld `echoTop` in `fa`.
+Beides ist optional: Ohne die neuen Felder nennt die App die Lücke, die übrigen Gefahren bleiben sichtbar.
+
+| Gefahr | LGT | MOD | SEV | Grundlage |
+|---|---|---|---|---|
+| Turbulenz ab 500 ft über Grund bis rund 16.000 ft | EDR 0,10 | 0,20 | 0,45 | Stufen ICAO; EDR aus TKE auf 34 Modellflächen |
+| CAT FL180 bis FL390 | EDR 0,10 | 0,20 | 0,45 | Ellrod TI1, auf EDR abgebildet |
+| Windscherung bis 2.000 ft über Grund | 3 kt/100 ft | 5 | 9 | ICAO: mäßig ab 5, stark ab 9; LGT eigene Festlegung |
+| Gewitter (Cb) | – | – | immer | Bedeckung ISOL/OCNL/FRQ nach ICAO (50 %, 75 %), Obergrenze des 18-dBZ-Echos |
+
+- **EDR aus TKE:** EDR³ = q³/(16,6·l), q² = 2·TKE, l = κz/(1+κz/500 m). 16,6 ist die Mellor-Yamada-Konstante, 500 m die Grenzlänge.
+  Die Grenzlänge des DWD-Betriebs ist nicht geprüft; 150 m statt 500 m ändert EDR in 300 m Höhe um rund 13 %.
+- **CAT:** TI1 = vertikale Windscherung × Deformation in vier Schichten zwischen 500 und 200 hPa, Wind über 1,25° × 1,75° gemittelt.
+  ln EDR = a + b·ln TI1 nach Sharman und Pearson (2017): Mittel −2,953 und Streuung 0,602 der Flugzeugmessungen in 20.000–45.000 ft.
+  Verteilung von ln TI1: ERA5, 48 Termine 2018–2021 über alle Monate, 30–60° N, Mittel −16,051, Streuung 1,138 → a = 5,536, b = 0,5289.
+- **Übertragbarkeit auf ICON:** ICON global, 26.12. 06 UTC, +0/18/24 h, gleiche Rechnung: Mittel −15,71 bis −15,76, Streuung 1,13 bis 1,16;
+  MOD auf 1,7 bis 2,3 % der Fläche je Schicht. ERA5-Wintertermine: Mittel −15,75 bis −15,99, MOD 0,4 bis 2,8 %.
+- **Lauf 26.12. 09 UTC (starker Jet):** Turbulenz MOD 5 bis 10 %, SEV höchstens 0,3 %; CAT MOD 0 bis 33 %, SEV selten; Scherung MOD höchstens 0,2 %.
+- **Grenzen:** ein Index statt des Verbunds der Weltvorhersagezentren; Kalibrierung gilt für die Fläche im Mittel, nicht für den Einzelfall;
+  kein Vergleich mit Pilotenmeldungen. Gebirgswellen und Modellglättung können Turbulenz und Scherung unterschätzen lassen.
+- **Bedeckung der Cb:** Anteil der Gewitterzellen an den betroffenen 45-km-Blöcken in der ungünstigsten Stunde. Die Wolke reicht höher als das Echo.
+- **Betrieb:** Bauzeit des ganzen Pakets 132 s im Test (Grenze 300 s), rund 11 MB je Lauf, davon 3,8 MB neu.

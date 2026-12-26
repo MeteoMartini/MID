@@ -6,7 +6,7 @@ import * as ts from 'typescript-strada';
 import postcss from 'postcss';
 import type {Day,EnsembleDay} from '../../src/weather';
 import {ForecastWorkspace} from '../../src/design-recoding/ForecastWorkspace';
-import {forecastRows,forecastSeries} from '../../src/design-recoding/forecastModel';
+import {forecastRows} from '../../src/design-recoding/forecastModel';
 import {parameterTemperatureTone} from '../../src/temperatureTone';
 
 const source=readFileSync(new URL('../../src/design-recoding/ForecastWorkspace.tsx',import.meta.url),'utf8');
@@ -28,7 +28,6 @@ const ensemble:EnsembleDay[]=[{
  gustMean:17,gustLow:12,gustHigh:22,gustQ25:15,gustQ75:19,modelCount:3,memberCount:15
 }];
 const props={days,ensemble,hours:[],unit:'kmh' as const,horizon:7 as const,onHorizonChange:()=>{},onSelectDay:()=>{}};
-const series=(unit:'kn'|'kmh')=>{const rows=forecastRows(days,ensemble,[],7,unit);return Object.fromEntries((['temperature','precipitation','probability','wind','sunshine'] as const).map(parameter=>[parameter,forecastSeries(rows,parameter,unit).series]));};
 describe('canonical seven-day workspace replaces dormant A/B/C',()=>{
  it('parses actual production TSX and responsive CSS',()=>{
   const file=ts.createSourceFile('ForecastWorkspace.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
@@ -54,9 +53,9 @@ describe('canonical seven-day workspace replaces dormant A/B/C',()=>{
   expect(compact).toContain('–');expect(css).toContain('min-height:44px');expect(css).toContain(':focus-visible');expect(css).toContain('@media (max-width: 600px)');
  });
  it('preserves rain, probability and sunshine Missing independently from genuine zero',()=>{
-  const model=series('kn');
-  expect(model.precipitation[0].points[2].mean).toBeNull();expect(model.probability[0].points[2].mean).toBeNull();expect(model.sunshine[0].points[2].mean).toBeNull();
-  expect(model.precipitation[0].points[4].mean).toBe(0);expect(model.precipitation[0].points[0].mean).toBe(1.2);
+  const rows=forecastRows(days,ensemble,[],7,'kn');
+  expect([rows[2].amount,rows[2].probability,rows[2].sunshine]).toEqual([null,null,null]);
+  expect(rows[4].amount).toBe(0);expect(rows[0].amount).toBe(1.2);
  });
  it('applies optional ECMWF contrast-derived actual daily text without changing canonical values',()=>{
   for(const enabled of [false,true]){
@@ -64,11 +63,5 @@ describe('canonical seven-day workspace replaces dormant A/B/C',()=>{
    for(const day of days)for(const kind of ['min','max'] as const)expect(markup).toContain(`data-mid-forecast-temperature="${kind}" style="color:${parameterTemperatureTone(day[kind],kind,enabled).textColor}"`);
   }
   expect(cockpit).toContain('ecmwfTemperatureColors={ecmwfTemperatureColors}');
- });
- it('uses authentic ensemble population and ordered quantiles and converts wind exactly once',()=>{
-  const model=series('kmh');
-  expect(model.temperature[0].points[0].low).toBe(14);expect(model.temperature[0].points[0].q25).toBe(15);
-  expect(model.temperature[0].points[1].low).toBeUndefined();expect(model.temperature[0].points[1].q25).toBeUndefined();
-  expect(model.wind[0].points[0].mean).toBeCloseTo(9*1.852);expect(model.wind[1].points[0].mean).toBeCloseTo(17*1.852);expect(model.wind[1].points[1].low).toBeUndefined();
  });
 });

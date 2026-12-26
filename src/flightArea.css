@@ -4,6 +4,18 @@
 .flight-area-choice{display:flex;flex-wrap:wrap;gap:6px}
 .flight-area-choice button{flex:1 1 auto}
 .flight-area-choice button[aria-pressed='true']{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 15%,var(--surface));font-weight:650}
+.flight-hazards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.flight-hazards>p{grid-column:1/-1;margin:0;color:var(--muted);font-size:var(--mid-text-meta)}
+.flight-area button.flight-hazard:not([class*='maplibregl']){display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;align-items:center;gap:4px 8px;min-height:64px;padding:9px 11px;text-align:left}
+.flight-hazard svg{color:var(--primary)}
+.flight-hazard-name{font-weight:650;line-height:1.25;overflow-wrap:anywhere;hyphens:auto}
+.flight-hazard-now{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;color:var(--muted);font-variant-numeric:tabular-nums}
+.flight-hazard-now small{color:var(--text);font-size:var(--mid-text-meta)}
+.flight-area button.flight-hazard[aria-pressed='true']{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 15%,var(--surface));box-shadow:inset 0 0 0 1px var(--primary)}
+.flight-hazard-list{display:grid;gap:5px;margin:0;padding:0;list-style:none}
+.flight-hazard-list li{display:flex;align-items:baseline;gap:8px}
+.flight-hazard-list b:not(.flight-area-code){font-weight:650}
+.flight-hazard-list .flight-hazard-gap{color:var(--muted);font-size:var(--mid-text-meta)}
 .flight-area-time{display:grid;gap:2px}
 .flight-area-time>span{font-weight:650}
 .flight-area-time input{width:100%;height:44px;margin:0;accent-color:var(--primary)}
@@ -19,10 +31,12 @@
 .flight-area-legend .flight-area-missing{background:repeating-linear-gradient(135deg,#6e7a86 0 2px,transparent 2px 6px)}
 .flight-area-legend .flight-area-legend-title{flex-basis:100%;font-weight:650}
 .flight-area-legend .flight-area-legend-limits{flex-basis:100%;color:var(--muted)}
+.flight-area-legend details{flex:1}.flight-area-legend summary{min-height:44px;align-content:center;color:var(--text);cursor:pointer}.flight-area-legend details p{margin:0 0 6px}
 .flight-area-name{pointer-events:none}
 .flight-area-name span{display:block;padding:1px 6px;border-radius:5px;background:#10202ed9;color:#fff;font:650 12px/1.4 var(--font-sans,Inter,system-ui,sans-serif);white-space:nowrap}
-.flight-area-point .flight-area-gust{white-space:nowrap}
 .flight-area-code{display:inline-block;min-width:44px;padding:1px 6px;border:1px solid color-mix(in srgb,var(--text) 30%,transparent);border-radius:6px;text-align:center;line-height:1.3}
+.flight-area-name .flight-area-above{position:relative;margin-bottom:14px;text-align:center}
+.flight-area-name .flight-area-above::after{content:'';position:absolute;top:100%;left:50%;width:2px;height:9px;margin-left:-1px;background:#10202ed9}
 .flight-area-point{display:grid;gap:8px;min-width:0}
 .flight-area-point h4{margin:0;font-size:var(--mid-text-label)}.flight-area-point h4 small{color:var(--muted);font-size:var(--mid-text-meta);font-weight:400}
 .flight-area-point table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -33,3 +47,4 @@
 .flight-area-point>small,.flight-area-source{color:var(--muted);font-size:var(--mid-text-meta)}
 .flight-area-source{margin:0;line-height:1.5}
 @media(min-width:900px){.flight-area{grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);column-gap:18px;align-items:start}.flight-area>:not(.flight-area-map,.flight-area-legend,.flight-area-point){grid-column:1/-1}.flight-area-map{grid-row:span 2}}
+@media(min-width:620px){.flight-hazards{grid-template-columns:repeat(4,minmax(0,1fr))}}

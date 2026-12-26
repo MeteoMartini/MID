@@ -391,13 +391,13 @@ assert.match(read('src/WidgetGenerator.tsx'),/SevenDayCurveOverview/,'Widget mus
 assert.match(read('src/WidgetGenerator.tsx'),/freezeWidgetSvgPaintsForExport/,'PNG export must retain resolved SVG paints');
 assert.match(read('src/MountainWeather.tsx'),/mountainSportsForecast\(loc,\{\.\.\.config,season:'auto'\},controller\.signal/,'Mountain data acquisition must retain cancellation');
 assert.deepEqual(activeCssSources(root),[...baseline.cssSources.filter(file=>file!=='src/midPollen.css'&&file!=='src/midC18MountainResponsiveFix.css'),'src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC48TabletTimeline.css'],'Only reviewed Pollen and Mountain CSS may leave the original eager cascade; remaining order stays immutable');
-const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC28MapPhase.css','src/midC48TabletTimeline.css'].includes(entry.file));
+const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC48TabletTimeline.css'].includes(entry.file));
 // Selectors whose classes have no producer were removed and the module text scale was
 // unified on 2026-12-23. This exact, digest-pinned inverse restores the previous
 // sources on the comparison copy only; production keeps the change.
 {
  const raw=gunzipSync(Buffer.from(read('scripts/fixtures/unreachable-css-retirement-20261223.json.gz.base64'),'base64'));
- assert.equal(createHash('sha256').update(raw).digest('hex'),'0cadc1eeb42f1e3083c7a1a9ecc822d1df3ab83d025db66a9093cebbbdd92b9c');
+ assert.equal(createHash('sha256').update(raw).digest('hex'),'22b7cebb7847b578bb16b6f245a036f097ee903ee6828e8bdbfead5c49d6f0ab');
  const delta=JSON.parse(raw),blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
  assert.equal(delta.base,'1a8f81887b015f5d399fc46e2cc618f71b98bbc4');
  const restored=new Map();
@@ -948,8 +948,7 @@ assert.equal(historicalFourteenRestored,1,'Exactly one 14d candidate may be reve
 const originalRemoved=consolidateCssCascade(originalEntries);
 assert.equal(originalRemoved.length,baseline.removedIdenticalCssDeclarations);
 assert.equal(cssCascadeFingerprint(originalEntries),baseline.cssCascadeSha256,'Original canonical CSS cascade diverged from .169');
-assert.ok(read('src/FourteenDayDevelopment.tsx').startsWith("import './midC28MapPhase.css';"),'Trailing development styles must load with their sole consumer');
-assert.ok(!read('src/ForecastCockpit.tsx').includes("import {FourteenDayDevelopment}"),'Development chart must remain an async boundary');
+assert.ok(!read('src/ForecastCockpit.tsx').includes("import {ForecastWeatherPhases}"),'Weather phases must remain an async boundary');
 const output=read('src/midPresentation.css');
 assert.equal(output,renderConsolidatedCss(entries),'Generated CSS does not match canonical ordered sources');
 assert.equal(cssCascadeFingerprint(parseCssOutput(output)),cssCascadeFingerprint(entries),'Published stylesheet changed canonical CSS semantics/order');

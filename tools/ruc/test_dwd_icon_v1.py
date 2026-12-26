@@ -16,6 +16,7 @@ PARAMETERS={ # discipline, category, number, surface type, surface value
     'clct':(0,6,1,1,0),'ww':(0,19,25,1,0),'t':(0,0,0,100,None),'relhum':(0,1,1,100,None),'fi':(0,3,4,100,None),
     'u':(0,2,2,100,None),'v':(0,2,3,100,None),'tot_prec':(0,1,52,1,0),
     'ceiling':(0,6,13,2,0),'hsurf':(0,3,6,1,0),'hzerocl':(0,3,6,4,0),'qc':(0,1,22,150,None),'hhl':(0,3,6,150,None),
+    'tke':(0,19,11,150,None),'u_layer':(0,2,2,150,None),'v_layer':(0,2,3,150,None),'echotop':(0,3,0,25,None),
     'h_snow':(0,1,11,1,0),'snow_gsp':(0,1,56,1,0),'snow_con':(0,1,55,1,0),'grau_gsp':(0,1,75,1,0),'snowlmt':(0,1,204,4,0),
 }
 def cells(model):
@@ -27,17 +28,17 @@ def grib(field,values,hour=0,level=None,uuid=UUID,missing=None):
     handle=codes_grib_new_from_samples('GRIB2')
     try:
         discipline,category,number,surface,value=PARAMETERS[field]
-        statistic={'tot_prec':1,'snow_gsp':1,'snow_con':1,'grau_gsp':1,'vmax_10m':2}.get(field)
+        statistic={'tot_prec':1,'snow_gsp':1,'snow_con':1,'grau_gsp':1,'vmax_10m':2,'echotop':3}.get(field)
         codes_set(handle,'centre',78);codes_set(handle,'discipline',discipline)
         codes_set(handle,'dataDate',20261223);codes_set(handle,'dataTime',1200)
         codes_set(handle,'productDefinitionTemplateNumber',8 if statistic else 0)
         codes_set(handle,'parameterCategory',category);codes_set(handle,'parameterNumber',number)
         if surface==150:codes_set(handle,'genVertHeightCoords',1) # model layers carry the longer section 4 of the originals
         codes_set(handle,'typeOfFirstFixedSurface',surface);codes_set(handle,'scaleFactorOfFirstFixedSurface',0)
-        codes_set(handle,'scaledValueOfFirstFixedSurface',(level if surface==150 else level*100) if level else value)
+        codes_set(handle,'scaledValueOfFirstFixedSurface',(level if surface in (25,150) else level*100) if level else value)
         if number>=192:codes_set(handle,'localTablesVersion',1);codes_set(handle,'typeOfSecondFixedSurface',101) # DWD-local, as in the originals
         if statistic:
-            codes_set(handle,'typeOfStatisticalProcessing',statistic);codes_set(handle,'stepRange',f'0-{hour}' if statistic==1 or not hour else f'{hour-1}-{hour}')
+            codes_set(handle,'typeOfStatisticalProcessing',statistic);codes_set(handle,'stepUnits','m' if field=='echotop' else 'h');codes_set(handle,'stepRange',f'{hour*60-15}-{hour*60}' if field=='echotop' else f'0-{hour}' if statistic==1 or not hour else f'{hour-1}-{hour}')
         else:codes_set(handle,'forecastTime',hour)
         codes_set(handle,'gridDefinitionTemplateNumber',101);codes_set(handle,'numberOfDataPoints',len(values));codes_set(handle,'uuidOfHGrid',uuid)
         if missing is not None:codes_set(handle,'bitmapPresent',1);codes_set(handle,'missingValue',9999.);values=np.where(missing,9999.,values)
@@ -96,7 +97,7 @@ class BuilderTests(unittest.TestCase):
     def load(self,model,field,stamp,hour,level=None,surface=100):
         self.assertEqual(stamp,STAMP);self.requests.append((model,field,hour,level))
         # DWD leaves the snowfall limit empty where the model gives none.
-        with source.LOCK:message=grib(field,self.values(model,field,hour,level),hour,level,missing=self.coords[model][0]>52 if field=='snowlmt' else None)
+        with source.LOCK:message=grib(field+'_layer' if surface==150 and field in ('u','v') else field,self.values(model,field,hour,level),hour,level,missing=self.coords[model][0]>52 if field=='snowlmt' else None)
         return message,{'url':source.directory(model,field,stamp,level),'sha256':'0'*64}
     def patched(self,module):
         grid=lambda model,stamp:(source.native_mapping(model,*self.coords[model],UUID),[])
@@ -139,15 +140,16 @@ class BuilderTests(unittest.TestCase):
             own={'hsurf':np.full(len(lat),100.),'hzerocl':np.full(len(lat),500.),
                 # 1234 m above ground, none (terrain + 16,000 m) in the south
                 'ceiling':np.where(lat>48,1334.,16100.),'hhl':np.full(len(lat),{64:3000.,65:1500.,66:100.}.get(level,0)),
-                'qc':np.where(lat>50,{64:2e-4,65:1e-4}.get(level,0),0.)}
+                'qc':np.where(lat>50,{64:2e-4,65:1e-4}.get(level,0),0.),
+                'tke':np.where(lat>50,6.,.01),'echotop':np.where(lat>50,30_090.,-999.)}
             if field in own:return own[field]
             if field=='t':return np.full(len(lat),{1000:280.,850:271.,700:263.}[level])
-            if field=='fi':return np.full(len(lat),{1000:100.,850:1500.,700:3100.}[level]*9.80665)
+            if field=='fi':return np.full(len(lat),{1000:100.,850:1500.,700:3100.,500:5500.,400:7200.,300:9200.,250:10400.,200:11800.}[level]*9.80665)
             return original(model,field,hour,level)
         self.values=values
-        with tempfile.TemporaryDirectory() as td,self.patched(flight),patch.multiple(flight,HOURS=(1,3),ICING_HOURS=(3,),LAYERS=layers,PRESSURE=pressure):
+        with tempfile.TemporaryDirectory() as td,self.patched(flight),patch.multiple(flight,HOURS=(1,3),ICING_HOURS=(3,),LAYERS=layers,PRESSURE=pressure,TURBULENT=(65,),SHEAR_LAYERS=layers):
             product={'run':STAMP.isoformat()};out=Path(td);flight.build({'icon-d2':product,'icon-eu':{}},out)
-            references=dict((prefix,[f['hour'] for p,f in frame_references(product) if p==prefix]) for prefix in ('fa-','fi-'));self.assertEqual(references,{'fa-':[1,3],'fi-':[3]})
+            references=dict((prefix,[f['hour'] for p,f in frame_references(product) if p==prefix]) for prefix in ('fa-','fi-','ft-'));self.assertEqual(references,{'fa-':[1,3],'fi-':[3],'ft-':[3]})
             for prefix,frame in frame_references(product):self.assertTrue(FILENAME_RE.fullmatch(frame['file']))
             read=lambda name:json.loads(gzip.decompress((out/name).read_bytes()));field=read('icon-d2-fa-003.bin');rows=np.array(field['lats']);shape=(len(rows),len(field['lons']))
             grid=lambda f,key:np.array([np.nan if v is None else v for v in f[key]]).reshape(shape)
@@ -155,9 +157,35 @@ class BuilderTests(unittest.TestCase):
             ice=read('icon-d2-fi-003.bin');water=grid(ice,'water')
             # Upper layer 2250 m: -5.8 °C, 0.2 g/kg. The lower one (800 m) is above freezing and must not count.
             self.assertEqual(set(water[rows<49.8].ravel()),{0});self.assertEqual(set(water[rows>50.2].ravel()),{20});self.assertEqual(set(grid(ice,'base')[rows>50.2].ravel()),{49});self.assertEqual(set(grid(ice,'top')[rows>50.2].ravel()),{99});self.assertTrue(np.isnan(grid(ice,'base')[rows<49.8]).all())
+            # An echo up to 300.9 hPa is FL300; no echo is 0, never missing.
+            self.assertEqual((set(grid(field,'echoTop')[rows>50.2].ravel()),set(grid(field,'echoTop')[rows<49.8].ravel())),({300},{0}))
+            # 6 J/kg at 1400 m above ground: q = 3.46 m/s, length 264 m, EDR 0.21; the layer reaches half way to its neighbours.
+            rough=read('icon-d2-ft-003.bin');self.assertEqual([set(grid(rough,key)[rows>50.2].ravel()) for key in ('turbulence','turbulenceBase','turbulenceTop')],[{21},{26},{74}])
+            self.assertTrue(np.isnan(grid(rough,'turbulenceBase')[rows<49.8]).all());self.assertEqual((set(rough['cat'])-{None},set(rough['shear'])-{None}),({0},{0}))
             count=len(self.requests);flight.build({'icon-d2':product},out);self.assertEqual(len(self.requests),count) # complete cycle
             self.values=lambda model,field,hour,level:values(model,field,hour,level)*(1000 if field=='qc' else 1) # one broken field: only its map is missing
             broken={'run':STAMP.isoformat()};flight.build({'icon-d2':broken},out);self.assertEqual((len(broken['flightFrames']),broken['flightIcingFrames']),(2,[]))
+            self.values=lambda model,field,hour,level:values(model,field,hour,level)*(1e4 if field in ('tke','echotop') else 1)
+            broken={'run':STAMP.isoformat()};flight.build({'icon-d2':broken},out);self.assertEqual([len(broken[key]) for key in ('flightFrames','flightIcingFrames','flightTurbulenceFrames')],[2,1,0]);self.assertNotIn('echoTop',read('icon-d2-fa-003.bin'))
+    def test_turbulence_and_shear_against_hand_calculation(self):
+        import build_flight_area_fields as flight
+        cell=lambda v:np.array([[float(v)]]);nan=np.nan;ground=cell(100)
+        # 10 kt more over 500 ft = 2 kt per 100 ft; turning wind counts like a stronger one; above 2,000 ft it is no longer low level.
+        kt=1.852/3.6;centres=[cell(100+v*.3048) for v in (3000,700,200)]
+        shear=lambda *u:flight.wind_shear([cell(v*kt) for v in u],[cell(0)]*3,centres,ground)[0,0]
+        self.assertEqual((shear(90,20,10),shear(90,-10,20)),(20,60));self.assertTrue(np.isnan(shear(0,nan,10)))
+        # The base and top belong to the strongest class only, and a missing layer is never calm air.
+        rates=np.array([cell(.12),cell(.25),cell(.3)]);self.assertEqual([v[0,0] for v in flight.strongest(rates,[cell(3000),cell(2000),cell(1000)],[cell(4000),cell(3000),cell(2000)])],[30,1000,3000])
+        self.assertTrue(np.isnan(flight.strongest(np.array([cell(.5),cell(nan)]),[cell(0)]*2,[cell(1)]*2)[0][0,0]))
+        # A jet edge: u grows with height by 0.01/s and northwards by 5e-5/s, plus the metric term of the sphere.
+        lats,lons=np.arange(48,54,.04),np.arange(5,14,.04);north=np.radians(lats-51)[:,None]*6_371_000*np.ones(len(lons))
+        u=[5e-5*north,5e-5*north+20];level=[np.full(north.shape,v) for v in (8000.,10000.)];still=[north*0]*2
+        index=flight.ellrod(u,still,level,lats,lons)[0];row=75;expected=.01*(5e-5+10*np.tan(np.radians(lats[row]))/6_371_000)
+        self.assertAlmostEqual(index[row,100]/expected,1,2);self.assertTrue(np.isfinite(index).all())
+        hole=[v.copy() for v in u];hole[0][:,:60]=nan;self.assertTrue(np.isnan(flight.ellrod(hole,still,level,lats,lons)[0][:,:60]).all())
+        # The index of 1.36e-6 per s² marks MOD (EDR 0.20), one of 3.66e-7 LGT (0.10).
+        self.assertEqual([round(float(np.exp(flight.CAT_A+flight.CAT_B*np.log(v))),2) for v in (3.66e-7,1.36e-6)],[.1,.2])
+        self.assertEqual([round(float(v)) for v in flight.echo_flight_level(np.array([-999.,50_000,30_090,20_000,nan]))[:4]],[0,183,300,387])
     def test_missing_cells_are_never_free_of_icing(self):
         import build_flight_area_fields as flight
         cell=lambda *v:np.array([v],dtype=float);nan=np.nan

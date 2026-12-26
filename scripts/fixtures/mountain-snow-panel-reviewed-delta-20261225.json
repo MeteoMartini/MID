@@ -2,7 +2,7 @@
  "schema": 1,
  "source": "src/MountainWeather.tsx",
  "beforeSha": "ac44951c4fe90edce39a1e4033c9447745edb23f",
- "afterSha": "b764ccf56f0bb3aca90aa9eedce65cf82a9e0de8",
+ "afterSha": "0665f4f10b19015f8d4b16e3722a23c2189435a2",
  "edits": [
   {
    "before": "",
@@ -31,6 +31,10 @@
   {
    "before": "<a href=\"https://lawinen.report/more/open-data\" target=\"_blank\" rel=\"noreferrer\">ALBINA / {'operator' in measurement?measurement.operator:'Lawinen.report'}</a>",
    "after": "<a href=\"https://www.data.gv.at/katalog/datasets/bb43170b-30fb-48aa-893f-51c60d27056f\" target=\"_blank\" rel=\"noreferrer\">Land Tirol - data.tirol.gv.at</a> · ALBINA / {'operator' in measurement?measurement.operator:'Lawinen.report'}"
+  },
+  {
+   "before": "import {useSignalChartWidth} from './HorizonSignalChart';",
+   "after": "import {useSignalChartWidth} from './useSignalChartWidth';"
   }
  ]
 }

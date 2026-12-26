@@ -1,7 +1,6 @@
 import {WindPair} from '../../src/design-recoding/WindPair';
-import {HorizonSignalChart, signalLegendStyle} from '../../src/HorizonSignalChart';
 import {describe, expect, it} from 'vitest';
-import {forecastRows, forecastSeries} from '../../src/design-recoding/forecastModel';
+import {forecastRows} from '../../src/design-recoding/forecastModel';
 import type {Day, EnsembleDay} from '../../src/weather';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
@@ -9,25 +8,12 @@ import {ExperienceSettings, ForecastWorkspace} from '../../src/design-recoding/F
 const day = (patch: Partial<Day> = {}): Day => ({date: '2026-12-20', code: 2, min: 0, max: 8, precipitation: 0, probability: 0, sunshineDuration: 0, wind: 0, gust: 10, direction: 0, uvMax: 0, ...patch});
 const ensemble = (patch: Partial<EnsembleDay> = {}) => ({date: '2026-12-20', modelCount: 2, memberCount: 20, minLow: -2, minHigh: 3, maxLow: 6, maxHigh: 11, ...patch}) as EnsembleDay;
 describe('shared premium/pro forecast projection', () => {
-  it('uses the rendered bar, line palette and isolated-point legend symbols', () => {
-    const row={id:'max',label:'Maximum',color:'red',points:[{id:'2026-12-20',label:'20.12.',mean:4,color:'blue'},{id:'2026-12-21',label:'21.12.',mean:8,color:'orange'}]};
-    expect(signalLegendStyle(row,true,true)).toEqual({kind:'bar',background:'red'});
-    expect(signalLegendStyle(row,false,true)).toEqual({kind:'line',background:'linear-gradient(90deg,blue,orange)'});
-    expect(signalLegendStyle({...row,points:[row.points[0]]},false,true)).toEqual({kind:'point',background:'blue'});
-    const markup=renderToStaticMarkup(createElement(HorizonSignalChart,{unit:'mm',label:'Synthetic legend',bars:true,series:[row,{id:'missing',label:'Missing series',color:'gray',points:[{id:'2026-12-20',label:'20.12.',mean:null}]}]}));
-    expect(markup).toContain('data-signal-legend-symbol="bar"');expect(markup).toContain('data-signal-legend-series="max"');expect(markup).not.toContain('data-signal-legend-series="missing"');
-  });
 
-  it('retains the independent probability diagram without inventing ensemble bounds', () => {
-    const rows = forecastRows([day({probability: 85, precipitation: .1})], [ensemble()], [], 7, 'kn');
-    const chart = forecastSeries(rows, 'probability', 'kn'), point = chart.series[0].points[0];
-    expect(chart.unit).toBe('%'); expect(point.mean).toBe(85);
-    expect(point.low).toBeUndefined(); expect(point.high).toBeUndefined(); expect(point.q25).toBeUndefined();
-    expect(forecastSeries(rows, 'precipitation', 'kn').series[0].points[0].mean).toBe(.1);
-    for (const patch of [{probability:0}, {probability:NaN}, {probability:110}, {probability:65,probabilityAvailable:false}]) {
-      const result=forecastSeries(forecastRows([day(patch)],[],[],14,'kn'),'probability','kn');
-      expect(result.series[0].points[0].mean).toBe(patch.probability===0?0:null);
-    }
+  it('keeps probability independent from the amount and from missing values', () => {
+    const [row] = forecastRows([day({probability: 85, precipitation: .1})], [ensemble()], [], 7, 'kn');
+    expect(row.probability).toBe(85); expect(row.amount).toBe(.1);
+    for (const patch of [{probability:0}, {probability:NaN}, {probability:110}, {probability:65,probabilityAvailable:false}])
+      expect(forecastRows([day(patch)],[],[],14,'kn')[0].probability).toBe(patch.probability===0?0:null);
   });
   it('keeps the original primary plot above the day list without repeated single charts in both detail levels', () => {
     for(const horizon of [7,14] as const)for(const experience of ['premium','pro'] as const){
@@ -37,19 +23,14 @@ describe('shared premium/pro forecast projection', () => {
     }
   });
 
-  it('labels the rounded primary point without changing raw values or genuine bounds', () => {
-    const rows=forecastRows([day({precipitation:4.215})],[],[],7,'kn');
-    const point=forecastSeries(rows,'precipitation','kn').series[0].points[0];
-    expect(point.mean).toBe(4.215);expect(point.displayValue).toBe('4 mm');expect(point.detail).toContain('keine Unsicherheitsgrenzen');expect(point.low).toBeUndefined();
-    const markup=renderToStaticMarkup(createElement(HorizonSignalChart,{unit:'mm/Tag',label:'Synthetic amount',bars:true,series:[{id:'p',label:'Amount',color:'blue',points:[{...point,low:1.123,high:8.876}]}]}));
-    expect(markup).toContain('4 mm');expect(markup).toContain('P10–P90');expect(point.mean).toBe(4.215);
-    const missing=renderToStaticMarkup(createElement(HorizonSignalChart,{unit:'mm',label:'Synthetic missing',series:[{id:'p',label:'Amount',color:'blue',points:[{id:'missing',label:'Missing',mean:null,displayValue:'0 mm'}]}]}));
-    expect(missing).toContain('Keine vergleichbaren Periodenwerte');expect(missing).not.toContain('0 mm');
+  it('rounds the amount only in its label', () => {
+    const [row]=forecastRows([day({precipitation:4.215})],[],[],7,'kn');
+    expect(row.amount).toBe(4.215);expect(row.labels.amount).toContain('4 mm');
   });
   it('keeps ensemble fallback provenance explicit in the row, chart and table', () => {
     const source=day({weatherSourceId:'ensemble-fallback',weatherSourceLabel:'Ensemble-Mittel',max:12.713,precipitation:8.6,snowfall:3.7});
-    const rows=forecastRows([source],[],[],14,'kn'),point=forecastSeries(rows,'temperature','kn').series[0].points[0];
-    expect(rows[0].basisLabel).toBe('Ensemble-Mittel (MID-Punktprognose fehlt)');expect(point.detail).toContain(rows[0].basisLabel);expect(point.mean).toBe(12.713);
+    const rows=forecastRows([source],[],[],14,'kn');
+    expect(rows[0].basisLabel).toBe('Ensemble-Mittel (MID-Punktprognose fehlt)');expect(rows[0].max).toBe(12.713);
     const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[source],ensemble:[],hours:[],unit:'kn',horizon:14,onHorizonChange:()=>{},source:'Synthetic test'}));
     expect(markup).toContain('data-mid-forecast-basis="ensemble"');expect(markup).toContain('<th scope="col">Neuschnee</th>');expect(markup).toContain('4 cm');
   });
@@ -68,7 +49,6 @@ describe('shared premium/pro forecast projection', () => {
     const [row] = forecastRows([source], [], [], 7, 'kn');
     expect([row.min, row.max, row.amount, row.probability, row.wind, row.sunshine]).toEqual([null, null, null, null, null, null]);
     expect(row.labels.amount).toBe('–'); expect(row.labels.probability).toBe('–');
-    expect(forecastSeries([row], 'temperature', 'kn').series.every(series => series.points[0].mean === null)).toBe(true);
   });
   it('honors explicit availability flags even when a numeric fallback is present', () => {
     const [row] = forecastRows([day({precipitation: 1, precipitationAvailable: false, probability: 75, probabilityAvailable: false})], [], [], 7, 'kn');
@@ -78,7 +58,6 @@ describe('shared premium/pro forecast projection', () => {
     const source = day({max: 44.137, precipitation: 112.173});
     const rows = forecastRows([source], [], [], 7, 'kn');
     expect(rows[0].max).toBe(44.137); expect(rows[0].amount).toBe(112.173);
-    expect(forecastSeries(rows, 'precipitation', 'kn').series[0].points[0].mean).toBe(112.173);
     expect(source.max).toBe(44.137);
   });
   it('uses the same values for the first seven days at both horizons', () => {
@@ -86,30 +65,15 @@ describe('shared premium/pro forecast projection', () => {
     const seven = forecastRows(days, [], [], 7, 'kn'), fourteen = forecastRows(days, [], [], 14, 'kn');
     expect(seven).toEqual(fourteen.slice(0, 7)); expect(fourteen).toHaveLength(14);
   });
-  it('requires an actual ensemble population for range marks', () => {
-    for (const e of [undefined, ensemble({modelCount: 0}), ensemble({memberCount: 0}), ensemble({modelCount: NaN}), ensemble({maxLow: 12, maxHigh: 3})]) {
-      const rows = forecastRows([day()], e ? [e] : [], [], 7, 'kn');
-      expect(forecastSeries(rows, 'temperature', 'kn').series[0].points[0].low).toBeUndefined();
-    }
-  });
-  it('matches genuine bounds by date and never substitutes an ensemble mean for MID', () => {
-    const e = ensemble({maxMean: 10});
-    const rows = forecastRows([day({max: 8})], [e], [], 7, 'kn');
-    expect(forecastSeries(rows, 'temperature', 'kn').series[0].points[0]).toMatchObject({mean: 8, low: 6, high: 11});
-    const otherDate = forecastRows([day({date: '2026-12-21'})], [e], [], 7, 'kn');
-    expect(forecastSeries(otherDate, 'temperature', 'kn').series[0].points[0].low).toBeUndefined();
-  });
   it('does not conflate precipitation amount and probability', () => {
     const rows = forecastRows([day({precipitation: .1, probability: 85})], [], [], 7, 'kn');
-    expect(forecastSeries(rows, 'precipitation', 'kn')).toMatchObject({unit: 'mm/Tag', bars: true, series: [{points: [{mean: .1}]}]});
+    expect(rows[0].amount).toBe(.1);
     expect(rows[0].labels.probability).toBe('85\u00a0%');
   });
   it('converts both wind and gusts before display without changing their source', () => {
     const source = day({wind: 10, gust: 20});
     const rows = forecastRows([source], [], [], 7, 'kmh');
-    const curve = forecastSeries(rows, 'wind', 'kmh');
-    expect(curve.series[0].points[0].mean).toBeCloseTo(18.52);
-    expect(curve.series[1].points[0].mean).toBeCloseTo(37.04);
+    expect(rows[0].labels.wind).toContain('19 km/h'); expect(rows[0].labels.gust).toContain('37 km/h');
     expect(source.wind).toBe(10);
   });
   it('does not manufacture a cloudy symbol when an ensemble-only day has no weather code', () => {
@@ -162,21 +126,6 @@ describe('shared forecast structure (server markup, not browser acceptance)', ()
     expect(selected).toHaveLength(1);
     expect(selected[0][0]).toContain('value="premium"');
     expect(markup).toContain('Profi-Ansicht');
-  });
-});
-
-
-describe('real inner ensemble intervals', () => {
-  it('preserves ordered P25/P75 inside P10/P90', () => {
-    const rows = forecastRows([day()], [ensemble({maxQ25:7, maxQ75:9})], [], 7, 'kn');
-    expect(forecastSeries(rows, 'temperature', 'kn').series[0].points[0]).toMatchObject({low:6, q25:7, q75:9, high:11});
-  });
-  it('rejects reversed or outlying inner quantiles without altering outer data', () => {
-    for (const patch of [{maxQ25:9,maxQ75:7},{maxQ25:5,maxQ75:9},{maxQ25:7,maxQ75:12}]) {
-      const rows = forecastRows([day()], [ensemble(patch)], [], 7, 'kn');
-      const point = forecastSeries(rows,'temperature','kn').series[0].points[0];
-      expect(point.low).toBe(6); expect(point.q25).toBeUndefined(); expect(point.q75).toBeUndefined();
-    }
   });
 });
 

@@ -366,11 +366,8 @@
 /* MID v0.9.33.0 · Langfrist / saisonaler Modellvergleich */
 .long-range-panel{display:grid;gap:12px;padding:2px 0}
 
-.long-range-info{padding:10px 12px;border:1px solid color-mix(in srgb,var(--border) 78%,transparent);border-radius:13px;background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--muted);font-size:.75rem;line-height:1.4}.long-range-info p{margin:0}.long-range-info small{display:block;margin-top:5px}
-.long-range-chart{width:100%;min-width:0;overflow-x:hidden;border-radius:10px;background:color-mix(in srgb,var(--surface) 64%,transparent)}.long-range-chart svg{display:block;width:100%;max-width:100%;min-width:0;height:auto}.long-range-chart .grid{stroke:color-mix(in srgb,var(--border) 48%,transparent);stroke-width:1}.long-range-chart .zero{stroke:color-mix(in srgb,var(--text) 48%,transparent);stroke-width:1.35}.long-range-chart .vertical-grid{stroke:color-mix(in srgb,var(--border) 28%,transparent);stroke-width:1}.long-range-chart .axis-label,.long-range-chart .month-label{fill:var(--muted);font:800 10px/1 Inter,ui-sans-serif,system-ui,sans-serif}
-@media(max-width:760px){.long-range-chart svg{min-width:0}}
-@media(max-width:430px){.long-range-panel{gap:9px}.long-range-chart svg{min-width:0}}
-/* MID v0.9.35.0 · echtes Langfrist-Multi-Modell + Schneefallgrenzen-Ensemble */.long-range-chart .month-label{font-weight:850}
+@media(max-width:430px){.long-range-panel{gap:9px}}
+/* MID v0.9.35.0 · echtes Langfrist-Multi-Modell + Schneefallgrenzen-Ensemble */
 /* MID v0.9.36.0 – Ensemble-Niederschlag: tägliche/kumulierte Ansicht */
 .rain-chart-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;min-width:0}.rain-chart-toolbar .rain-legend{margin:0;min-width:0;justify-content:flex-end}.rain-cumulative-toggle{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-height:30px;padding:5px 9px;border:1px solid var(--border);border-radius:999px;background:color-mix(in srgb,var(--surface) 82%,transparent);color:var(--muted);font:800 9px/1 inherit;letter-spacing:.01em;cursor:pointer;touch-action:manipulation}.rain-cumulative-toggle>span{position:relative;width:25px;height:14px;border-radius:999px;background:color-mix(in srgb,var(--text) 16%,transparent);transition:background .16s ease}.rain-cumulative-toggle>span::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.16);transition:transform .16s ease}.rain-cumulative-toggle.active{border-color:color-mix(in srgb,#1687d5 64%,var(--border));background:color-mix(in srgb,#1687d5 10%,var(--surface));color:var(--text)}.rain-cumulative-toggle.active>span{background:#1687d5}.rain-cumulative-toggle.active>span::after{transform:translateX(11px)}.rain-cumulative-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.rain-legend i.line.cumulative{width:18px;height:0;border-top:3px solid #1687d5}.rain-legend i.area.cumulative{width:18px;height:9px;border-radius:4px;background:color-mix(in srgb,#65b8e8 38%,transparent);border:1px solid color-mix(in srgb,#1687d5 62%,transparent)}.rain-legend i.area.cumulative.quartile{background:color-mix(in srgb,#1687d5 54%,transparent);border-color:color-mix(in srgb,#0f6da9 78%,transparent)}.ensemble-rain-plot.cumulative .ensemble-rain-axis-title-left{color:color-mix(in srgb,#1687d5 76%,var(--text))}
 
@@ -980,8 +977,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 .detaillegend i.pressureline{background:var(--param-pressure)!important}
 
 /* MID v0.9.77.25 – Season: kompakter Modell-Overlay statt Katalog-/Statuskarten */
-.long-range-model-line-legend{display:flex;flex-wrap:wrap;gap:5px 10px;padding:0 4px 2px}.long-range-model-line-legend>span{display:grid;grid-template-columns:18px auto;grid-template-areas:"line label" "line meta";align-items:center;column-gap:5px;min-width:0}.long-range-model-line-legend i{grid-area:line;width:18px;height:0;border-top-width:2.5px;border-top-style:solid}.long-range-model-line-legend b{grid-area:label}.long-range-model-line-legend small{grid-area:meta;color:var(--muted)}
-@media(max-width:760px){.long-range-model-line-legend{gap:5px 8px}.long-range-model-line-legend>span{grid-template-columns:15px auto}.long-range-model-line-legend i{width:15px}.long-range-model-line-legend b{font-size:.75rem}.long-range-model-line-legend small{font-size:.75rem}}
 
 
 /* MID v0.9.77.28 · sichtbare Tmin/Tmax-Klimaabweichung */
@@ -1862,7 +1857,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  .seven-day-curve-axis-label,.seven-day-curve-day-label{font-size:8.5px}.seven-day-curve-time-label{font-size:8px}
  .seven-day-curve-overview>footer{font-size:10px}
 }
-.long-range-model-line-legend b,.long-range-model-line-legend small{font-size:.75rem!important;line-height:1.2}
 
 /* Synoptik bleibt kartografisch dicht; Bedien- und Erklärungstext wird jedoch lesbar gehalten. */
 
@@ -2935,7 +2929,6 @@ html[data-mid-design='next'] .short-term-strip>button:not(.active) .short-term-t
 @keyframes mountain-shimmer{to{background-position-x:-220%}}
 
 
-.long-range-chart .axis-label,.long-range-chart .month-label{font-size:12px}
 
 .forecast-confidence-info-extra{max-width:100%;overflow-wrap:anywhere}
 .forecast-confidence-info-extra>p{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--border)}

@@ -5,7 +5,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Cloud,CloudRain,Gauge,Info,RefreshCw,ThermometerSun,Wind as WindIcon} from 'lucide-react';
 import {guardedOpenMeteoFetch} from './openMeteoGuard';
 import {formatDecimalFixed} from './format';
-import {HorizonSignalChart,type SignalSeries} from './HorizonSignalChart';
+import {niceChartScale} from './chartScale';
 import type {Location,WindUnit} from './weather';
 import {PeriodChart} from './design-recoding/PeriodChart';
 import trend from './design-recoding/Trend.module.css';
@@ -558,9 +558,36 @@ function renderComparisonArticle(metric:ViewMetric,week:TrendWeek,models:TrendMo
   </tbody>;
 }
 
+/** Weekly deviation on the shared period renderer; the zero line is the ERA5 climate mean. */
 function WeeklyAnomalyChart({weeks,climateWeeks,metric,windUnit}:{weeks:TrendWeek[];climateWeeks:ClimateWeek[];metric:ViewMetric;windUnit:WindUnit}){
- const keys=metricRawKeys(metric),unit=metric==='temperature'?'K':metric==='cloud'?'Prozentpunkte':metric==='precipitation'?'mm/Woche':metric==='pressure'?'hPa':windUnitLabel(windUnit),series:SignalSeries[]=keys.map(key=>({id:key,label:key==='temperature_max'?'Tmax-Abweichung':key==='temperature_min'?'Tmin-Abweichung':VIEW_METRICS.find(item=>item.id===metric)?.label??metric,color:key==='temperature_min'?'var(--param-temperature-min)':key==='temperature_max'?'var(--param-temperature-max)':metric==='precipitation'?'var(--param-precipitation)':'var(--accent)',points:weeks.map(week=>{const value=week.values[key],climate=climateNumber(climateWeeks,week.id,key),difference=(raw:number|undefined)=>raw!==undefined&&Number.isFinite(raw)&&Number.isFinite(climate)?valueToDisplay(raw-climate,key,windUnit):null,mean=difference(value?.mean),q25=difference(value?.p25),q75=difference(value?.p75);return{id:week.id,label:formatDate(week.startDate).replace(/\.$/,''),labelEnd:formatDate(week.endDate).replace(/\.$/,''),mean,low:difference(value?.p10),high:difference(value?.p90),q25,q75,detail:`${formatDate(week.startDate)} – ${formatDate(week.endDate)} · ${value?.modelCount??0} Modellfamilien · ${q25!==null&&q75!==null&&q25<=0&&q75>=0?'mittlere Bandbreite umfasst Klimamittel':'Richtung im mittleren Ensemblebereich'}`}})}));
- return <><HorizonSignalChart series={series} unit={unit} label={`Wochenabweichungen ${metric} gegenüber ERA5 1991–2020 mit Unsicherheit`}/><div className={trend.note}><p>Null = ERA5-Klimamittel 1991–2020. Dies sind unbereinigte Modellabweichungen zur Reanalyse, keine hindcastkalibrierten Wahrscheinlichkeiten. Ein Intervall über Null lässt die Richtung offen. Fehlende Klimawerte erzeugen keine Null-Anomalie.</p></div></>;
+  const unit=metric==='temperature'?'K':metric==='cloud'?'Prozentpunkte':metric==='precipitation'?'mm/Woche':metric==='pressure'?'hPa':windUnitLabel(windUnit);
+  const signed=(value:number)=>`${value>0?'+':''}${formatDecimalFixed(value,1)}`;
+  const series=metricRawKeys(metric).map(key=>{
+    const definition=TEMPERATURE_SERIES.find(item=>item.id===key);
+    return {
+      id:key,
+      label:definition?`${definition.label}-Abweichung`:`${viewMetricDefinition(metric).label}-Abweichung`,
+      color:definition?.color??'var(--trend-color)',
+      format:(value:number)=>`${signed(value)} ${unit}`,
+      innerOnly:metric==='temperature',
+      points:weeks.map(week=>{
+        const value=week.values[key],climate=climateNumber(climateWeeks,week.id,key),difference=(raw:number|undefined)=>raw!==undefined&&Number.isFinite(raw)&&Number.isFinite(climate)?valueToDisplay(raw-climate,key,windUnit):null,mean=difference(value?.mean),q25=difference(value?.p25),q75=difference(value?.p75);
+        return {mean,low:difference(value?.p10),high:difference(value?.p90),q25,q75,detail:mean===null?undefined:`${value?.modelCount??0} ${value?.modelCount===1?'Modellfamilie':'Modellfamilien'} · ${q25!==null&&q75!==null&&q25<=0&&q75>=0?'mittlere Bandbreite umfasst Klimamittel':'Richtung im mittleren Ensemblebereich'}`};
+      })
+    };
+  });
+  const values=series.flatMap(row=>row.points.flatMap(point=>[point.mean,point.low,point.high,point.q25,point.q75])).filter((value):value is number=>typeof value==='number'&&Number.isFinite(value));
+  const note=<p className={trend.note}>Null = ERA5-Klimamittel 1991–2020. Unbereinigte Modellabweichungen zur Reanalyse, keine hindcastkalibrierten Wahrscheinlichkeiten. Ein Intervall über Null lässt die Richtung offen. Fehlende Klimawerte erzeugen keine Null-Anomalie.</p>;
+  if(!values.length)return <><p className={trend.note} role="status">Keine vergleichbaren Wochenwerte verfügbar. Fehlende Daten werden nicht als Nullsignal dargestellt.</p>{note}</>;
+  const scale=niceChartScale(values,true),axisDate=(value:string)=>formatDate(value).replace(/\.$/,'');
+  return <><PeriodChart
+    label={`Wochenabweichungen ${viewMetricDefinition(metric).label} gegenüber ERA5 1991–2020 mit Unsicherheit`}
+    periods={weeks.map(week=>({id:week.id,label:`${week.label} · ${formatDate(week.startDate)} – ${formatDate(week.endDate)}`,axis:[axisDate(week.startDate),axisDate(week.endDate)] as const}))}
+    series={series}
+    scale={scale}
+    tickLabel={value=>`${value>0?'+':''}${formatDecimalFixed(value,scale.decimals)}${unit==='K'?' K':''}`}
+    zeroLine
+  />{note}</>;
 }
 export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location:Location;windUnit?:WindUnit}){
   const [data,setData]=useState<TrendBundle|null>(null);
