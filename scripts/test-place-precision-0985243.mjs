@@ -23,12 +23,12 @@ try{
  assert.equal(titles.length,rawDepths.length);
  for(const [index,label] of ['0 cm','&lt;1 cm','&lt;1 cm','–','3 cm','–','128 cm'].entries())assert.ok(titles[index].endsWith(`Schneehöhe: ${label}`),titles[index]);
  assert.doesNotMatch(rendered,/Schneehöhe: (?:– cm|NaN|Infinity|-1 cm)/);
- const snowPath=rendered.match(/<path d="([^"]*)" fill="none" stroke="#6e91ad"/);
+ const snowPath=rendered.match(/<path d="([^"]*)" fill="none" stroke="var\(--param-snow\)"/);
  assert.ok(snowPath,'positive snow must retain the actual SVG curve');assert.equal((snowPath[1].match(/M/g)||[]).length,3,'invalid/missing snow splits the curve without changing time indexes');
  const x=i=>58+i*10,y=value=>152-value;
  assert.equal(pathFor([0,.4,null,2.7],x,y),'M58.0,152.0 L68.0,151.6 M88.0,149.3');
  assert.deepEqual(snowDepthAxisInfo([0,.4,null,2.7]),{min:0,max:3,step:1,ticks:[0,1,2,3]});
- for(const raw of [[null,undefined,' ',false,-1],[0,0,0]]){const svg=renderSnowDepth(raw);assert.doesNotMatch(svg,/<path[^>]+stroke="#6e91ad"/);assert.doesNotMatch(svg,/NaN|Infinity/)}
+ for(const raw of [[null,undefined,' ',false,-1],[0,0,0]]){const svg=renderSnowDepth(raw);assert.doesNotMatch(svg,/<path[^>]+stroke="var\(--param-snow\)"/);assert.doesNotMatch(svg,/NaN|Infinity/)}
  assert.equal(r(12.1,12.4,'overview'),'12');assert.equal(r(null,12,'overview'),'–');assert.equal(r(-2.2,12.6,'overview'),'-2 bis 13');
  for(const [x,want] of [[0,'<100 m'],[99,'<100 m'],[199,'100 m'],[999,'900 m'],[4999,'4,9 km'],[5000,'5 km'],[5999,'5 km'],[30999,'30 km'],[35999,'35 km'],[70001,'>70 km'],[null,'–']])assert.equal(v(x),want);
  assert.equal(current(.4,'ms'),'0,2 m/s');assert.equal(current(.001,'kn'),'<0,1 kt');assert.equal(current(NaN,'ms'),'–');assert.equal(f(-.01,'waterLevel'),'0');

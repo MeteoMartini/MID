@@ -766,7 +766,7 @@ button,input,select,[role="button"]{touch-action:manipulation}
  --wx-icon-cloud-top:#fbfdff;--wx-icon-cloud-mid:#e7edf3;--wx-icon-cloud-bottom:#bac6d2;--wx-icon-cloud-stroke:#728599;--wx-icon-cloud-layer:#8798a9;--wx-icon-cloud-highlight:rgba(255,255,255,.58);
  --wx-icon-night-cloud-top:#f6f9fc;--wx-icon-night-cloud-mid:#dce5ee;--wx-icon-night-cloud-bottom:#aab9c8;
  --wx-icon-storm-top:#7a899d;--wx-icon-storm-bottom:#46566c;--wx-icon-night-storm-top:#91a1b4;--wx-icon-night-storm-bottom:#53657b;--wx-icon-storm-stroke:#405168;--wx-icon-storm-highlight:rgba(255,255,255,.3);
- --wx-icon-rain:#2699e6;--wx-icon-snow:#63bce9;--wx-icon-snow-grain:#dff6ff;--wx-icon-ice:#72c9ec;--wx-icon-graupel:#d7eff8;--wx-icon-hail:#e8fbff;--wx-icon-hail-edge:#499fc8;
+ --wx-icon-rain:var(--param-precipitation);--wx-icon-snow:var(--param-precipitation-snow);--wx-icon-snow-grain:#dff6ff;--wx-icon-ice:var(--param-precipitation-freezing);--wx-icon-graupel:#d7eff8;--wx-icon-hail:#e8fbff;--wx-icon-hail-edge:#499fc8;
  --wx-icon-lightning:#ffd12a;--wx-icon-lightning-edge:#dc9700;--wx-icon-fog:#7f93a6;--wx-icon-fog-soft:#9badbc;--wx-icon-fog-pale:#b9c7d2;--wx-icon-wind:#7ca1be;--wx-icon-funnel:#64788b;
  --wx-icon-cirrus-1:#9ab5ca;--wx-icon-cirrus-2:#d8e6f0;--wx-icon-cirrus-3:#7f9fba;--wx-icon-shadow:#273a4e;
  --wx-icon-day-plate:rgba(123,191,232,.18);--wx-icon-day-fog-plate:rgba(188,207,221,.28);--wx-icon-day-storm-plate:rgba(106,151,196,.28);--wx-icon-day-plate-stroke:rgba(78,119,151,.22);--wx-icon-day-horizon:rgba(255,255,255,.12);

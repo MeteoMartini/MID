@@ -21,7 +21,7 @@ assert.ok(modern.includes('var(--mg-tooltip-border)'), '24-h-Wert-Pills brauchen
 assert.ok(!modern.includes('var(--mg-bg)'), 'Nicht definierte --mg-bg-Referenzen dürfen im 24-h-Profil nicht verbleiben.');
 assert.ok(!modern.includes('var(--mg-border)'), 'Nicht definierte --mg-border-Referenzen dürfen im 24-h-Profil nicht verbleiben.');
 assert.ok(profile.includes('cy={extreme.item.tempY} r={3.4}'), 'Tmin/Tmax-Marker müssen deutlich kleiner sein.');
-assert.ok(profile.includes('className="temperature-point active"')&&profile.includes('cy={selectedVisualPoint.tempY} r={3.0}'), 'Aktiver Temperaturpunkt darf Tmin/Tmax nicht mit einem großen Fokuspunkt überdecken.');
+assert.ok(profile.includes('className="temperature-point active"')&&profile.includes('cy={profileCursorPoint.tempY} r={3.0}'), 'Aktiver Temperaturpunkt darf Tmin/Tmax nicht mit einem großen Fokuspunkt überdecken.');
 
 assert.ok(!trend.includes('<b>Modellstand:</b>'), 'Witterungstrend darf den Modellstand im Header nicht redundant wiederholen.');
 assert.ok(!trend.includes('function modelRunSummary('), 'Redundante Modellstand-Zusammenfassung muss entfernt sein.');
