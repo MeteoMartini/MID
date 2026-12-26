@@ -8,7 +8,7 @@
     "Die Karten erscheinen, sobald der Datendienst die Flugwetterfelder veröffentlicht. Bis dahin steht dort, dass sie noch fehlen. Sie sind eine eigene MID-Übersicht und keine amtliche Flugwetterberatung."
   ],
   "internal": [
-    "#1361 (#446). Zusammenführung mit dem Datenbau je Modell: Die Flugfelder entstehen im ICON-D2-Prozess und können die übrigen Karten nicht verzögern oder verhindern.",
+    "#1361 (#446). Zusammenführung mit dem Datenbau je Modell: Die Flugfelder entstehen im ICON-D2-Prozess mit eigenem Zeitlimit; ein Ausfall lässt alle anderen Karten unberührt. Echter Lauf 26.12., 06 UTC: 27 von 27 Stunden, 9 von 9 Vereisungsterminen.",
     "Sichtbar erst nach neuem Wissenschafts-Pin in MID-Data mit persönlicher Zulassung.",
     "Nicht enthalten: allgemeine Sichtweite, Turbulenz in der Höhe, Gebirgswellen, Jetstream. Kein Vergleich mit Beobachtungen; echte Geräte, VoiceOver, Safari nicht geprüft."
   ],
