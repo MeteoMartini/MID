@@ -8,7 +8,7 @@
 .flight-hazards>p{grid-column:1/-1;margin:0;color:var(--muted);font-size:var(--mid-text-meta)}
 .flight-area button.flight-hazard:not([class*='maplibregl']){display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;align-items:center;gap:4px 8px;min-height:64px;padding:9px 11px;text-align:left}
 .flight-hazard svg{color:var(--primary)}
-.flight-hazard-name{font-weight:650;line-height:1.25;overflow-wrap:anywhere;hyphens:auto}
+.flight-hazard-name{font-weight:650;line-height:1.25;overflow-wrap:break-word;hyphens:manual}
 .flight-hazard-now{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;color:var(--muted);font-variant-numeric:tabular-nums}
 .flight-hazard-now small{color:var(--text);font-size:var(--mid-text-meta)}
 .flight-area button.flight-hazard[aria-pressed='true']{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 15%,var(--surface));box-shadow:inset 0 0 0 1px var(--primary)}
