@@ -67,7 +67,7 @@ jobs:
       - name: Node.js 22.23.5 für reproduzierbare MID-Versionsspiegel
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
       - name: Alle MID-Versionen und kanonischen GitHub-Workflows unverändert regenerieren
         shell: bash
         run: |

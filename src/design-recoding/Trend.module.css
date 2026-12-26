@@ -47,11 +47,11 @@
 }
 /* DWD periods: one row per quarter instead of a card inside the card. */
 .periods{display:grid;gap:0;
- & article{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:.25rem .75rem;padding:.625rem 0;& + &{border-top:1px solid var(--border)}}
+ & article{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:.25rem .75rem;padding:.5rem 0;& + &{border-top:1px solid var(--border)}}
  & :is(header,span){display:grid;align-content:start;min-width:0}
- & strong{font-size:.875rem;font-weight:600}
+ & strong{font-size:.875rem;font-weight:600;line-height:1.3}
  & small{color:var(--muted);font-size:.75rem;line-height:1.45}
- & b{color:var(--text);font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums}
+ & b{color:var(--text);font-size:.875rem;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
  & em{color:var(--muted);font-size:.75rem;font-style:normal;line-height:1.45;&[data-quality=better]{color:color-mix(in srgb,#2f9a6c 70%,var(--text))}&[data-quality=worse]{color:color-mix(in srgb,#df4b4b 70%,var(--text))}}
 }
 @media(min-width:900px){.pair{grid-template-columns:repeat(2,minmax(0,1fr))}}
