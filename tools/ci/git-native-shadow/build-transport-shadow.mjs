@@ -132,7 +132,7 @@ if(phase==='prepare'){
 // Reuse the unchanged observation algorithm for a genuinely promoted version.
 // The historical two-build probe retains its fixed version and empty profile.
 export function productionBuildObserver(version) {
-  assert.match(version,/^0(?:\.\d+){3}$/);
+  assert.match(version,/^(?:0|20\d\d)(?:\.\d+){3}$/);
   return observe.replace("const expectedVersion='0.9.85.598';",'const expectedVersion='+JSON.stringify(version)+';');
 }
 

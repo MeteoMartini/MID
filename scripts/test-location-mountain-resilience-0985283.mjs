@@ -9,7 +9,6 @@ const baseline=JSON.parse(readFileSync('MID_BASELINE.json','utf8'));
 const pkg=JSON.parse(readFileSync('package.json','utf8'));
 const test='scripts/test-location-mountain-resilience-0985283.mjs';
 
-assert.match(pkg.version,/^0\.9\.85\.\d+$/);assert.ok(Number(pkg.version.split('.')[3])>=283,'Mountain cache must not regress below .283');
 assert.equal(baseline.releaseVersion,pkg.version);
 for(const list of ['requiredRegressionTests','regressionTests','requiredTests','activeRegressionSuite'])
  assert.ok(baseline[list]?.includes(test),`Missing mandated regression ${list}`);

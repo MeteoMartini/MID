@@ -1,5 +1,6 @@
 // Native, read-only host for the existing Stable successor recheck planner.
 // No enrollment, retry, Ready, claim, release, or reuse authority.
+import {isNextMidVersion} from './mid-release-version-proposal.mjs';
 import {execFileSync} from 'node:child_process';
 import {successorMissingTarget} from './activate-release-successor.mjs';
 import {readSuccessorJobLog} from './successor-job-log.mjs';
@@ -67,7 +68,7 @@ export async function originalQualificationInventory(get,stableSha){
  return result;
 }
 export async function collectNativeRecheck({stableSha,version,expectedCandidate=null,get,readLog,plan,pause=()=>new Promise(r=>setTimeout(r,10000))}){
- if(!sha(stableSha)||!/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(version??'')||[get,readLog,plan,pause].some(f=>typeof f!=='function'))fail('INPUT');
+ if(!sha(stableSha)||!/^(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}$/.test(version??'')||[get,readLog,plan,pause].some(f=>typeof f!=='function'))fail('INPUT');
  let selection;
  for(let i=0;i<6;i++){
   selection=selectQualification(await originalQualificationInventory(get,stableSha),stableSha);
@@ -76,8 +77,8 @@ export async function collectNativeRecheck({stableSha,version,expectedCandidate=
  }
  if(selection.state!=='ORIGINAL_SUCCESS_OBSERVED')return selection;
  const result=await plan({stableSha,version,qualificationRunId:selection.qualificationRunId,get,readLog});
- const next=version.split('.').map(Number);next[3]++;const c=result?.candidate;
- if(!Number.isSafeInteger(next[3])||c?.version!==next.join('.')||c.headSha===stableSha||typeof c.branch!=='string'||!new RegExp('^(chatgpt|codex|claude)/v'+next.join('\\.')+'-[A-Za-z0-9._-]+$').test(c.branch))fail('PLAN_CANDIDATE');
+ const c=result?.candidate;
+ if(!isNextMidVersion(version,c?.version)||c.headSha===stableSha||typeof c.branch!=='string'||!new RegExp('^(chatgpt|codex|claude)/v'+c.version.replaceAll('.','\\.')+'-[A-Za-z0-9._-]+$').test(c.branch))fail('PLAN_CANDIDATE');
  const claim='refs/tags/mid-cd-claims/v'+c.version+'/'+createHash('sha256').update(JSON.stringify(['successor-ready',c.pr,c.version,stableSha,stableSha,c.headSha,0])).digest('hex');
  if(result?.state!=='SUCCESSOR_EMPTY_PASS_RECHECK_ELIGIBLE'||result.qualificationRunId!==selection.qualificationRunId||result.expectedAttempt!==1||!pos(result.jobId)||!pos(result.emptyPassJobId)||result.jobId===result.emptyPassJobId||!pos(result.candidate?.pr)||!sha(result.candidate?.headSha)||result.candidate.baseSha!==stableSha||result.claimRef!==claim||['readyAuthorized','writeAuthorized'].some(k=>k in result&&result[k]!==false)||['recheckAuthorized','mergeAuthorized','releaseAuthorized','reuseAuthorized'].some(k=>result[k]!==false))fail('PLAN');
  if(expectedCandidate&&(result.candidate.pr!==expectedCandidate.pr||result.candidate.headSha!==expectedCandidate.headSha))fail('EVENT_CANDIDATE_DRIFT');

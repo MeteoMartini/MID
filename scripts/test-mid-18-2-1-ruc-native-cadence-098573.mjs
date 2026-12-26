@@ -41,7 +41,6 @@ assert.equal(worker.includes("state=rapid.state15||{}"),sourceWorker.includes("s
 assert.ok(weather.includes('temperature?:number;humidity?:number;dewPoint?:number;pressure?:number;wind?:number;gust?:number;direction?:number;cloud?:number;lowCloud?:number;midCloud?:number;highCloud?:number;visibility?:number;ceiling?:number;'),'Minute15 must be able to carry native state values.');
 assert.ok(fusion.includes('nativeVisibilitySeconds?:number')&&fusion.includes('nativeCeilingSeconds?:number')&&fusion.includes('visibilityWeight=')&&fusion.includes('ceilingWeight=')&&fusion.includes('stateVisibility=visibilityWeight?rapidStateBlend')&&fusion.includes('stateCeiling=ceilingWeight?rapidStateBlend')&&fusion.includes('nativeVisibilitySeconds:visibilityWeight?900:row.nativeVisibilitySeconds')&&fusion.includes('nativeCeilingSeconds:ceilingWeight?900:row.nativeCeilingSeconds'),'Forecast finalization must consume only field-specific native 15-minute visibility/ceiling without pretending absent fields exist.');
 assert.ok(shortTerm.includes('stateVisibility=finite(quarter?.visibility)??base.visibility')&&shortTerm.includes('stateCeiling=finite(quarter?.ceiling)??base.ceiling'),'90-minute forecast must use native 15-minute visibility/ceiling when available.');
-assert.match(pkg.version,/^0\.9\.85\.(?:7[4-9]|[89]\d|\d{3,})$/);
 assert.equal(baseline.releaseVersion,pkg.version);
 for(const key of ['requiredTests','regressionTests'])assert.ok(baseline[key]?.includes(self),`${self} missing in ${key}`);
 

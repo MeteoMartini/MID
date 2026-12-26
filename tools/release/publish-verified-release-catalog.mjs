@@ -12,7 +12,7 @@ import {classifyInstallerPagesAttempts,installerRequiresPagesOutcome} from '../c
 
 const REPO='MeteoMartini/MID';
 const SHA=/^[a-f0-9]{40}$/;
-const VERSION=/^0\.\d+\.\d+\.\d+$/;
+const VERSION=/^(?:0|20\d\d)\.\d+\.\d+\.\d+$/;
 const required=[
  'Release-ZIP prüfen und immutable Snapshot vorbereiten',
  'Release-Core, Build, Audit und iOS prüfen',
@@ -101,7 +101,7 @@ export function verifyMidNoopCatalog({sha,versions,notes,currentRun,currentRunId
 export function observeMidCatalogAfterAmbiguousPost({createdTag,reservedTag,tag,sha,body,read}={}){
  const result=state=>Object.freeze({state,originalReceiptVerified:false,replayAuthorized:false,releaseAuthorized:false});
  if(typeof read!=='function'||typeof body!=='string'||!body.length||
-    typeof tag!=='string'||!/^v0\.\d+\.\d+\.\d+$/.test(tag)||
+    typeof tag!=='string'||!/^v(?:0|20\d\d)\.\d+\.\d+\.\d+$/.test(tag)||
     !verifyMidTagReservation({createdTag,readback:reservedTag,tag,sha}))
   return result('HOLD_RESERVATION_UNVERIFIED');
  try{

@@ -11,7 +11,7 @@ export async function awaitWorkerVersion({accountId, token, workerName, versionI
   now = Date.now} = {}) {
   if (!/^[0-9a-f]{32}$/.test(accountId ?? '') || typeof token !== 'string' || token.length < 20 ||
       !/^[a-z0-9][a-z0-9_-]{0,62}$/.test(workerName ?? '') || !uuid.test(versionId ?? '') ||
-      !/^0\.[0-9]+\.[0-9]+\.[0-9]+$/.test(releaseVersion ?? '') || typeof fetchImpl !== 'function' ||
+      !/^(?:0|20[0-9]{2})\.[0-9]+\.[0-9]+\.[0-9]+$/.test(releaseVersion ?? '') || typeof fetchImpl !== 'function' ||
       typeof pause !== 'function' || typeof now !== 'function') fail('INPUT');
   const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${workerName}/versions/${versionId}`;
   const started = now();

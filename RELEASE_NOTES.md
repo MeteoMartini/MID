@@ -1,3 +1,7 @@
+# MID v0.9.85.703
+
+- Ab dem nächsten Release nennt die Versionsnummer das Datum, zum Beispiel 2026.12.26.1. An der App selbst ändert sich dadurch nichts.
+
 # MID v0.9.85.702
 
 - Vorhersage: Eine Glatteisangabe verschwindet nicht mehr, wenn MID eine lückenhafte Stunde durch ein anderes Modell ersetzt.
