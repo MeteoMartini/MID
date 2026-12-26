@@ -46,5 +46,5 @@
 .flight-area-point>button{justify-self:start}
 .flight-area-point>small,.flight-area-source{color:var(--muted);font-size:var(--mid-text-meta)}
 .flight-area-source{margin:0;line-height:1.5}
-@media(min-width:900px){.flight-area{grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);column-gap:18px;align-items:start}.flight-area>:not(.flight-area-map,.flight-area-legend,.flight-area-point){grid-column:1/-1}.flight-area-map{grid-row:span 2}}
+@media(min-width:900px){.flight-area{grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);column-gap:18px;align-items:start}.flight-area>:not(.flight-area-map,.flight-area-note,.flight-area-legend,.flight-area-point){grid-column:1/-1}.flight-area-map{grid-row:span 4}.flight-area>:is(.flight-area-note,.flight-area-legend,.flight-area-point){grid-column:2}}
 @media(min-width:620px){.flight-hazards{grid-template-columns:repeat(4,minmax(0,1fr))}}
