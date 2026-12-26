@@ -1,8 +1,6 @@
 import {ModuleLoadingState} from './ModuleLoadingState';
 import {readDurableStorageValue} from './storageSafety';
 import {useDisplayPreference,displayChoice,displayBoolean} from './useDisplayPreference';
-import './horizonInstruments.css';
-import './midC16OutlookCharts.css';
 import {niceChartScale} from './chartScale';
 import {relativeSeasonalModels} from './seasonalAnomalies';
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';

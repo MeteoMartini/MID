@@ -1,5 +1,11 @@
-/* Sole owner of week and month period charts: plume, lines, legend and readout. */
+/* Sole owner of week and month period charts: stage, plume, lines, legend and readout. */
 .chart{display:grid;gap:.5rem;min-width:0}
+.stage{min-width:0;padding-top:.5rem;
+ & svg{display:block;width:100%;height:auto}
+ & :global(.grid),& .verticalGrid{stroke:color-mix(in srgb,var(--border) 48%,transparent)}
+ & :global(.zero){stroke:color-mix(in srgb,var(--text) 48%,transparent);stroke-width:1.35}
+ & :is(:global(.axis-label),:global(.month-label)){fill:var(--text);font-size:12px;font-weight:600}
+}
 .outer{fill:currentColor;fill-opacity:.12;stroke:currentColor;stroke-opacity:.3;stroke-width:1}
 .inner{fill:currentColor;fill-opacity:.24;stroke:currentColor;stroke-opacity:.4;stroke-width:1.25}
 .mean,.reference,.source,.member{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
