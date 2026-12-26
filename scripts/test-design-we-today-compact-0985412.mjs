@@ -34,7 +34,7 @@ for(const token of [
  'profileXForEpoch(point.epoch)',
  'data-mid-skybar="profile"',
  'className={\`cloud-opacity-band ${row.className}\`}',
- 'x1={selectedVisualPoint.x} x2={selectedVisualPoint.x} y1={skyBandTop}'
+ 'x1={profileCursorPoint.x} x2={profileCursorPoint.x} y1={skyBandTop}'
 ])assert.ok(cockpit.includes(token),'WE Heute Vertragsbestandteil fehlt: '+token);
 
 // Product decision 20.12.2026: remove the cloud/precipitation-type image from

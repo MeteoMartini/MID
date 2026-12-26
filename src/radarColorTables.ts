@@ -41,7 +41,7 @@ export const RADAR_COLOR_TABLE_EVENT='mid:radar-color-table-change';
 export function readRadarColorTableSetting():RadarColorTableId{return DEFAULT_RADAR_COLOR_TABLE}
 export function writeRadarColorTableSetting(_id:RadarColorTableId){try{localStorage.removeItem(RADAR_COLOR_TABLE_STORAGE_KEY)}catch{};return DEFAULT_RADAR_COLOR_TABLE}
 
-export const PRECIPITATION_TYPE_COLORS={rain:'#21b65b',mixed:'#d45ac6',snow:'#4d9fff',graupel:'#7e86ff',hail:'#36a9e1',freezing:'#ef4b43',uncertain:'#7f8794'} as const;
+export const PRECIPITATION_TYPE_COLORS={rain:'#21b65b',mixed:'#f28c28',snow:'#1fc4d6',graupel:'#9b6be0',hail:'#d63fc4',freezing:'#e5383b',uncertain:'#7f8794'} as const;
 export const PRECIPITATION_TYPE_LEGEND=[
  {phase:'mixed',label:'Mischphase / Schneeregen',color:PRECIPITATION_TYPE_COLORS.mixed,symbol:'Schneeregen'},
  {phase:'snow',label:'Schnee',color:PRECIPITATION_TYPE_COLORS.snow,symbol:'Schnee'},

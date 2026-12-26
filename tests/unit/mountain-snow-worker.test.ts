@@ -32,6 +32,16 @@ describe('Gemessene Schneehöhen je Höhenstufe',()=>{
   expect(api.mountainSnowAssign(point,[row('T','alt',1700,[[now-9*H,50]])],now)).toEqual([null]);
   expect(api.mountainSnowAssign(point,[row('K','gestern',1700,[[now-38*H,50]])],now)[0]?.id).toBe('gestern');
  });
+ it('misst an der Bergstation von Sölden im eigenen Skigebiet statt im Nachbartal',()=>{
+  // Koordinaten und Höhen aus dem Stationsnetz des Landes Tirol (26.12.2026).
+  const at=(id:string,elevation:number,lat:number,lon:number)=>row('T',id,elevation,[[now-H,100]],lat,lon),rows=[at('Sölden',1382,46.96149,11.01289),at('Giggijoch',2532,46.97298,10.96699),at('Rettenbachferner',2970,46.93256,10.93676),at('Daunferner',3120,46.98278,11.10417)];
+  for(const [lat,lon,elevation] of [[46.9245,10.9287,3340],[46.9245,10.9287,3249],[46.938,10.966,3040]])expect(api.mountainSnowAssign([{lat:46.966,lon:11.008,elevation:1368},{lat:46.973,lon:10.973,elevation:2284},{lat,lon,elevation}],rows,now).map((station:Row|null)=>station?.id)).toEqual(['Sölden','Giggijoch','Rettenbachferner']);
+ });
+ it('weitet den Höhenabstand nur im nahen Hochgebirge',()=>{
+  expect(api.mountainSnowAssign([{lat:47,lon:11,elevation:3340}],[row('T','fern',2900,[[now-H,50]],47.06)],now)).toEqual([null]);
+  expect(api.mountainSnowAssign([{lat:47,lon:11,elevation:2300}],[row('T','Wald',1850,[[now-H,50]])],now)).toEqual([null]);
+  expect(api.mountainSnowAssign([{lat:47,lon:11,elevation:3340}],[row('T','zu tief',2700,[[now-H,50]])],now)).toEqual([null]);
+ });
  it('zieht eine Messung der Skigebietsmeldung vor',()=>{
   expect(api.mountainSnowAssign([{lat:47,lon:11,elevation:1700}],[row('O','gemeldet',1700,[[now-10*H,90]]),row('T','gemessen',1800,[[now-H,60]])],now)[0]?.id).toBe('gemessen');
  });
