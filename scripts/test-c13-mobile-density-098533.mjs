@@ -1,5 +1,6 @@
 import {readPresentationEntrySources} from './lib/presentationEntrySources.mjs';
 import {readAppFeatureSources} from './lib/appFeatureSources.mjs';
+import {readFileSync} from 'node:fs';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
