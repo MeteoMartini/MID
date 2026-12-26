@@ -1,3 +1,7 @@
+# MID v0.9.85.702 · Glatteis bleibt erhalten, Extremwetter-Ausblick sofort
+
+- Promovierte v0.9.85.701: Main = mid-stable = Tag faf0123ec3c976a9b6e639dca70664e00c800212.
+
 # MID v0.9.85.701 · Jetzt am Berg: gemessene Werte je Höhenstufe
 
 - Promovierte v0.9.85.700: Main = mid-stable = Tag 5a3325b650a976b4b28e74a76196dca6ea522a0a.
