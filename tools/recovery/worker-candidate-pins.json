@@ -1208,5 +1208,71 @@
         "sha": "1e6fde186777394c549bcd72048ad67ea56af9db"
       }
     ]
+  },
+  "claimName2": {
+    "schema": "mid.worker-recovery-candidate.v1",
+    "pr": 1456,
+    "baseSha": "249721c13c113e63e9e0df0f763f9e76e4237536",
+    "stableSha": "249721c13c113e63e9e0df0f763f9e76e4237536",
+    "headSha": "226ef93819432373920be1546d5e6c357d23aa4a",
+    "treeSha": "688596922128d98802e034d8bebea335fb252f36",
+    "files": [
+      {
+        "path": "MID_RELEASE_TARGET.json",
+        "sha": "1c25df02d3c576eb1d4c1985fdb91391f5dc6b3a"
+      },
+      {
+        "path": "docs/evidence/MID_CLAIM_NAME_2026_12_26_2.md",
+        "sha": "6202820e8c96f9a7161bdcaa989f8e46aecf1799"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_NOTES_2026.12.26.2.json",
+        "sha": "3989ca6c49cf9a9ffd413d68497de3c87337f637"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
+        "sha": "04e6b33f983f38f7ff90485510b73ea426e53a14"
+      },
+      {
+        "path": "tools/ci/cd-atomic-claim.mjs",
+        "sha": "b729c2f0eacdb19c8f937c639edc2e331f795603"
+      },
+      {
+        "path": "tools/ci/cd-atomic-claim.test.mjs",
+        "sha": "9281e5a3a2cf6ac10514895eab61d6bd388a4109"
+      },
+      {
+        "path": "tools/ci/git-native-shadow/production-reference-native.mjs",
+        "sha": "79a68b0d8222f11ab244e4c3673a83dcafdd64e7"
+      },
+      {
+        "path": "tools/ci/mid-installer-dispatch.mjs",
+        "sha": "cd9b215760ca4fc7e81af57ba8e1e28c6336d4f2"
+      },
+      {
+        "path": "tools/ci/native-installer-observation.mjs",
+        "sha": "b19dd81c021f44a7502a415134af164695a97b6d"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.mjs",
+        "sha": "3337bd687762515c825163d92fdda84320a18d1d"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.test.mjs",
+        "sha": "26f1ec318c8f736d01a5c5d9e324413a1b292ddc"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.mjs",
+        "sha": "317d632f236578f375c1d6d0acd261bb37bf7677"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.test.mjs",
+        "sha": "8f1bf6f9d9ccde90fa7f43656e4c20b5ec70c466"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.mjs",
+        "sha": "6f5ec4f6ce7177c8becddbd81dae488472b54f56"
+      }
+    ]
   }
 }

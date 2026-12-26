@@ -12,6 +12,8 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 const REPO='MeteoMartini/MID';
 const workerIncidents=[
+ // 2026.12.26.2: the publisher stopped before its claim POST. Main equals Stable; nothing was reserved or merged.
+ {"pr":1456,"base":"249721c13c113e63e9e0df0f763f9e76e4237536","stable":"249721c13c113e63e9e0df0f763f9e76e4237536","version":"2026.12.26.2","baseVersion":"2026.12.26.1","publisher":51950062208,"publisherConclusion":"failure","installer":null,"predecessor":51949225702,"source":51949225702,"branch":"claude/v2026.12.26.2-claim-name-recovery","workflow":"dfdaccb80ced78e6c10deadedf9492e87be9102a","fileCount":14},
  // .694 failed twice (original and one qualified self-heal repetition) before the build.
  {"pr":1428,"base":"4ac7b1a887f1f8ef41bbb76d46c607a9a32feb08","stable":"cc04f95f2e7d88a5f8e767547bb0b1a2ec5259e0","version":"0.9.85.694","baseVersion":"0.9.85.693","publisher":51845220361,"installer":51845376442,"source":51843748143,"branch":"claude/v0.9.85.694-pages-baseline-recovery","workflow":"dfdaccb80ced78e6c10deadedf9492e87be9102a","fileCount":12},
  {"pr":1344,"base":"44a779e28f163aeecdc3f933c6b8705ec745c90e","stable":"1022008a19ea9e1516514a88d65f201a7bb6ed82","version":"0.9.85.666","baseVersion":"0.9.85.665","publisher":51539714927,"installer":51540096024,"source":51535495488,"branch":"claude/v0.9.85.666-css-checkpoint-recovery","workflow":"7ec802f28732a0d671b69469e630298d681f1d83","fileCount":12},
@@ -120,7 +122,7 @@ function browserRecoveryRead(api,m,incident,synthetic){
 }
 function pins(m){
  const record=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url),'utf8'));
- return m.pr===1428?record.pagesBaseline694:m.pr===1344?record.cssCheckpoint666:m.pr===1332?record.runStatus663:m.pr===1323?record.dispatchHold662:m.pr===1308?record.mapBudget656:m.pr===1286?record.inventory649:m.pr===1258?record.inventory634:m.pr===1231?record.inventory623:m.pr===1223?record.targetCapture622:signerQualificationScope(m)?record.signerPredeploy:m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
+ return m.pr===1456?record.claimName2:m.pr===1428?record.pagesBaseline694:m.pr===1344?record.cssCheckpoint666:m.pr===1332?record.runStatus663:m.pr===1323?record.dispatchHold662:m.pr===1308?record.mapBudget656:m.pr===1286?record.inventory649:m.pr===1258?record.inventory634:m.pr===1231?record.inventory623:m.pr===1223?record.targetCapture622:signerQualificationScope(m)?record.signerPredeploy:m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
 }
 // Preserve the runner's existing HTTPS transport, never production identity,
 // credentials, Git injection or certificate-verification bypass settings.
@@ -267,6 +269,11 @@ export function verifyRunStatus663Log(log){
  if(typeof log!=='string'||Buffer.byteLength(log)>4*1024*1024||log.split(/\r?\n/).filter(l=>l===line).length!==1)fail('RUN_STATUS_LOG');
  return {originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false};
 }
+export function verifyClaimName2Log(log){
+ const line='2026-12-26T12:50:20.3586319Z ##[error]MID_SOURCE_CLAIM_CREATE_OUTCOME_UNKNOWN; merge remains blocked, no claim or merge retry.';
+ if(typeof log!=='string'||Buffer.byteLength(log)>4*1024*1024||log.split(/\r?\n/).filter(l=>l===line).length!==1)fail('CLAIM_NAME_LOG');
+ return {originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false};
+}
 export function verifyPagesBaseline694Logs(first,second){
  const lines=['2026-12-25T20:44:15.7893540Z ValueError: Pages deployment job or installer attempt does not match','2026-12-25T20:45:21.4164027Z ValueError: Pages deployment job or installer attempt does not match'];
  for(const [n,log] of [first,second].entries())if(typeof log!=='string'||Buffer.byteLength(log)>4*1024*1024||log.split(/\r?\n/).filter(l=>l===lines[n]).length!==1)fail('PAGES_BASELINE_LOG');
@@ -279,6 +286,10 @@ export function verifyCssCheckpoint666Log(log){
 }
 export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate,pinned=pins(m),collect=collectOwnerPremergeABAdmission,signerExpected}={}){
  const incident=workerContext(m);if(!incident)fail('CONTEXT');
+ if(incident.pr===1456){
+  if(typeof api.readBotLog!=='function')fail('CLAIM_NAME_LOG');
+  verifyClaimName2Log(await api.readBotLog(160619757241));
+ }
  if(incident.pr===1428){
   if(typeof api.readBotLog!=='function')fail('PAGES_BASELINE_LOG');
   verifyPagesBaseline694Logs(...await Promise.all([160285610179,160286009393].map(id=>api.readBotLog(id))));

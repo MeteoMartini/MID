@@ -233,8 +233,9 @@ export async function preflight(api,m,host,{readOnlyObservation=false,signerExpe
  if(m.operation==='prepare-image')return {baseSha:m.baseSha};
  const pr=await readRecoveryPr(api,m);
  const consumed=consumedSourceIncident(m);
- const worker=predeploy&&workerIncident(m,stable.commit.sha);
- const native=predeploy&&(worker||nativeIncident(m,stable.commit.sha));
+ // Every typed incident pins base and stable exactly. Only 2026.12.26.2 has both equal.
+ const worker=workerIncident(m,stable.commit.sha);
+ const native=worker||(predeploy&&nativeIncident(m,stable.commit.sha));
  if(consumed&&predeploy)fail('CONSUMED_CONTEXT');
  if(consumed||worker)consumedRootPolicy(await get(api,repo('rulesets/28641040')));
  const predeployEvidence=predeploy&&!native?await predeployContext(api,m,stable.commit.sha,pr):null;

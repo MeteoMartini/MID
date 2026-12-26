@@ -568,3 +568,30 @@ test('.694 original failure lines of both attempts are exact, unique, ordered an
  const f=pagesBaseline694Fixture();let reads=0,loads=0;const ids=[],api=async()=>{reads++;throw Error('must not read');};api.readBotLog=async id=>{ids.push(id);return 'other';};
  await assert.rejects(nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:f.p.treeSha}},{load:async()=>{loads++;}}),/PAGES_BASELINE_LOG/);assert.deepEqual(ids,[160285610179,160286009393]);assert.equal(reads,0);assert.equal(loads,0);
 });
+import {verifyClaimName2Log} from './worker-context.mjs';
+const claimName2Line='2026-12-26T12:50:20.3586319Z ##[error]MID_SOURCE_CLAIM_CREATE_OUTCOME_UNKNOWN; merge remains blocked, no claim or merge retry.';
+function claimName2Fixture(){
+ const p=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url))).claimName2;
+ const m={operation:'recover',pr:p.pr,baseSha:p.baseSha,headSha:p.headSha,sourceRunId:999,failedBotRunId:51950062208};
+ const pr={number:p.pr,state:'open',merged:false,draft:false,mergeable:true,merge_commit_sha:synthetic,changed_files:p.files.length,head:{sha:p.headSha,ref:'claude/v2026.12.26.2-claim-name-recovery',repo:own},base:{sha:p.baseSha,ref:'main',repo:own}};
+ return {p,m,pr,files:p.files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}))};
+}
+test('2026.12.26.2 owner admission binds exact head, tree and fourteen blobs with Main equal to Stable',()=>{
+ const f=claimName2Fixture();assert.equal(f.p.files.length,14);assert.equal(f.p.files.some(x=>/^(?:src|\.github|ci|worker|worker-src|scripts)\//.test(x.path)),false);
+ assert.equal(f.p.baseSha,f.p.stableSha);assert.equal(nativeIncident(f.m,f.p.stableSha),true);assert.equal(nativeIncident({...f.m,pr:f.p.pr+1},f.p.stableSha),false);assert.equal(nativeIncident(f.m,stable),false);
+ assert.doesNotThrow(()=>validateNativeCandidatePins(f.m,f.pr,f.files));assert.equal(recoveryPrReady(f.pr,f.m),true);
+ for(const p of [null,{...f.p,headSha:head},{...f.p,treeSha:'bad'},{...f.p,files:f.p.files.slice(1)}])assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,f.files,p));
+ for(const patch of [{draft:true},{changed_files:15},{head:{...f.pr.head,sha:head}},{head:{...f.pr.head,ref:'claude/other'}},{base:{...f.pr.base,sha:stable}}])assert.throws(()=>validateNativeCandidatePins(f.m,{...f.pr,...patch},f.files));
+ const run={id:51950062208,run_attempt:1,path:'.github/workflows/agent-source-release.yml',head_sha:f.p.baseSha,head_branch:'main',event:'workflow_run',status:'completed',conclusion:'failure',repository:own,head_repository:own};
+ assert.equal(verifyWorkerIncidentPublisher(f.m,run).failedInstallerRunId,null);
+ for(const patch of [{run_attempt:2},{conclusion:'success'},{head_sha:stable}])assert.throws(()=>verifyWorkerIncidentPublisher(f.m,{...run,...patch}));
+ assert.throws(()=>verifyWorkerIncidentPublisher({...f.m,sourceRunId:51949225702},run));
+ assert.equal(rootContext.workerSourceWorkflowBlob(f.m,f.m.headSha),'dfdaccb80ced78e6c10deadedf9492e87be9102a');
+ const records=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url)));for(const k of ['pagesBaseline694','cssCheckpoint666','runStatus663','dispatchHold662'])assert.ok(records[k]);
+});
+test('2026.12.26.2 original failure line is exact, unique and precedes every other read',async()=>{
+ assert.deepEqual(verifyClaimName2Log(claimName2Line+'\n'),{originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false});
+ for(const log of [null,'',claimName2Line+'\n'+claimName2Line,claimName2Line.replace('CREATE','X'),'x'.repeat(4*1024*1024)+claimName2Line])assert.throws(()=>verifyClaimName2Log(log),/CLAIM_NAME_LOG/);
+ const f=claimName2Fixture();let reads=0;const ids=[],api=async()=>{reads++;throw Error('must not read');};api.readBotLog=async id=>{ids.push(id);return 'other';};
+ await assert.rejects(nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:f.p.treeSha}},{load:async()=>{throw Error('must not load')}}),/CLAIM_NAME_LOG/);assert.deepEqual(ids,[160619757241]);assert.equal(reads,0);
+});

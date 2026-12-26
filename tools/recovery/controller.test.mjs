@@ -496,3 +496,20 @@ test('Signer Source workflow exact head pin only; original base and unrelated in
  assert.ok(sourceWorkflowQualified({type:'file',sha:base},m,m.baseSha));
  for(const [req,ref,sha] of [[m,m.baseSha,current],[m,m.headSha,base],[{...m,pr:1212},m.headSha,current],[{...m,headSha:'a'.repeat(40)},'a'.repeat(40),current],[m,'a'.repeat(40),current]])assert.throws(()=>sourceWorkflowQualified({type:'file',sha},req,ref),/MID_RECOVERY_SOURCE_WORKFLOW/);
 });
+
+test('typed incident with Main equal to Stable reaches its own plan; an untyped PR never takes that lane',async()=>{
+ const base='249721c13c113e63e9e0df0f763f9e76e4237536',cm={operation:'recover',pr:1456,headSha:sha('a'),baseSha:base,sourceRunId:100,failedBotRunId:51950062208};
+ for(const mode of ['typed','publisher','untyped']){
+  const m=mode==='untyped'?{...cm,pr:1457}:cm;
+  const f=fixture((p,pr)=>{
+   p['repos/'+REPO+'/branches/mid-stable'].commit.sha=base;
+   p['repos/'+REPO+'/rulesets/28641040']={id:28641040,name:'MID Protected Recovery Root',source:REPO,source_type:'Repository',target:'branch',enforcement:'active',conditions:{ref_name:{exclude:[],include:['refs/heads/'+ROOT]}},rules:[{type:'update'},{type:'deletion'},{type:'non_fast_forward'}],bypass_actors:[{actor_id:75040651,actor_type:'User',bypass_mode:'always'}],created_at:'2026-12-03T08:36:14.553Z',updated_at:'2026-12-03T08:36:14.597Z'};
+   if(mode!=='untyped')for(const ref of [m.headSha,m.baseSha])p['repos/'+REPO+'/contents/.github/workflows/chatgpt-pr-gate.yml?ref='+ref].sha='dfdaccb80ced78e6c10deadedf9492e87be9102a';
+   p['repos/'+REPO+'/actions/runs/51950062208']={id:51950062208,run_attempt:1,path:'.github/workflows/agent-source-release.yml',head_sha:base,head_branch:'main',event:'workflow_run',status:'completed',conclusion:mode==='publisher'?'success':'failure',repository:own,head_repository:own};
+   pr.head.ref='claude/v2026.12.26.2-claim-name-recovery';
+  },'success',m);
+  const logs=[],api=async(...a)=>f.api(...a);api.readBotLog=async id=>{logs.push(id);return 'other';};
+  await assert.rejects(preflight(api,m,h),mode==='typed'?/MID_RECOVERY_WORKER_CLAIM_NAME_LOG/:mode==='publisher'?/MID_RECOVERY_WORKER_ORIGINAL_PUBLISHER/:/Unmodelled read: .*51950062208\/jobs/);
+  assert.equal(logs.includes(160619757241),mode==='typed');assert.equal(writes(f.calls).length,0);
+ }
+});
