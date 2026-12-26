@@ -1,3 +1,11 @@
+# MID v0.9.85.697
+
+- Vorhersage: Jeder Tag steht in einer kompakten Zeile mit Symbol, Temperaturspanne, Niederschlag und Wind. So passen mehr Tage auf einen Blick.
+- 24-Stunden-Profil: Wettersymbole überlappen nicht mehr. Fasst ein Symbol mehrere Stunden zusammen, zeigt es das bedeutsamste Wetter; Glatteis und Gewitter gehen nicht unter.
+- Einzeldaten je Stunde knapper: Menge und Wahrscheinlichkeit zuerst, Art und Rate nur bei erwartetem Niederschlag. Die 7-Tage-Kurve nutzt die volle Breite.
+- Extremwetter-Ausblick: Sturm, Eisregen und Gewitter folgen den Warnstufen des DWD.
+- Karten: Quellenlinks in der Legende sind gut lesbar.
+
 # MID v0.9.85.696
 
 - Bergwetter zeigt zuerst die Schneelage: gemessene Schneehöhen für Berg, Mitte und Tal mit Station, Höhe und Messzeit, dazu die Entwicklung bis +7 Tage mit Unsicherheitsspanne.
