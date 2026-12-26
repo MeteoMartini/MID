@@ -1,3 +1,9 @@
+## MID v0.9.85.698 · 2026-12-26 · Ruhigere Ansicht „Aktuell“ und einheitliche Info-Knöpfe
+
+- #1435. Rund 55 KB weniger ausgeliefertes CSS (unkomprimiert, 25 Dateien, 1.202.401 auf 1.147.396 Byte).
+- Wirkungsgleichheit des CSS-Abbaus je gebauter Datei unabhängig nachgeprüft (67.730 Angaben); Unterschiede nur bei Info-Knöpfen, Messwertzeilen, ungenutzten Klassen und zwei unsichtbaren Unschärfe-Regeln.
+- Nicht geprüft: echte Geräte, VoiceOver, Safari.
+
 ## MID v0.9.85.697 · 2026-12-26 · Vorhersage kompakter und klarer lesbar
 
 - #1432 vollständig; Folgestände von #1421, #1424 (nur Dokumentation), #1429 (ganze Tage beim Einzelabruf der Prognosefusion, NOAA NAM als eingestellt markiert) und #1430.

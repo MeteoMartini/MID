@@ -1,3 +1,7 @@
+# MID v0.9.85.698 · Ruhigere Ansicht „Aktuell“ und einheitliche Info-Knöpfe
+
+- Promovierte v0.9.85.697: Main = mid-stable = Tag 9c56fadd966697164d1f99bb9f513a3865b63ced.
+
 # MID v0.9.85.697 · Vorhersage kompakter und klarer lesbar
 
 - Promovierte v0.9.85.696: Main = mid-stable = Tag 552721c1bdaf23abac5ea3242be9a45fd3c45d42.
