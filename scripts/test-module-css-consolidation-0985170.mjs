@@ -80,6 +80,12 @@ function historicalMountainZoneSource(file,source){
  assert.equal(delta.afterSha,'711162774f813e17f32302ede0304eccd63b9fd3');
  assert.equal(delta.helperPath,'src/mountainZoneEvidence.ts');
  assert.equal(delta.helperSha,'a224a25ddc723b83a640e0a8370f2dd051dc7362');
+ // Measured snow report replaces the one-line snow summary (#510): exact hunks, inverted first and
+ // only on this historical comparison copy. Hourly, daily and risk calculations are unchanged.
+ const snowPanel=JSON.parse(read('scripts/fixtures/mountain-snow-panel-reviewed-delta-20261225.json'));
+ assert.equal(snowPanel.source,file);assert.equal(blobSha(source),snowPanel.afterSha,'Mountain snow panel full source drift');
+ for(const edit of [...snowPanel.edits].reverse()){assert.equal(source.split(edit.after).length,2,'Exact mountain snow panel hunk must occur once');source=source.split(edit.after).join(edit.before);}
+ assert.equal(blobSha(source),snowPanel.beforeSha,'Mountain snow panel inverse must restore the exact predecessor');
  // Thunder must outrank freezing precipitation (#1045, review of #1369): one exact weight on
  // top of the lazy owner markup, inverted first and only on this historical comparison copy.
  const thunderWeight="'thunder-hail'].includes(kind)?140:";
@@ -386,7 +392,7 @@ const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWea
 // sources on the comparison copy only; production keeps the change.
 {
  const raw=gunzipSync(Buffer.from(read('scripts/fixtures/unreachable-css-retirement-20261223.json.gz.base64'),'base64'));
- assert.equal(createHash('sha256').update(raw).digest('hex'),'f2756b461a95642645e8dff87c3b8cec10d491bccbdb7b980bd78c8963c0dacb');
+ assert.equal(createHash('sha256').update(raw).digest('hex'),'e95bb4d0fcc409c2f37ec10ea74a80929377f60302885a06c20b1aa62546e7de');
  const delta=JSON.parse(raw),blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
  assert.equal(delta.base,'1a8f81887b015f5d399fc46e2cc618f71b98bbc4');
  const restored=new Map();

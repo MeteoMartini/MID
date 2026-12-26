@@ -1,4 +1,4 @@
-.current-surroundings{min-width:0;--surroundings-border:color-mix(in srgb,var(--muted,#65778b) 28%,transparent);--surroundings-surface:color-mix(in srgb,var(--accent,#007aa8) 6%,var(--panel,Canvas))}
+.current-surroundings{min-width:0;--panel:var(--surface);--surroundings-border:color-mix(in srgb,var(--muted,#65778b) 28%,transparent);--surroundings-surface:color-mix(in srgb,var(--accent,#007aa8) 6%,var(--panel,Canvas))}
 .current-surroundings header,.current-surroundings-controls,.current-surroundings-display-modes{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-block-end:.55rem}
 .current-surroundings header{justify-content:space-between}
 .current-surroundings h2{font-size:clamp(1.05rem,3.6vw,1.35rem);line-height:1.25;margin:0}

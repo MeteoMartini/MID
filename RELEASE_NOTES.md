@@ -1,3 +1,18 @@
+# MID v0.9.85.696
+
+- Bergwetter zeigt zuerst die Schneelage: gemessene Schneehöhen für Berg, Mitte und Tal mit Station, Höhe und Messzeit, dazu die Entwicklung bis +7 Tage mit Unsicherheitsspanne.
+- Neuschnee je Tag und Höhenstufe sowie weitere Messstationen im Umkreis. Ohne passende Station steht dort ein klar bezeichneter Modellwert.
+- 14-Tage-Ensemble auf dem Handy über die ganze Kartenbreite, mit aufrecht lesbaren Tagen und größerer Schrift.
+- Die fünf Einzeldiagramme unter der 7- und 14-Tage-Übersicht entfallen, weil sie sich mit dem Hauptdiagramm doppelten. Alle Tageswerte, auch Wind und Sonne, stehen in „Werte als Tabelle“.
+
+# MID v0.9.85.695
+
+- Amtliche Warnungen erscheinen jetzt auch für Orte, bei denen das Land nicht gespeichert ist, etwa aus geteilten Links oder älteren Favoriten.
+- Fällt die Ortsprognose aus, bleiben Radar und Karten nutzbar. Statt einer leeren Seite steht dort, was fehlt und was weiter funktioniert.
+- Ein unvollständiger Warnabruf ist als solcher erkennbar und gilt nie als Entwarnung.
+- Radarlegende: Jede Farbe steht am richtigen Wert; im hellen Design gut lesbar. Knöpfe, Auswahlfelder und Quellenhinweise der Karten sind einheitlich gestaltet.
+- Ortszeile mit Landesname und „MEZ“ statt „DE“ und „GMT+1“.
+
 # MID v0.9.85.694
 
 - Pollenflug: Bisher fehlte die Anzeige auf 43 % der Fläche, darunter Berlin, Hamburg, München und Stuttgart. Jetzt sind alle DWD-Regionen, Tage und amtlichen Stufen lesbar.
