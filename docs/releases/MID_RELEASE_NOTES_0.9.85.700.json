@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "0.9.85.700",
+  "date": "2026-12-26",
+  "title": "Fluggebietskarten vorbereitet",
+  "external": [
+    "Flugmeteorologie: neue Fluggebietskarten für das ICON-D2-Gebiet mit Wolkenuntergrenze und Nebel sowie Gewitter, gefrierendem Regen, Vereisung und Böen für die nächsten 18 Stunden.",
+    "Die Karten erscheinen, sobald der Datendienst die Flugwetterfelder veröffentlicht. Bis dahin steht dort, dass sie noch fehlen. Sie sind eine eigene MID-Übersicht und keine amtliche Flugwetterberatung."
+  ],
+  "internal": [
+    "#1361 (#446). Zusammenführung mit dem Datenbau je Modell: Die Flugfelder entstehen im ICON-D2-Prozess und können die übrigen Karten nicht verzögern oder verhindern.",
+    "Sichtbar erst nach neuem Wissenschafts-Pin in MID-Data mit persönlicher Zulassung.",
+    "Nicht enthalten: allgemeine Sichtweite, Turbulenz in der Höhe, Gebirgswellen, Jetstream. Kein Vergleich mit Beobachtungen; echte Geräte, VoiceOver, Safari nicht geprüft."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.699: Main = mid-stable = Tag OFFEN."
+  ]
+}
