@@ -55,7 +55,7 @@ describe('MID ventilation assistant – conservative deferred-UI contract',()=>{
    type:'chunk',fileName,facadeModuleId,imports,viteMetadata:{importedCss:new Set(css)}
   });
   const bundle:Record<string,any>={
-   'assets/FourteenDayDevelopment-a.js':chunk('assets/FourteenDayDevelopment-a.js','/app/src/FourteenDayDevelopment.tsx'),
+   'assets/ForecastWeatherPhases-a.js':chunk('assets/ForecastWeatherPhases-a.js','/app/src/ForecastWeatherPhases.tsx'),
    'assets/ForecastWorkspace-a.js':chunk('assets/ForecastWorkspace-a.js','/app/src/design-recoding/ForecastWorkspace.tsx',[],['assets/ForecastWorkspace-a.css']),
    'assets/ForecastWorkspace-a.css':{type:'asset',fileName:'assets/ForecastWorkspace-a.css'},
    'assets/PollenForecast-a.js':chunk('assets/PollenForecast-a.js','/app/src/PollenForecast.tsx'),

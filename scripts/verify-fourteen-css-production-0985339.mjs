@@ -13,9 +13,9 @@ async function verifyOfflineModule(browser,name){
  const html=await readFile(join(root,'dist/index.html'),'utf8');
  const modulePath=[...html.matchAll(/<link rel="mid-offline" href="\.\/([^"]+)"/g)].map(m=>m[1]);
  // Bind offline acceptance to the renderers actually imported by ForecastCockpit.
- const modules=[['FourteenDayDevelopment','ForecastWeatherPhases'],['ForecastWorkspace','ForecastWorkspace']].map(([chunk,renderer])=>{
+ const modules=[['ForecastWeatherPhases','ForecastWeatherPhases','Trend'],['ForecastWorkspace','ForecastWorkspace','ForecastWorkspace']].map(([chunk,renderer,styles])=>{
   const entry=modulePath.find(p=>new RegExp(chunk+'-.*\\.js$').test(p));
-  const css=modulePath.find(p=>new RegExp(chunk+'-.*\\.css$').test(p));
+  const css=modulePath.find(p=>new RegExp(styles+'-.*\\.css$').test(p));
   assert.ok(entry&&css,'Built shell must declare deferred JS and CSS for '+chunk);
   return {entry,css,renderer};
  });

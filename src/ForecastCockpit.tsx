@@ -1,7 +1,7 @@
 import shortTermStyles from './design-recoding/ShortTermWorkspace.module.css';
 import {mostSignificantHour} from './hourlySymbolCode';
 import curveStyles from './design-recoding/SevenDayCurve.module.css';
-import {useSignalChartWidth} from './HorizonSignalChart';
+import {useSignalChartWidth} from './useSignalChartWidth';
 import {WeatherWorkspace} from './design-recoding/WeatherWorkspace';
 import {formatForecastPrecipitation} from './forecastAmountFormat';
 const ForecastWorkspace=lazy(()=>import('./design-recoding/ForecastWorkspace').then(module=>({default:module.ForecastWorkspace})));
@@ -21,7 +21,7 @@ import {dailyForecastLead,dailyWindLabel} from './forecastHorizonPrecision';
 import {formatVisibility} from './weatherValueFormat';
 // Vite emits the visual Today polish as a separate on-demand CSS asset; the protected eager cascade stays unchanged.
 void import('./midDesignWeToday.css');
-const LazyForecastWeatherPhases=lazy(()=>import('./FourteenDayDevelopment').then(module=>({default:module.ForecastWeatherPhases})));
+const LazyForecastWeatherPhases=lazy(()=>import('./ForecastWeatherPhases').then(module=>({default:module.ForecastWeatherPhases})));
 const LazyForecastChangePanel=lazy(()=>import('./ForecastChangePanel'));
 import {Suspense,lazy,Fragment,useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,type CSSProperties,type KeyboardEvent as ReactKeyboardEvent,type ReactNode} from 'react';
 import {ChevronDown,ChevronLeft,ChevronRight,ChevronUp,Clock3,Droplets,Info,SlidersHorizontal,Sun,ThermometerSun} from 'lucide-react';

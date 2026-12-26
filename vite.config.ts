@@ -29,9 +29,9 @@ export default defineConfig({
           for(const css of metadata?.importedCss??[])visit(css);
         }
       };
-      const roots=Object.keys(bundle).filter(file=>/^assets\/FourteenDayDevelopment-.*\.js$/.test(file));
-      if(roots.length!==1)throw new Error('Expected exactly one deferred fourteen-day module');
-      visit(roots[0]);
+      const roots=Object.values(bundle).filter(chunk=>chunk.type==='chunk'&&chunk.facadeModuleId?.endsWith('/src/ForecastWeatherPhases.tsx'));
+      if(roots.length!==1)throw new Error('Expected exactly one deferred weather phase module');
+      visit(roots[0].fileName);
       // The shared 7/14-day workspace is deferred, but remains part of the verified offline shell.
       const forecastRoots=Object.values(bundle).filter(chunk=>chunk.type==='chunk'&&chunk.facadeModuleId?.endsWith('/src/design-recoding/ForecastWorkspace.tsx'));
       if(forecastRoots.length!==1)throw new Error('Expected exactly one deferred shared forecast workspace');

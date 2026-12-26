@@ -1,6 +1,6 @@
 import {useEffect,useId,useMemo,useState} from 'react';
 import styles from './design-recoding/MountainSnow.module.css';
-import {useSignalChartWidth} from './HorizonSignalChart';
+import {useSignalChartWidth} from './useSignalChartWidth';
 import {niceChartScale} from './chartScale';
 import {formatDateOnly,formatInZone} from './ForecastDisplayPrimitives';
 import {formatWeatherValue} from './weatherValueFormat';
