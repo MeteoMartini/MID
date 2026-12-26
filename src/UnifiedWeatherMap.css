@@ -143,6 +143,7 @@ html .unified-weather-map.unified-weather-map{
  & .unified-source-info button{padding:0 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);font:inherit;font-size:14px;font-weight:600}
  /* The legend stays dark in both themes, so its text must not follow the light theme. */
  & .radarlegend{--text:#f7fbff;--muted:#c3d2df;--border:rgba(255,255,255,.22);color:var(--text)}
+ & .radarlegend a{color:#9ed0ff;text-decoration:underline}
  /* The source credit below the legend has to stay readable. */
  & .radarlegend.compact.collapsed{bottom:56px}
  & .radarlegend.expanded{z-index:1200;width:min(340px,calc(100% - 16px));max-width:none;max-height:calc(100% - 16px);right:8px;bottom:8px;overflow:hidden auto!important;overscroll-behavior:contain}

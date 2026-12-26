@@ -910,11 +910,18 @@ export function applyOperationalNowcastHours(hours:Hour[],radar:RadarNowcast|nul
 }
 
 
+/**
+ * WMO weather codes by significance, most significant first; the numbers themselves are no ranking.
+ * Thunderstorm, freezing precipitation, then heavy, moderate and slight precipitation (wintry before liquid), drizzle, fog, cloud.
+ */
+const WEATHER_CODE_SIGNIFICANCE=[99,96,97,95,67,66,57,56,75,86,84,82,65,73,69,81,63,85,71,83,68,80,61,77,55,53,51,48,45,3,2,1,0];
+/** Lower is more significant; unknown codes come last. Shared by hourly and day symbols. */
+export const weatherCodeRank=(code:number)=>{const index=WEATHER_CODE_SIGNIFICANCE.indexOf(Math.round(code));return index<0?WEATHER_CODE_SIGNIFICANCE.length:index};
+
 function dailyWeatherCodeFromHours(hours:Hour[]){
  const wet=hours.filter(hour=>precipitationWeatherCode(hour.code)&&(hour.precipitation>=.01||hour.rain>=.01||hour.showers>=.01||hour.snowfall>=.01));
  if(wet.length){
-  const severity=(code:number)=>[99,96,97,95,67,66,57,56,86,85,82,84,81,83,80,75,73,71,69,68,65,63,61,55,53,51].indexOf(Math.round(code));
-  return[...wet].sort((a,b)=>{const sa=severity(a.code),sb=severity(b.code);if(sa!==sb)return(sa<0?999:sa)-(sb<0?999:sb);return(b.probability+b.precipitation*8)-(a.probability+a.precipitation*8)})[0].code;
+  return[...wet].sort((a,b)=>{const rank=weatherCodeRank(a.code)-weatherCodeRank(b.code);if(rank)return rank;return(b.probability+b.precipitation*8)-(a.probability+a.precipitation*8)})[0].code;
  }
  const daylight=hours.filter(hour=>hour.isDay),sample=daylight.length?daylight:hours,clouds=sample.filter(hour=>hour.cloud!==null&&hour.cloud!==undefined&&String(hour.cloud).trim()!=='').map(hour=>Number(hour.cloud)).filter(Number.isFinite),meanCloud=clouds.length?clouds.reduce((sum,value)=>sum+value,0)/clouds.length:Number.NaN;
  if(!Number.isFinite(meanCloud))return 3;if(meanCloud<6.25)return 0;if(meanCloud<43.75)return 1;if(meanCloud<81.25)return 2;return 3;

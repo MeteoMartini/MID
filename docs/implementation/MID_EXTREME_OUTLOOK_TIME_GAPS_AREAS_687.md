@@ -55,3 +55,19 @@ Live nach Veröffentlichung am 25.12.2026: Schwellen, Modellhöhen und Modellend
 - KONRAD3D, RUC, Ensemble und Diagnose laden gleichzeitig statt nacheinander. Gleicher Worker lokal, je zwei Läufe: 3,2 und 3,6 s vorher, 2,0 und 2,1 s jetzt.
 - Browser dürfen die Antwort 5 statt 30 Minuten behalten, damit Alter und Anzeige zusammenpassen.
 - Eine 12- oder 24-h-Summe, die vor dem Zeitraum beginnt, zählt nur, wenn mindestens ein Viertel der Menge im Zeitraum fällt. Beendeter Dauerregen markiert den folgenden Zeitraum nicht mehr.
+
+## Nachtrag: Sturm, Eisregen und Gewitter nach DWD-Stufen
+
+Entscheidung des Projekteigentümers vom 25.12.2026: Alle Gefahren des Ausblicks folgen den DWD-Stufen, die `src/dwdWarnings.ts` für Orte verwendet.
+
+| Gefahr | vorher | jetzt |
+|---|---|---|
+| Sturm I1/I2/I3/I4 | Tiefland 70/90/110/140, Mittelgebirge 80/100/125/155, Hochlagen 90/110/140/170 km/h | überall 50/65/105/140 km/h |
+| Eisregen | I1 0,1, I2 0,5, I3 2 mm oder 3 h, I4 5 mm | I2 0,1 mm, I3 2 mm oder 3 h, keine I4 |
+| Gewitter | nur Umgebung (CAPE, Gradient, Scherung …) | zusätzlich mindestens die Stufe von Böen (65/105/140 km/h) oder Regen (15/25/40 mm/h) im Gewitter |
+
+- Der DWD beschreibt Glätte ohne Mengen. Die Millimeterwerte bleiben ein MID-Modellindikator; angeglichen sind die Stufen (kurzer gefrierender Regen = 2, verbreitetes Glatteis = 3).
+- Gewitter mit Begleiterscheinung: Produkt aus Gewitter- und Überschreitungswahrscheinlichkeit je Stunde. Böen ohne Gewittersignal heben die Gewitterstufe nicht.
+- Hagel ab 1,5 cm (DWD-Stufe 3) ist nicht als Schwelle umgesetzt: Das Modell liefert hier keine Korngröße.
+- Die DWD-Stufe 1 „leichter Schneefall“ hat keine untere Menge und wird im Ausblick nicht dargestellt.
+- Für exponierte Gipfel entscheidet der DWD im Einzelfall. Der Ausblick rechnet mit Modellhöhen und verwendet auch dort die allgemeinen Stufen.

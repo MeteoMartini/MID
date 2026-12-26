@@ -238,7 +238,7 @@ const forecastCandidates:ForecastCandidate[]=[
  {id:'dmi_harmonie_arome_europe',label:'DMI Harmonie Europe',kind:'forecast',resolutionKm:2,forecastHorizonHours:60,countries:['DK','DE','NL','BE','NO','SE'],bbox:[-15,35,32,72]},
  {id:'italia_meteo_arpae_icon_2i',label:'ItaliaMeteo ICON-2I',kind:'forecast',countries:['IT']},
  {id:'ncep_hrrr_conus',label:'NOAA HRRR',kind:'forecast',rapidUpdate:true,resolutionKm:3,forecastHorizonHours:48,countries:['US','CA'],bbox:[-130,20,-60,55]},
- {id:'ncep_nam_conus',label:'NOAA NAM',kind:'forecast',resolutionKm:12,forecastHorizonHours:84,countries:['US','CA'],bbox:[-130,20,-60,55]},
+ {id:'ncep_nam_conus',label:'NOAA NAM',kind:'forecast',resolutionKm:12,forecastHorizonHours:84,countries:['US','CA'],bbox:[-130,20,-60,55],retired:true},
  {id:'ncep_nbm_conus',label:'NOAA NBM',kind:'forecast',rapidUpdate:true,resolutionKm:2.5,forecastHorizonHours:264,countries:['US','CA'],bbox:[-130,20,-60,55]},
  {id:'cmc_gem_hrdps',label:'GEM HRDPS 2,5 km',kind:'forecast',resolutionKm:2.5,forecastHorizonHours:48,countries:['CA','US'],bbox:[-150,35,-45,72]},
  {id:'cmc_gem_rdps',label:'GEM RDPS 10 km',kind:'forecast',resolutionKm:10,forecastHorizonHours:84,countries:['CA','US'],bbox:[-170,20,-35,90]},

@@ -1,3 +1,10 @@
+## MID v0.9.85.697 · 2026-12-26 · Vorhersage kompakter und klarer lesbar
+
+- #1432 vollständig; Folgestände von #1421, #1424 (nur Dokumentation), #1429 (ganze Tage beim Einzelabruf der Prognosefusion, NOAA NAM als eingestellt markiert) und #1430.
+- Von #1430 entfällt die zweite Korrektur des Tempo-Felds, weil v0.9.85.695 dieselbe Überdeckung bereits behebt.
+- Symbolrangfolge gebündelter Stunden: Gewitter, gefrierender, dann starker, mäßiger und leichter Niederschlag; WMO-Codenummern sind keine Rangfolge. Das Tagessymbol nutzt jetzt dieselbe Rangfolge: Ein leichter Schneeschauer verdeckt starken Schneefall nicht mehr.
+- Nicht geprüft: echte Geräte, VoiceOver, Safari.
+
 ## MID v0.9.85.696 · 2026-12-25 · Gemessene Schneehöhen je Höhenstufe, 14-Tage-Diagramm in voller Breite
 
 - #1422 (Entfall der Einzeldiagramme einschließlich Wind und Sonne vom Projekteigentümer am 25.12.2026 bestätigt), #1426.

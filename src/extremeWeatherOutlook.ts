@@ -48,7 +48,7 @@ export type ExtremeOutlookThresholds={
  wind:{unit:string;terrainBands:Array<{id:string;label:string;maxElevationM:number|null;levels:number[]}>};
  snow:{unit:string;windows:number[];terrainMultipliers:Record<string,number>;mountainAboveM?:number;levels:Array<{intensity:number;values:Record<string,number>;mountainValues?:Record<string,number>}>};
  ice:{unit:string;levels:Array<{intensity:number;value:number;durationHours?:number}>};
- thunderstorm:{capeJkg:number[];lapseRateKkm:number[];shearMs:number[];hailCm:number[];note:string};
+ thunderstorm:{capeJkg:number[];lapseRateKkm:number[];shearMs:number[];companions?:{gustKmh:number[];rainMm:(number|null)[]};note:string};
 };
 
 export type ExtremeWeatherOutlook={
@@ -77,7 +77,7 @@ export const EXTREME_HAZARDS:Array<{id:ExtremeHazardId;label:string;shortLabel:s
  {id:'overall',label:'Gesamtlage',shortLabel:'Gesamt',description:'Je Rasterfeld das stärkste Signal'},
  {id:'thunderstorm',label:'Gewitter',shortLabel:'Gewitter',description:'Konvektion, Hagel, Downburst und Gewitterregen'},
  {id:'rain',label:'Stark-/Dauerregen',shortLabel:'Regen',description:'Regen in 1, 6, 12 und 24 Stunden'},
- {id:'wind',label:'Sturm',shortLabel:'Sturm',description:'Böen mit höhenabhängiger Exposition'},
+ {id:'wind',label:'Sturm',shortLabel:'Sturm',description:'Böen nach den DWD-Stufen'},
  {id:'snow',label:'Schnee',shortLabel:'Schnee',description:'Neuschnee in 6, 12 und 24 Stunden'},
  {id:'ice',label:'Eisregen',shortLabel:'Eisregen',description:'Gefrierender Regen mit Glatteis; überfrierende Nässe und Schneeglätte sind nicht enthalten'}
 ];
@@ -191,7 +191,9 @@ export function extremeThresholdMetricsForSignal(thresholds:ExtremeOutlookThresh
  }else if(signal.hazard==='ice'){
   const level=thresholds.ice.levels[intensity-1];metrics.thresholdGlazeMm=level?.value;metrics.thresholdDurationHours=level?.durationHours;
  }else{
-  metrics.thresholdCapeJkg=thresholds.thunderstorm.capeJkg[intensity-1];metrics.thresholdLapseRateKkm=thresholds.thunderstorm.lapseRateKkm[intensity-1];metrics.thresholdShearMs=thresholds.thunderstorm.shearMs[intensity-1];metrics.thresholdHailCm=thresholds.thunderstorm.hailCm[intensity-1];
+  metrics.thresholdCapeJkg=thresholds.thunderstorm.capeJkg[intensity-1];metrics.thresholdLapseRateKkm=thresholds.thunderstorm.lapseRateKkm[intensity-1];metrics.thresholdShearMs=thresholds.thunderstorm.shearMs[intensity-1];
+  const companions=thresholds.thunderstorm.companions,basis=metrics[`thunder${levelKey}Basis`];
+  metrics.thresholdCompanionGustKmh=basis==='gust'?companions?.gustKmh[intensity-1]:undefined;metrics.thresholdCompanionRainMm=basis==='rain'?companions?.rainMm[intensity-1]??undefined:undefined;
  }
  metrics.thresholdProbability=probability;return metrics;
 }
