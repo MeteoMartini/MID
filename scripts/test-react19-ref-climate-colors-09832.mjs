@@ -23,11 +23,8 @@ assert.ok(portal.includes('anchorRef:RefObject<HTMLElement|null>'), 'Gemeinsame 
 assert.ok(radar.includes('AppPortalPopover anchorRef={focusLayersButtonRef}'), 'Radar nutzt für die Ebenenauswahl weiterhin die gemeinsame viewportfeste Portalprimitive.');
 
 assert.ok(foundation.includes('--param-temperature-max-climate:var(--param-temperature-max)'), 'Klima-Tmax muss den kanonischen MID-Tmax-Farbtoken verwenden.');
-assert.ok(climate.includes('className={`climate-windrose mode-${mode}`}'), 'Windrose braucht Wind-/Böen-Modusklasse für semantische Farben.');
-assert.ok(climate.includes('className="wind-value"'), 'Klimawindwerte brauchen den MID-Wind-Farbtoken-Hook.');
-assert.ok(climate.includes('className="gust-value"'), 'Klimaböen brauchen den MID-Böen-Farbtoken-Hook.');
-assert.ok(modern.includes('.climate-wind-switch button.wind.active{color:var(--param-wind)}'), 'Wind-Umschalter muss MID-Windfarbe nutzen.');
-assert.ok(modern.includes('.climate-wind-switch button.gust.active{color:color-mix(in srgb,var(--param-gust) 40%,var(--text))}'), 'Böen-Umschalter muss MID-Böenfarbe nutzen.');
-assert.ok(modern.includes('.climate-windrose.mode-gust .climate-wind-center{fill:var(--param-gust)!important}'), 'Böenwindrose muss MID-Böenfarbe nutzen.');
+const climateCss=await readFile(new URL('../src/design-recoding/Climate.module.css',import.meta.url),'utf8');
+assert.ok(climate.includes('data-climate-windrose={mode}')&&climateCss.includes('[data-climate-windrose]{--rose:var(--param-wind)')&&climateCss.includes('[data-climate-windrose=gust]{--rose:var(--param-gust)}'), 'Windrose muss MID-Wind- und Böenfarbe nutzen.');
+assert.ok(climate.includes('data-climate-wind={mode}')&&climate.includes('data-climate-wind="gust"')&&climateCss.includes('[data-climate-wind=gust]{color:color-mix(in srgb,var(--param-gust) 40%,var(--text))}'), 'Klimawind- und Böenwerte brauchen die MID-Farbtoken.');
 
 console.log('MID React-19-Ref-Freigabefix und Klima-Farbvertrag geprüft.');

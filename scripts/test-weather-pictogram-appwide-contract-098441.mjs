@@ -41,7 +41,7 @@ assert.ok(ensemble.includes("if([96,99].includes(code))return'solid'"),'Ensemble
 // 2) WMO 76/78/79 are distinct.
 assert.ok(pictogram.includes("if(c===76)return'ice-crystals';")&&pictogram.includes("if(c===78)return'snow-stars';")&&pictogram.includes("if(c===79)return'ice-pellets';"),'76/78/79 müssen getrennte Piktogrammfamilien besitzen.');
 assert.ok(precipitation.includes("76:'iceCrystals',77:'snowGrains',78:'snowStars',79:'icePellets'"),'Niederschlagskern muss 76/77/78/79 getrennt typisieren.');
-assert.ok(phaseColor.includes("type==='snowStars'||type==='iceCrystals'||type==='icePellets'"),'Neue feste Sonderphasen müssen die hellblaue Schnee/Eis-Farbfamilie verwenden.');
+assert.ok(phaseColor.includes("type==='snowStars'||type==='iceCrystals'||type==='icePellets'"),'Neue feste Sonderphasen müssen die Schnee/Eis-Farbfamilie verwenden.');
 assert.ok(app.includes("snowStars:{label:'Schneesterne'")&&app.includes("iceCrystals:{label:'Eisnadeln'")&&app.includes("icePellets:{label:'Eiskörner'"),'Detaillegende muss 78/76/79 vollständig kennen.');
 assert.ok(meteogram.includes("snowStars:{short:'SN'")&&meteogram.includes("iceCrystals:{short:'IC'")&&meteogram.includes("icePellets:{short:'PL'"),'Meteogramm muss 78/76/79 vollständig kennen.');
 

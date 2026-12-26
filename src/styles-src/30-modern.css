@@ -12,15 +12,10 @@
 @media(max-width:700px){:is(.navigation-concept-settings){padding:12px}}
 
 /* MID v0.9.80.4 · Klima: interaktive Werte, Bedeckungsanteile und geschichtete Windrose. */
-.climate-chart [role=button]{cursor:pointer;outline:none}.climate-chart-hit{fill:transparent;stroke:transparent}.climate-chart [role=button]:hover .climate-chart-hit,.climate-chart [role=button]:focus-visible .climate-chart-hit,.climate-chart [role=button].selected .climate-chart-hit{fill:color-mix(in srgb,var(--primary) 7%,transparent);stroke:color-mix(in srgb,var(--primary) 32%,transparent);stroke-width:1}
-.climate-value-overlay{pointer-events:none}
-.climate-wind-sector{stroke-width:14}.climate-wind-sector.speed-0,.climate-wind-legend .speed-0 i{stroke:#b8d7ca;background:#b8d7ca}.climate-wind-sector.speed-1,.climate-wind-legend .speed-1 i{stroke:#70b89b;background:#70b89b}.climate-wind-sector.speed-2,.climate-wind-legend .speed-2 i{stroke:#278d68;background:#278d68}.climate-wind-sector.speed-3,.climate-wind-legend .speed-3 i{stroke:#145b49;background:#145b49}.climate-wind-legend{display:flex;justify-content:center;gap:5px 9px;margin:-3px 0 4px}.climate-wind-legend span{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-weight:650}.climate-wind-legend i{width:9px;height:9px;border-radius:3px}
 
 /* v0.9.80.0 Klima */
-.climate-panel{display:grid;gap:16px;padding:2px}.climate-controls{display:flex;align-items:end;padding:12px;border:1px solid var(--border);border-radius:15px;background:var(--s2)}.climate-controls label{display:grid;gap:5px;min-width:128px}.climate-controls label>span{font-weight:650;color:var(--muted);text-transform:uppercase}.climate-controls select{min-height:42px;padding:0 32px 0 11px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-weight:650}.climate-presets{display:flex;gap:6px;margin-left:auto}.climate-presets button,.climate-panel .error button{min-height:42px;padding:0 11px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-size:.75rem;font-weight:650}.climate-presets button:hover{border-color:var(--primary);color:var(--primary)}.climate-state{display:grid;place-items:center;gap:7px;min-height:180px;color:var(--muted);text-align:center}.climate-state svg{color:var(--primary)}.climate-state strong{color:var(--text)}.climate-main-chart,.climate-wind-card{padding:13px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}.climate-main-chart>header,.climate-wind-card>header{display:flex;justify-content:space-between;align-items:center}.climate-main-chart header div:first-child,.climate-wind-card header div{display:grid;gap:2px}.climate-main-chart header small,.climate-wind-card header small{color:var(--muted)}.climate-legend{display:flex;gap:8px;font-weight:650}.climate-legend span::before{content:"";display:inline-block;width:11px;height:3px;margin-right:4px;border-radius:9px;vertical-align:middle;background:currentColor}.climate-legend .max{color:var(--param-temperature-max-climate,#a86d16)}.climate-legend .mean{color:var(--param-temperature-mean-climate,#c17b2a)}.climate-legend .min{color:var(--param-temperature-min-climate,#6c61a8)}.climate-legend .rain{color:var(--param-precipitation,#2f7dcc)}.climate-chart{overflow:visible}.climate-chart text{fill:var(--muted);text-anchor:middle}.climate-chart .climate-axis-label{text-anchor:start}.climate-grid line{stroke:var(--border);stroke-width:1}.climate-chart path{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.climate-temp-max{stroke:var(--param-temperature-max-climate,#a86d16)}.climate-temp-mean{stroke:var(--param-temperature-mean-climate,#c17b2a)}.climate-temp-min{stroke:var(--param-temperature-min-climate,#6c61a8)}.climate-rain-bar{fill:var(--param-precipitation,#2f7dcc);opacity:.72}.climate-wind-card>header{justify-content:flex-start}.climate-wind-card>header>svg{color:var(--param-wind,#54788c)}.climate-windrose{display:grid;place-items:center}.climate-windrose circle{fill:none;stroke:var(--border)}.climate-windrose text{fill:var(--muted);font-size:11px;font-weight:800;text-anchor:middle}.climate-wind-sector{stroke:var(--param-wind,#54788c);stroke-linecap:round;opacity:.68}.climate-wind-center{fill:var(--param-wind,#54788c)!important;stroke:none!important}.climate-windrose small{color:var(--muted);text-align:center}.climate-month-grid article{display:grid;gap:8px;padding:10px;border:1px solid var(--border);border-radius:13px;background:var(--surface)}.climate-month-grid header{display:flex;align-items:center;justify-content:space-between;gap:6px}.climate-month-grid header span{padding:4px 6px;border-radius:7px;color:var(--text)}.climate-month-grid article>div{display:flex;gap:9px;font-size:.875rem}.climate-month-grid .tmax{color:var(--param-temperature-max-climate,#a86d16)}.climate-month-grid .tmean{color:var(--param-temperature-mean-climate,#c17b2a)}.climate-month-grid .tmin{color:var(--param-temperature-min-climate,#6c61a8)}.climate-month-grid article>small{color:var(--muted);line-height:1.35}.climate-panel>footer{display:flex;gap:8px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--primary) 5%,var(--s2));color:var(--muted);line-height:1.45}.climate-panel>footer svg{flex:0 0 auto;color:var(--primary)}
-@media(max-width:900px){.climate-visual-grid{grid-template-columns:1fr}.climate-wind-card{display:grid;grid-template-columns:auto 1fr;align-items:center}}
-@media(max-width:620px){.climate-controls{display:grid;grid-template-columns:1fr 1fr}.climate-controls label{min-width:0}.climate-presets{grid-column:1/-1;margin:0;display:grid;grid-template-columns:repeat(3,1fr)}.climate-presets button{padding:0 5px}.climate-main-chart{padding:9px}.climate-wind-card{display:block}.climate-month-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:850px) and (orientation:landscape){.climate-wind-card{display:block}}
+.climate-panel{display:grid;gap:16px;padding:2px}.climate-controls{display:flex;align-items:end;padding:12px;border:1px solid var(--border);border-radius:15px;background:var(--s2)}.climate-controls label{display:grid;gap:5px;min-width:128px}.climate-controls label>span{font-weight:650;color:var(--muted);text-transform:uppercase}.climate-controls select{min-height:42px;padding:0 32px 0 11px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-weight:650}.climate-presets{display:flex;gap:6px;margin-left:auto}.climate-presets button,.climate-panel .error button{min-height:42px;padding:0 11px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-size:.75rem;font-weight:650}.climate-presets button:hover{border-color:var(--primary);color:var(--primary)}.climate-state{display:grid;place-items:center;gap:7px;min-height:180px;color:var(--muted);text-align:center}.climate-state svg{color:var(--primary)}.climate-state strong{color:var(--text)}.climate-panel>footer{display:flex;gap:8px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--primary) 5%,var(--s2));color:var(--muted);line-height:1.45}.climate-panel>footer svg{flex:0 0 auto;color:var(--primary)}
+@media(max-width:620px){.climate-controls{display:grid;grid-template-columns:1fr 1fr}.climate-controls label{min-width:0}.climate-presets{grid-column:1/-1;margin:0;display:grid;grid-template-columns:repeat(3,1fr)}.climate-presets button{padding:0 5px}}
 @media(prefers-reduced-motion:reduce){.dashboard-bottom-tabs button,.dashboard-bottom-tabs button::before{transition:none!important}}
 .forecast-inline-detail-temp{background-image:none!important}
 .forecast-inline-detail-temp small{color:currentColor!important}
@@ -322,7 +317,7 @@
 .cockpit-weather-profile .wind-line{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.cockpit-weather-profile .gust-line{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:9 4;opacity:.96}
 .cockpit-weather-profile .pressure-line{fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;opacity:.98;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 1.2px color-mix(in srgb,var(--profile-pressure) 34%,transparent))}.cockpit-weather-profile .pressure-point{stroke:color-mix(in srgb,var(--mg-plot) 82%,white);stroke-width:.85;vector-effect:non-scaling-stroke;opacity:.98}.cockpit-weather-profile .pressure-point.active{stroke-width:1.45;filter:drop-shadow(0 0 2.5px color-mix(in srgb,var(--profile-pressure) 68%,transparent))}
 .cockpit-weather-profile .cloud-opacity-band{stroke:none;shape-rendering:geometricPrecision;pointer-events:auto}
-.cockpit-weather-profile .cloud-layer-label{fill:var(--mg-text);opacity:.9}.cockpit-weather-profile .cloud-layer-label.total{opacity:.76}.cockpit-weather-profile .thermal-feel-band,.cockpit-weather-profile .impact-band{stroke:rgba(255,255,255,.12);stroke-width:.45;shape-rendering:geometricPrecision}.cockpit-weather-profile .thermal-feel-band.active,.cockpit-weather-profile .impact-band.active{stroke:#fff;stroke-width:1.8;filter:drop-shadow(0 0 3px rgba(255,255,255,.42))}.cockpit-weather-profile .temperature-line{stroke-width:2.75}.cockpit-weather-profile .apparent-line{stroke-width:1.9}.cockpit-weather-profile .selected-time-line{stroke:#9ad0ff;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 2px rgba(154,208,255,.35))}.cockpit-weather-profile .selected-time-value-pill rect{fill:var(--mg-tooltip);stroke:color-mix(in srgb,currentColor 42%,var(--mg-tooltip-border))}.cockpit-weather-profile .selected-time-value-pill text{fill:currentColor;font-variant-numeric:tabular-nums}.cockpit-weather-profile .selected-time-value-pill.temperature{color:var(--text)}.cockpit-weather-profile .selected-time-value-pill.precipitation{color:color-mix(in srgb,var(--param-precipitation) 40%,var(--text))}.cockpit-weather-profile .selected-time-value-pill.wind{color:var(--param-wind)}.cockpit-weather-profile .selected-time-value-pill.pressure{color:var(--param-pressure)}.cockpit-weather-profile .selected-time-value-pill.cloud{color:var(--param-cloud)}.cockpit-weather-profile .profile-wind-direction-arrow{filter:drop-shadow(0 0 1px rgba(0,0,0,.28))}.cockpit-weather-profile .profile-wind-direction-arrow .wind-arrow-halo{fill:none;stroke:color-mix(in srgb,var(--mg-plot) 96%,#04131f);stroke-width:3.35;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}.cockpit-weather-profile .profile-wind-direction-arrow .wind-arrow-core{fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.cockpit-weather-profile .cloud-layer-label{fill:var(--mg-text);opacity:.9}.cockpit-weather-profile .cloud-layer-label.total{opacity:.76}.cockpit-weather-profile .thermal-feel-band,.cockpit-weather-profile .impact-band{stroke:rgba(255,255,255,.12);stroke-width:.45;shape-rendering:geometricPrecision}.cockpit-weather-profile .thermal-feel-band.active,.cockpit-weather-profile .impact-band.active{stroke:#fff;stroke-width:1.8;filter:drop-shadow(0 0 3px rgba(255,255,255,.42))}.cockpit-weather-profile .temperature-line{stroke-width:2.75}.cockpit-weather-profile .apparent-line{stroke-width:1.9}.cockpit-weather-profile .selected-time-line{stroke:#9ad0ff;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 2px rgba(154,208,255,.35))}.cockpit-weather-profile .selected-time-value-pill rect{fill:var(--mg-tooltip);stroke:color-mix(in srgb,currentColor 42%,var(--mg-tooltip-border))}.cockpit-weather-profile .selected-time-value-pill text{fill:currentColor;font-variant-numeric:tabular-nums}.cockpit-weather-profile .selected-time-value-pill:is(.temperature,.thermal-feel,.impact){color:var(--text)}.cockpit-weather-profile .selected-time-value-pill.precipitation{color:color-mix(in srgb,var(--param-precipitation) 40%,var(--text))}.cockpit-weather-profile .selected-time-value-pill.wind{color:var(--param-wind)}.cockpit-weather-profile .selected-time-value-pill.pressure{color:var(--param-pressure)}.cockpit-weather-profile .selected-time-value-pill.cloud{color:var(--param-cloud)}.cockpit-weather-profile .profile-wind-direction-arrow{filter:drop-shadow(0 0 1px rgba(0,0,0,.28))}.cockpit-weather-profile .profile-wind-direction-arrow .wind-arrow-halo{fill:none;stroke:color-mix(in srgb,var(--mg-plot) 96%,#04131f);stroke-width:3.35;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}.cockpit-weather-profile .profile-wind-direction-arrow .wind-arrow-core{fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .cockpit-weather-profile .cockpit-meteogram-pro__svg-weather>.mid-weather-pictogram{filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 1px 2px rgba(0,0,0,.18))}
 .cockpit-weather-profile .cockpit-meteogram-pro__legend i.dewpoint{width:24px;height:2px;border:0;background:repeating-linear-gradient(90deg,var(--profile-dew) 0 2px,transparent 2px 7px)}.cockpit-weather-profile .cockpit-meteogram-pro__legend i.probability{width:24px;height:2px;border:0;background:repeating-linear-gradient(90deg,var(--profile-prob) 0 4px,transparent 4px 7px)}.cockpit-weather-profile .cockpit-meteogram-pro__legend i.gust{width:24px;height:2px;border:0;background:repeating-linear-gradient(90deg,var(--profile-gust) 0 9px,transparent 9px 13px)}.cockpit-weather-profile .cockpit-meteogram-pro__legend i.pressure{width:24px;height:0;border-top:2px solid var(--profile-pressure)}.cockpit-weather-profile .cockpit-meteogram-pro__legend i.thermal-feel{width:24px;height:7px;border-radius:999px;background:linear-gradient(90deg,#67489b,#4c96d7,#48a96f,#e7c744,#ef963b,#e34d4d,#9b59c6)}.cockpit-weather-profile .cockpit-meteogram-pro__legend i.cloud{width:22px;height:10px;border-radius:3px;background:repeating-linear-gradient(180deg,color-mix(in srgb,var(--mg-plot) 96%,white) 0 2px,color-mix(in srgb,var(--profile-cloud) 26%,white) 2px 4px,color-mix(in srgb,var(--profile-cloud) 54%,white) 4px 7px,color-mix(in srgb,var(--profile-cloud) 84%,white) 7px 10px)}.cockpit-weather-profile .cockpit-meteogram-pro__legend i.impact{width:24px;height:7px;border-radius:999px;background:linear-gradient(90deg,#48a96f,#e6c229,#ef8d32,#e74a4a,#9b59c6)}
 .cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dt i.cloud{background:linear-gradient(135deg,color-mix(in srgb,var(--profile-cloud) 12%,white),color-mix(in srgb,var(--profile-cloud) 88%,white))}.cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dt i.thermal-feel{background:linear-gradient(135deg,#4c96d7,#48a96f,#ef963b,#e34d4d)}.cockpit-weather-profile .cockpit-meteogram-pro__tooltip-content dt i.impact{background:linear-gradient(135deg,#48a96f,#e6c229,#ef8d32,#e74a4a,#9b59c6)}
@@ -370,22 +365,12 @@
 
 /* MID v0.9.33.0 · Langfrist / saisonaler Modellvergleich */
 .long-range-panel{display:grid;gap:12px;padding:2px 0}
-.long-range-subsection{display:grid;gap:10px;padding:10px;border:1px solid color-mix(in srgb,var(--border) 76%,transparent);border-radius:15px;background:color-mix(in srgb,var(--panel) 92%,transparent)}
-.long-range-subsection.weather-trend-subsection{border-color:color-mix(in srgb,#42bff5 28%,var(--border));background:color-mix(in srgb,#42bff5 3%,var(--panel))}
-.long-range-subsection.seasonal-forecast-subsection{border-color:color-mix(in srgb,#f2b84b 25%,var(--border));background:color-mix(in srgb,#f2b84b 2.5%,var(--panel))}
 
-.long-range-models>header span{color:#42bff5;font-size:.75rem;font-weight:650;letter-spacing:.17em}.long-range-models h4{margin:0;color:var(--text);line-height:1.15}
-.long-range-info,.long-range-error{padding:10px 12px;border:1px solid color-mix(in srgb,var(--border) 78%,transparent);border-radius:13px;background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--muted);font-size:.75rem;line-height:1.4}.long-range-info p{margin:0}.long-range-info small{display:block;margin-top:5px}.long-range-error{display:grid;gap:3px}.long-range-error strong{color:#e76666}
-.long-range-model-selector{display:flex;gap:6px;overflow-x:auto;padding:1px 0 2px;scrollbar-width:none}.long-range-model-selector::-webkit-scrollbar{display:none}.long-range-model-selector button{font-size:.875rem;font-weight:600;display:grid;gap:1px;flex:0 0 auto;min-width:145px;padding:7px 9px;border:1px solid color-mix(in srgb,var(--border) 74%,transparent);border-radius:11px;background:color-mix(in srgb,var(--panel) 90%,transparent);color:var(--text);text-align:left;cursor:pointer}.long-range-model-selector button.active{border-color:color-mix(in srgb,#42bff5 58%,var(--border));background:color-mix(in srgb,#42bff5 9%,var(--panel))}.long-range-model-selector b{font-size:.75rem}.long-range-model-selector small{font-size:.75rem;color:var(--muted)}
-.long-range-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.long-range-grid>article{display:grid;gap:7px;min-width:0;padding:10px;border:1px solid color-mix(in srgb,var(--border) 80%,transparent);border-radius:15px;background:linear-gradient(145deg,color-mix(in srgb,var(--panel) 94%,#fff 6%),color-mix(in srgb,var(--panel) 92%,transparent))}.long-range-grid article>header{display:flex;align-items:flex-start;gap:8px}.long-range-grid article>header>svg{flex:0 0 auto;color:#42bff5}.long-range-grid article>header>div{display:grid;gap:2px;min-width:0}.long-range-grid article>header strong{font-size:.875rem;color:var(--text)}.long-range-grid article>header small{color:var(--muted);font-size:.75rem;line-height:1.3}.long-range-grid article>footer{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:.75rem}
-.long-range-chart{width:100%;min-width:0;overflow-x:hidden;border-radius:10px;background:color-mix(in srgb,var(--surface) 64%,transparent)}.long-range-chart svg{display:block;width:100%;max-width:100%;min-width:0;height:auto}.long-range-chart .grid{stroke:color-mix(in srgb,var(--border) 48%,transparent);stroke-width:1}.long-range-chart .zero{stroke:color-mix(in srgb,var(--text) 48%,transparent);stroke-width:1.35}.long-range-chart .vertical-grid{stroke:color-mix(in srgb,var(--border) 28%,transparent);stroke-width:1}.long-range-chart .axis-label,.long-range-chart .month-label{fill:var(--muted);font:800 10px/1 Inter,ui-sans-serif,system-ui,sans-serif}.long-range-scale{display:grid;grid-template-columns:auto minmax(42px,1fr) auto minmax(42px,1fr) auto;align-items:center;padding:3px 8px 5px;color:var(--muted);font-weight:650}.long-range-scale i{height:5px;border-radius:999px}.long-range-scale.temperature i:first-of-type{background:linear-gradient(90deg,#24439b,#78b7df,#d7e8f3)}.long-range-scale.temperature i:last-of-type{background:linear-gradient(90deg,#f4c6b8,#db4c48,#a71930)}.long-range-scale.precipitation i:first-of-type{background:linear-gradient(90deg,#8c510a,#dfc27d,#f1dfb5)}.long-range-scale.precipitation i:last-of-type{background:linear-gradient(90deg,#c7e9df,#35978f,#2166ac)}
-.long-range-models{display:grid;gap:9px;padding:11px;border:1px solid color-mix(in srgb,var(--border) 78%,transparent);border-radius:15px;background:color-mix(in srgb,var(--panel) 91%,transparent)}.long-range-models>header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.long-range-models>header>div{display:grid;gap:2px}.long-range-models h4{font-size:.875rem}.long-range-models a{display:inline-flex;align-items:center;gap:4px;color:#42bff5;font-size:.75rem;font-weight:650;text-decoration:none}.long-range-model-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}.long-range-model-strip article{display:grid;gap:2px;min-width:0;padding:8px 9px;border-radius:11px;border:1px solid color-mix(in srgb,var(--border) 68%,transparent);background:color-mix(in srgb,var(--surface) 68%,transparent)}.long-range-model-strip strong{font-size:.75rem;color:var(--text)}.long-range-model-strip small,.long-range-model-strip span,.long-range-model-strip em{font-size:.75rem;color:var(--muted);font-style:normal}.long-range-model-strip span{font-weight:650;color:color-mix(in srgb,var(--text) 76%,var(--muted))}.long-range-method{padding:8px 9px;border-radius:10px;background:color-mix(in srgb,#42bff5 5%,var(--surface));color:var(--muted);font-size:.75rem;line-height:1.4}.long-range-method b{color:var(--text)}.long-range-method p{margin:2px 0 0}
-@media(max-width:760px){.long-range-grid{grid-template-columns:1fr}.long-range-models>header{align-items:flex-start;flex-direction:column}.long-range-chart svg{min-width:0}}
-@media(max-width:430px){.long-range-panel{gap:9px}.long-range-grid>article{padding:8px}.long-range-chart svg{min-width:0}.long-range-model-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.long-range-model-strip article{padding:7px}.long-range-models{padding:9px}}
-.long-range-overview{display:grid;gap:10px}.long-range-overview>header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.long-range-overview>header>div{display:grid;gap:2px}.long-range-overview strong{font-size:.875rem;color:var(--text)}.long-range-overview small{font-size:.75rem;color:var(--muted)}
-@media(max-width:430px){.long-range-overview>header{align-items:flex-start;flex-direction:column}}
-/* MID v0.9.35.0 · echtes Langfrist-Multi-Modell + Schneefallgrenzen-Ensemble */.long-range-overview{padding:10px;border:1px solid color-mix(in srgb,#42bff5 28%,var(--border));border-radius:15px;background:color-mix(in srgb,#42bff5 4%,var(--panel))}.long-range-chart .month-label{font-weight:850}
-@media(max-width:600px){.long-range-overview>header{align-items:flex-start;flex-direction:column}}
+.long-range-info{padding:10px 12px;border:1px solid color-mix(in srgb,var(--border) 78%,transparent);border-radius:13px;background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--muted);font-size:.75rem;line-height:1.4}.long-range-info p{margin:0}.long-range-info small{display:block;margin-top:5px}
+.long-range-chart{width:100%;min-width:0;overflow-x:hidden;border-radius:10px;background:color-mix(in srgb,var(--surface) 64%,transparent)}.long-range-chart svg{display:block;width:100%;max-width:100%;min-width:0;height:auto}.long-range-chart .grid{stroke:color-mix(in srgb,var(--border) 48%,transparent);stroke-width:1}.long-range-chart .zero{stroke:color-mix(in srgb,var(--text) 48%,transparent);stroke-width:1.35}.long-range-chart .vertical-grid{stroke:color-mix(in srgb,var(--border) 28%,transparent);stroke-width:1}.long-range-chart .axis-label,.long-range-chart .month-label{fill:var(--muted);font:800 10px/1 Inter,ui-sans-serif,system-ui,sans-serif}
+@media(max-width:760px){.long-range-chart svg{min-width:0}}
+@media(max-width:430px){.long-range-panel{gap:9px}.long-range-chart svg{min-width:0}}
+/* MID v0.9.35.0 · echtes Langfrist-Multi-Modell + Schneefallgrenzen-Ensemble */.long-range-chart .month-label{font-weight:850}
 /* MID v0.9.36.0 – Ensemble-Niederschlag: tägliche/kumulierte Ansicht */
 .rain-chart-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;min-width:0}.rain-chart-toolbar .rain-legend{margin:0;min-width:0;justify-content:flex-end}.rain-cumulative-toggle{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-height:30px;padding:5px 9px;border:1px solid var(--border);border-radius:999px;background:color-mix(in srgb,var(--surface) 82%,transparent);color:var(--muted);font:800 9px/1 inherit;letter-spacing:.01em;cursor:pointer;touch-action:manipulation}.rain-cumulative-toggle>span{position:relative;width:25px;height:14px;border-radius:999px;background:color-mix(in srgb,var(--text) 16%,transparent);transition:background .16s ease}.rain-cumulative-toggle>span::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.16);transition:transform .16s ease}.rain-cumulative-toggle.active{border-color:color-mix(in srgb,#1687d5 64%,var(--border));background:color-mix(in srgb,#1687d5 10%,var(--surface));color:var(--text)}.rain-cumulative-toggle.active>span{background:#1687d5}.rain-cumulative-toggle.active>span::after{transform:translateX(11px)}.rain-cumulative-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.rain-legend i.line.cumulative{width:18px;height:0;border-top:3px solid #1687d5}.rain-legend i.area.cumulative{width:18px;height:9px;border-radius:4px;background:color-mix(in srgb,#65b8e8 38%,transparent);border:1px solid color-mix(in srgb,#1687d5 62%,transparent)}.rain-legend i.area.cumulative.quartile{background:color-mix(in srgb,#1687d5 54%,transparent);border-color:color-mix(in srgb,#0f6da9 78%,transparent)}.ensemble-rain-plot.cumulative .ensemble-rain-axis-title-left{color:color-mix(in srgb,#1687d5 76%,var(--text))}
 
@@ -579,18 +564,11 @@ html[data-mid-density="comfortable"]{
  --mid-ui-card-pad:14px;
  --mid-ui-radius:16px;
 }
-.long-range-grid,.long-range-model-strip{gap:var(--mid-ui-card-gap)}
-.module-shell-toggle,.dashboard-section-nav-list button,.dashboard-section-config,.long-range-model-selector button,.long-range-legend-toggle{min-height:var(--mid-ui-touch);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.module-shell-toggle,.dashboard-section-nav-list button,.dashboard-section-config{min-height:var(--mid-ui-touch);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .app-portal-popover{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
-.long-range-model-selector{scrollbar-gutter:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
 .viewport-gate.ready{contain:layout style}
 .section-sticky-controls{position:sticky;top:calc(var(--mid-safe-top) + var(--mid-context-bar,0px) + 4px);z-index:34;min-width:0;border:1px solid color-mix(in srgb,var(--border) 72%,transparent);border-radius:calc(var(--mid-ui-radius) - 2px);background:color-mix(in srgb,var(--surface) 91%,transparent);box-shadow:0 7px 22px rgba(4,18,31,.09);backdrop-filter:blur(16px)}
-.long-range-controls{display:flex;align-items:center;gap:var(--mid-ui-gap);padding:6px}.long-range-controls .long-range-model-selector{flex:1 1 auto;min-width:0;padding:0}.long-range-legend-toggle{flex:0 0 auto;padding:7px 10px;border:1px solid color-mix(in srgb,#42bff5 28%,var(--border));border-radius:999px;background:color-mix(in srgb,var(--panel) 92%,transparent);color:var(--muted);font-weight:650;white-space:nowrap}.long-range-legend-toggle.active{border-color:color-mix(in srgb,#42bff5 58%,var(--border));background:color-mix(in srgb,#42bff5 10%,var(--panel));color:var(--text)}
-.long-range-dwd{display:grid;gap:9px;padding:var(--mid-ui-card-pad);border:1px solid color-mix(in srgb,#f2b84b 32%,var(--border));border-radius:var(--mid-ui-radius);background:linear-gradient(145deg,color-mix(in srgb,#f2b84b 5%,var(--panel)),color-mix(in srgb,var(--panel) 96%,transparent))}.long-range-dwd>header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.long-range-dwd>header>div{display:grid;gap:2px}.long-range-dwd>header span{color:#d89b27;font-weight:650;letter-spacing:.13em}.long-range-dwd h4{margin:0;color:var(--text);font-size:.875rem}.long-range-dwd p{margin:0;color:var(--muted)}.long-range-dwd>header>em{color:var(--muted);font-style:normal;white-space:nowrap}.long-range-dwd-periods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--mid-ui-card-gap)}.long-range-dwd-periods>article{display:grid;gap:7px;min-width:0;padding:9px;border:1px solid color-mix(in srgb,var(--border) 70%,transparent);border-radius:11px;background:color-mix(in srgb,var(--surface) 72%,transparent)}.long-range-dwd-periods article>header{display:grid;gap:1px}.long-range-dwd-periods article>header small{color:var(--muted)}.long-range-dwd-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.long-range-dwd-values>span{display:grid;gap:2px;min-width:0}.long-range-dwd-values small{color:var(--muted)}.long-range-dwd-values b{font-variant-numeric:tabular-nums}.long-range-dwd-values em{font-style:normal;font-weight:650}.long-range-dwd-values .quality-better{color:#3fae72}.long-range-dwd-values .quality-similar{color:var(--muted)}.long-range-dwd-values .quality-worse{color:#df6b6b}.long-range-dwd-values .quality-unknown{color:#d89b27}.long-range-dwd>footer,.long-range-dwd.pending>small{color:var(--muted)}
-.long-range-c3s-status{display:block;margin-top:2px;color:var(--muted)}.long-range-model-strip article.live{border-color:color-mix(in srgb,#39a96b 38%,var(--border));background:color-mix(in srgb,#39a96b 6%,var(--surface))}
-.density-compact .module-shell-toggle{padding:12px 14px}.density-compact .module-shell-content{padding:0 9px 9px}.density-compact .long-range-panel{gap:9px}.density-compact .long-range-grid>article,.density-compact .long-range-overview,.density-compact .long-range-models{padding:9px}.density-comfortable .module-shell-toggle{padding:17px 19px}.density-comfortable .module-shell-content{padding:0 15px 15px}.density-comfortable .long-range-panel{gap:14px}
-@media(max-width:820px){.long-range-dwd-periods{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:520px){.long-range-controls{align-items:stretch;flex-direction:column}.long-range-legend-toggle{align-self:flex-end;min-height:36px}.long-range-dwd-periods{grid-template-columns:1fr}.long-range-dwd>header{flex-direction:column}.long-range-dwd-values{grid-template-columns:1fr 1fr}}
+.density-compact .module-shell-toggle{padding:12px 14px}.density-compact .module-shell-content{padding:0 9px 9px}.density-compact .long-range-panel{gap:9px}.density-comfortable .module-shell-toggle{padding:17px 19px}.density-comfortable .module-shell-content{padding:0 15px 15px}.density-comfortable .long-range-panel{gap:14px}
 .trend-chart-toolbar.section-sticky-controls,.rain-chart-toolbar.section-sticky-controls,.wind-trend-toolbar.section-sticky-controls{padding:6px 8px;margin-inline:-2px}
 
 /* MID v0.9.41.2 · mobiles Temperatur-Ensemble-Tooltip: lesbare Metazeilen ohne Größenänderung */
@@ -1002,7 +980,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 .detaillegend i.pressureline{background:var(--param-pressure)!important}
 
 /* MID v0.9.77.25 – Season: kompakter Modell-Overlay statt Katalog-/Statuskarten */
-.long-range-model-comparison{display:grid;gap:10px}.long-range-model-overlay{display:grid;gap:9px;min-width:0}.long-range-model-overlay>header{display:flex;align-items:center;gap:8px}.long-range-model-overlay>header>div{display:grid;gap:2px}.long-range-model-overlay>header small{color:var(--muted)}.long-range-model-line-legend{display:flex;flex-wrap:wrap;gap:5px 10px;padding:0 4px 2px}.long-range-model-line-legend>span{display:grid;grid-template-columns:18px auto;grid-template-areas:"line label" "line meta";align-items:center;column-gap:5px;min-width:0}.long-range-model-line-legend i{grid-area:line;width:18px;height:0;border-top-width:2.5px;border-top-style:solid}.long-range-model-line-legend b{grid-area:label}.long-range-model-line-legend small{grid-area:meta;color:var(--muted)}.long-range-comparison-metric{max-width:430px}
+.long-range-model-line-legend{display:flex;flex-wrap:wrap;gap:5px 10px;padding:0 4px 2px}.long-range-model-line-legend>span{display:grid;grid-template-columns:18px auto;grid-template-areas:"line label" "line meta";align-items:center;column-gap:5px;min-width:0}.long-range-model-line-legend i{grid-area:line;width:18px;height:0;border-top-width:2.5px;border-top-style:solid}.long-range-model-line-legend b{grid-area:label}.long-range-model-line-legend small{grid-area:meta;color:var(--muted)}
 @media(max-width:760px){.long-range-model-line-legend{gap:5px 8px}.long-range-model-line-legend>span{grid-template-columns:15px auto}.long-range-model-line-legend i{width:15px}.long-range-model-line-legend b{font-size:.75rem}.long-range-model-line-legend small{font-size:.75rem}}
 
 
@@ -1035,7 +1013,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 .seven-day-curve-footer .weather-strip::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;border-radius:999px;transform:translateY(-50%);background:linear-gradient(90deg,#aeb3b9 0 34%,#ffc229 34% 100%)}
 .seven-day-curve-footer .weather-strip::after{content:"";position:absolute;top:50%;left:56%;width:26%;height:2.6px;border-radius:999px;transform:translateY(-50%);background:var(--param-precipitation)}
 
-@media(max-width:520px){.long-range-subsection{padding:8px;gap:8px}}
 
 
 /* MID 0.9.78.29 · 14-Tage-Best-Match bleibt bei laufendem Ensembleabruf sofort nutzbar. */
@@ -1519,13 +1496,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 .weatherwidget.modern.compact .widgetmeta-sun{display:flex!important;align-items:center;justify-content:center;min-height:26px;text-align:center}
 .weatherwidget.modern.compact .widgetmeta-sun>b{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:16px;line-height:1;white-space:nowrap}
 .weatherwidget.modern.compact .widgetmeta-sun>b>svg{flex:0 0 auto}
-:root[data-theme=light] .climate-temp-mean,:root[data-theme=light] .climate-legend .mean,:root[data-theme=light] .climate-month-grid .tmean{color:#111827;stroke:#111827}
-:root[data-theme=light] .climate-temp-min,:root[data-theme=light] .climate-legend .min,:root[data-theme=light] .climate-month-grid .tmin{color:#174f9e;stroke:#174f9e}
-.climate-value-overlay>rect{fill:var(--surface);fill-opacity:.985;stroke:color-mix(in srgb,var(--primary) 42%,var(--border));stroke-width:1;filter:drop-shadow(0 6px 14px rgba(0,0,0,.22))}
-.climate-value-overlay text{font-weight:820;paint-order:stroke fill;stroke:var(--surface);stroke-width:1.7px;stroke-linejoin:round}
-.climate-value-overlay .title{fill:var(--text);font-weight:650;stroke-width:2px}.climate-value-overlay .max{fill:var(--param-temperature-max-climate,#a86d16)}.climate-value-overlay .mean{fill:var(--param-temperature-mean-climate,#111827)}.climate-value-overlay .min{fill:var(--param-temperature-min-climate,#174f9e)}.climate-value-overlay .rain{fill:var(--param-precipitation,#2476c2);font-weight:650}
 .cockpit-weather-profile .probability-line,.adaptive-detail-chart .probability-line{stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:620px){.climate-value-overlay text{font-size:9px}.climate-value-overlay .title{font-size:.75rem}}
 
 /* MID v0.9.84.1 · neues Fünf-Bereiche-Konzept auf Smartphone, Querformat und Desktop. */
 @media(min-width:851px){
@@ -1560,28 +1531,8 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 .composite-advanced-fields>label:nth-of-type(3){display:none!important}
 
 /* MID v0.9.82.0 · Klima: optionale Böenwindrose, Extremböe und sichere Tooltip-Innenabstände. */
-.climate-value-overlay text{text-anchor:start!important}
-.climate-windrose{gap:7px}
-.climate-wind-switch{display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:3px;border:1px solid var(--border);border-radius:999px;background:var(--s2)}
-.climate-wind-switch button{padding:0 10px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:.75rem;font-weight:650;cursor:pointer}
-.climate-wind-switch button.active{background:var(--surface);color:var(--param-wind,#54788c);box-shadow:0 1px 3px rgba(0,0,0,.14)}
-.climate-wind-switch button:focus-visible{outline:2px solid color-mix(in srgb,var(--primary) 70%,transparent);outline-offset:2px}
 
 /* MID v0.9.83.2 · React-19-Freigabefix und Klima-Farbvertrag. */
-.climate-month-grid .wind-value,.climate-windrose .wind-value{color:var(--param-wind);font-weight:650}
-.climate-month-grid .gust-value,.climate-windrose .gust-value{color:color-mix(in srgb,var(--param-gust) 40%,var(--text));font-weight:650}
-.climate-wind-switch button.wind.active{color:var(--param-wind)}
-.climate-wind-switch button.gust.active{color:color-mix(in srgb,var(--param-gust) 40%,var(--text))}
-.climate-windrose.mode-wind .climate-wind-center{fill:var(--param-wind)!important}
-.climate-windrose.mode-gust .climate-wind-center{fill:var(--param-gust)!important}
-.climate-windrose.mode-wind .climate-wind-sector.speed-0,.climate-windrose.mode-wind .climate-wind-legend .speed-0 i{stroke:color-mix(in srgb,var(--param-wind) 32%,var(--surface));background:color-mix(in srgb,var(--param-wind) 32%,var(--surface))}
-.climate-windrose.mode-wind .climate-wind-sector.speed-1,.climate-windrose.mode-wind .climate-wind-legend .speed-1 i{stroke:color-mix(in srgb,var(--param-wind) 52%,var(--surface));background:color-mix(in srgb,var(--param-wind) 52%,var(--surface))}
-.climate-windrose.mode-wind .climate-wind-sector.speed-2,.climate-windrose.mode-wind .climate-wind-legend .speed-2 i{stroke:color-mix(in srgb,var(--param-wind) 76%,var(--surface));background:color-mix(in srgb,var(--param-wind) 76%,var(--surface))}
-.climate-windrose.mode-wind .climate-wind-sector.speed-3,.climate-windrose.mode-wind .climate-wind-legend .speed-3 i{stroke:var(--param-wind);background:var(--param-wind)}
-.climate-windrose.mode-gust .climate-wind-sector.speed-0,.climate-windrose.mode-gust .climate-wind-legend .speed-0 i{stroke:color-mix(in srgb,var(--param-gust) 32%,var(--surface));background:color-mix(in srgb,var(--param-gust) 32%,var(--surface))}
-.climate-windrose.mode-gust .climate-wind-sector.speed-1,.climate-windrose.mode-gust .climate-wind-legend .speed-1 i{stroke:color-mix(in srgb,var(--param-gust) 52%,var(--surface));background:color-mix(in srgb,var(--param-gust) 52%,var(--surface))}
-.climate-windrose.mode-gust .climate-wind-sector.speed-2,.climate-windrose.mode-gust .climate-wind-legend .speed-2 i{stroke:color-mix(in srgb,var(--param-gust) 76%,var(--surface));background:color-mix(in srgb,var(--param-gust) 76%,var(--surface))}
-.climate-windrose.mode-gust .climate-wind-sector.speed-3,.climate-windrose.mode-gust .climate-wind-legend .speed-3 i{stroke:var(--param-gust);background:var(--param-gust)}
 
 /* MID v0.9.84.31 · Forecast-entry audit: 90 min / 24 h / 7 d / 14 d / 46 d+ */
 .forecast-entry-head{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:15px 17px;border:1px solid color-mix(in srgb,var(--forecast-entry-accent,var(--primary)) 18%,var(--border));border-radius:19px;background:linear-gradient(145deg,color-mix(in srgb,var(--forecast-entry-accent,var(--primary)) 9%,var(--surface)),color-mix(in srgb,var(--surface) 97%,transparent));box-shadow:0 9px 24px rgba(7,17,31,.075)}
@@ -1852,26 +1803,26 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 
 /* MID v0.9.84.70 · App-weiter Designvertrag: alle Hauptansichten übernehmen dieselbe
    Mobile-/iPad-/Desktop-Hierarchie. Wissenschaftliche SVG-Beschriftungen bleiben separat. */
-:is(.climate-panel,.ensemble,.long-range-panel,.subseasonal-comparison,.extreme-outlook-panel,.short-term-forecast,.warnings-responsive-shell,.radar){
+:is(.climate-panel,.ensemble,.long-range-panel,.extreme-outlook-panel,.short-term-forecast,.warnings-responsive-shell,.radar){
  --mid-view-caption:var(--mid-text-micro);
  --mid-view-copy:var(--mid-text-sm);
  --mid-view-meta:var(--mid-text-xs);
 }
-:is(.climate-panel,.ensemble,.long-range-panel,.subseasonal-comparison,.extreme-outlook-panel,.short-term-forecast,.warnings-responsive-shell,.radar) small{
+:is(.climate-panel,.ensemble,.long-range-panel,.extreme-outlook-panel,.short-term-forecast,.warnings-responsive-shell,.radar) small{
  font-size:var(--mid-view-caption)!important;
  line-height:1.35;
 }
-:is(.climate-panel,.ensemble,.long-range-panel,.subseasonal-comparison,.extreme-outlook-panel,.short-term-forecast,.warnings-responsive-shell,.radar)
+:is(.climate-panel,.ensemble,.long-range-panel,.extreme-outlook-panel,.short-term-forecast,.warnings-responsive-shell,.radar)
  :is([class*="-meta"],[class*="-source"],[class*="-note"],[class*="-disclaimer"],[class*="-validity"],[class*="-status"]){
  font-size:max(var(--mid-view-caption),1em);
  line-height:1.4;
 }
-:is(.climate-panel,.ensemble,.long-range-panel,.subseasonal-comparison,.extreme-outlook-panel,.short-term-forecast,.warnings-responsive-shell,.radar)
+:is(.climate-panel,.ensemble,.long-range-panel,.extreme-outlook-panel,.short-term-forecast,.warnings-responsive-shell,.radar)
  :is(.section-sticky-controls,[class*="-toolbar"],[class*="-controls"],[class*="-actions"]) :is(button,summary,select){
  min-height:36px;
 }
 @media (hover:none),(pointer:coarse),(any-pointer:coarse){
- :is(.climate-panel,.ensemble,.long-range-panel,.subseasonal-comparison,.extreme-outlook-panel,.short-term-forecast,.warnings-responsive-shell,.radar)
+ :is(.climate-panel,.ensemble,.long-range-panel,.extreme-outlook-panel,.short-term-forecast,.warnings-responsive-shell,.radar)
   :is(.section-sticky-controls,[class*="-toolbar"],[class*="-controls"],[class*="-actions"]) :is(button,summary,select,a[href]){
   min-width:44px;
   min-height:44px;
@@ -1884,13 +1835,9 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 
 /* MID v0.9.84.70 · Visualisierungs-Audit Block 1: Klima, Meteogramm, Ensemble,
    7-Tage-Kurve und Langfrist. Achsen bleiben kompakter als normale UI-Texte, aber lesbar. */
-.climate-controls label>span,.climate-main-chart header small,.climate-wind-card header small,.climate-windrose small,.climate-month-grid article>small,.climate-panel>footer{font-size:var(--mid-text-micro)!important}
-.climate-legend,.climate-wind-legend span{font-size:.75rem!important}
-.climate-month-values{display:none;margin:.5rem 0 0;color:var(--muted);font-size:.75rem}.climate-month-values strong{color:var(--text);font-weight:650}.climate-chart text{font-size:10.5px}.climate-value-overlay text{font-size:10px}.climate-value-overlay .title{font-size:.75rem}
-.climate-month-grid header span{font-size:.75rem}
+.climate-controls label>span,.climate-panel>footer{font-size:var(--mid-text-micro)!important}
 @media(max-width:620px){
  .climate-presets button{font-size:.75rem!important}
- .climate-chart text{font-size:24px}.climate-value-overlay{display:none}.climate-month-values{display:block}
 }
 
 .meteogram-tooltip{font-size:11px!important;line-height:1.4;max-width:min(300px,82vw)}
@@ -1915,7 +1862,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  .seven-day-curve-axis-label,.seven-day-curve-day-label{font-size:8.5px}.seven-day-curve-time-label{font-size:8px}
  .seven-day-curve-overview>footer{font-size:10px}
 }
-.long-range-scale{font-size:.75rem;gap:7px;padding-block:5px}
 .long-range-model-line-legend b,.long-range-model-line-legend small{font-size:.75rem!important;line-height:1.2}
 
 /* Synoptik bleibt kartografisch dicht; Bedien- und Erklärungstext wird jedoch lesbar gehalten. */
@@ -2036,12 +1982,8 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 }
 
 /* Langfristige Quellen-/Statusblöcke waren trotz des ersten Visualisierungs-Audits noch historisch zu klein. */
-.long-range-dwd>header span,.long-range-dwd p,.long-range-dwd>header>em,
-.long-range-dwd-periods article>header small,.long-range-dwd-values small,.long-range-dwd-values em,
-.long-range-dwd>footer,.long-range-dwd.pending>small,.long-range-c3s-status{font-size:.75rem;line-height:1.4}
-.long-range-legend-toggle{font-size:.75rem}
 @media(any-pointer:coarse){
- .hour-chart-tooltip>header button,.hour-chart-tooltip.persistent>header button,.long-range-legend-toggle{min-width:44px;min-height:44px}
+ .hour-chart-tooltip>header button,.hour-chart-tooltip.persistent>header button{min-width:44px;min-height:44px}
 }
 
 /* MID v0.9.84.74 · geräteübergreifender Layout-/Tooltip-Audit.
@@ -2224,10 +2166,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 /* MID v0.9.84.76 · Design-Audit 4: auch kompakte Informations- und Navigationslabels bleiben lesbar.
    Reine Diagramm-/Kartenskalen bleiben von diesem Override bewusst ausgenommen. */
 
-.climate-wind-legend span{
-  font-size:.75rem!important;
-  line-height:1.25!important;
-}
 
 .thunder-place-section>header small,.thunder-place-section>header em,
 .thunder-place-pill,.thunder-place-group>header small,.thunder-place-row>span small,
@@ -2394,18 +2332,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 /* Langfrist-/Witterungstrend: Bedien- und Statuskopie darf nicht unter den
    gemeinsamen Mikrotextwert fallen. */
 :is(
- .long-range-dwd p,
- .long-range-dwd>header>em,
- .long-range-dwd-periods article>header small,
- .long-range-dwd-values small,
- .long-range-dwd-values em,
- .long-range-dwd>footer,
- .long-range-dwd.pending>small,
- .long-range-c3s-status,
- .subseasonal-model-selector b,
- .subseasonal-model-selector small,
- .subseasonal-metric-selector b,
- .subseasonal-metric-selector small,
  .model-usage-badge,
  .radar-nowcast-popover,
  .cockpit-model-run-row>small,
@@ -2415,8 +2341,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  font-size:var(--mid-text-micro)!important;
  line-height:1.3!important;
 }
-.long-range-dwd-periods article>header strong{font-size:.75rem!important;line-height:1.25!important}
-.long-range-dwd-values b{font-size:.75rem!important}
 .cockpit-model-run-button{font-size:var(--mid-text-micro)!important}
 
 /* iOS / dynamische Browserleisten: modale Flächen an das tatsächlich sichtbare

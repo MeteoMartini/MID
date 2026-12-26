@@ -1,3 +1,15 @@
+# MID v2026.12.26.4 · Klima und Langfristtrend klarer aufgebaut
+
+- Promovierte 2026.12.26.3: Main = mid-stable = Tag 976a3f363aac718a439cdad448ce3ffab943de8f.
+
+# MID v2026.12.26.3 · Niederschlagsarten klar unterscheidbar, Fluggefahren in Stufen
+
+- Promovierte 2026.12.26.2: Main = mid-stable = Tag 3b609ffc2f24f98d3946dd479653c239e5e93ae1.
+
+# MID v2026.12.26.2 · Technische Korrektur für künftige Updates
+
+- Promovierte 2026.12.26.1: Main = mid-stable = Tag 249721c13c113e63e9e0df0f763f9e76e4237536.
+
 # MID v2026.12.26.1 · Niederschlagsart auch am Rand des Modellgebiets
 
 - Promovierte v0.9.85.703: Main = mid-stable = Tag 2caf6384c117e0c7d56b25fc647b16a1fc7c0411.

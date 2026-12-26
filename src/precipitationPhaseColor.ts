@@ -1,18 +1,28 @@
 import type {PrecipType} from './precipitation';
 
-export type PrecipitationPhaseVisualKind='liquid'|'snow'|'mixed'|'storm';
+export type PrecipitationPhaseVisualKind='liquid'|'snow'|'mixed'|'freezing'|'storm';
 
+/** Eine Farbe je Niederschlagsart, wie in den Wetterkarten: Schneeregen orange, gefrierend rot, Gewitter magenta.
+ * Regen (blau) und Schnee (eistürkis) trennen sich auch in der Helligkeit und bleiben so bei Farbfehlsichtigkeit unterscheidbar. */
 export const PRECIPITATION_PHASE_COLORS={
   liquid:'var(--param-precipitation)',
   snow:'var(--param-precipitation-snow)',
   mixed:'var(--param-precipitation-mixed)',
+  freezing:'var(--param-precipitation-freezing)',
   storm:'var(--param-precipitation-storm)',
 } as const;
+
+/** Weitere Niederschlagsarten für die Legende, nur soweit sie im Diagramm vorkommen. */
+export function precipitationPhaseKeys(colors:Iterable<string>){
+  const present=new Set(colors);
+  return ([['snow','Schnee'],['mixed','Schneeregen'],['freezing','Gefrierend'],['storm','Gewitter']] as const).map(([kind,label])=>({label,color:PRECIPITATION_PHASE_COLORS[kind]})).filter(item=>present.has(item.color));
+}
 
 export function precipitationPhaseVisualKind(type:PrecipType):PrecipitationPhaseVisualKind{
   if(type==='snow'||type==='snowShowers'||type==='snowGrains'||type==='snowStars'||type==='iceCrystals'||type==='icePellets'||type==='graupelShowers')return'snow';
   if(type==='hailShowers'||type==='thunderstorm'||type==='thunderstormHail')return'storm';
-  if(type==='freezingRain'||type==='freezingDrizzle'||type==='sleet'||type==='sleetShowers'||type==='wintryAfterThunder')return'mixed';
+  if(type==='sleet'||type==='sleetShowers'||type==='wintryAfterThunder')return'mixed';
+  if(type==='freezingRain'||type==='freezingDrizzle')return'freezing';
   return'liquid';
 }
 
@@ -20,9 +30,9 @@ export function precipitationPhaseColor(type:PrecipType){return PRECIPITATION_PH
 
 export function precipitationPhaseColorLabel(type:PrecipType){
   const kind=precipitationPhaseVisualKind(type);
-  if(kind==='snow')return'Schnee/Graupel · hellblau';
-  if(type==='freezingRain'||type==='freezingDrizzle')return'Gefrierender flüssiger Niederschlag · violett';
-  if(kind==='mixed')return'Schneeregen / gemischter Niederschlag · violett';
-  if(kind==='storm')return'Gewitter/Graupel/Hagel · purpur';
+  if(kind==='snow')return'Schnee/Eis/Graupel · eistürkis';
+  if(kind==='freezing')return'Gefrierender Regen · rot';
+  if(kind==='mixed')return'Schneeregen / gemischter Niederschlag · orange';
+  if(kind==='storm')return'Gewitter/Hagel · magenta';
   return'Regen/Sprühregen/Schauer · blau';
 }

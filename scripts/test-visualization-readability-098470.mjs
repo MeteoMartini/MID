@@ -4,13 +4,10 @@ const modern=await readFile(new URL('../src/styles-src/30-modern.css',import.met
 const styles=await readFile(new URL('../src/styles.css',import.meta.url),'utf8');
 assert.match(modern,/MID v0\.9\.84\.70 · Visualisierungs-Audit Block 1/,'Visualisierungs-Audit fehlt');
 const contracts=[
- ['Klima-Achse',/\.climate-chart text\{font-size:10\.5px\}/],
- ['Klima-Legende',/\.climate-legend,\.climate-wind-legend span\{font-size:\.75rem!important\}/],
  ['Meteogramm-Tooltip',/\.meteogram-tooltip\{font-size:11px!important/],
  ['Ensemble-Tooltip',/\.ensemble-pro-tooltip,\.rain-tooltip,\.trend-tooltip\{font-size:11px!important/],
  ['7-Tage-Tag',/\.seven-day-curve-days>button>b\{font-size:11px\}/],
- ['7-Tage-Achse',/\.seven-day-curve-axis-label,\.seven-day-curve-day-label\{font-size:9px\}/],
- ['Langfrist-Skala',/\.long-range-scale\{font-size:\.75rem/]
+ ['7-Tage-Achse',/\.seven-day-curve-axis-label,\.seven-day-curve-day-label\{font-size:9px\}/]
 ];
 for(const [name,pattern] of contracts)assert.match(modern,pattern,`${name} wurde nicht lesbar standardisiert`);
 const modules=await Promise.all(['00-foundation.css','10-features.css','20-ensemble-composite.css','25-extreme-outlook.css','30-modern.css'].map(name=>readFile(new URL(`../src/styles-src/${name}`,import.meta.url),'utf8')));

@@ -2,6 +2,10 @@
 
 Die Selbstheilung wiederholt den Installer höchstens einmal und nur vollständig, wenn derselbe Git-Tree sein Source-Gate bestanden hat und keine Auslieferung begonnen hat. Ein zweiter Fehler bleibt HOLD. Von Hand wird weiterhin kein Installer gestartet oder wiederholt; vor einem HOLD-Befund das Ergebnis der Selbstheilung abwarten. Regeln und Belege: `docs/evidence/MID_INSTALLER_PROVEN_RERUN_2026_12_24.md`.
 
+## 2026.12.26.2 – Recovery nach abgewiesenem Reservierungsnamen
+
+Release-Bot `51950062208/1` stoppte für #1455 vor dem Anlegen der Merge-Reservierung, weil der Transport nur Versionen `0.x` zuließ. Main blieb gleich Stable, es gibt weder Reservierung noch Merge. #1456 ist ausschließlich an diesen Vorfall gebunden (`claimName2`, 14 Pfade). Belege und Grenzen: `docs/evidence/MID_CLAIM_NAME_2026_12_26_2.md`. Persönliche native Freigabe sowie frische Source-, A/B-, Signer-, Consumer-, Worker-, Pages-, Stable- und Kataloggates bleiben verbindlich. Lehre: Bei einem neuen Versionsformat auch jede Pfad-Zulassung im Transport mit dem neuen Format prüfen, nicht nur die Namensbildung.
+
 ## .694 – Recovery nach nicht anerkanntem öffentlichen Ausgangsstand
 
 Installer `51845376442` für Main `4ac7b1a887f1f8ef41bbb76d46c607a9a32feb08` scheiterte in beiden Versuchen (Original und einmalige Selbstheilung) vor dem Build an der Prüfung des veröffentlichten Stands .693. #1428 ist ausschließlich an diesen Vorfall gebunden (`pagesBaseline694`, zwölf Pfade). Belege und Grenzen: `docs/evidence/MID_PAGES_BASELINE_694_2026_12_25.md`. Persönliche native Freigabe sowie frische Source-, A/B-, Signer-, Consumer-, Worker-, Pages-, Stable- und Kataloggates bleiben verbindlich. Lehre: Nach einem Katalogfehler erst prüfen, ob der Installer den veröffentlichten Stand als Ausgangsstand anerkennt; vorher keinen Nachfolger auf Ready setzen.

@@ -205,6 +205,13 @@ try{
    const selectedHour=(await profile.locator('.mid-we-selected-heading strong').textContent()).trim();
    assert.equal(selectedHour,'So., 12.07. · 12:00','The real plot touch selects exactly the expected 12:00 hour');
    const plotTouch={method:'touchscreen.tap',target:'first rendered thermal-feel time cell',touchPoint,expectedHour:'12:00',selectedHour,exactReceiver:true,openedExpectedButton:true,overlayReset:overlayWasOpen?'Escape':'already closed'};
+   // Every lane answers the tap, thermal sensation and hazards included, at the tapped hour.
+   const pills=await profile.locator('.selected-time-value-pill').evaluateAll(nodes=>nodes.map(node=>({lane:[...node.classList].at(-1),text:node.textContent.trim()})));
+   assert.deepEqual(pills.map(pill=>pill.lane).filter(lane=>['temperature','thermal-feel','precipitation','wind','impact'].includes(lane)),['temperature','thermal-feel','precipitation','wind','impact']);
+   const thermalPill=pills.find(pill=>pill.lane==='thermal-feel').text;
+   assert.match(thermalPill,mode==='utci'||mode==='mixed'?/belastung/i:/UTCI nicht verfügbar/,`${mode}: thermal sensation value`);
+   const lineX=await profile.locator('.selected-time-line').evaluate(node=>node.getBoundingClientRect().x);
+   assert.ok(Math.abs(lineX-touchPoint.x)<=timeCellBox.width,'The value labels stand at the tapped hour');
    const svg=await profile.locator('svg.cockpit-meteogram-pro__svg').evaluate(element=>({
     invalid:[...element.querySelectorAll('*')].flatMap(node=>[...node.attributes].filter(attribute=>['d','x','y','x1','x2','y1','y2','cx','cy','width','height','transform','style'].includes(attribute.name)&&/NaN|Infinity|undefined/.test(attribute.value)).map(attribute=>`${node.tagName}:${attribute.name}=${attribute.value}`)),
     apparentPaths:[...element.querySelectorAll('path.apparent-line')].map(path=>path.getAttribute('d')||''),
