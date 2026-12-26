@@ -16,7 +16,7 @@ assert.match(app,/className="mountain-hourly-panel"/,'stündliches Höhenprognos
 assert.match(app,/<table className="mountain-hourly-grid"/,'stündliches Höhenraster fehlt');
 assert.match(app,/validateWindPair\(row\.wind,row\.gust\)/,'Wind- und Böendaten der Stundenansicht werden nicht plausibilisiert');
 const snowPanel=readFileSync(new URL('../src/MountainSnowPanel.tsx',import.meta.url),'utf8');
-assert.match(app,/data\.season==='winter'&&<MountainSnowPanel levels=\{data\.levels\}\/>/,'Schneelage je Höhenstufe fehlt im Winterprofil');
+assert.match(app,/data\.season==='winter'&&<MountainSnowPanel levels=\{data\.levels\} unit=\{unit\}\/>/,'Schneelage je Höhenstufe fehlt im Winterprofil');
 assert.match(snowPanel,/mountainDayAccumulation\(level\.weather,date,now\)\.snow/,'Neuschnee je Tag muss die gemeinsame Tagessumme verwenden');
 assert.match(snowPanel,/'Meldung des Skigebiets':'Gemessen'\}<\/b> · \{row\.station\.name\}, \{row\.station\.elevation\} m/,'Schneehöhe muss Art, Station und Messhöhe nennen');
 assert.ok(snowPanel.includes('Modellwert · keine passende Messstation in der Nähe')&&snowPanel.includes('Number.isFinite(level.modelSnowDepthCm)?level.modelSnowDepthCm:undefined'),'Modellschneedecke muss getrennt und mit Missing-Schutz dargestellt werden');

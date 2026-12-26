@@ -234,7 +234,7 @@ function MountainSki({loc,days,ensembleDays,rapidMinutes15,alerts,automaticHazar
   <ModuleHead title="Bergwetter" titleHidden description="Messwerte und Prognose je Höhenstufe" aside={<div className="mountain-title-actions"><div className="module-inline-segmented mountain-season-control" role="group" aria-label="Saisonprofil"><span>Modus</span>{(['auto','summer','winter'] as MountainSeason[]).map(value=><button key={value} type="button" className={config.season===value?'active':''} aria-pressed={config.season===value} onClick={()=>onConfigChange({season:value})}>{value==='auto'?'Auto':value==='summer'?'Sommer':'Winter'}</button>)}</div></div>}/>
   <div className="mountain-profile-summary"><span><MountainSnow size={16}/><b>{mountainSeasonLabel(data?.season??config.season)}</b><small>{mountainProfileCaption(config)}</small></span></div>
    {!data&&(loading||!error)?<MountainForecastLoading/>:error?<div className="error" role="alert">{error} <button type="button" onClick={()=>setRetryNonce(value=>value+1)}>Höhenprognose erneut laden</button></div>:data&&<>
-   {data.season==='winter'&&<MountainSnowPanel levels={data.levels}/>}
+   {data.season==='winter'&&<MountainSnowPanel levels={data.levels} unit={unit}/>}
    <MountainForecastOverview data={data} days={days} unit={unit} rapidMinutes15={rapidMinutes15}/>
    <section className="mountain-secondary-grid" aria-label="Weitere Berg- und Wintersportinformationen">
    <details className="mountain-extra-indicators">

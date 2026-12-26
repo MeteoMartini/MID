@@ -386,6 +386,8 @@ try{
    selectedStations.push(selected);
    const obs=JSON.parse(await evaluate(`JSON.stringify({snow:document.querySelector('[data-mid-view="mountain-snow"] tbody[data-role="${label==='Tal'?'valley':label==='Mitte'?'middle':'summit'}"]')?.innerText.replace(/\\s+/g,' ')||'',weather:document.querySelector('.mountain-station-weather')?.textContent||'',links:[...document.querySelectorAll('.mountain-station-measurements a')].map(node=>node.href)})`));
    assert.ok(label==='Mitte'?obs.snow.includes('Modellwert · keine passende Messstation in der Nähe')&&obs.snow.includes(' 34 '):obs.snow.includes('Gemessen ·')&&obs.snow.includes(label==='Tal'?' 0 ':' 136 '),`${label}: gemessene und modellierte Schneedecke müssen getrennt und eindeutig sein: ${JSON.stringify(obs)}`);
+   const conditions=await evaluate(`document.querySelector('[data-mid-view="mountain-snow"] [aria-label="Aktuelle Werte je Höhenstufe"] tbody[data-role="${label==='Tal'?'valley':label==='Mitte'?'middle':'summit'}"]')?.innerText.replace(/\\s+/g,' ')||''`);
+   assert.ok(label==='Mitte'?conditions.includes('Modellwerte · keine passende Wetterstation in der Nähe'):conditions.includes('Gemessen ·')&&conditions.includes(label==='Tal'?' 0° ':' −17° ')&&conditions.includes(' 0 %'),`${label}: aktuelle Mess- und Modellwerte müssen getrennt sein, echte Null bleibt sichtbar: ${conditions}`);
    assert.ok(obs.weather.includes('Feuchte 0 %')&&obs.weather.includes('Wind 0')&&obs.weather.includes('Windmaximum')&&obs.weather.includes('ungeprüfte Rohdaten'),`${label}: Wetterstationswerte/Null/Provenienz fehlen: ${JSON.stringify(obs)}`);
    assert.ok(obs.links.includes('https://creativecommons.org/licenses/by/4.0/'), 'Messwertlizenz fehlt');
 

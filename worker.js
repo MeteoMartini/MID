@@ -2225,7 +2225,7 @@ function alpineObservationRows(raw){
   if(p.operatorLicense!=null&&p.operatorLicense!=='CC BY 4.0'&&p.operatorLicense!=='CC-BY-4.0')return [];
   const [lon,lat,stationElevation]=c,ms=alpineObservationTime(p.date);
   if(alpineNumber(lat,-90,90)===undefined||alpineNumber(lon,-180,180)===undefined||alpineNumber(stationElevation,-500,9000)===undefined||ms===undefined)return [];
-  const depth=alpineNumber(p.HS,0,20),change=alpineNumber(p.HSD_24,-20,20),ta=alpineNumber(p.TA,190,340),rh=alpineNumber(p.RH,0,1),vw=alpineNumber(p.VW,0,120),vg=alpineNumber(p.VW_MAX,0,150);
+  const depth=alpineNumber(p.HS,0,20),change=alpineNumber(p.HSD_24,-20,20),ta=alpineNumber(p.TA,190,340),rh=alpineNumber(p.RH,0,1),iced=p.VW===0&&p.VW_MAX===0&&ta!==undefined&&ta<=275.15,vw=iced?undefined:alpineNumber(p.VW,0,120),vg=iced?undefined:alpineNumber(p.VW_MAX,0,150); // vereister Windmesser
   return [{stationId:id,stationName:p.name.trim(),stationElevation,lat,lon,operator:p.operator,provider:'ALBINA / Lawinen.report',qcLabel:'Rohdaten, nicht qualitätsgeprüft',observedAt:new Date(ms).toISOString(),valueCm:depth===undefined?undefined:depth*100,change24Cm:depth===undefined||change===undefined?undefined:change*100,temperatureC:ta===undefined?undefined:ta-273.15,humidityPercent:rh===undefined?undefined:rh*100,windKmh:vw===undefined?undefined:vw*3.6,windMaxKmh:vg===undefined||vw!==undefined&&vg<vw?undefined:vg*3.6}];
  });
 }
@@ -3492,7 +3492,10 @@ async function midPhaseJsonResponse(input,init={},timeoutMs=6000,budget=null){
  if(budget&&(ms<250||!budget.claim('provider')))throw Error('Phasen-Subrequestbudget erreicht; unbestätigte Zellen bleiben NoData');
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(new DOMException('Phase JSON body deadline','TimeoutError')),ms);
  try{
-  const response=await fetch(input,{...init,redirect:budget?'manual':init.redirect,signal:controller.signal});
+  let response=await fetch(input,{...init,redirect:budget?'manual':init.redirect,signal:controller.signal});
+  // The provider renames model directories by redirect. One hop on the same host, charged to the same budget and deadline.
+  const moved=budget&&[301,302,307,308].includes(response.status)?response.headers.get('location'):null,target=moved?new URL(moved,input):null;
+  if(target&&target.origin===new URL(input).origin&&budget.claim('provider'))response=await fetch(target.toString(),{...init,redirect:'manual',signal:controller.signal});
   rememberOpenMeteoQuota(response,origin);
   let payload={};
   try{payload=await response.json()}catch(error){if(controller.signal.aborted)throw error}
@@ -5124,6 +5127,22 @@ function mountainSnowAssign(points,rows,now){
  for(const {level,row} of pairs){const key=row.source+row.id;if(result[level]||used.has(key))continue;result[level]=row;used.add(key)}
  return result;
 }
+/** Aktuelle Stationswerte in °C, % und km/h. Mittel und Maximum exakt 0 bei Frost: sehr wahrscheinlich vereister Sensor, daher unbekannt. */
+function mountainWeatherReading(epoch,temperature,humidity,wind,gust){
+ const within=(value,low,high)=>{const n=number(value);return n!==undefined&&n>=low&&n<=high?n:undefined};
+ const t=within(temperature,-60,45),rh=within(humidity,0,100),iced=number(wind)===0&&number(gust)===0&&t!==undefined&&t<=2,mean=iced?undefined:within(wind,0,300),max=iced?undefined:within(gust,mean??0,400);
+ return Number.isFinite(epoch)&&(t!==undefined||mean!==undefined)?{epoch,temperature:t,humidity:rh,wind:mean,gust:max}:undefined;
+}
+/** Temperatur und Wind kommen je Höhenstufe von der jeweils passendsten Station, höchstens drei Stunden alt. */
+function mountainWeatherAssign(points,rows,now){
+ const pick=key=>{
+  const pairs=points.flatMap((point,level)=>rows.filter(row=>row.weather?.[key]!==undefined&&now-row.weather.epoch<=3*MOUNTAIN_SNOW_H&&now-row.weather.epoch>=-MOUNTAIN_SNOW_H).map(row=>({level,row,cost:mountainSnowCost(point,row)}))).filter(pair=>pair.cost<Infinity).sort((a,b)=>a.cost-b.cost),result=points.map(()=>undefined),used=new Set();
+  for(const {level,row} of pairs){const id=row.source+row.id;if(result[level]||used.has(id))continue;result[level]=row;used.add(id)}
+  return result.map(row=>row&&{name:row.name,elevation:row.elevation,epoch:row.weather.epoch,provider:MOUNTAIN_SNOW_SOURCES[row.source].provider,url:MOUNTAIN_SNOW_SOURCES[row.source].url,license:MOUNTAIN_SNOW_SOURCES[row.source].license,value:row.weather[key],...(key==='wind'?{gust:row.weather.gust}:{humidity:row.weather.humidity})});
+ };
+ const temperature=pick('temperature'),wind=pick('wind');
+ return points.map((_,level)=>({temperature:temperature[level],wind:wind[level]}));
+}
 function mountainSnowGeoSphereSeries(raw){
  const result=new Map(),times=Array.isArray(raw?.timestamps)?raw.timestamps:[];
  for(const feature of raw?.features??[]){
@@ -5154,8 +5173,8 @@ function mountainSnowRomeEpoch(value){
  return undefined;
 }
 function mountainSnowBolzanoRows(realtime,points){
- const rows=[],add=(source,id,name,lat,lon,elevation,value,epoch)=>{const cm=value===null||value===''||value==='--'?undefined:mountainSnowValue(value),geo=[lat,lon,elevation].map(number);if(cm===undefined||epoch===undefined||geo.some(v=>v===undefined))return;rows.push({source,id:String(id),name:String(name||'Messpunkt').slice(0,80),lat:geo[0],lon:geo[1],elevation:Math.round(geo[2]),series:[[epoch,cm]]})};
- for(const row of Array.isArray(realtime)?realtime:[])add('B',row.id,row.name,row.latitude,row.longitude,row.altitude,row.hs,mountainSnowRomeEpoch(row.lastUpdated));
+ const rows=[],add=(source,id,name,lat,lon,elevation,value,epoch,weather)=>{const cm=value===null||value===''||value==='--'?undefined:mountainSnowValue(value),geo=[lat,lon,elevation].map(number);if(cm===undefined&&!weather||epoch===undefined||geo.some(v=>v===undefined))return;rows.push({source,id:String(id),name:String(name||'Messpunkt').slice(0,80),lat:geo[0],lon:geo[1],elevation:Math.round(geo[2]),series:cm===undefined?[]:[[epoch,cm]],...(weather?{weather}:{})})};
+ for(const row of Array.isArray(realtime)?realtime:[]){const epoch=mountainSnowRomeEpoch(row.lastUpdated);add('B',row.id,row.name,row.latitude,row.longitude,row.altitude,row.hs,epoch,mountainWeatherReading(epoch,row.t,row.rh,row.ff,row.wMax))}
  for(const item of points?.Items??[]){const gps=item?.GpsInfo?.[0];if(item?.Active!==false)add('O',item.Id,item.Shortname,gps?.Latitude,gps?.Longitude,gps?.Altitude,item.SnowHeight,mountainSnowRomeEpoch(String(item.LastSnowDate||'').slice(0,10)+'T08:00:00'))}
  return rows;
 }
@@ -5171,7 +5190,7 @@ async function mountainSnowCached(origin,name,ttlSeconds,load){
 }
 const mountainSnowJson=url=>fetchJson(url,{},AbortSignal.timeout(9000));
 async function mountainSnowTirol(origin,now){
- const rows=(await alpineObservationFeed(origin)).filter(row=>row.valueCm!==undefined),series=new Map(rows.map(row=>[row.stationId,[]]));
+ const rows=await alpineObservationFeed(origin),series=new Map(rows.map(row=>[row.stationId,[]]));
  await Promise.all([7,3,1].map(async days=>{
   const day=new Date(now-days*24*MOUNTAIN_SNOW_H).toISOString().slice(0,10);
   try{
@@ -5179,7 +5198,7 @@ async function mountainSnowTirol(origin,now){
    for(const [id,epoch,value] of past){const cm=mountainSnowValue(value);if(cm!==undefined)series.get(id)?.push([epoch,cm])}
   }catch{}
  }));
- return rows.flatMap(row=>{const cm=mountainSnowValue(row.valueCm);return cm===undefined?[]:[{source:'T',id:row.stationId,name:row.stationName,lat:row.lat,lon:row.lon,elevation:Math.round(row.stationElevation),series:[...series.get(row.stationId).sort((a,b)=>a[0]-b[0]),[Date.parse(row.observedAt),cm]]}]});
+ return rows.map(row=>{const cm=mountainSnowValue(row.valueCm),epoch=Date.parse(row.observedAt);return{source:'T',id:row.stationId,name:row.stationName,lat:row.lat,lon:row.lon,elevation:Math.round(row.stationElevation),weather:mountainWeatherReading(epoch,row.temperatureC,row.humidityPercent,row.windKmh,row.windMaxKmh??(row.windKmh===0?0:undefined)),series:cm===undefined?[]:[...series.get(row.stationId).sort((a,b)=>a[0]-b[0]),[epoch,cm]]}});
 }
 async function mountainSnowReport(origin,points){
  const now=Date.now(),inBox=(south,north,west,east)=>points.some(p=>p.lat>=south&&p.lat<=north&&p.lon>=west&&p.lon<=east),near=row=>Math.min(...points.map(p=>distance(p.lat,p.lon,row.lat,row.lon)/1000));
@@ -5193,9 +5212,9 @@ async function mountainSnowReport(origin,points){
  await Promise.all([
   inBox(46.3,48.2,9.4,13.5)&&task('T',()=>mountainSnowTirol(origin,now)),
   ids('G').length&&task('G',async()=>{const start=new Date(now-8*24*MOUNTAIN_SNOW_H).toISOString().slice(0,10),end=new Date(now).toISOString().slice(0,10),list=ids('G');return withSeries(list,mountainSnowGeoSphereSeries(await mountainSnowJson(`https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1d?parameters=sh,sh_manu&station_ids=${list.map(row=>row.id).join(',')}&start=${start}&end=${end}`)))}),
-  ids('I').length&&task('I',async()=>{const list=ids('I'),daily=await mountainSnowCached(origin,'slf-daily',1800,async()=>(await mountainSnowJson('https://measurement-api.slf.ch/public/api/imis/daily-snow?period_in_days=7')).map(({station_code,measure_date,HS})=>({station_code,measure_date,HS}))),live=await Promise.all(list.map(row=>mountainSnowCached(origin,'slf-live-'+row.id,900,async()=>(await mountainSnowJson(`https://measurement-api.slf.ch/public/api/imis/station/${row.id}/measurements?period_in_days=1`)).map(({station_code,measure_date,HS})=>({station_code,measure_date,HS})).filter(item=>item.HS!==null).slice(0,60)).catch(()=>[])));return withSeries(list,mountainSnowImisSeries(daily,live.flat()))}),
+  ids('I').length&&task('I',async()=>{const list=ids('I'),daily=await mountainSnowCached(origin,'slf-daily',1800,async()=>(await mountainSnowJson('https://measurement-api.slf.ch/public/api/imis/daily-snow?period_in_days=7')).map(({station_code,measure_date,HS})=>({station_code,measure_date,HS}))),live=await Promise.all(list.map(row=>mountainSnowCached(origin,'slf-live-v2-'+row.id,900,async()=>{const items=await mountainSnowJson(`https://measurement-api.slf.ch/public/api/imis/station/${row.id}/measurements?period_in_days=1`),latest=items.reduce((found,item)=>!found||item.measure_date>found.measure_date?item:found,undefined),kmh=value=>number(value)===undefined?undefined:Math.round(value*36)/10;return{snow:items.filter(item=>item.HS!==null).slice(0,60).map(({station_code,measure_date,HS})=>({station_code,measure_date,HS})),weather:latest&&mountainWeatherReading(Date.parse(latest.measure_date),latest.TA_30MIN_MEAN,latest.RH_30MIN_MEAN,kmh(latest.VW_30MIN_MEAN),kmh(latest.VW_30MIN_MAX))}}).catch(()=>({snow:[]}))));return withSeries(list,mountainSnowImisSeries(daily,live.flatMap(item=>item.snow))).map((row,index)=>({...row,weather:live[index].weather}))}),
   ids('P').length&&task('P',async()=>{const list=ids('P'),result=await Promise.all(list.map(row=>mountainSnowCached(origin,'slf-plot-'+row.id,1800,async()=>(await mountainSnowJson(`https://measurement-api.slf.ch/public/api/study-plot/station/${row.id}/measurements?period_in_days=7`)).map(item=>[Date.parse(item.measure_date),item.HS])).catch(()=>[])));return list.map((row,index)=>({...row,series:result[index].flatMap(([epoch,value])=>{const cm=value===null?undefined:mountainSnowValue(value);return cm===undefined||!Number.isFinite(epoch)?[]:[[epoch,cm]]}).sort((a,b)=>a[0]-b[0])}))}),
-  inBox(46.1,47.2,10.2,12.6)&&task('O',()=>mountainSnowCached(origin,'bolzano',900,async()=>{const [realtime,resort]=await Promise.all([mountainSnowJson('https://tourism.api.opendatahub.com/v1/Weather/Realtime').catch(()=>[]),mountainSnowJson('https://tourism.api.opendatahub.com/v1/Weather/Measuringpoint?pagesize=200&fields=Id,Shortname,SnowHeight,LastSnowDate,GpsInfo,Active').catch(()=>({}))]),result=mountainSnowBolzanoRows(realtime,resort);if(!result.length)throw new Error('Südtirol: keine Schneewerte');return result})),
+  inBox(46.1,47.2,10.2,12.6)&&task('O',()=>mountainSnowCached(origin,'bolzano-v2',900,async()=>{const [realtime,resort]=await Promise.all([mountainSnowJson('https://tourism.api.opendatahub.com/v1/Weather/Realtime').catch(()=>[]),mountainSnowJson('https://tourism.api.opendatahub.com/v1/Weather/Measuringpoint?pagesize=200&fields=Id,Shortname,SnowHeight,LastSnowDate,GpsInfo,Active').catch(()=>({}))]),result=mountainSnowBolzanoRows(realtime,resort);if(!result.length)throw new Error('Südtirol: keine Schneewerte');return result})),
   ...[...ids('K'),...ids('R')].map(row=>task(row.source,async()=>[{...row,series:await mountainSnowCached(origin,`dwd-${row.source}${row.id}`,10800,async()=>{const url=row.source==='K'?`kl/recent/tageswerte_KL_${row.id}_akt.zip`:`more_precip/recent/tageswerte_RR_${row.id}_akt.zip`,response=await fetch('https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/daily/'+url,{signal:AbortSignal.timeout(9000)});if(!response.ok)throw new Error('DWD CDC HTTP '+response.status);return mountainSnowDwdSeries(await unzipFirstText(await response.arrayBuffer(),name=>/^produkt/i.test(name)),row.source,now)})}]))
  ].filter(Boolean));
  const available=rows.filter(row=>mountainSnowCurrent(row,now)&&near(row)<=MOUNTAIN_SNOW_NEARBY_KM),assigned=mountainSnowAssign(points,available,now);
@@ -5206,7 +5225,7 @@ async function mountainSnowReport(origin,points){
   if(others.length>=10)break;
   if(![...shown,...others].some(other=>Math.abs(other.elevation-row.elevation)<=15&&distance(other.lat,other.lon,row.lat,row.lon)<=600))others.push(row);
  }
- return{schema:'mid-mountain-snow-v1',levels:points.map((point,index)=>assigned[index]?present(assigned[index],point):null),nearby:others.map(row=>present(row)).sort((a,b)=>b.elevation-a.elevation),unavailable:[...new Set(failed)]};
+ return{schema:'mid-mountain-snow-v1',conditions:mountainWeatherAssign(points,rows,now),levels:points.map((point,index)=>assigned[index]?present(assigned[index],point):null),nearby:others.map(row=>present(row)).sort((a,b)=>b.elevation-a.elevation),unavailable:[...new Set(failed)]};
 }
 function pushConfigured(env){return Boolean(env?.MID_PUSH_SUBSCRIPTIONS&&env?.VAPID_PUBLIC_KEY&&env?.VAPID_PRIVATE_KEY&&env?.VAPID_SUBJECT)}
 function pushNormaliseOrigin(value){try{const raw=String(value||'').trim();return raw?new URL(raw).origin.toLowerCase():''}catch{return''}}

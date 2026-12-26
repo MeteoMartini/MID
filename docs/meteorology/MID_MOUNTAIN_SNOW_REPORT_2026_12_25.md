@@ -47,6 +47,16 @@ Der Vorteil gilt in allen drei Höhenbändern und Messnetzen. Die angezeigte Spa
 
 Grenzen: geprüft mit GEFS, nicht mit dem in der App verwendeten Best-Match-Modell; Güte dort n/a. Keine Deutschland- und Südtirol-Stationen in der Prüfung. Windverfrachtung, Regen auf Schnee, Beschneiung und Präparierung fehlen.
 
+## Jetzt am Berg (Nachtrag 26.12.2026, Basis v0.9.85.698)
+
+Temperatur, Feuchte, Wind und Böen je Höhenstufe aus denselben Diensten: lawinen.report (Tirol), SLF-IMIS und Wetterdienst Südtirol.
+
+- Temperatur und Wind kommen von der jeweils passendsten Station (15 km, 350 m, höchstens 3 h alt), weil viele Schneestationen keinen Wind messen. Je Größe gilt eine Station nur für eine Höhenstufe.
+- Einheiten: Tirol und SLF liefern m/s, Südtirol km/h. Die Böe ist das Maximum des Stationsintervalls und nicht einheitlich lang.
+- Mittelwind und Maximum exakt 0 bei höchstens 2 °C gelten als vereister Sensor und damit als unbekannt. Anlass: Schwarze Schneid (3.370 m) am 26.12. mit 0,0 m/s bei −9 °C, während benachbarte Gipfel Böen bis 64 km/h meldeten. Schon die ältere Originalprobe im Test enthält dort 0/0. Auch die bestehende Stationsanzeige nutzt diese Regel.
+- Fehlt eine Messung, steht dort der gedämpft gesetzte Modellwert der laufenden Stunde mit Hinweis.
+- Deutschland hat hier noch keine Messwerte: Die verwendeten DWD-Tagesdaten enthalten keine aktuellen Werte.
+
 ## Weitere Änderungen
 
 - Der Kernabruf enthält 72 statt 24 vergangene Stunden, damit auch ältere Messungen lückenlos fortgeschrieben werden.

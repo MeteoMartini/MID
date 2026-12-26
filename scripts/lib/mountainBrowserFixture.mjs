@@ -76,7 +76,8 @@ export function browserPrelude(favorite,location,mountain,diagnosticMode){
    }
    if(url.searchParams.get('mode')==='mountain-snow'){
     const rows=url.searchParams.get('points').split(';').map(cells=>cells.split(',').map(Number)),station=(lat,lon,elevation,name,cm)=>({id:'T'+elevation,name,provider:'Teststation mit langem Betreibernamen',url:'https://lawinen.report/weather/stations',license:'CC BY 4.0',kind:'automatic',lat,lon,elevation,distanceKm:1.2,series:[[now-7*24*hourMs,cm?cm-40:0],[now-hourMs,cm]]});
-    return json({schema:'mid-mountain-snow-v1',levels:rows.map(([lat,lon,elevation],index)=>rows.length===3&&index===1?null:station(lat,lon,elevation+28,'Hochgebirgs-Schneemessstation mit langem Namen',index===0?0:136)),nearby:[station(rows[0][0],rows[0][1],rows[0][2]+410,'Weitere Messstation',120)],unavailable:[]});
+    const place=(elevation,value)=>({name:'Hochgebirgs-Schneemessstation mit langem Namen',elevation,epoch:now-hourMs/2,value});
+    return json({schema:'mid-mountain-snow-v1',conditions:rows.map((row,index)=>rows.length===3&&index===1?{}:{temperature:{...place(row[2]+28,index===0?0:-17.4),humidity:0},wind:{...place(row[2]+90,index===0?0:104),gust:index===0?0:148}}),levels:rows.map(([lat,lon,elevation],index)=>rows.length===3&&index===1?null:station(lat,lon,elevation+28,'Hochgebirgs-Schneemessstation mit langem Namen',index===0?0:136)),nearby:[station(rows[0][0],rows[0][1],rows[0][2]+410,'Weitere Messstation',120)],unavailable:[]});
    }
    if(url.searchParams.get('mode')==='geosphere-snow'&&url.searchParams.get('alpine')==='1'){
     const elevation=pointElevation(url.searchParams.get('elevation')),lat=Number(url.searchParams.get('lat')),lon=Number(url.searchParams.get('lon')),point=levels.reduce((best,candidate)=>Math.abs(candidate.elevation-elevation)<Math.abs(best.elevation-elevation)?candidate:best);

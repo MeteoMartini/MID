@@ -4,8 +4,9 @@ import {useSignalChartWidth} from './HorizonSignalChart';
 import {niceChartScale} from './chartScale';
 import {formatDateOnly,formatInZone} from './ForecastDisplayPrimitives';
 import {formatWeatherValue} from './weatherValueFormat';
+import {wind,type WindUnit} from './weather';
 import {mountainDayAccumulation,mountainTimeEpoch,type MountainLevelForecast} from './mountainSports';
-import {loadMountainSnowReport,mountainSnowLatest,mountainSnowOutlook,mountainSnowPast,type MountainSnowOutlook,type MountainSnowReport,type MountainSnowStation} from './mountainSnowReport';
+import {loadMountainSnowReport,mountainSnowLatest,mountainSnowOutlook,mountainSnowPast,type MountainConditions,type MountainSnowOutlook,type MountainSnowReport,type MountainSnowStation} from './mountainSnowReport';
 
 const H=3600000,DAY=24*H,ROLE={summit:'Berg',middle:'Mitte',valley:'Tal'} as const;
 const depth=(value:number|undefined)=>formatWeatherValue(value,'snowDepth');
@@ -32,7 +33,7 @@ function SnowChart({rows,now}:{rows:Row[];now:number}){
   <title id={id}>Gemessene Schneehöhe der letzten sieben Tage und Prognose für sieben Tage. Die Werte stehen in der Tabelle darüber.</title>
   {scale.ticks.map(tick=><g key={tick}><line className={styles.grid} x1={left} x2={width-right} y1={y(tick)} y2={y(tick)}/><text x={left-6} y={y(tick)+4} textAnchor="end">{tick}</text></g>)}
   {[-7,-3,0,3,7].map(day=><text key={day} x={x(now+day*DAY)} y={height-6} textAnchor={day===-7?'start':day===7?'end':'middle'}>{day===0?'Jetzt':`${day<0?'−':'+'}${Math.abs(day)} T`}</text>)}
-  <line className={styles.now} x1={x(now)} x2={x(now)} y1={top} y2={height-bottom}/>
+  <line className={styles.today} x1={x(now)} x2={x(now)} y1={top} y2={height-bottom}/>
   {shown.map(row=>{const past=row.station!.series.filter(point=>point[0]>=now-7.8*DAY),last=past.at(-1),forecast=row.outlook?.points??[],line=past.map(([epoch,value],index)=>`${index?'L':'M'}${Math.max(left,x(epoch))} ${y(value)}`).join('');return <g key={row.level.role} data-role={row.level.role}>
    {last&&forecast.length>0&&<><path className={styles.band} d={`M${x(last[0])} ${y(last[1])}${forecast.map(point=>`L${x(point.epoch)} ${y(point.high)}`).join('')}${[...forecast].reverse().map(point=>`L${x(point.epoch)} ${y(point.low)}`).join('')}Z`}/><path className={styles.forecast} d={`M${x(last[0])} ${y(last[1])}${forecast.map(point=>`L${x(point.epoch)} ${y(point.value)}`).join('')}`}/></>}
    <path className={styles.measured} d={line}/>{past.map(([epoch,value])=><circle key={epoch} cx={Math.max(left,x(epoch))} cy={y(value)} r="2.5"/>)}
@@ -51,7 +52,22 @@ function FreshSnow({levels,now}:{levels:MountainLevelForecast[];now:number}){
  </section>;
 }
 
-export function MountainSnowPanel({levels}:{levels:MountainLevelForecast[]}){
+/** Gemessene Werte zuerst; nur wo keine Station meldet, steht der gedämpfte Modellwert der laufenden Stunde. */
+function Conditions({rows,unit}:{rows:{level:MountainLevelForecast;measured:MountainConditions}[];unit:WindUnit}){
+ const now=Date.now(),label=(value:number)=>Number.isFinite(value)?`${Math.round(value).toString().replace('-','−')}°`:'–',speed=(knots:number)=>wind(knots,unit).replace(/ [^ ]+$/,'');
+ return <section className={styles.block} aria-label="Aktuelle Werte je Höhenstufe"><header><h3>Jetzt am Berg</h3><p>Temperatur in °C, Wind in {wind(10,unit).replace(/^[^ ]+ /,'')}</p></header>
+  <table className={styles.now}><thead><tr><th scope="col"><span className="sr-only">Höhenstufe</span></th><th scope="col"><abbr title="Temperatur">Temp.</abbr></th><th scope="col">Wind</th><th scope="col">Böen</th><th scope="col">Feuchte</th></tr></thead>
+   {rows.map(({level,measured})=>{
+    const {weather}=level,timezone=weather.timezone||'UTC',times=(weather.hourly.time??[]) as string[],index=times.findIndex(time=>Math.abs(mountainTimeEpoch(weather,time)-now)<=H/2),model=(key:string)=>{const value=weather.hourly[key]?.[index];return typeof value==='number'?value:NaN},{temperature:t,wind:w}=measured;
+    const cell=(value:string,isModel:boolean,strong=false)=><td className={isModel?styles.model:undefined}>{strong&&!isModel?<b>{value}</b>:value}</td>,station=(value:{name:string;elevation:number;epoch:number})=>`${value.name}, ${value.elevation} m · ${measuredAt(value.epoch,timezone)}`,same=t&&w&&t.name===w.name&&t.elevation===w.elevation;
+    return <tbody key={level.role} data-role={level.role}><tr><th scope="row">{ROLE[level.role]}<small>{Math.round(level.elevation)} m</small></th>
+     {cell(label(t?.value??model('temperature_2m')),!t,true)}{cell(speed(w?w.value/1.852:model('wind_speed_10m')),!w,true)}{w?cell(w.gust===undefined?'–':speed(w.gust/1.852),false,true):cell(speed(model('wind_gusts_10m')),true)}{t?cell(t.humidity===undefined?'–':`${Math.round(t.humidity)} %`,false):cell(Number.isFinite(model('relative_humidity_2m'))?`${Math.round(model('relative_humidity_2m'))} %`:'–',true)}</tr>
+     <tr className={styles.source}><td colSpan={5}>{t||w?<><b>Gemessen</b> · {t?station(t):null}{w&&!same?<>{t?' · Wind: ':'Wind: '}{station(w)}</>:null}{!t||!w?` · ${t?'Wind':'Temperatur'} aus Modell`:null}</>:'Modellwerte · keine passende Wetterstation in der Nähe'}</td></tr></tbody>})}
+  </table>
+ </section>;
+}
+
+export function MountainSnowPanel({levels,unit}:{levels:MountainLevelForecast[];unit:WindUnit}){
  const points=levels.map(({latitude,longitude,elevation})=>({latitude,longitude,elevation})),key=JSON.stringify(points),[state,setState]=useState<{key:string;report?:MountainSnowReport;failed?:boolean}>({key:''}),[nonce,setNonce]=useState(0);
  useEffect(()=>{
   const controller=new AbortController();
@@ -60,7 +76,7 @@ export function MountainSnowPanel({levels}:{levels:MountainLevelForecast[]}){
  },[key,nonce]);
  const report=state.key===key?state.report:undefined,loading=state.key!==key,now=Date.now(),timezone=levels[0]?.weather.timezone||'UTC';
  const rows=useMemo(()=>levels.map((level,index)=>snowRow(level,report?.levels[index]??null,Date.now())).sort((a,b)=>b.level.elevation-a.level.elevation),[levels,report]);
- const sorted=useMemo(()=>[...levels].sort((a,b)=>b.elevation-a.elevation),[levels]);
+ const sorted=useMemo(()=>[...levels].sort((a,b)=>b.elevation-a.elevation),[levels]),measured=sorted.map(level=>({level,measured:report?.conditions[levels.indexOf(level)]??{}}));
  if(!levels.length)return null;
  const stations=[...(report?.levels.filter((station):station is MountainSnowStation=>station!==null)??[]),...(report?.nearby??[])],sources=[...new Map(stations.map(station=>[station.provider,station])).values()];
  const cell=(row:Row,day:1|3|7)=>{const point=row.outlook?.days[day];if(point)return <td>{depth(point.value)}<small>{range(point.low,point.high)}</small></td>;return <td className={row.model?styles.model:undefined}>{row.model?depth(row.modelAt(day)):'–'}</td>};
@@ -75,6 +91,7 @@ export function MountainSnowPanel({levels}:{levels:MountainLevelForecast[]}){
    {state.failed&&!loading&&<p className={styles.notice} role="status">Schneemessungen sind gerade nicht erreichbar. <button type="button" onClick={()=>setNonce(value=>value+1)}>Erneut laden</button></p>}
    <SnowChart rows={rows} now={now}/>
   </section>
+  <Conditions rows={measured} unit={unit}/>
   <FreshSnow levels={sorted} now={now}/>
   {report&&<details className={styles.stations}><summary><span>Messstationen und Quellen</span><small>{report.nearby.length?`${report.nearby.length} weitere ${report.nearby.length===1?'Station':'Stationen'} im Umkreis`:'Herkunft der Messwerte'}</small></summary>
    {report.nearby.length>0&&<table><thead><tr><th scope="col">Station</th><th scope="col">Höhe</th><th scope="col">Schnee</th></tr></thead><tbody>{report.nearby.map(station=>{const latest=mountainSnowLatest(station)!;return <tr key={station.id}><th scope="row">{station.name}<small>{station.kind==='resort'?'Skigebiet · ':''}{measuredAt(latest[0],timezone)}</small></th><td>{station.elevation}&nbsp;m</td><td><b>{depth(latest[1])}&nbsp;cm</b></td></tr>})}</tbody></table>}
