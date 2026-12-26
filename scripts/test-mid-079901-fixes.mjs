@@ -21,7 +21,7 @@ const failures=[];
 const requireToken=(label,text,token)=>{if(!text.includes(token))failures.push(`${label}: ${token}`)};
 
 for(const token of [
- 'const PROFILE_CLUSTER_LINK_M=2600;',
+ 'const PROFILE_CLUSTER_LINK_M=2000;',
  'function chooseAreaMiddle',
  'areaWide:!sameLift',
  'summitPool[0]',
@@ -40,6 +40,8 @@ const candidates=[
  candidate('Gaislachkoglbahn · Tal',1363,46.965,11.012,520,'lift-end','valley','gaislach-1'),
  candidate('Giggijochbahn · Berg',2284,46.982,11.000,1800,'lift-end','summit','giggijoch'),
  candidate('Gaislachkogl Mittelstation',2174,46.956,10.994,2400,'station','middle','gaislach-1'),
+ // Zweite Sektion mit beiden Enden wie im Original: Seit der Grenze von 2,0 km zwischen Liften darf hier keine Lücke von 2,3 km bleiben.
+ candidate('Gaislachkoglbahn II · Tal',2174,46.9568,10.9945,2300,'lift-end','valley','gaislach-2'),
  candidate('Gaislachkoglbahn · Berg',3040,46.947,10.966,5000,'lift-end','summit','gaislach-2'),
  candidate('Verbindung Rettenbach',2660,46.941,10.950,6200,'station',undefined,'link'),
  candidate('Schwarze Schneidbahn · Berg',3340,46.932,10.930,8200,'lift-end','summit','schwarze-schneid'),
