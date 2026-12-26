@@ -525,7 +525,8 @@ async function precipitationPhaseGridData(lat,lon,target,env){
   return points;
  };
  for(const model of MID_ICON_PHASE_FALLBACKS){
-  const shortlisted=coordinates.map((point,i)=>!phaseSourceByCell[i]&&phaseModelApplies(model,point.lat,point.lon)?i:null).filter(Number.isInteger);
+  // RUC and D2 share one native grid: a cell confirmed outside its mask would only refuse the whole request.
+  const shortlisted=coordinates.map((point,i)=>!phaseSourceByCell[i]&&!(ruc?.outside?.[i]&&model.id.startsWith('icon-d2'))&&phaseModelApplies(model,point.lat,point.lon)?i:null).filter(Number.isInteger);
   if(!shortlisted.length)continue;
   const meta=await phaseModelMetadata(model,phaseWallDeadlineMs,phaseFetchBudget);
   if(!meta){errors.push(model.label+': keine verifizierten aktuellen Metadaten');continue}
