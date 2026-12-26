@@ -261,6 +261,8 @@ def build_one(model,output,cached):
     build_surface({model:product},output)
     from build_icon_overview_fields import build as build_overview
     build_overview({model:product},output)
+    from build_flight_area_fields import build as build_flight_area
+    build_flight_area({model:product},output)
     return product,None
 
 def build(output):

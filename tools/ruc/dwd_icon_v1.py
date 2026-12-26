@@ -42,18 +42,18 @@ def _get(url,timeout):
             time.sleep(2)
     response.raise_for_status();return response
 
-def directory(model,field,stamp,level=None):
-    """Level in hPa. DWD files pressure levels by surface type 100 and Pa."""
-    if model not in GRIDS or not re.fullmatch('[a-z0-9_]+',field):raise ValueError('unknown DWD ICON model or parameter')
-    surface=f'/lvt1/100/lv1/{level*100}' if level is not None else ''
-    return f"{ROOT}{model}/p/{field.upper()}{surface}/r/{quote(stamp.strftime('%Y-%m-%dT%H:00'),safe='-')}/s/"
+def directory(model,field,stamp,level=None,surface=100):
+    """Level in hPa, or a model layer number with surface type 150. DWD files pressure levels by surface type 100 and Pa."""
+    if model not in GRIDS or not re.fullmatch('[a-z0-9_]+',field) or surface not in (100,150):raise ValueError('unknown DWD ICON model or parameter')
+    path=f'/lvt1/{surface}/lv1/{level*100 if surface==100 else level}' if level is not None else ''
+    return f"{ROOT}{model}/p/{field.upper()}{path}/r/{quote(stamp.strftime('%Y-%m-%dT%H:00'),safe='-')}/s/"
 
-def available_hours(model,field,stamp,level=None):
-    text=_get(directory(model,field,stamp,level),25).text
+def available_hours(model,field,stamp,level=None,surface=100):
+    text=_get(directory(model,field,stamp,level,surface),25).text
     return {int(hour) for hour in re.findall(r'href="(?:[^"]*/)?PT(\d{3})H00M\.grib2"',text)}
 
-def fetch(model,field,stamp,hour,level=None):
-    url=f'{directory(model,field,stamp,level)}PT{hour:03d}H00M.grib2';content=_get(url,60).content
+def fetch(model,field,stamp,hour,level=None,surface=100):
+    url=f'{directory(model,field,stamp,level,surface)}PT{hour:03d}H00M.grib2';content=_get(url,60).content
     if not content.startswith(b'GRIB') or len(content)>MAX_BYTES:raise ValueError('DWD input is not one bounded GRIB file')
     return content,{'url':url,'sha256':hashlib.sha256(content).hexdigest()}
 

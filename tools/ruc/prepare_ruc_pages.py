@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 from lossless_dual_read import add_dual_read_pilot
 from lossless_inventory import MAX_CODEC_STAGING_BYTES
-from synoptic_inventory import FILENAME_RE,all_frames
+from synoptic_inventory import FILENAME_RE,ADDITION_KEYS,all_frames
 from compare_core_prefix import checked as checked_core_object
 
 SCHEMA='mid.dwd.ruc.grid.v2'
@@ -169,10 +169,10 @@ def fit_synoptic_budget(payload,available):
     for model,product in payload['models'].items():
         if synoptic_size()>available and product.pop('previous',None):pruned.append({'model':model,'kind':'previous','reason':'pages-storage-budget'})
     # Surface maps are additions: they leave first, most distant terms before near ones.
-    surface_candidates=sorted([(-frame['hour'],model,kind) for model,product in payload['models'].items() for kind,field in product.get('surface',{}).items() for frame in field['frames']]+[(-frame['hour'],model,'overview') for model,product in payload['models'].items() for frame in product.get('overviewFrames',[])])
+    surface_candidates=sorted([(-frame['hour'],model,kind) for model,product in payload['models'].items() for kind,field in product.get('surface',{}).items() for frame in field['frames']]+[(-frame['hour'],model,key) for model,product in payload['models'].items() for key in ADDITION_KEYS for frame in product.get(key,[])])
     while synoptic_size()>available and surface_candidates:
         negative_hour,model,kind=surface_candidates.pop(0);product=payload['models'][model]
-        if kind=='overview':product['overviewFrames']=[frame for frame in product['overviewFrames'] if frame['hour']!=-negative_hour]
+        if kind in ADDITION_KEYS:product[kind]=[frame for frame in product[kind] if frame['hour']!=-negative_hour]
         else:
             surface=product['surface'];surface[kind]['frames']=[frame for frame in surface[kind]['frames'] if frame['hour']!=-negative_hour]
             if not surface[kind]['frames']:del surface[kind]

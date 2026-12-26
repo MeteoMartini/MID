@@ -19,6 +19,8 @@ class SynopticTest(unittest.TestCase):
         self.assertEqual([f['hour'] for f in kept['surface']['gust']['frames']],[1]);self.assertEqual((len(kept['frames']),len(kept['cloudWeatherFrames'])),(len(CORE_HOURS),1))
         views={'models':{'icon-eu':{'frames':[{'hour':h,'bytes':1000} for h in CORE_HOURS],'cloudWeatherFrames':[],'overviewFrames':[{'hour':h,'bytes':50000} for h in (1,48)]}}}
         self.assertEqual([f['hour'] for f in fit_synoptic_budget(views,65000)['models']['icon-eu']['overviewFrames']],[1])
+        flight={'models':{'icon-d2':{'frames':[{'hour':h,'bytes':1000} for h in CORE_HOURS],'cloudWeatherFrames':[],'flightFrames':[{'hour':h,'bytes':50000} for h in (1,27)],'flightIcingFrames':[{'hour':24,'bytes':50000}]}}}
+        kept=fit_synoptic_budget(flight,65000)['models']['icon-d2'];self.assertEqual(([f['hour'] for f in kept['flightFrames']],kept['flightIcingFrames'],len(kept['frames'])),([1],[],len(CORE_HOURS)))
         product={'frames':[{'hour':h,'bytes':1000} for h in CORE_HOURS],'cloudWeatherFrames':[{'hour':h,'bytes':10000} for h in range(13)]}
         minimal={'models':{'icon-eu':{'frames':product['frames'],'cloudWeatherFrames':[]}}}
         available=len(CORE_HOURS)*1000+len((json.dumps(minimal,separators=(',',':'),ensure_ascii=False)+'\n').encode())+3000
