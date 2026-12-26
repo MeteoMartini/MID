@@ -1,3 +1,11 @@
+## MID v2026.12.26.3 · 2026-12-26 · Niederschlagsarten klar unterscheidbar, Fluggefahren in Stufen
+
+- #1451 (zu #446): Grenzen 2500/1500/700/300/200 ft über Grund; Nebel gilt als RED und bleibt schraffiert.
+- #1453 (zu #446): eine Gefahrenskala, Vektorkacheln für Küsten, Grenzen und Orte.
+- #1454: Farbpalette der Niederschlagsarten, Einblendung in Heute, Schneehöhe bis 600 m Höhenabstand nur innerhalb von 5 km und ab 2000 m, Klimatabelle.
+- #683: Zwölf Abrufe bleiben für ICON-EU und ICON Global reserviert. Randzellen mit Gitterpunkt, aber ohne RUC-Wert, brauchten das Limit bisher auf.
+- #1458: Dependabot bündelt alle Capacitor-Pakete.
+
 ## MID v2026.12.26.2 · 2026-12-26 · Technische Korrektur für künftige Updates
 
 - #1456: Die einmalige Merge-Reservierung lässt jetzt auch Datumsversionen zu (Folgefehler aus #1446). Vorfallprofil claimName2 für #1455.

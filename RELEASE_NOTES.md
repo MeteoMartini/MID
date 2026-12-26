@@ -1,3 +1,13 @@
+# MID v2026.12.26.3
+
+- Regen, Schnee, Schneeregen, gefrierender Regen und Gewitter haben jetzt überall eigene, gut unterscheidbare Farben, auch bei Farbfehlsichtigkeit.
+- Fluggebietskarten: Untergrenze und Nebel erscheinen in den Farben des militärischen Colour State, von BLU bis RED. Eine allgemeine Sichtweite fehlt dabei, weil der DWD sie nicht mehr offen bereitstellt; der tatsächliche Zustand kann schlechter sein.
+- Fluggebietskarten: Gefahren erscheinen einheitlich als LGT, MOD und SEV, große Gebiete sind beschriftet. Die Karte zeigt Küsten, Flüsse und Orte wie die Umfeldkarte.
+- Heute: Linie und Werte stehen genau an der angetippten Stunde, auch für thermisches Empfinden und Gefahren.
+- Bergwetter: Bergstationen nutzen die Schneemessung aus dem eigenen Skigebiet, zum Beispiel in Sölden.
+- Klima: Die Monatswerte stehen in einer kompakten Tabelle.
+- Karten: Regen und Schnee erscheinen jetzt auch rund um Budapest vollständig. Diese Verbesserung hatte 2026.12.26.1 dort noch nicht erreicht.
+
 # MID v2026.12.26.2
 
 - Technische Korrektur im Veröffentlichungsweg. An den Funktionen der App ändert sich nichts.
