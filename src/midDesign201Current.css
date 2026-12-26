@@ -150,10 +150,7 @@ html[data-mid-design='next'] .header-favorites .favorite-bubbles>button>small{
  font-size:8px!important;
 }
 html[data-mid-design='next'] .header-favorites .favorite-bubbles>button>b{
- grid-column:4!important;
- grid-row:1/3!important;
  align-self:center!important;
- padding:2px 5px!important;
  border-radius:999px!important;
  background:var(--mid-surface-base)!important;
  color:var(--muted)!important;
@@ -164,16 +161,6 @@ html[data-mid-design='next'] .header-favorites .favorite-bubbles>button.active{
  box-shadow:inset 0 2px 0 var(--accent)!important;
 }
 html[data-mid-design='next'] .header-favorites .favorite-bubbles>button>svg{grid-column:2!important;grid-row:1/3!important}
-html[data-mid-design='next'] .header-favorites .favorite-profile-icons{grid-column:4!important;grid-row:2!important}
-html[data-mid-design='next'] .header-favorites .favorite-strip-manage{
- width:44px!important;
- min-width:44px!important;
- height:44px!important;
- min-height:44px!important;
- border:1px solid var(--d201-header-line)!important;
- border-radius:12px!important;
- background:var(--mid-surface-raised)!important;
-}
 
 /* Standort ist Kontext: kompakt, aber vollständig lesbar. */
 

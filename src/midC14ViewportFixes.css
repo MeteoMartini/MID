@@ -66,19 +66,8 @@ html[data-mid-design='next'] .short-term-strip{
   border-radius:14px!important;
  }
  html[data-mid-design='next'] .top.settings-header .brand-logo{
-  width:28px!important;
   height:28px!important;
   border-radius:8px!important;
- }
- html[data-mid-design='next'] .top.settings-header .compact-actions{
-  gap:2px!important;
- }
- html[data-mid-design='next'] .top.settings-header .compact-actions>button{
-  width:44px!important;
-  min-width:44px!important;
-  height:44px!important;
-  min-height:44px!important;
-  border-radius:10px!important;
  }
  html[data-mid-design='next'] .top.settings-header .compact-actions>button svg{
   width:16px!important;
@@ -95,13 +84,6 @@ html[data-mid-design='next'] .short-term-strip{
  }
  html[data-mid-design='next'] .top.settings-header .search-input-shell{
   padding:0 7px!important;
-  border-radius:10px!important;
- }
- html[data-mid-design='next'] .top.settings-header .secondary.locate{
-  width:44px!important;
-  min-width:44px!important;
-  height:44px!important;
-  min-height:44px!important;
  }
  html[data-mid-design='next'] .top.settings-header .header-favorites{
   padding-top:2px!important;

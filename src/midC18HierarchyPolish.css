@@ -51,20 +51,10 @@ html[data-mid-design='next'] :is(
 }
 
 /* Secondary areas are structurally present but no longer compete with primaries. */
-html[data-mid-design='next'] [data-mid-view='forecast'] .forecast-inline-detail{
- border-top:1px solid color-mix(in srgb,var(--mid-surface-line) 88%,transparent)!important;
- background:color-mix(in srgb,var(--mid-surface-raised) 42%,var(--mid-surface-base))!important;
-}
-html[data-mid-design='next'] [data-mid-view='forecast'] .forecast-inline-detail-head:before{
- opacity:.66;
-}
 html[data-mid-design='next'] .warning-event-tab{
  border-color:color-mix(in srgb,var(--mid-surface-line) 82%,transparent)!important;
  border-radius:var(--mid18-secondary-radius)!important;
  background:color-mix(in srgb,var(--mid-surface-raised) 44%,var(--mid-surface-base))!important;
-}
-html[data-mid-design='next'] .warning-event-row{
- background:color-mix(in srgb,var(--mid-surface-base) 96%,var(--mid-surface-raised) 4%)!important;
 }
 html[data-mid-design='next'] .composite-advanced{
  background:color-mix(in srgb,var(--mid-surface-raised) 28%,transparent)!important;
@@ -97,9 +87,6 @@ html[data-mid-design='next'] .composite-advanced>summary{
 
 /* Very narrow phones keep source rows readable rather than shrinking text further. */
 @media(max-width:390px) and (orientation:portrait){
- html[data-mid-design='next']{
-  --mid18-mobile-nav-reserve:108px;
- }
  html[data-mid-design='next'] .mid-data-status b{
   white-space:normal!important;
  }

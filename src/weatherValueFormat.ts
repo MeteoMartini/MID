@@ -22,7 +22,7 @@ export function formatWeatherValue(value:unknown,parameter:WeatherDisplayParamet
 }
 export function formatTemperatureRange(min:unknown,max:unknown,context:WeatherDisplayContext='detail'){
  const a=formatWeatherValue(min,'temperature',context),b=formatWeatherValue(max,'temperature',context);
- return a==='–'||b==='–'?'–':a===b?a:`${a}–${b}`;
+ return a==='–'||b==='–'?'–':a===b?a:/^[-−]/.test(a)||/^[-−]/.test(b)?`${a} bis ${b}`:`${a}–${b}`;
 }
 /** FM12 table 4377 resolution. Never round visibility upwards across a code boundary. */
 export function formatVisibility(meters:unknown):string{

@@ -2,11 +2,6 @@
    This layer deliberately removes duplicate current-condition presentation and
    turns the location block into a compact context header. Parameter colours and
    meteorological source logic stay untouched. */
-
-html[data-mid-design='next'] .top.settings-header{
- margin-top:10px!important;
- padding:8px 10px!important;
-}
 html[data-mid-design='next'] .top.settings-header .search-input-shell{
  min-height:48px!important;
 }
@@ -14,10 +9,6 @@ html[data-mid-design='next'] .top.settings-header .secondary.locate,
 html[data-mid-design='next'] .top.settings-header .compact-actions>button{
  min-width:44px!important;
  min-height:44px!important;
-}
-html[data-mid-design='next'] .header-favorites{
- margin-top:6px!important;
- padding-top:6px!important;
 }
 html[data-mid-design='next'] .header-favorites .favorite-bubbles>button{
  min-height:44px!important;

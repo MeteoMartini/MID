@@ -13,7 +13,7 @@ const baseline=JSON.parse(await read('MID_BASELINE.json'));
 assert.match(modern,/MID v0\.9\.84\.72 · Header-\/Istwetter-Audit/,'v0.9.84.72 Header-/Istwetter-Audit fehlt');
 assert.match(modern,/\.navigation-bottom-tabs \.settings-header \.brand-version\{[\s\S]*white-space:nowrap!important;[\s\S]*overflow:visible!important/,'Versionsanzeige ist nicht gegen Abschneiden geschützt');
 assert.match(modern,/@media\(max-width:430px\)\{[\s\S]*grid-template-columns:max-content max-content!important;[\s\S]*justify-content:space-between!important/,'Schmaler iPhone-Header reserviert Version und Aktionen nicht getrennt');
-assert.match(modern,/@media\(max-width:360px\)\{[\s\S]*grid-template-areas:'brand brand' 'actions actions' 'search search'!important/,'Sehr schmale Geräte besitzen keinen dreizeiligen Header-Fallback');
+assert.match(modern,/@media\(max-width:360px\)\{[\s\S]*grid-template-areas:'brand' 'actions' 'search'!important/,'Sehr schmale Geräte besitzen keinen dreizeiligen Header-Fallback');
 assert.ok(app.includes("className=\"humidity\" aria-label={`Taupunkt ${moistureDewLabel}, relative Feuchte ${moistureHumidityLabel}."), "ARIA-Label must expose the same reconciled air-moisture display values");
 assert.ok(app.includes("<small>Taupunkt / Feuchte</small><b>{moistureDewLabel}</b><em>{moistureHumidityLabel}"), "Compact header must render reconciled dew point and humidity together");
 
@@ -27,7 +27,7 @@ assert.match(app,/label:'UVI',[\s\S]*?detail:Number\.isFinite\(actualCurrentUv\)
 assert.match(app,/label:'Sonnenschein',[\s\S]*?detail:sunshineWindowLabel[\s\S]*?info:metricMore/,'Sonnenscheinkarte trennt Kurztext und Methodik nicht');
 assert.match(app,/x\.detail\?<small className="current-metric-summary">\{x\.detail\}<\/small>:null/,'Kartenrendering blendet optionale Kurzbeschreibung nicht korrekt ein');
 assert.match(modern,/\.metrics article>\.current-metric-summary\{[\s\S]*-webkit-line-clamp:2/,'Sichtbare Istwetter-Zusammenfassung ist nicht auf zwei Zeilen begrenzt');
-assert.match(modern,/#current-weather-metrics \.mode-info>button\{min-width:44px!important;min-height:44px!important\}/,'Infoziele der Istwetter-Karten sind auf Touch nicht 44 px');
+assert.ok(styles.includes('.mode-info>button::before{content:"";position:absolute;top:50%;left:50%;width:var(--mid-ui-compact-touch);height:var(--mid-ui-compact-touch);transform:translate(-50%,-50%);border-radius:999px}'),'Infoziele der Istwetter-Karten sind auf Touch nicht 44 px');
 
 assert.match(midNext,/MID v0\.9\.85\.8 · iPhone-Istwetter/,'v0.9.85.8 iPhone-Istwetter-Reparatur fehlt');
 
