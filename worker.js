@@ -4294,6 +4294,9 @@ async function dachShortCachedOutlook(request,env,ctx){
   if(Date.now()-dachShortRefreshAt>=40000){dachShortRefreshAt=Date.now();ctx.waitUntil(refresh().catch(()=>{}))}
   return previous;
  }
+ // One model cycle (3 h) at most, and only for callers that replace it in the same visit: radar-based
+ // thunderstorm evidence ages within minutes, so this answer must never pass as the current one.
+ if(previous&&age>=0&&age<3*60*60*1000&&new URL(request.url).searchParams.get('interim')==='1')return{...previous,stale:true,interim:true};
  try{return await refresh()}
  catch(error){if(previous&&age>=0&&age<3*60*60*1000)return{...previous,stale:true,staleReason:'Wetterquelle vorübergehend nicht verfügbar.'};throw error}
 }

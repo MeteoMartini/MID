@@ -62,6 +62,8 @@ export type ExtremeWeatherOutlook={
  fallbackReason?:string;
  stale?:boolean;
  staleReason?:string;
+ /** Älterer gemeinsamer Stand, den derselbe Aufruf ersetzt. */
+ interim?:boolean;
  officialWarning:false;
  periods:ExtremeOutlookPeriod[];
  cells:ExtremeOutlookCell[];
@@ -147,13 +149,15 @@ function directFallbackReason(error:unknown,skipped=false){
  return cause+' Die aktuelle Prognose wurde direkt aus ICON-D2-EPS und ICON-D2 berechnet.';
 }
 
-export async function loadExtremeWeatherOutlook(signal?:AbortSignal):Promise<ExtremeWeatherOutlook>{
+export async function loadExtremeWeatherOutlook(signal?:AbortSignal,onInterim?:(value:ExtremeWeatherOutlook)=>void):Promise<ExtremeWeatherOutlook>{
  throwIfAborted(signal);
  const fresh=readOutlookCache(OUTLOOK_FRESH_MS);if(fresh&&!fresh.stale)return{...fresh,delivery:'local-cache'};
  const workerSkipped=storedWorkerLimitUntil()>Date.now();let workerError:unknown=workerSkipped?new Error('Zentraler Datenweg vorübergehend ausgesetzt.'):undefined;
  if(!workerSkipped){
   try{
-   const worker=await fetchWorkerJson<ExtremeWeatherOutlook>('dach-extreme-outlook',{phase_schema:'freezing-liquid-v1'}, {purpose:'general',signal,timeoutMs:SHORT_WORKER_TIMEOUT_MS,maxAgeMs:30*60*1000,staleIfErrorMs:6*60*60*1000,cacheKey:'dach-extreme-outlook:v6'});
+   const early=onInterim?await fetchWorkerJson<ExtremeWeatherOutlook>('dach-extreme-outlook',{phase_schema:'freezing-liquid-v1',interim:1},{purpose:'general',signal,timeoutMs:SHORT_WORKER_TIMEOUT_MS,cacheKey:'dach-extreme-outlook:interim'}):undefined;
+   if(early?.interim&&validOutlook(early))onInterim?.({...early,delivery:'worker',stale:true,staleReason:'Älterer Stand, die neue Berechnung läuft. Neue Gewitter oder Starkregen können fehlen; keine Entwarnung.'});
+   const worker=early&&!early.interim?early:await fetchWorkerJson<ExtremeWeatherOutlook>('dach-extreme-outlook',{phase_schema:'freezing-liquid-v1'}, {purpose:'general',signal,timeoutMs:SHORT_WORKER_TIMEOUT_MS,maxAgeMs:30*60*1000,staleIfErrorMs:6*60*60*1000,cacheKey:'dach-extreme-outlook:v6'});
    if(worker.error)throw new Error(worker.error);if(!validOutlook(worker))throw new Error('Der MID-Datendienst lieferte keinen vollständigen Mitteleuropa-Ausblick über das ICON-D2-Gebiet.');
    const age=Date.now()-Date.parse(worker.checkedAt);if(!Number.isFinite(age)||age< -10*60*1000)throw new Error('Der MID-Datendienst lieferte keine gültige Berechnungszeit.');
    const stale=Boolean(worker.stale)||age>SHORT_WORKER_STALE_MS;

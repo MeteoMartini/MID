@@ -121,6 +121,16 @@ describe('extreme outlook: shared Worker result',()=>{
   stored.set(key,JSON.stringify({checkedAt:minutes(58),old:true}));
   expect((await api.cached(request,{},ctx)).old).toBeUndefined();expect(waiting).toHaveLength(1); // too old: compute now
  });
+ it('offers a result of up to three hours as a marked interim answer only on request',async()=>{
+  let body='',upstream=0;const at=(age:number)=>JSON.stringify({checkedAt:new Date(Date.now()-age*60000).toISOString(),old:true});
+  vi.stubGlobal('caches',{default:{match:async()=>new Response(body),put:async()=>{}}});vi.stubGlobal('setTimeout',(callback:()=>void)=>{callback();return 0});
+  const row=ensemble(),api=load(async url=>{upstream++;const address=new URL(url);return address.hostname.startsWith('ensemble')&&!address.pathname.includes('meta')?Response.json(Array.from({length:(address.searchParams.get('latitude')??'').split(',').length},()=>row)):Response.json({error:true},{status:429})}),ctx={waitUntil:()=>{}};
+  const interim=new Request('https://midwx.app/?mode=dach-extreme-outlook&interim=1'),full=new Request('https://midwx.app/?mode=dach-extreme-outlook');
+  body=at(170);expect(await api.cached(interim,{},ctx)).toMatchObject({old:true,interim:true,stale:true});expect(upstream).toBe(0);
+  body=at(20);expect((await api.cached(interim,{},ctx)).interim).toBeUndefined();
+  body=at(170);expect((await api.cached(full,{},ctx)).old).toBeUndefined();expect(upstream).toBeGreaterThan(0);
+  body=at(185);expect((await api.cached(interim,{},ctx)).old).toBeUndefined();
+ });
 });
 describe('extreme outlook: cancelled background renewal',()=>{
  it('starts again once Cloudflare has cancelled an unfinished renewal',async()=>{
