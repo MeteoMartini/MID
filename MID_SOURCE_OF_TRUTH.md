@@ -1,3 +1,7 @@
+# MID v0.9.85.701 · Jetzt am Berg: gemessene Werte je Höhenstufe
+
+- Promovierte v0.9.85.700: Main = mid-stable = Tag 5a3325b650a976b4b28e74a76196dca6ea522a0a.
+
 # MID v0.9.85.700 · Fluggebietskarten vorbereitet
 
 - Promovierte v0.9.85.699: Main = mid-stable = Tag 5be33ab199d67cf7b550981e3a9f475ec1a1c2da.
