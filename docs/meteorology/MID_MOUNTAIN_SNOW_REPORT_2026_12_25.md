@@ -51,3 +51,7 @@ Grenzen: geprüft mit GEFS, nicht mit dem in der App verwendeten Best-Match-Mode
 
 - Der Kernabruf enthält 72 statt 24 vergangene Stunden, damit auch ältere Messungen lückenlos fortgeschrieben werden.
 - Die frühere einzeilige Schneezusammenfassung über der Stundentabelle entfällt; der Datenstatus steht am Ende des Bereichs.
+
+## Offizielle Seiten der Skigebiete (26.12.2026)
+
+Für Sölden und Gurgl verweist MID auf Liftstatus, Schneebericht und Webcams des Betreibers. MID liest dort keine Betriebsdaten aus, weil keine Zustimmung vorliegt. Zugeordnet wird das nächste Skigebiet im Umkreis von 8 km um den Talort.
