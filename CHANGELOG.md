@@ -1,3 +1,10 @@
+# MID v0.9.85.701
+
+- Bergwetter im Winter: gemessene Temperatur, Wind, Böen und Feuchte für Berg, Mitte und Tal, mit Station, Höhe und Messzeit.
+- Fehlt eine Messung, steht dort gedämpft und benannt der Modellwert.
+- Vereiste Windmesser zeigen keine falsche Windstille mehr.
+- Karten: Die Niederschlagsart erscheint wieder auch außerhalb des ICON-D2-RUC-Gebiets.
+
 # MID v0.9.85.700
 
 - Flugmeteorologie: neue Fluggebietskarten für das ICON-D2-Gebiet mit Wolkenuntergrenze und Nebel sowie Gewitter, gefrierendem Regen, Vereisung und Böen für die nächsten 18 Stunden.

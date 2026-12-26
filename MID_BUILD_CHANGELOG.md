@@ -1,3 +1,10 @@
+## MID v0.9.85.701 · 2026-12-26 · Jetzt am Berg: gemessene Werte je Höhenstufe
+
+- #1439 (#510, #1045). Quellen: lawinen.report, SLF, Wetterdienst Südtirol; keine zusätzlichen Abrufe.
+- Niederschlagsart (#683): Open-Meteo hat die ICON-Metadaten umbenannt und leitet weiter. Der Phasendienst folgt jetzt genau einer Weiterleitung auf derselben Adresse, im bestehenden Abruf- und Zeitbudget; vorher fielen alle Ersatzmodelle aus.
+- Mittelwind und Maximum exakt 0 bei höchstens 2 °C gelten als unbekannt, nicht als Windstille.
+- Deutschland hat hier noch keine Messwerte. Nicht geprüft: echte Geräte, VoiceOver, Safari.
+
 ## MID v0.9.85.700 · 2026-12-26 · Fluggebietskarten vorbereitet
 
 - #1361 (#446). Zusammenführung mit dem Datenbau je Modell: Die Flugfelder entstehen im ICON-D2-Prozess mit eigenem Zeitlimit; ein Ausfall lässt alle anderen Karten unberührt. Echter Lauf 26.12., 06 UTC: 27 von 27 Stunden, 9 von 9 Vereisungsterminen.
