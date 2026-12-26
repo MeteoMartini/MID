@@ -187,7 +187,7 @@ try{
    await page.locator('#qa-'+mode).click();await page.locator(`main[data-qa-thermal-mode="${mode}"]`).waitFor();
    const caption=(await detailValues.locator('span').nth(1).locator('small').textContent()).trim(),value=await detailValues.locator('span').nth(1).locator('b').innerText();
    if(mode==='utci'||mode==='mixed'){assert.equal(caption,'UTCI');assert.match(value,/[0-9]/);}
-   else{assert.equal(caption,'Gefühlt');if(mode==='provider')assert.match(value,/^0\s*°C$/);if(mode.startsWith('missing'))assert.equal(value,'–');if(mode==='unknown')assert.match(value,/^18\s*°C$/);}
+   else{assert.equal(caption,'Gefühlt');if(mode==='provider')assert.equal(value,'0°');if(mode.startsWith('missing'))assert.equal(value,'–');if(mode==='unknown')assert.equal(value,'18°');}
    const firstHourButton=profile.locator('.cockpit-meteogram-pro__hitlayer button').first(),firstTimeCell=profile.locator('.thermal-feel-band').first(),overlay=profile.locator('[data-profile-tooltip-visible="true"]');
    const overlayWasOpen=await overlay.isVisible();
    if(overlayWasOpen){await page.keyboard.press('Escape');await overlay.waitFor({state:'hidden'});}
