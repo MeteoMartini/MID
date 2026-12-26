@@ -53,7 +53,7 @@ Temperatur, Feuchte, Wind und Böen je Höhenstufe aus denselben Diensten: lawin
 
 - Temperatur und Wind kommen von der jeweils passendsten Station (15 km, 350 m, höchstens 3 h alt), weil viele Schneestationen keinen Wind messen. Je Größe gilt eine Station nur für eine Höhenstufe.
 - Einheiten: Tirol und SLF liefern m/s, Südtirol km/h. Die Böe ist das Maximum des Stationsintervalls und nicht einheitlich lang.
-- Mittelwind und Maximum exakt 0 bei höchstens 2 °C gelten als vereister Sensor und damit als unbekannt. Anlass: Schwarze Schneid (3.370 m) am 26.12. mit 0,0 m/s bei −9 °C, während benachbarte Gipfel Böen bis 64 km/h meldeten. Auch die bestehende Stationsanzeige nutzt diese Regel.
+- Mittelwind und Maximum exakt 0 bei höchstens 2 °C gelten als vereister Sensor und damit als unbekannt. Anlass: Schwarze Schneid (3.370 m) am 26.12. mit 0,0 m/s bei −9 °C, während benachbarte Gipfel Böen bis 64 km/h meldeten. Schon die ältere Originalprobe im Test enthält dort 0/0. Auch die bestehende Stationsanzeige nutzt diese Regel.
 - Fehlt eine Messung, steht dort der gedämpft gesetzte Modellwert der laufenden Stunde mit Hinweis.
 - Deutschland hat hier noch keine Messwerte: Die verwendeten DWD-Tagesdaten enthalten keine aktuellen Werte.
 
