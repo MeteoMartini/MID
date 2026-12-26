@@ -1,3 +1,9 @@
+## MID v0.9.85.699 · 2026-12-26 · Exportstudio und Klima klarer geordnet
+
+- #1438 vollständig. Wirkungsgleichheit des CSS-Abbaus je gebauter Datei unabhängig nachgeprüft (67.429 Angaben); Unterschiede nur bei Klima, Export-Formular und der ungenutzten Komponente MidInsight.
+- #1393: lucide-react 1.94.0 auf 1.95.0, Versionsprüfungen nachgezogen.
+- Nicht geprüft: echte Geräte, VoiceOver, Safari.
+
 ## MID v0.9.85.698 · 2026-12-26 · Ruhigere Ansicht „Aktuell“ und einheitliche Info-Knöpfe
 
 - #1435. Rund 55 KB weniger ausgeliefertes CSS (unkomprimiert, 25 Dateien, 1.202.401 auf 1.147.396 Byte).

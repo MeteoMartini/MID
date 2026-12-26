@@ -1,3 +1,8 @@
+# MID v0.9.85.699
+
+- Widget- und Bildexport: ein ruhiges Formular mit klaren Bezeichnungen und großen Tippflächen, auf Tablets mehrspaltig.
+- Klima: Höchst-, Mittel- und Tiefsttemperatur stehen gleich groß nebeneinander; Niederschlag, Wind und Bewölkung haben eigene, gut lesbare Kacheln.
+
 # MID v0.9.85.698
 
 - Info-Knöpfe sehen überall gleich aus: ein kleiner, ruhiger Kreis mit großer Tippfläche. Die Texte darin sind größer.
