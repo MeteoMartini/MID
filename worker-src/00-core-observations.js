@@ -2225,7 +2225,7 @@ function alpineObservationRows(raw){
   if(p.operatorLicense!=null&&p.operatorLicense!=='CC BY 4.0'&&p.operatorLicense!=='CC-BY-4.0')return [];
   const [lon,lat,stationElevation]=c,ms=alpineObservationTime(p.date);
   if(alpineNumber(lat,-90,90)===undefined||alpineNumber(lon,-180,180)===undefined||alpineNumber(stationElevation,-500,9000)===undefined||ms===undefined)return [];
-  const depth=alpineNumber(p.HS,0,20),change=alpineNumber(p.HSD_24,-20,20),ta=alpineNumber(p.TA,190,340),rh=alpineNumber(p.RH,0,1),vw=alpineNumber(p.VW,0,120),vg=alpineNumber(p.VW_MAX,0,150);
+  const depth=alpineNumber(p.HS,0,20),change=alpineNumber(p.HSD_24,-20,20),ta=alpineNumber(p.TA,190,340),rh=alpineNumber(p.RH,0,1),iced=p.VW===0&&p.VW_MAX===0&&ta!==undefined&&ta<=275.15,vw=iced?undefined:alpineNumber(p.VW,0,120),vg=iced?undefined:alpineNumber(p.VW_MAX,0,150); // vereister Windmesser
   return [{stationId:id,stationName:p.name.trim(),stationElevation,lat,lon,operator:p.operator,provider:'ALBINA / Lawinen.report',qcLabel:'Rohdaten, nicht qualitätsgeprüft',observedAt:new Date(ms).toISOString(),valueCm:depth===undefined?undefined:depth*100,change24Cm:depth===undefined||change===undefined?undefined:change*100,temperatureC:ta===undefined?undefined:ta-273.15,humidityPercent:rh===undefined?undefined:rh*100,windKmh:vw===undefined?undefined:vw*3.6,windMaxKmh:vg===undefined||vw!==undefined&&vg<vw?undefined:vg*3.6}];
  });
 }

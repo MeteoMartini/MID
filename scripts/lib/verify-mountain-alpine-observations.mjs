@@ -32,7 +32,7 @@ export async function verifyMountainAlpineObservations(root=new URL('../../',imp
   near(row.snow.valueCm,cm,name);near(validated.snow.valueCm,cm,name+' client');same(validated.snow.stationName,name);same(validated.snow.parameter,'HS');same(validated.snow.rawUnit,'m');
  }
  const top=run('Schwarze Schneid'),topClient=client.validatedMountainObservations({schema:'mid-mountain-observations-v1',...top},target('Schwarze Schneid'),now);
- same(top.snow,undefined);same(top.nearbySnow.stationName,'Rettenbachferner');near(top.nearbySnow.valueCm,119.5);same(top.nearbySnow.heightDifferenceM,-400);same(top.weather.stationName,'Schwarze Schneid');same(topClient.snow,undefined);near(topClient.nearbySnow.valueCm,119.5);near(topClient.weather.temperatureC,-.6);same(topClient.weather.windKmh,0);same(topClient.weather.windMaxKmh,0);
+ same(top.snow,undefined);same(top.nearbySnow.stationName,'Rettenbachferner');near(top.nearbySnow.valueCm,119.5);same(top.nearbySnow.heightDifferenceM,-400);same(top.weather.stationName,'Schwarze Schneid');same(topClient.snow,undefined);near(topClient.nearbySnow.valueCm,119.5);near(topClient.weather.temperatureC,-.6);/* Mittel und Maximum exakt 0 bei Frost: vereister Windmesser, daher unbekannt statt Windstille. */same(topClient.weather.windKmh,undefined);same(topClient.weather.windMaxKmh,undefined);
  near(run('Rettenbachferner').snow.change24Cm,-2.5);
  const base=byName('Sölden'),single=(props={},overrides={})=>({type:'FeatureCollection',features:[{...structuredClone(base),...overrides,properties:{...base.properties,...props}}]});
  for(const v of [null,undefined,'0',false,true,-.1,21,Infinity,NaN])same(worker.rows(single({HS:v}))[0]?.valueCm,undefined,'missing/invalid HS '+String(v));
