@@ -33,12 +33,12 @@ test('unknown mode, root, carriage-return and mount injection rejected',()=>{for
 const blob=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
 test('candidate workflow exactly limited to one Heavy job, source/consumer/signature/aggregate/run/attempt gates unmodified',()=>{
  const active=read('ci/github/workflows/install-mid.yml'),staged=read('ci/github/staged/browser-isolated-install-mid.yml');
- assert.equal(blob(active),'af9cd95a2f5129c87533405a05ff2f97777abeb6');
+ assert.equal(blob(active),'6f77e77abc21cdae52cba4e5836bb6e524c80a02');
  assert.deepEqual(active,staged);
  const next=staged.toString();const range=s=>[s.slice(0,s.indexOf('\n  verify_heavy:\n')),s.slice(s.indexOf('\n  verify_heavy:\n'),s.indexOf('\n  install_build:\n')),s.slice(s.indexOf('\n  install_build:\n'))];
  const [before,newHeavy,after]=range(next);
  const normalize=newHeavy.replace('      packages: read\n','').replace('        env:\n          GH_TOKEN: ${{ github.token }}\n          MID_REGRESSION_SHARD: ${{ matrix.shard }}\n          MID_MAP_QA_SHARD: ${{ matrix.map_group }}\n        run: node scripts/run-installer-browser-state.mjs prepare','        run: node scripts/prepare-browser-runtimes.mjs').replace('          if [ "$MID_REGRESSION_SHARD" = \'heavy-browser-state\' ]; then\n            node scripts/run-installer-browser-state.mjs test\n          else\n            npm run test:regressions\n          fi','          npm run test:regressions');
- assert.equal(blob(Buffer.from(before+normalize+after)),'a241273f6ec08b3d69c0efcc4c74813ed4f87379');
+ assert.equal(blob(Buffer.from((before+normalize+after).replaceAll('node-version: 24.24.0','node-version: 22.23.5'))),'a241273f6ec08b3d69c0efcc4c74813ed4f87379');
  assert.ok(newHeavy.indexOf('installer-reuse-native.mjs consume')<newHeavy.indexOf('run-installer-browser-state.mjs test'));
  assert.equal((newHeavy.match(/shard: heavy-browser-state/g)||[]).length,1);
  assert.match(newHeavy,/name: Verpflichtende Browserlaufzeiten separat vorbereiten\n        if: matrix.shard == 'heavy-browser-state'/);
@@ -200,5 +200,5 @@ test('Source workflow exact mirror and only the browser preparation and executio
  // added operand in each of the six existing job admissions.
  // 25 Dec 2026: the second, identical run of the original DWD probe left source_core.
  const zone=" || startsWith(github.head_ref, 'claude/')",projected=s.slice(0,a)+old+s.slice(b);assert.equal(projected.split(zone).length-1,6);
- assert.equal(blob(Buffer.from(projected.replaceAll(zone,''))),'b30fba429a7081bdddc20f6a1f162054a6cca8e3');
+ assert.equal(blob(Buffer.from(projected.replaceAll(zone,'').replaceAll('node-version: 24.24.0','node-version: 22.23.5'))),'b30fba429a7081bdddc20f6a1f162054a6cca8e3');
 });

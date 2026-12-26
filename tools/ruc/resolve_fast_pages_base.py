@@ -172,6 +172,8 @@ CATALOG_ONLY_INSTALLER_PROFILES = {
     'a62623978b539c9ae1caf5cbb686459a0a1ce698': (CATALOG_SIGNER_JOB,),
     'a241273f6ec08b3d69c0efcc4c74813ed4f87379': (CATALOG_SIGNER_JOB,),
     'af9cd95a2f5129c87533405a05ff2f97777abeb6': (CATALOG_SIGNER_JOB,),
+    # #1065: six Node 24.24.0 pins only; unchanged job and signing graph.
+    '6f77e77abc21cdae52cba4e5836bb6e524c80a02': (CATALOG_SIGNER_JOB,),
     # #1111 native pin-only successor: six setup-node pins; unchanged job graph.
     '276f70cdf8e02c58b58a34c70200ca8b162cfeaf': (CATALOG_SIGNER_JOB,),
     # .594: only bounded finalizer status retry; unchanged jobs/signing contract.
