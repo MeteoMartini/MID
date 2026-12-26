@@ -2,7 +2,7 @@
  * Nur frei nutzbare amtliche bzw. offene Quellen; jede Station behält Ort, Höhe und Messzeit. Fehlend bleibt fehlend.
  * Bezugszeiten: GeoSphere, SLF-Messfelder und DWD 06 UTC; SLF-IMIS-Tageswert 18 UTC des Vortags (an 30-Minuten-Werten bestimmt). */
 const MOUNTAIN_SNOW_SOURCES={
- T:{provider:'Lawinenwarndienst / Hydrographischer Dienst Tirol',url:'https://lawinen.report/weather/stations',license:'CC BY 4.0',kind:'automatic',maxAgeH:6},
+ T:{provider:'Land Tirol - data.tirol.gv.at (Lawinenwarndienst des Landes Tirol, Hydrographischer Dienst)',url:'https://www.data.gv.at/katalog/datasets/bb43170b-30fb-48aa-893f-51c60d27056f',license:'CC BY 4.0',kind:'automatic',maxAgeH:6},
  G:{provider:'GeoSphere Austria',url:'https://data.hub.geosphere.at/dataset/klima-v2-1d',license:'CC BY 4.0',kind:'daily',maxAgeH:36},
  I:{provider:'WSL-Institut für Schnee- und Lawinenforschung SLF',url:'https://www.slf.ch',license:'CC BY 4.0',kind:'automatic',maxAgeH:36},
  P:{provider:'WSL-Institut für Schnee- und Lawinenforschung SLF',url:'https://www.slf.ch',license:'CC BY 4.0',kind:'manual',maxAgeH:36},
