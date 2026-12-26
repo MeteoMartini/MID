@@ -1,3 +1,7 @@
+# MID v2026.12.26.6
+
+- Wetterphasen im 14-Tage-Trend bleiben auf dem Smartphone auch bei breiteren Schriften kompakt.
+
 # MID v2026.12.26.5
 
 - Fluggebietskarten: Jede Gefahr hat jetzt eine eigene Kachel mit Symbol, Stufe und Höhe am gewählten Ort. Ein Tipp filtert Karte und Tabelle.

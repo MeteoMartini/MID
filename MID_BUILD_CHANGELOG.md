@@ -1,3 +1,8 @@
+## MID v2026.12.26.6 · 2026-12-26 · Kompaktere Wetterphasen im 14-Tage-Trend
+
+- Nachbesserung der in Stable 2026.12.26.5 beobachteten mobilen Regression (51976648770/1, Core 1): Abstände und explizite Zeilenhöhe der Wetterphasen.
+- Isolierter Produktfix aus dem unveränderten Claude-Donor #1475; Node-24-Runtimewechsel separat zurückgestellt, bis Originaldaten-Piloten qualifiziert sind.
+
 ## MID v2026.12.26.5 · 2026-12-26 · Flugwetter mit Gefahren auf einen Blick
 
 - #1464 (zu #446): neue Datei ft und Feld echoTop im Datenbau; braucht einen neuen Wissenschafts-Pin in MID-Data.

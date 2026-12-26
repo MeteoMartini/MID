@@ -1,3 +1,8 @@
+# MID v2026.12.26.6 · Kompaktere Wetterphasen im 14-Tage-Trend
+
+- Promovierte 2026.12.26.5: Main = mid-stable = Tag bf6dd943e1f3fda1dfc04aa11f459aa7a7bb6062.
+- CSS-Originalblob c57d8ffba988f69287bf12590033313e4607d962 aus Claude-Head ecaf2ad4b01a732d19543ab1b874494bde77ad86.
+
 # MID v2026.12.26.5 · Flugwetter mit Gefahren auf einen Blick
 
 - Promovierte 2026.12.26.4: Main = mid-stable = Tag 41ed3145e625a8ab2da8ad2f3dd0f5c10baa52bd.
