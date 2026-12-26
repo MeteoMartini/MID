@@ -32,13 +32,7 @@ for(const token of [
   'Modellierte Klimareferenz · 1991–2020',
   'climate-controls',
   'climate-summary',
-  'climate-cloud-card',
-  'climate-visual-grid',
-  'climate-main-chart',
-  'climate-wind-card',
-  'climate-month-grid',
-  'climate-chart',
-  'climate-windrose'
+  'data-climate-windrose'
 ]) assert.ok(climate.includes(token),`Klima-Vertrag fehlt: ${token}`);
 assert.ok(climate.includes('Winter Dez–Feb')&&climate.includes('Sommer Jun–Aug')&&climate.includes('Ganzes Jahr'),'Klima-Saisonwahl muss erhalten bleiben.');
 
@@ -59,11 +53,8 @@ for(const token of [
   '.ensemble-pro-tooltip',
   'max-width: min(390px, calc(100vw - 32px))',
   '.ensemble-metric-deck',
-  '.climate-visual-grid',
-  '.climate-chart',
   'min-height: 44px',
   'overflow-wrap: anywhere',
-  '@media (max-width: 900px)',
   '@media (max-width: 720px)',
   '@media (max-width: 430px)',
   '@media (max-width: 850px) and (orientation: landscape)',

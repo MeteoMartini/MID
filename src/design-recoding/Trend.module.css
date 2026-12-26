@@ -1,0 +1,57 @@
+/* Sole owner of the 46-day and season view: flat sections, one card level, shared controls. */
+.panel,.section{display:grid;gap:.75rem;min-width:0;overflow-wrap:anywhere}
+.section{gap:1rem}
+.card{display:grid;align-content:start;gap:.75rem;min-width:0;padding:.875rem 1rem;border:1px solid var(--border);border-radius:.875rem;background:var(--surface);
+ & > header{display:grid;gap:.125rem;min-width:0;& :is(h4,strong){display:flex;align-items:center;gap:.375rem;margin:0;color:var(--text);font-size:.875rem;font-weight:600;line-height:1.4}& svg{flex:none;width:1.125rem;height:1.125rem;color:var(--trend-color,var(--muted))}}
+ & :is(small,footer,.note){margin:0;color:var(--muted);font-size:.75rem;font-weight:400;line-height:1.45}
+ & > footer{display:flex;flex-wrap:wrap;gap:.125rem .75rem}
+}
+.heading{margin:0;color:var(--text);font-size:1rem;font-weight:650;line-height:1.35;& small{display:block;margin-top:.125rem;color:var(--muted);font-size:.75rem;font-weight:400;line-height:1.45}}
+.pair{display:grid;gap:.75rem;min-width:0}
+.controls{display:grid;gap:.5rem;min-width:0;& > small{color:var(--muted);font-size:.75rem;line-height:1.45}}
+/* Choice of model, view or horizon: one track. Choice of parameter: chips in the parameter colour. */
+.switch{display:flex;gap:.25rem;min-width:0;padding:.25rem;border:1px solid var(--border);border-radius:.875rem;background:var(--s2);
+ & button{flex:1 1 0;min-width:0;min-height:44px;padding:.25rem .5rem;border:0;border-radius:.625rem;background:transparent;color:var(--muted);font:inherit;font-size:.875rem;font-weight:600;line-height:1.25;cursor:pointer}
+ & button[aria-pressed=true]{background:var(--surface);color:var(--text)}
+}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;min-width:0;
+ & button{min-height:44px;padding:.25rem .875rem;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font:inherit;font-size:.875rem;font-weight:600;cursor:pointer}
+ & button[aria-pressed=true]{border-color:var(--trend-color);background:color-mix(in srgb,var(--trend-color) 12%,var(--surface));color:var(--text)}
+}
+.panel[data-metric=temperature]{--trend-color:var(--param-temperature-max)}
+.panel[data-metric=precipitation]{--trend-color:var(--param-precipitation)}
+.panel[data-metric=pressure]{--trend-color:var(--param-pressure)}
+.panel[data-metric=cloud]{--trend-color:var(--param-cloud)}
+.panel[data-metric=wind]{--trend-color:var(--param-wind)}
+.note{margin:0;color:var(--muted);font-size:.75rem;line-height:1.45;& p{margin:0}}
+.error strong{color:var(--danger,#e76666)}
+.method{display:grid;gap:.75rem;min-width:0;color:var(--muted);font-size:.875rem;line-height:1.5;& :is(p,section){margin:0;max-width:78ch}& p+p{margin-top:.5rem}& :is(strong,b){color:var(--text);font-weight:600}}
+.sources{display:grid;gap:.5rem;margin-top:.5rem;& div{display:grid}& small{color:var(--muted);font-size:.75rem;line-height:1.45}}
+.scale{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:.5rem;color:var(--muted);font-size:.75rem;
+ & i{height:.3125rem;border-radius:999px}
+ &[data-metric=temperature] i:first-of-type{background:linear-gradient(90deg,#24439b,#78b7df,#d7e8f3)}
+ &[data-metric=temperature] i:last-of-type{background:linear-gradient(90deg,#f4c6b8,#db4c48,#a71930)}
+ &[data-metric=precipitation] i:first-of-type{background:linear-gradient(90deg,#8c510a,#dfc27d,#f1dfb5)}
+ &[data-metric=precipitation] i:last-of-type{background:linear-gradient(90deg,#c7e9df,#35978f,#2166ac)}
+}
+/* Weeks by model: one table, the week heads its rows, the range stands under each value. */
+.weeks{& summary{display:flex;flex-wrap:wrap;align-items:center;gap:0 .5rem;min-height:44px;cursor:pointer;& strong{color:var(--text);font-size:.875rem;font-weight:600}}
+ & table{width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}
+ & :is(th,td){padding:.375rem 0;text-align:right;vertical-align:top;font-weight:600}
+ & :is(th,td):first-child{padding-right:.5rem;text-align:left}
+ & th[scope=row]{color:var(--muted);font-weight:400}
+ & thead th{color:var(--muted);font-size:.75rem;font-weight:400}
+ & th[scope=rowgroup]{padding-top:.75rem;border-top:1px solid var(--border)}
+ & td{padding-left:.5rem;white-space:nowrap}
+ & :is(td,th[scope=row]) small{display:block}
+}
+/* DWD periods: one row per quarter instead of a card inside the card. */
+.periods{display:grid;gap:0;
+ & article{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:.25rem .75rem;padding:.625rem 0;& + &{border-top:1px solid var(--border)}}
+ & :is(header,span){display:grid;align-content:start;min-width:0}
+ & strong{font-size:.875rem;font-weight:600}
+ & small{color:var(--muted);font-size:.75rem;line-height:1.45}
+ & b{color:var(--text);font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums}
+ & em{color:var(--muted);font-size:.75rem;font-style:normal;line-height:1.45;&[data-quality=better]{color:color-mix(in srgb,#2f9a6c 70%,var(--text))}&[data-quality=worse]{color:color-mix(in srgb,#df4b4b 70%,var(--text))}}
+}
+@media(min-width:900px){.pair{grid-template-columns:repeat(2,minmax(0,1fr))}}

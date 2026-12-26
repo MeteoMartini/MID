@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "2026.12.26.4",
+  "date": "2026-12-26",
+  "title": "Klima und Langfristtrend klarer aufgebaut",
+  "external": [
+    "Klima: neue Windrose mit beschrifteten Prozentringen; die Werte des gewählten Monats stehen unter dem Diagramm, statt es zu verdecken.",
+    "Trend ab 14 Tagen: eine ruhige Kartenebene, Modell und Parameter direkt umschaltbar, Wochenvergleich als Tabelle mit Mittel, Spanne und Klimamittel."
+  ],
+  "internal": [
+    "#1457: 258 alte CSS-Regeln ersetzt oder entfernt; Berechnungen, Quellen und Schwellen unverändert.",
+    "#1459 (#1065): Installer-Datei für Node.js 24.24.0 vorab registriert, noch ohne Wirkung."
+  ],
+  "sourceOfTruth": [
+    "Promovierte 2026.12.26.3: Main = mid-stable = Tag OFFEN."
+  ]
+}

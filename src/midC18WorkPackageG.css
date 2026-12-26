@@ -1,7 +1,7 @@
 /* MID 18.2.5 · Arbeitspaket G · Ensemble / Klima / Widgets
    Reine Darstellungs-/Interaktionsschicht. Meteorologische Daten- und Fachlogik bleiben unangetastet. */
 
-.climate-panel,.climate-controls,.climate-visual-grid,.climate-main-chart,.climate-wind-card {
+.climate-panel,.climate-controls {
   min-width: 0;
 }
 
@@ -61,60 +61,37 @@
 }
 
 /* Klima: bestehende Produktionsinstrumente ruhiger und responsiv staffeln. */
-.climate-controls,.climate-main-chart > header,.climate-wind-card > header {
+.climate-controls {
   min-width: 0;
   gap: 10px;
   flex-wrap: wrap;
 }
 
-.climate-controls > *,.climate-main-chart > header > *,.climate-wind-card > header > *,.climate-windrose,.climate-legend,.climate-panel footer {
+.climate-controls > *,.climate-panel footer {
   min-width: 0;
 }
 
-.climate-state,.climate-main-chart small,.climate-wind-card small,.climate-wind-legend span,.climate-panel footer,.climate-favorite-name span {
+.climate-state,.climate-panel footer,.climate-favorite-name span {
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
 
 
-.climate-visual-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(250px, .75fr);
-  align-items: stretch;
-  gap: 12px;
-}
-
-.climate-main-chart,.climate-wind-card {
-  box-sizing: border-box;
-  max-width: 100%;
-  overflow: hidden;
-}
-
-.climate-chart,
-.climate-windrose svg {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-}
 
 
 
-.climate-month-picker,.climate-presets,.climate-wind-switch,.climate-wind-legend,.climate-legend {
+
+
+.climate-month-picker,.climate-presets {
   min-width: 0;
   flex-wrap: wrap;
 }
 
-.climate-month-picker button,
-.climate-presets button,
-.climate-wind-switch button {
+.climate-month-picker button,.climate-presets button {
   min-height: 44px;
 }
 
-.climate-value-overlay text {
-  pointer-events: none;
-}
 
 /* Widgets: Einstellungen/Status/Feed als klar getrennte, nicht überlaufende Arbeitsfläche. */
 
@@ -126,18 +103,8 @@
 
 
 
-@media (max-width: 900px) {
-
-  .climate-visual-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-}
 
 @media (max-width: 720px) {
-  .climate-visual-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 
   .ensemble-metric-deck {
     grid-template-columns: minmax(0, 1fr);
@@ -149,7 +116,7 @@
   }
 
 
-  .climate-controls,.climate-main-chart > header,.climate-wind-card > header {
+  .climate-controls {
     align-items: flex-start;
   }
 
@@ -167,16 +134,10 @@
     max-width: calc(100vw - 20px);
   }
 
-  .climate-main-chart,.climate-wind-card {
-    padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
-  }
 }
 
 @media (max-width: 850px) and (orientation: landscape) {
 
-  .climate-visual-grid {
-    grid-template-columns: minmax(0, 1.35fr) minmax(230px, .65fr);
-  }
 
   .ensemble-pro-tooltip {
     max-height: calc(100dvh - 24px);
