@@ -4,10 +4,12 @@
   "date": "2026-12-26",
   "title": "Sicherheitsaktualisierung der Bauumgebung",
   "external": [
-    "MID wird mit einer aktuellen, sicherheitskorrigierten Umgebung gebaut. An Bedienung und Wetterdaten ändert sich nichts."
+    "MID wird mit einer aktuellen, sicherheitskorrigierten Umgebung gebaut. An Bedienung und Wetterdaten ändert sich nichts.",
+    "Wetterphasen im 14-Tage-Trend bleiben auf dem Smartphone auch mit breiteren Schriften kompakt."
   ],
   "internal": [
-    "#1460 (#1065): Workflows von Node.js 22.23.5 auf 24.24.0 LTS. Das signierte Browserabbild behält vorerst Node 22."
+    "#1460 (#1065): Workflows von Node.js 22.23.5 auf 24.24.0 LTS. Das signierte Browserabbild behält vorerst Node 22.",
+    "#1463 nachgebessert: Zeilenhöhe der Wetterphasen unabhängig von der Schrift."
   ],
   "sourceOfTruth": [
     "Promovierte 2026.12.26.5: Main = mid-stable = Tag bf6dd943e1f3fda1dfc04aa11f459aa7a7bb6062."
