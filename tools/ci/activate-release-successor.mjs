@@ -22,7 +22,7 @@ export function successorJson(file,path){
  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
 }
 export async function inspectReleaseSuccessor({stableSha,version,get}={}){
- if(!SHA.test(stableSha??'')||!/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(version??'')||!version.split('.').every(p=>Number.isSafeInteger(Number(p)))||typeof get!=='function')fail('INPUT');
+ if(!SHA.test(stableSha??'')||!/^(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}$/.test(version??'')||!version.split('.').every(p=>Number.isSafeInteger(Number(p)))||typeof get!=='function')fail('INPUT');
  const refs=async()=>{
   const rows=await Promise.all(['main','mid-stable'].map(b=>get('branches/'+b)));
   if(rows.some((r,i)=>r?.name!==['main','mid-stable'][i]||r.protected!==true||r.commit?.sha!==stableSha))fail('REF_DRIFT');

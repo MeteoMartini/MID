@@ -10,7 +10,7 @@ import {validMidCatalogNotes} from './release-notes-schema.mjs';
 
 const REPO='MeteoMartini/MID';
 const SHA=/^[a-f0-9]{40}$/;
-const VERSION=/^0\.\d+\.\d+\.\d+$/;
+const VERSION=/^(?:0|20\d\d)\.\d+\.\d+\.\d+$/;
 const required=[
  'Release-ZIP prüfen und immutable Snapshot vorbereiten',
  'Release-Core, Build, Audit und iOS prüfen',

@@ -1,7 +1,7 @@
 import {publishedCatalogue} from './release-reservation-observation.mjs';
 // Diagnostic first-parent history with verified published Stable integrations.
 // No signed checkpoint, reservation, model call, write or release authority.
-const REPO='MeteoMartini/MID', RID=1305110795, SHA=/^[a-f0-9]{40}$/, VERSION=/^0\.\d+\.\d+\.\d+$/, BRANCH=/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/;
+const REPO='MeteoMartini/MID', RID=1305110795, SHA=/^[a-f0-9]{40}$/, VERSION=/^(?:0|20\d\d)\.\d+\.\d+\.\d+$/, BRANCH=/^(chatgpt|codex)\/[^/]+(?:\/[^/]+)*$/;
 const LIMIT=100, MAX_ROUNDS=4;
 const flags={checkpointAuthenticated:false,budgetReserved:false,mitigationAuthorized:false,externalCallsAuthorized:false,writeAuthorized:false,releaseAuthorized:false};
 const hold=reason=>({schema:'mid.review-mitigation-budget.v1',state:'HOLD',reason,observedRounds:null,remainingObserved:null,...flags});
