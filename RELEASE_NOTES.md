@@ -1,3 +1,9 @@
+# MID v2026.12.26.5
+
+- Fluggebietskarten: Jede Gefahr hat jetzt eine eigene Kachel mit Symbol, Stufe und Höhe am gewählten Ort. Ein Tipp filtert Karte und Tabelle.
+- Turbulenz, Turbulenz in klarer Luft, Windscherung und Gewitterwolken sind vorbereitet und erscheinen, sobald die Daten dafür bereitstehen. Bis dahin nennt MID die Lücke.
+- Langfristtrend: Die Wochenabweichung nutzt dasselbe klare Diagramm wie die übrigen Zeiträume, mit Vorzeichen und Einheit an der Achse.
+
 # MID v2026.12.26.4
 
 - Klima: neue Windrose mit beschrifteten Prozentringen; die Werte des gewählten Monats stehen unter dem Diagramm, statt es zu verdecken.

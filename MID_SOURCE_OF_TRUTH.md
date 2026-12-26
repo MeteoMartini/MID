@@ -1,3 +1,7 @@
+# MID v2026.12.26.5 · Flugwetter mit Gefahren auf einen Blick
+
+- Promovierte 2026.12.26.4: Main = mid-stable = Tag 41ed3145e625a8ab2da8ad2f3dd0f5c10baa52bd.
+
 # MID v2026.12.26.4 · Klima und Langfristtrend klarer aufgebaut
 
 - Promovierte 2026.12.26.3: Main = mid-stable = Tag 976a3f363aac718a439cdad448ce3ffab943de8f.

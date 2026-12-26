@@ -1,3 +1,8 @@
+## MID v2026.12.26.5 · 2026-12-26 · Flugwetter mit Gefahren auf einen Blick
+
+- #1464 (zu #446): neue Datei ft und Feld echoTop im Datenbau; braucht einen neuen Wissenschafts-Pin in MID-Data.
+- #1463: ungenutzte 14-Tage-Ansicht, zweites Diagramm und vier Stylesheets entfernt.
+
 ## MID v2026.12.26.4 · 2026-12-26 · Klima und Langfristtrend klarer aufgebaut
 
 - #1457: 258 alte CSS-Regeln ersetzt oder entfernt; Berechnungen, Quellen und Schwellen unverändert.
