@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "2026.12.26.6",
+  "date": "2026-12-26",
+  "title": "Kompaktere Wetterphasen im 14-Tage-Trend",
+  "external": [
+    "Wetterphasen im 14-Tage-Trend bleiben auf dem Smartphone auch bei breiteren Schriften kompakt."
+  ],
+  "internal": [
+    "Nachbesserung der in Stable 2026.12.26.5 beobachteten mobilen Regression (51976648770/1, Core 1): Abstände und explizite Zeilenhöhe der Wetterphasen.",
+    "Isolierter Produktfix aus dem unveränderten Claude-Donor #1475; Node-24-Runtimewechsel separat zurückgestellt, bis Originaldaten-Piloten qualifiziert sind."
+  ],
+  "sourceOfTruth": [
+    "Promovierte 2026.12.26.5: Main = mid-stable = Tag bf6dd943e1f3fda1dfc04aa11f459aa7a7bb6062.",
+    "CSS-Originalblob c57d8ffba988f69287bf12590033313e4607d962 aus Claude-Head ecaf2ad4b01a732d19543ab1b874494bde77ad86."
+  ]
+}
