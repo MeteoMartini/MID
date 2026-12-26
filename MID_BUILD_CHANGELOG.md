@@ -1,3 +1,9 @@
+## MID v0.9.85.700 · 2026-12-26 · Fluggebietskarten vorbereitet
+
+- #1361 (#446). Zusammenführung mit dem Datenbau je Modell: Die Flugfelder entstehen im ICON-D2-Prozess mit eigenem Zeitlimit; ein Ausfall lässt alle anderen Karten unberührt. Echter Lauf 26.12., 06 UTC: 27 von 27 Stunden, 9 von 9 Vereisungsterminen.
+- Sichtbar erst nach neuem Wissenschafts-Pin in MID-Data mit persönlicher Zulassung.
+- Nicht enthalten: allgemeine Sichtweite, Turbulenz in der Höhe, Gebirgswellen, Jetstream. Kein Vergleich mit Beobachtungen; echte Geräte, VoiceOver, Safari nicht geprüft.
+
 ## MID v0.9.85.699 · 2026-12-26 · Exportstudio und Klima klarer geordnet
 
 - #1438 vollständig. Wirkungsgleichheit des CSS-Abbaus je gebauter Datei unabhängig nachgeprüft (67.429 Angaben); Unterschiede nur bei Klima, Export-Formular und der ungenutzten Komponente MidInsight.

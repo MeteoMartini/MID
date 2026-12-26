@@ -1,3 +1,7 @@
+# MID v0.9.85.700 · Fluggebietskarten vorbereitet
+
+- Promovierte v0.9.85.699: Main = mid-stable = Tag 5be33ab199d67cf7b550981e3a9f475ec1a1c2da.
+
 # MID v0.9.85.699 · Exportstudio und Klima klarer geordnet
 
 - Promovierte v0.9.85.698: Main = mid-stable = Tag ddb5038f2dddcf4e033bba7487d0faaed617cc00.
