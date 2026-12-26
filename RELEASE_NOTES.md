@@ -1,3 +1,9 @@
+# MID v0.9.85.702
+
+- Vorhersage: Eine Glatteisangabe verschwindet nicht mehr, wenn MID eine lückenhafte Stunde durch ein anderes Modell ersetzt.
+- Extremwetter-Ausblick: Ein bis zu drei Stunden alter Stand erscheint sofort, klar gekennzeichnet, und wird im selben Aufruf ersetzt.
+- Bergwetter: Für Sölden und Gurgl führen Links zu Liften und Pisten, Schneebericht und Webcams des Betreibers.
+
 # MID v0.9.85.701
 
 - Bergwetter im Winter: gemessene Temperatur, Wind, Böen und Feuchte für Berg, Mitte und Tal, mit Station, Höhe und Messzeit.

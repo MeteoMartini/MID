@@ -1,3 +1,11 @@
+## MID v0.9.85.702 · 2026-12-26 · Glatteis bleibt erhalten, Extremwetter-Ausblick sofort
+
+- #1442: Der Glatteiscode bleibt nur, wenn das Ersatzmodell kein Glatteis melden kann, flüssigen Niederschlag zeigt und unter 3 °C liegt; es entsteht nie neues Glatteis.
+- #1444 (#1045): Der ältere Stand wird nur auf Anforderung geliefert und nicht gespeichert; Gewitter und Starkregen können darin fehlen, der Hinweis sagt das.
+- #1443: reine Links, keine Übernahme von Betriebsdaten; ersetzt #1440.
+- Tiroler Stationsdaten: vorgeschriebene Quellenangabe „Land Tirol - data.tirol.gv.at“ und eigene Kennung beim Abruf.
+- Nicht geprüft: echte Geräte, VoiceOver, Safari.
+
 ## MID v0.9.85.701 · 2026-12-26 · Jetzt am Berg: gemessene Werte je Höhenstufe
 
 - #1439 (#510, #1045). Quellen: lawinen.report, SLF, Wetterdienst Südtirol; keine zusätzlichen Abrufe.
