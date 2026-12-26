@@ -25,7 +25,7 @@ export const COLOUR_STATES=[
  {code:'WHT',below:25,label:'1500 bis unter 2500 ft',color:'#f7f9fb',ink:'#10202e'},{code:'BLU',below:Infinity,label:'ab 2500 ft oder keine',color:'#2a5fc4',ink:'#fff'}] as const;
 const [RED,AMB,YLO]=COLOUR_STATES;
 /** Fog means visibility below 1 km, so AMB at best: rated RED, striped so that it stays recognisable. */
-export const FOG={label:'Nebel (Sicht unter 1 km), gewertet als RED',color:'#5a0a12',swatch:`repeating-linear-gradient(135deg,#5a0a12 0 2px,${RED.color} 2px 6px)`};
+export const FOG={label:'Nebel (Sicht unter 1 km), gewertet als RED',cell:'fog',color:'#5a0a12',swatch:`repeating-linear-gradient(135deg,#5a0a12 0 2px,${RED.color} 2px 6px)`};
 /** DWD's warning steps for gusts: Bft 7, 8, 10 and 11. */
 export const GUST_CLASSES=[{from:28,color:YLO.color},{from:34,color:AMB.color},{from:48,color:RED.color},{from:56,color:'#5a0a12'}] as const;
 /** Greatest supercooled cloud water in the column, g/m³ times 100. */
@@ -81,7 +81,7 @@ export function conditionCells(hours:FlightHour[]):(string|null)[]{
  return Array.from({length:size},(_,i)=>{
   let worst:number|null=null,fog=false;
   for(const h of hours){if(isFog(h.weather[i]))fog=true;const c=h.ceiling[i];if(c!==null&&(worst===null||c<worst))worst=c}
-  return fog?FOG.color:colourState(worst,null)?.color??null;
+  return fog?FOG.cell:colourState(worst,null)?.color??null;
  });
 }
 /** '' = none of the shown hazards in the model, null = no data. In the overview the strongest class wins. */
@@ -105,7 +105,7 @@ export function flightPixels(cells:(string|null)[],grid:{lats:number[];lons:numb
    const cell=cells[row*width+x];if(cell==='')continue;const at=(y*width+x)*4;
    // Missing: grey hatching, never an empty map that reads as "nothing there".
    if(cell===null){if((x+y)%6<2){data.set([110,122,134],at);data[at+3]=150}continue}
-   const tone=cell===FOG.color&&(x+y)%6>=2?RED.color:cell;
+   const tone=cell===FOG.cell?((x+y)%6<2?FOG.color:RED.color):cell;
    let color=colors.get(tone);if(!color)colors.set(tone,color=rgb(tone));data.set(color,at);data[at+3]=255;
   }
  }

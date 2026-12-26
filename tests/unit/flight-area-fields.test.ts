@@ -30,13 +30,17 @@ describe('Fluggebietskarten: Einstufung',()=>{
  });
  it('shows the worst state of all hours and keeps fog recognisable',()=>{
   const color=(code:string)=>COLOUR_STATES.find(s=>s.code===code)!.color;
-  expect(conditionCells([hour([60,101,60],[3,3,45]),hour([5,101,1],[61,3,3])])).toEqual([color('YLO'),color('BLU'),FOG.color]);
-  const grid={lats:[45,46],lons:[5,6,7,8,9,10]},p=flightPixels(Array(12).fill(FOG.color),grid),seen=new Set(Array.from({length:p.width*p.height},(_,i)=>`${p.data[i*4]},${p.data[i*4+1]},${p.data[i*4+2]},${p.data[i*4+3]}`));
+  expect(conditionCells([hour([60,101,60],[3,3,45]),hour([5,101,1],[61,3,3])])).toEqual([color('YLO'),color('BLU'),FOG.cell]);
+  const grid={lats:[45,46],lons:[5,6,7,8,9,10]},p=flightPixels(Array(12).fill(FOG.cell),grid),seen=new Set(Array.from({length:p.width*p.height},(_,i)=>`${p.data[i*4]},${p.data[i*4+1]},${p.data[i*4+2]},${p.data[i*4+3]}`));
   expect(seen.size).toBe(2);
  });
  it('uses distinct colours and the same scale for gusts',()=>{
   expect(new Set([...COLOUR_STATES.map(s=>s.color),FOG.color]).size).toBe(7);
   expect(GUST_CLASSES.slice(0,3).map(c=>c.color)).toEqual(['YLO','AMB','RED'].map(code=>COLOUR_STATES.find(s=>s.code===code)!.color));
+ });
+ it('never draws a violent gust with the fog hatching',()=>{
+  const cells=hazardCells([hour([101,101,101,101],[3,3,3,3],[60,60,60,60])],[],'gust'),p=flightPixels(cells,{lats:[45,46],lons:[5,6]}),seen=new Set(Array.from({length:p.width*p.height},(_,i)=>p.data.slice(i*4,i*4+4).join()));
+  expect(cells[0]).toBe(GUST_CLASSES[3].color);expect(seen.size).toBe(1);
  });
  it('keeps missing data apart from "nothing"',()=>{
   expect(conditionCells([hour([null],[null])])).toEqual([null]);
