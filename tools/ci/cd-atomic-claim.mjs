@@ -9,7 +9,7 @@ const SHA=/^[a-f0-9]{40}$/,hash=s=>createHash('sha256').update(s).digest('hex');
 const keys=['kind','pr','version','epochSha','baseSha','headSha','round'];
 const fail=()=>{throw Error('MID_CLAIM_SCOPE_INVALID')};
 export function claimIdentity(scope){
- if(!scope||Object.keys(scope).sort().join('|')!==[...keys].sort().join('|')||!['review-round','successor-ready','build-ab','source-merge'].includes(scope.kind)||!Number.isSafeInteger(scope.pr)||scope.pr<1||typeof scope.version!=='string'||!/^0(?:\.(?:0|[1-9][0-9]*)){3}$/.test(scope.version)||!scope.version.split('.').every(p=>Number.isSafeInteger(Number(p)))||['epochSha','baseSha','headSha'].some(k=>typeof scope[k]!=='string'||!SHA.test(scope[k]))||scope.headSha===scope.baseSha||!Number.isSafeInteger(scope.round)||(scope.kind==='review-round'?scope.round<1||scope.round>4:scope.round!==0))fail();
+ if(!scope||Object.keys(scope).sort().join('|')!==[...keys].sort().join('|')||!['review-round','successor-ready','build-ab','source-merge'].includes(scope.kind)||!Number.isSafeInteger(scope.pr)||scope.pr<1||typeof scope.version!=='string'||!/^(?:0|20\d\d)(?:\.(?:0|[1-9][0-9]*)){3}$/.test(scope.version)||!scope.version.split('.').every(p=>Number.isSafeInteger(Number(p)))||['epochSha','baseSha','headSha'].some(k=>typeof scope[k]!=='string'||!SHA.test(scope[k]))||scope.headSha===scope.baseSha||!Number.isSafeInteger(scope.round)||(scope.kind==='review-round'?scope.round<1||scope.round>4:scope.round!==0))fail();
  const canonical=Object.fromEntries(keys.map(k=>[k,scope[k]]));
  // A new repair head/base must not replenish the same epoch/version budget.
  const key=scope.kind==='review-round'?[scope.kind,scope.pr,scope.version,scope.round]:keys.map(k=>canonical[k]);

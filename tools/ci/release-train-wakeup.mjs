@@ -5,7 +5,7 @@ import {selectUniqueCompletedInstaller,publishedCatalogue,samePublishedCatalogue
 const repo='MeteoMartini/MID',repoId=1305110795,workflowId=315863138;
 const id=x=>Number.isSafeInteger(x)&&x>0;
 const sha=x=>typeof x==='string'&&x.length===40&&/^[a-f0-9]{40}$/.test(x);
-const version=x=>typeof x==='string'&&/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(x)&&x.split('.').map(Number).every(Number.isSafeInteger);
+const version=x=>typeof x==='string'&&/^(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}$/.test(x)&&x.split('.').map(Number).every(Number.isSafeInteger);
 const stamp=x=>typeof x==='string'&&x.length===20&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(Date.parse(x)).toISOString()===x.slice(0,-1)+'.000Z';
 const out=(state,extra={})=>({schema:'mid.release-wakeup.v1',state,...extra,readyAuthorized:false,writeAuthorized:false,releaseAuthorized:false});
 const valid=e=>e&&id(e.runId)&&id(e.attempt)&&sha(e.packageSha)&&sha(e.checkoutSha);

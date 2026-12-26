@@ -157,7 +157,7 @@ export function observeProtectedSource({runId,prNumber,signerSha,now=Date.now(),
 export async function resolvePromotionSource({event,signerSha,version,get,closePredecessor,inspectInstaller}){
  const own=v=>v?.id===REPO_ID&&v?.full_name===REPO;
  const run=event?.workflow_run;
- if(!own(event?.repository)||!own(run?.repository)||!own(run?.head_repository)||!number(run?.id)||!number(run?.run_attempt)||run.workflow_id!==315863138||run.path!=='.github/workflows/install-mid.yml'||run.event!=='workflow_dispatch'||run.head_branch!=='main'||run.status!=='completed'||run.conclusion!=='success'||!sha(run.head_sha)||!sha(signerSha)||run.head_sha===signerSha||typeof version!=='string'||!/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(version))fail('foreign or unsuccessful promotion event');
+ if(!own(event?.repository)||!own(run?.repository)||!own(run?.head_repository)||!number(run?.id)||!number(run?.run_attempt)||run.workflow_id!==315863138||run.path!=='.github/workflows/install-mid.yml'||run.event!=='workflow_dispatch'||run.head_branch!=='main'||run.status!=='completed'||run.conclusion!=='success'||!sha(run.head_sha)||!sha(signerSha)||run.head_sha===signerSha||typeof version!=='string'||!/^(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}$/.test(version))fail('foreign or unsuccessful promotion event');
  const closure=async()=>{
   const result=await closePredecessor({baseSha:signerSha,version,get,inspectInstaller});
   if(result?.state!=='PREDECESSOR_CATALOG_CLOSURE_OBSERVED'||result.baseSha!==signerSha||result.version!==version||result.packageSha!==run.head_sha||result.installerRunId!==run.id||result.installerAttempt!==run.run_attempt||result.releaseAuthorized!==false||result.writeAuthorized!==false)fail('current installer/catalogue not independently confirmed');

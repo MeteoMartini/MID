@@ -1,7 +1,7 @@
 import {spawnSync} from 'node:child_process';
 
 const PREFIX='repos/MeteoMartini/MID/';
-const OPTIONAL=/^repos\/MeteoMartini\/MID\/(?:git\/ref\/tags|releases\/tags)\/v0\.\d+\.\d+\.\d+$/;
+const OPTIONAL=/^repos\/MeteoMartini\/MID\/(?:git\/ref\/tags|releases\/tags)\/v(?:0|20\d\d)\.\d+\.\d+\.\d+$/;
 const transient=new Set([502,503,504]);
 const pause=()=>Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,500);
 

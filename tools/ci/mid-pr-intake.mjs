@@ -25,7 +25,7 @@ export function assessMidCleanerIntake(input){
  const {mainSha,stableSha,checkoutSha,versionMirrors,target,peers,stableBlobs,leadPrNumber=0}=input??{};
  if(!sha(mainSha)||mainSha!==stableSha||mainSha!==checkoutSha)fail('STABLE_DRIFT');
  if(!Array.isArray(versionMirrors)||versionMirrors.length!==3||
-    !versionMirrors.every(v=>typeof v==='string'&&/^0\.\d+\.\d+\.\d+$/.test(v))||
+    !versionMirrors.every(v=>typeof v==='string'&&/^(?:0|20\d\d)\.\d+\.\d+\.\d+$/.test(v))||
     new Set(versionMirrors).size!==1)fail('VERSION_DRIFT');
  if(!target||!number(target.number)||!sha(target.headSha)||!sha(target.baseSha)||
     target.baseRef!=='main'||target.state!=='open'||target.merged!==false||
