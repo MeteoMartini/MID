@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {CEILING_CLASSES,FOG,FREEZING_COLOR,GUST_CLASSES,ICING_CLASSES,THUNDER_COLOR,ceilingText,conditionCells,flightCell,flightPeriods,flightPixels,gustText,hazardCells,icingText,weatherText,type FlightHour,type FlightIcing} from '../../src/flightAreaFields';
+import {COLOUR_STATES,FOG,FREEZING_COLOR,GUST_CLASSES,ICING_CLASSES,THUNDER_COLOR,ceilingText,colourState,conditionCells,flightCell,flightPeriods,flightPixels,gustText,hazardCells,icingText,weatherText,type FlightHour,type FlightIcing} from '../../src/flightAreaFields';
 
 const HOUR=3_600_000,run='2026-12-24T12:00:00+00:00',at=(hour:number)=>new Date(Date.parse(run)+hour*HOUR).toISOString().replace('.000Z','+00:00');
 const ref=(hour:number,prefix='fa')=>({hour,time:at(hour),file:`icon-d2-${prefix}-${String(hour).padStart(3,'0')}.bin`,bytes:10,decodedBytes:20,encoding:'gzip-json',sha256:'a'.repeat(64)});
@@ -22,10 +22,21 @@ describe('Fluggebietskarten: Zeitraum',()=>{
  });
 });
 describe('Fluggebietskarten: Einstufung',()=>{
- it('shows the lowest ceiling of all hours at the exact limits, and fog above all',()=>{
-  const color=(c:number|null)=>conditionCells([hour([c],[3])])[0];
-  expect([0,4,5,9,10,19,20,49,50,100,101].map(color)).toEqual([0,0,1,1,2,2,3,3,4,4,4].map(i=>CEILING_CLASSES[i].color));
-  expect(conditionCells([hour([60,101,60],[3,3,45]),hour([8,101,3],[61,3,3])])).toEqual([CEILING_CLASSES[1].color,CEILING_CLASSES[4].color,FOG.color]);
+ it('follows the military colour state limits for the ceiling, and rates fog as RED',()=>{
+  const code=(c:number|null,w:number|null=3)=>colourState(c,w)?.code;
+  // Limits of the Bundeswehr colour state: 200, 300, 700, 1500 and 2500 ft; each limit belongs to the better state.
+  expect([0,1,2,3,6,7,14,15,24,25,100,101].map(c=>code(c))).toEqual(['RED','RED','AMB','YLO','YLO','GRN','GRN','WHT','WHT','BLU','BLU','BLU']);
+  expect([code(60,45),code(null,48),code(null),code(null,null),code(30,null)]).toEqual(['RED','RED',undefined,undefined,'BLU']);
+ });
+ it('shows the worst state of all hours and keeps fog recognisable',()=>{
+  const color=(code:string)=>COLOUR_STATES.find(s=>s.code===code)!.color;
+  expect(conditionCells([hour([60,101,60],[3,3,45]),hour([5,101,1],[61,3,3])])).toEqual([color('YLO'),color('BLU'),FOG.color]);
+  const grid={lats:[45,46],lons:[5,6,7,8,9,10]},p=flightPixels(Array(12).fill(FOG.color),grid),seen=new Set(Array.from({length:p.width*p.height},(_,i)=>`${p.data[i*4]},${p.data[i*4+1]},${p.data[i*4+2]},${p.data[i*4+3]}`));
+  expect(seen.size).toBe(2);
+ });
+ it('uses distinct colours and the same scale for gusts',()=>{
+  expect(new Set([...COLOUR_STATES.map(s=>s.color),FOG.color]).size).toBe(7);
+  expect(GUST_CLASSES.slice(0,3).map(c=>c.color)).toEqual(['YLO','AMB','RED'].map(code=>COLOUR_STATES.find(s=>s.code===code)!.color));
  });
  it('keeps missing data apart from "nothing"',()=>{
   expect(conditionCells([hour([null],[null])])).toEqual([null]);
