@@ -449,6 +449,10 @@ const FORECAST_FUSION_MODELS=[
  {id:'meteoswiss_icon_ch1',apiIds:['meteoswiss_icon_ch1'],label:'MeteoSwiss ICON-CH1',family:'meteoswiss-icon',independenceGroup:'meteoswiss-icon',provider:'MeteoSwiss',tier:1,maxDays:1.4,updateHours:3,resolutionKm:1,countries:['CH'],bbox:[3,43,18,50]},
  {id:'meteoswiss_icon_ch2',apiIds:['meteoswiss_icon_ch2'],label:'MeteoSwiss ICON-CH2',family:'meteoswiss-icon',independenceGroup:'meteoswiss-icon',provider:'MeteoSwiss',tier:1,maxDays:5,updateHours:6,resolutionKm:2,countries:['CH'],bbox:[3,43,18,50]},
  {id:'geosphere_arome',apiIds:['geosphere_arome_austria'],label:'GeoSphere AROME Austria',family:'geosphere-arome',independenceGroup:'geosphere-arome',provider:'GeoSphere Austria',tier:1,maxDays:2.5,updateHours:3,resolutionKm:2.5,countries:['AT'],bbox:[8,45,18,50],optionalCapability:true,retired:true},
+ // C-LAEF AlpeAdria (Kontrolllauf, 1 km) ist der amtliche Nachfolger von AROME. Eigener Abruf statt
+ // Sammelabruf, Originallauf-Prüfung und Stufe 2: im ersten TAWES-Vergleich allein nicht besser als
+ // ICON-D2/CH1, als unabhängige dritte Stimme aber nützlich. Gebiet bewusst innerhalb des Modellrands.
+ {id:'geosphere_claef',apiIds:['geosphere_claef_austria'],label:'GeoSphere C-LAEF AlpeAdria',family:'geosphere-claef',independenceGroup:'geosphere-claef',provider:'GeoSphere Austria',tier:2,maxDays:2.5,updateHours:3,resolutionKm:1,countries:['AT'],bbox:[6,43.5,18,50],optionalCapability:true,supplemental:true,weatherRepairEligible:false},
  {id:'meteofrance_arome',apiIds:['meteofrance_arome_france_hd_15min','meteofrance_arome_france_hd','meteofrance_arome_france','meteofrance_seamless'],label:'Météo-France AROME / Seamless',family:'meteofrance-arome',independenceGroup:'meteofrance',provider:'Météo-France',tier:1,maxDays:2,updateHours:3,resolutionKm:1.5,countries:['FR'],bbox:[-6,41,11,52]},
  {id:'ukmo_ukv',apiIds:['ukmo_uk_deterministic_2km','ukmo_seamless'],label:'UKMO UKV / Seamless',family:'ukmo-ukv',independenceGroup:'ukmo',provider:'UK Met Office',tier:1,maxDays:2,rapidUpdate:true,updateHours:1,resolutionKm:2,latencyHours:4,countries:['GB','IE'],bbox:[-12,48,4,62]},
  {id:'metno_nordic',apiIds:['metno_nordic','metno_nordic_pp'],label:'MET Nordic',family:'metno-nordic',independenceGroup:'metno',provider:'MET Norway',tier:1,maxDays:3,rapidUpdate:true,updateHours:1,resolutionKm:1,countries:['NO','SE','DK','FI'],bbox:[0,53,32,72]},
@@ -516,8 +520,11 @@ function forecastFusionSelection(lat,lon,country){
  // Auflösungen derselben Modellfamilie bleiben nur als zeitlich gestaffelte Fallbacks
  // im Request; im eigentlichen Konsens erhält jede Unabhängigkeitsgruppe genau eine Stimme.
  for(const model of applicable.filter(model=>model.rapidUpdate&&!model.anchor).sort((a,b)=>(a.latencyHours||0)-(b.latencyHours||0)||(a.resolutionKm||99)-(b.resolutionKm||99)))if(chosen.filter(item=>item.rapidUpdate).length<3)add(model);
- const locals=applicable.filter(model=>!model.anchor&&(model.countries?.length||model.bbox)).sort((a,b)=>a.tier-b.tier||(a.resolutionKm||99)-(b.resolutionKm||99)||(b.maxDays||0)-(a.maxDays||0));
+ const locals=applicable.filter(model=>!model.anchor&&!model.supplemental&&(model.countries?.length||model.bbox)).sort((a,b)=>a.tier-b.tier||(a.resolutionKm||99)-(b.resolutionKm||99)||(b.maxDays||0)-(a.maxDays||0));
  const localGroups=new Set();for(const model of locals){const group=model.independenceGroup||model.family,already=localGroups.has(group);if(!already||['dwd-icon','noaa-nwp','cmc-gem','meteofrance','meteoswiss-icon'].includes(group)){add(model);localGroups.add(group)}if(chosen.filter(item=>!item.anchor&&(item.countries?.length||item.bbox)).length>=7)break}
+ // Die Obergrenze darf weder ICON-D2 verdrängen (nach +27 h bliebe von der DWD-Gruppe sonst nur das
+ // grobe Globalmodell) noch durch die zusätzliche Alpenquelle ein anderes Regionalmodell kosten.
+ add(applicable.find(model=>model.id==='icon_d2'));for(const model of applicable.filter(model=>model.supplemental))add(model);
  // Globale Familien ergänzen Regionalmodelle für die mittlere/lange Reichweite.
  // Zuerst wird genau ein Vertreter jeder bislang fehlenden Unabhängigkeitsgruppe
  // ergänzt. Varianten derselben Familie (z. B. IFS/AIFS oder ICON-Auflösungen)
@@ -534,10 +541,9 @@ function forecastCapabilityBlocked(apiId){const until=forecastModelCapabilityCac
 function fusionFreshnessFactor(model,payload){const raw=number(payload?.last_run_initialisation_time),initMs=Number.isFinite(raw)?(raw>10000000000?raw:raw*1000):NaN,availableRaw=number(payload?.last_run_availability_time),availabilityMs=Number.isFinite(availableRaw)?(availableRaw>10000000000?availableRaw:availableRaw*1000):NaN,cycleHours=Math.max(.5,(number(payload?.update_interval_seconds)||Math.max(1,Number(model.updateHours)||6)*3600)/3600),ageHours=(Date.now()-initMs)/3600000;if(!Number.isFinite(ageHours)||ageHours<-.5)return .94;let factor=ageHours<=cycleHours*1.35?1:ageHours<=cycleHours*2?.88:ageHours<=cycleHours*3?.7:.52;if(Number.isFinite(availabilityMs)&&Date.now()-availabilityMs<10*60000)factor*=.97;return clamp(factor,.5,1)}
 // An old run is only used as evidence when no current one is found.
 async function forecastFusionFreshness(model){let staleRun;const cached=forecastFusionFreshnessCache.get(model.id);if(cached&&Date.now()-cached.at<5*60000)return cached;if(model.directOnly){const initMs=Date.parse(String(model.initialisationTime||'')),availableMs=Date.parse(String(model.availabilityTime||'')),payload={last_run_initialisation_time:Number.isFinite(initMs)?initMs/1000:undefined,last_run_availability_time:Number.isFinite(availableMs)?availableMs/1000:undefined,update_interval_seconds:Math.max(1,Number(model.updateHours)||1)*3600},value={at:Date.now(),factor:fusionFreshnessFactor(model,payload),initialisationTime:Number.isFinite(initMs)?new Date(initMs).toISOString():undefined,availabilityTime:Number.isFinite(availableMs)?new Date(availableMs).toISOString():undefined};forecastFusionFreshnessCache.set(model.id,value);return value}for(const metaId of new Set([...(model.apiIds||[]),model.id].flatMap(id=>OPEN_METEO_META_ALIASES[id]||[id]))){try{const response=await fetchWithDeadline(`https://api.open-meteo.com/data/${metaId}/static/meta.json?cache_buster=${Date.now()}`,{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`}},2500);if(!response.ok)continue;const payload=await response.json(),initRaw=number(payload?.last_run_initialisation_time),availableRaw=number(payload?.last_run_availability_time),value={at:Date.now(),factor:fusionFreshnessFactor(model,payload),initialisationTime:Number.isFinite(initRaw)?new Date((initRaw>10000000000?initRaw:initRaw*1000)).toISOString():undefined,availabilityTime:Number.isFinite(availableRaw)?new Date((availableRaw>10000000000?availableRaw:availableRaw*1000)).toISOString():undefined};if(!modelMetaFresh(payload)){staleRun??=value;continue}forecastFusionFreshnessCache.set(model.id,value);return value}catch{}}const fallback=staleRun||{at:Date.now(),factor:.94};forecastFusionFreshnessCache.set(model.id,fallback);return fallback}
-// GeoSphere AROME nwp-v1-1h-2500m retirement: the forecast endpoint may still
-// return cached future dates after new cycles stop (announced 2026-11-04).
-// Never infer a fresh cycle from response generation time or forecast validity.
-function geosphereAromeRunAdmissible(metadata,now=Date.now()){
+// GeoSphere: an HTTP 200 or future validity does not prove a current cycle (AROME kept answering after its
+// sunset on 2026-11-04). Only the original run time counts, never response time or forecast validity.
+function geosphereRunAdmissible(metadata,now=Date.now()){
  const init=Date.parse(String(metadata?.initialisationTime||'')),age=now-init;
  return Number.isFinite(now)&&Number.isFinite(init)&&age>=-30*60000&&age<=12*3600000;
 }
@@ -1356,21 +1362,12 @@ async function fetchForecastFusionModels(models,lat,lon,elevation,env,refresh=fa
  models=models.filter(model=>!model.retired&&model.id!=='geosphere_arome');
  const batchModels=models.filter(model=>!model.directOnly&&!model.optionalCapability),requested=batchModels.map(model=>({...model,apiId:model.apiIds?.[0]||model.id}));let parsed=[];
  if(requested.length){const query=new URLSearchParams({latitude:String(lat),longitude:String(lon),timezone:'auto',forecast_days:'14',models:requested.map(model=>model.apiId).join(','),daily:FORECAST_FUSION_DAILY,hourly:FORECAST_FUSION_HOURLY,wind_speed_unit:'kn',temperature_unit:'celsius',precipitation_unit:'mm',cell_selection:'land'});if(Number.isFinite(elevation))query.set('elevation',String(clamp(elevation,-500,9000)));try{const response=await fetchWithDeadline(`${OPEN_METEO_FORECAST}?${query}`,{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`,...(refresh?{'Cache-Control':'no-cache'}:{})},cf:refresh?{cacheEverything:false}:{cacheTtl:1200,cacheEverything:true}},19000),body=await response.text();let payload={};try{payload=JSON.parse(body)}catch{}if(response.ok&&!payload?.error){if(Array.isArray(payload))parsed=requested.map((model,index)=>parseForecastFusionModelPayload(payload[index]||{},model,model.apiId,false));else parsed=requested.map(model=>parseForecastFusionModelPayload(payload,model,model.apiId,true))}}catch{}}
- const byId=new Map(parsed.map(result=>[result.id,result])),missing=models.filter(model=>!byId.get(model.id)?.successful),fallback=missing.length?await mapConcurrent(missing,3,model=>fetchForecastFusionModel(model,lat,lon,elevation,env,refresh)):[];for(const result of fallback)byId.set(result.id,result);const successful=[...byId.values()].filter(result=>result?.successful&&!result.anchor),freshnessTargets=successful.slice(0,12),freshnessRows=await mapConcurrent(freshnessTargets,6,async result=>({id:result.id,...await forecastFusionFreshness(result)}));for(const meta of freshnessRows){const row=byId.get(meta.id);if(row)byId.set(meta.id,{...row,runFreshness:meta.factor,initialisationTime:row.initialisationTime||meta.initialisationTime,availabilityTime:row.availabilityTime||meta.availabilityTime})}// AROME is isolated from the shared MultiDomains request so an eventual
- // invalid model does not break Best Match/ICON/ECMWF. An HTTP 200 alone is
- // insufficient: the official per-model cycle must have recent UTC init.
- // The 12h window includes the documented ~4h35 ingestion lag and 3h cadence.
- const arome=byId.get('geosphere_arome');
- if(arome?.successful){
-  const evidence=await forecastFusionFreshness(arome);
-  if(!geosphereAromeRunAdmissible(evidence)){
-   byId.set('geosphere_arome',{...arome,successful:false,days:[],hours:[],runFreshness:0,
-    initialisationTime:evidence.initialisationTime,availabilityTime:evidence.availabilityTime,
-    reason:'GeoSphere AROME: aktueller Original-Modelllauf nicht bestätigt; andere Regional-/Globalmodelle bleiben verfügbar'});
-  }else{
-   byId.set('geosphere_arome',{...arome,runFreshness:evidence.factor,
-    initialisationTime:evidence.initialisationTime,availabilityTime:evidence.availabilityTime});
-  }
+ const byId=new Map(parsed.map(result=>[result.id,result])),missing=models.filter(model=>!byId.get(model.id)?.successful),fallback=missing.length?await mapConcurrent(missing,3,model=>fetchForecastFusionModel(model,lat,lon,elevation,env,refresh)):[];for(const result of fallback)byId.set(result.id,result);const successful=[...byId.values()].filter(result=>result?.successful&&!result.anchor),freshnessTargets=successful.slice(0,12),freshnessRows=await mapConcurrent(freshnessTargets,6,async result=>({id:result.id,...await forecastFusionFreshness(result)}));for(const meta of freshnessRows){const row=byId.get(meta.id);if(row)byId.set(meta.id,{...row,runFreshness:meta.factor,initialisationTime:row.initialisationTime||meta.initialisationTime,availabilityTime:row.availabilityTime||meta.availabilityTime})}
+ // C-LAEF zählt nur mit belegtem Originallauf: höchstens 12 h alt (3-h-Takt, rund 4,5 h Bereitstellung, Reserve).
+ const claef=byId.get('geosphere_claef');
+ if(claef?.successful){
+  const evidence=await forecastFusionFreshness(claef),run={initialisationTime:evidence.initialisationTime,availabilityTime:evidence.availabilityTime};
+  byId.set('geosphere_claef',geosphereRunAdmissible(evidence)?{...claef,...run,runFreshness:evidence.factor}:{...claef,...run,successful:false,days:[],hours:[],runFreshness:0,reason:'GeoSphere C-LAEF: aktueller Original-Modelllauf nicht bestätigt; andere Modelle bleiben verfügbar'});
  }
  const modelSuffixes=Object.fromEntries(parsed.filter(result=>result.successful&&result.suffixFields?.length).map(result=>[result.id,result.suffixFields]));return{results:models.map(model=>byId.get(model.id)||{...model,successful:false,reason:'nicht verfügbar',days:[],hours:[]}),multiModelSuffixes:parsed.some(result=>result.successful&&result.multiModelSuffixes),modelSuffixes};
 }

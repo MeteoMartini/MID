@@ -37,4 +37,14 @@ Die Free-API-Header `X-RateLimit-Limit/Remaining/Window/Reset` sind ein gewichte
 
 Erfolgreiche bereits gelieferte Bodies bleiben nutzbar. Quotenbeobachtung erfolgt vor Freigabe eines Transportslots; lange gültige Sperren lassen wartende Clientabrufe mit dem vorhandenen RateLimitError auf Cache/Fallback ausweichen und lösen Abort-Listener. `Retry-After` bei429 und jede längere bereits gültige Sperre bleiben erhalten. Im Worker gilt die Sperre nur für `/v1/` derselben bekannten Open-Meteo-API-Origin; andere Anbieter und reine Metadatenabrufe bleiben unabhängig. Es werden weder Quoten erhöht noch Parallelität, Budgets oder neue kostenpflichtige Ressourcen aktiviert.
 
+## GeoSphere C-LAEF AlpeAdria als Alpenquelle – 26.12.2026
+
+Der C-LAEF-Kontrolllauf (`geosphere_claef_austria`, 1 km, +60 h, alle 3 h) ist als Nachfolger von AROME für die regionale Vorhersagefusion zugelassen; die obigen Angaben „nicht automatisch aktiviert“ vom 02. und 05.11. sind damit historisch. Nachweis und Grenzen: `docs/implementation/MID_CLAEF_FUSION_ADMISSION_20261226.md`.
+
+- Gebiet 6–18° O, 43,5–50° N, innerhalb des nativen Modellrands; Wirkung nur bis Prognosetag 2.
+- Eigener optionaler Abruf, nie im gemeinsamen Mehrmodellabruf. Der Lauf zählt nur mit belegter Original-Initialisierung, höchstens 12 h alt; sonst entfällt der Beitrag vollständig.
+- Stufe 2 und damit geringeres Gewicht als ICON-D2/ICON-CH1. Eine Anhebung braucht eine Verifikation über mehrere Wetterlagen.
+- Eigene Unabhängigkeitsgruppe `geosphere-claef`. Kein Ensemblemitglied, keine Quantile, keine Niederschlagswahrscheinlichkeit und deshalb keine Reparaturquelle für Wetterbündel.
+- C-LAEF belegt keinen Platz der sieben Regionalmodelle; ICON-D2 bleibt in seinem Gebiet immer in der Auswahl.
+
 Required Regression: `scripts/test-openmeteo-geosphere-arome-retirement-0985410.mjs`, `scripts/test-regional-model-domain-fusion-097714.mjs`, `scripts/test-openmeteo-weighted-quota-0985431.mjs`, `scripts/test-open-meteo-multicaller-0985245.mjs`.
