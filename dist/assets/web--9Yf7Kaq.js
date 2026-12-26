@@ -1,1 +1,0 @@
-import{so as e}from"./index-4giHgi4Q.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};
