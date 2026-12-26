@@ -1,3 +1,8 @@
+# MID v2026.12.26.4
+
+- Klima: neue Windrose mit beschrifteten Prozentringen; die Werte des gewählten Monats stehen unter dem Diagramm, statt es zu verdecken.
+- Trend ab 14 Tagen: eine ruhige Kartenebene, Modell und Parameter direkt umschaltbar, Wochenvergleich als Tabelle mit Mittel, Spanne und Klimamittel.
+
 # MID v2026.12.26.3
 
 - Regen, Schnee, Schneeregen, gefrierender Regen und Gewitter haben jetzt überall eigene, gut unterscheidbare Farben, auch bei Farbfehlsichtigkeit.

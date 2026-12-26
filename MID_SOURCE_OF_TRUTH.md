@@ -1,3 +1,7 @@
+# MID v2026.12.26.4 · Klima und Langfristtrend klarer aufgebaut
+
+- Promovierte 2026.12.26.3: Main = mid-stable = Tag 976a3f363aac718a439cdad448ce3ffab943de8f.
+
 # MID v2026.12.26.3 · Niederschlagsarten klar unterscheidbar, Fluggefahren in Stufen
 
 - Promovierte 2026.12.26.2: Main = mid-stable = Tag 3b609ffc2f24f98d3946dd479653c239e5e93ae1.
