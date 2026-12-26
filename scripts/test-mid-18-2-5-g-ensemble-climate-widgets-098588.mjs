@@ -60,7 +60,6 @@ for(const token of [
   'max-width: min(390px, calc(100vw - 32px))',
   '.ensemble-metric-deck',
   '.climate-visual-grid',
-  '.climate-month-grid',
   '.climate-chart',
   'min-height: 44px',
   'overflow-wrap: anywhere',

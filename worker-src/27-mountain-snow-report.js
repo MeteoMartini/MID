@@ -26,9 +26,16 @@ function mountainSnowCurrent(row,now){
  const last=row.series.at(-1);if(!last)return false;
  const age=now-last[0];return age>=-MOUNTAIN_SNOW_H&&age<=MOUNTAIN_SNOW_SOURCES[row.source].maxAgeH*MOUNTAIN_SNOW_H;
 }
+/** Schneehöhe im Hochgebirge: Eine Messung im selben Skigebiet passt auch bei größerem Höhenabstand besser als eine gleich hohe
+ * jenseits des Tals (Bergstation Schwarze Schneid 3340 m: Rettenbachferner 2970 m statt Daunferner im Stubaital). Nur oberhalb der
+ * Waldgrenze, höchstens 5 km entfernt; Temperatur und Wind behalten die engere Grenze. Der Höhenabstand zählt in den Kosten weiter mit. */
+function mountainSnowDepthCost(point,row){
+ const km=distance(point.lat,point.lon,row.lat,row.lon)/1000,dh=Math.abs(row.elevation-point.elevation);
+ return km<=5&&dh<=600&&Math.min(point.elevation,row.elevation)>=2000?km+dh*.045+(row.source==='O'?8:0):mountainSnowCost(point,row);
+}
 /** Eine Station gilt höchstens für eine Höhenstufe, sonst entstünde aus einer Messung scheinbar ein Höhenprofil. */
 function mountainSnowAssign(points,rows,now){
- const pairs=points.flatMap((point,level)=>rows.filter(row=>mountainSnowCurrent(row,now)).map(row=>({level,row,cost:mountainSnowCost(point,row)}))).filter(pair=>pair.cost<Infinity).sort((a,b)=>a.cost-b.cost),result=points.map(()=>null),used=new Set();
+ const pairs=points.flatMap((point,level)=>rows.filter(row=>mountainSnowCurrent(row,now)).map(row=>({level,row,cost:mountainSnowDepthCost(point,row)}))).filter(pair=>pair.cost<Infinity).sort((a,b)=>a.cost-b.cost),result=points.map(()=>null),used=new Set();
  for(const {level,row} of pairs){const key=row.source+row.id;if(result[level]||used.has(key))continue;result[level]=row;used.add(key)}
  return result;
 }
@@ -109,7 +116,7 @@ async function mountainSnowReport(origin,points){
  const now=Date.now(),inBox=(south,north,west,east)=>points.some(p=>p.lat>=south&&p.lat<=north&&p.lon>=west&&p.lon<=east),near=row=>Math.min(...points.map(p=>distance(p.lat,p.lon,row.lat,row.lon)/1000));
  // Je Höhenstufe die vier passendsten, dazu die nächsten Stationen für die Übersicht.
  const catalog=MOUNTAIN_SNOW_STATIONS.map(([source,id,name,lat,lon,elevation])=>({source,id,name,lat,lon,elevation,series:[]})).filter(row=>near(row)<=MOUNTAIN_SNOW_NEARBY_KM),picked=new Map();
- for(const point of points)for(const row of catalog.filter(row=>mountainSnowCost(point,row)<Infinity).sort((a,b)=>mountainSnowCost(point,a)-mountainSnowCost(point,b)).slice(0,4))picked.set(row.source+row.id,row);
+ for(const point of points)for(const row of catalog.filter(row=>mountainSnowDepthCost(point,row)<Infinity).sort((a,b)=>mountainSnowDepthCost(point,a)-mountainSnowDepthCost(point,b)).slice(0,4))picked.set(row.source+row.id,row);
  for(const row of [...catalog].sort((a,b)=>near(a)-near(b))){if(picked.size>=14)break;picked.set(row.source+row.id,row)}
  const selected=[...picked.values()],ids=source=>selected.filter(row=>row.source===source),failed=[],rows=[];
  const task=async(source,run)=>{try{rows.push(...await run())}catch{failed.push(MOUNTAIN_SNOW_SOURCES[source].provider)}};

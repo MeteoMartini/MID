@@ -160,6 +160,8 @@ function dwdRucStaticObjectUrl(base,key){const clean=String(key||'');if(!clean||
 const MID_PHASE_EXTERNAL_SUBREQUEST_CAP=46;
 const MID_PHASE_RUC_SUBREQUEST_CAP=30;
 const MID_PHASE_LOOKUP_SUBREQUEST_CAP=14;
+// Kept free for ICON-EU and ICON Global: up to two metadata and four data requests each.
+const MID_PHASE_FALLBACK_RESERVE=12;
 // Counters are explicitly scoped to one phase-grid invocation, including
 // native Pages/codec, model metadata and forecast calls. No global quota state.
 function midPhaseRequestBudget(deadlineMs){
