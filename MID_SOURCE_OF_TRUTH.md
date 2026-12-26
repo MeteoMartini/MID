@@ -1,3 +1,7 @@
+# MID v0.9.85.699 · Exportstudio und Klima klarer geordnet
+
+- Promovierte v0.9.85.698: Main = mid-stable = Tag ddb5038f2dddcf4e033bba7487d0faaed617cc00.
+
 # MID v0.9.85.698 · Ruhigere Ansicht „Aktuell“ und einheitliche Info-Knöpfe
 
 - Promovierte v0.9.85.697: Main = mid-stable = Tag 9c56fadd966697164d1f99bb9f513a3865b63ced.
