@@ -82,7 +82,7 @@ function ExtremeWeatherOutlookContent({latitude,longitude,locationName,timezone,
  useEffect(()=>{
   const controller=new AbortController();setLoading(true);setError('');
   const load=async()=>{
-   const result=range==='extended'?await loadExtendedExtremeWeatherOutlook(controller.signal,revision>0):await loadExtremeWeatherOutlook(controller.signal);
+   const result=range==='extended'?await loadExtendedExtremeWeatherOutlook(controller.signal,revision>0):await loadExtremeWeatherOutlook(controller.signal,value=>{if(!controller.signal.aborted)setData(current=>current&&current.checkedAt>=value.checkedAt?current:value)});
    if(controller.signal.aborted)return;
    if(result.error)throw new Error(result.error);
    setData(result);

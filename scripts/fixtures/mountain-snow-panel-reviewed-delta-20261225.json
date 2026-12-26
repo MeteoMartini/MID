@@ -2,7 +2,7 @@
  "schema": 1,
  "source": "src/MountainWeather.tsx",
  "beforeSha": "ac44951c4fe90edce39a1e4033c9447745edb23f",
- "afterSha": "6e81876db018f8768e22312c5c8ed316dfe1da0a",
+ "afterSha": "b764ccf56f0bb3aca90aa9eedce65cf82a9e0de8",
  "edits": [
   {
    "before": "",
@@ -27,6 +27,10 @@
   {
    "before": "    </header>\n    {data.season==='winter'&&<div className=\"mountain-hourly-snow-summary mountain-station-measurements\" aria-label=\"Schneedecke und modellierter Schneefall\">\n     <MountainSnow size={14}/><span>Schneedecke gemessen <b title={mountainSnowMeasurementTitle(level)}>{Number.isFinite(level.measuredSnowDepthCm)?formatWeatherAmount(level.measuredSnowDepthCm,'snowDepth'):'–'}</b></span>\n     <span>Schneedecke Modell <b>{Number.isFinite(level.modelSnowDepthCm)?formatWeatherAmount(level.modelSnowDepthCm,'snowDepth'):'–'}</b></span>\n     <span title={mountainSnowWindowText(level,'past24',true)}>Neuschnee Modell −24 h <b>{mountainNewSnowLabel(level.pastSnow24Cm)}</b>{mountainSnowWindowText(level,'past24')?` · ${mountainSnowWindowText(level,'past24')}`:''}</span>\n     <span title={mountainSnowWindowText(level,'next24',true)}>Neuschnee Modell +24 h <b>{mountainNewSnowLabel(level.newSnow24Cm)}</b>{mountainSnowWindowText(level,'next24')?` · ${mountainSnowWindowText(level,'next24')}`:''}</span>\n     <span title={mountainSnowWindowText(level,'next48',true)}>Neuschnee Modell +48 h <b>{mountainNewSnowLabel(level.newSnow48Cm)}</b>{mountainSnowWindowText(level,'next48')?` · ${mountainSnowWindowText(level,'next48')}`:''}</span>\n     {level.snowMeasurement&&<small>{mountainStationCaption(level.snowMeasurement,level.weather.timezone)} · <MountainStationSource measurement={level.snowMeasurement}/>{'change24Cm' in level.snowMeasurement&&level.snowMeasurement.change24Cm!==undefined?` · Schneedeckenänderung 24 h: ${formatDecimal(level.snowMeasurement.change24Cm,1,1)} cm (kein Neuschnee)`:''}</small>}\n     {!level.snowMeasurement&&level.nearbySnowMeasurement&&<small>Nahe Schneestation (nicht diese Höhenstufe): <b>{Math.round(level.nearbySnowMeasurement.valueCm)} cm</b> · {mountainStationCaption(level.nearbySnowMeasurement,level.weather.timezone)} · <MountainStationSource measurement={level.nearbySnowMeasurement}/></small>}\n    </div>}\n    {level.weatherMeasurement&&<div className=\"mountain-station-measurements mountain-station-weather\" aria-label=\"Aktuelle Stationswetterwerte\"><span><b>Aktuelle Stationsmessung</b> · {mountainStationCaption(level.weatherMeasurement,level.weather.timezone)}</span>\n",
    "after": "    </header>\n    {level.weatherMeasurement&&<div className=\"mountain-station-measurements mountain-station-weather\" aria-label=\"Aktuelle Stationswetterwerte\"><span><b>Aktuelle Stationsmessung</b> · {mountainStationCaption(level.weatherMeasurement,level.weather.timezone)}</span>\n"
+  },
+  {
+   "before": "<a href=\"https://lawinen.report/more/open-data\" target=\"_blank\" rel=\"noreferrer\">ALBINA / {'operator' in measurement?measurement.operator:'Lawinen.report'}</a>",
+   "after": "<a href=\"https://www.data.gv.at/katalog/datasets/bb43170b-30fb-48aa-893f-51c60d27056f\" target=\"_blank\" rel=\"noreferrer\">Land Tirol - data.tirol.gv.at</a> · ALBINA / {'operator' in measurement?measurement.operator:'Lawinen.report'}"
   }
  ]
 }

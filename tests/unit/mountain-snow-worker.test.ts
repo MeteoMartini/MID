@@ -4,10 +4,17 @@ const source=readFileSync('worker-src/27-mountain-snow-report.js','utf8'),statio
 const distance=(a:number,b:number,c:number,d:number)=>{const t=(x:number)=>x*Math.PI/180,h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 12742000*Math.asin(Math.sqrt(h))};
 type Row={source:string;id:string;name:string;lat:number;lon:number;elevation:number;series:[number,number][]};
 type Api=Record<string,(...args:any[])=>any>&{MOUNTAIN_SNOW_STATIONS:[string,string,string,number,number,number][]};
-const api=Function('distance','number','WORKER_VERSION',`${stations}\n${source}\nreturn{MOUNTAIN_SNOW_STATIONS,mountainSnowPoints,mountainSnowAssign,mountainSnowGeoSphereSeries,mountainSnowImisSeries,mountainSnowDwdSeries,mountainSnowRomeEpoch,mountainSnowCurrent,mountainSnowBolzanoRows,mountainWeatherReading,mountainWeatherAssign}`)(distance,(v:unknown)=>v===null||v===undefined||v===''||!Number.isFinite(Number(v))?undefined:Number(v),'test') as Api;
+const api=Function('distance','number','WORKER_VERSION',`${stations}\n${source}\nreturn{MOUNTAIN_SNOW_SOURCES,MOUNTAIN_SNOW_STATIONS,mountainSnowPoints,mountainSnowAssign,mountainSnowGeoSphereSeries,mountainSnowImisSeries,mountainSnowDwdSeries,mountainSnowRomeEpoch,mountainSnowCurrent,mountainSnowBolzanoRows,mountainWeatherReading,mountainWeatherAssign}`)(distance,(v:unknown)=>v===null||v===undefined||v===''||!Number.isFinite(Number(v))?undefined:Number(v),'test') as Api;
 const now=Date.UTC(2026,11,25,20),H=3600000,row=(source:string,id:string,elevation:number,values:[number,number][],lat=47,lon=11):Row=>({source,id,name:id,lat,lon,elevation,series:values});
 
 describe('Gemessene Schneehöhen je Höhenstufe',()=>{
+ it('nennt Tirol so, wie es die Lizenz des Landes verlangt, und verlinkt den freigegebenen Datensatz',()=>{
+  expect((api as any).MOUNTAIN_SNOW_SOURCES.T).toMatchObject({provider:expect.stringMatching(/^Land Tirol - data\.tirol\.gv\.at \(/),url:'https://www.data.gv.at/katalog/datasets/bb43170b-30fb-48aa-893f-51c60d27056f',license:'CC BY 4.0'});
+ });
+ it('meldet sich bei lawinen.report mit eigener Kennung',()=>{
+  const core=readFileSync('worker-src/00-core-observations.js','utf8'),call=core.slice(core.indexOf('fetch(ALPINE_OBSERVATION_URL'));
+  expect(call.slice(0,250)).toContain("'User-Agent':`MID-weather-dashboard/${WORKER_VERSION}");
+ });
  it('liest nur vollständige, plausible Höhenpunkte',()=>{
   expect(api.mountainSnowPoints('46.9667,11.0072,1370;46.97,10.97,2500')).toEqual([{lat:46.9667,lon:11.0072,elevation:1370},{lat:46.97,lon:10.97,elevation:2500}]);
   for(const bad of ['','1,2','46,11,abc','99,11,1000','46,11,1000;'.repeat(5)])expect(api.mountainSnowPoints(bad),bad).toBeNull();

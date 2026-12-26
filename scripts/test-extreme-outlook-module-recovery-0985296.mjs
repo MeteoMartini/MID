@@ -52,7 +52,8 @@ globalThis.__midTestCacheRead=(s,k,ttl)=>{
 };
 globalThis.__midTestCacheWrite=(s,k,v)=>{s.setItem(k,JSON.stringify({at:Date.now(),value:v}));return true};
 let calls=0,imports=0,workerResult,workerError,importError,directResult;
-globalThis.__midTestFetchWorker=async()=>{calls++;if(workerError)throw workerError;return workerResult};
+let requests=[];
+globalThis.__midTestFetchWorker=async(mode,params,options)=>{calls++;requests.push({params,options});if(workerError)throw workerError;return typeof workerResult==='function'?workerResult(params):workerResult};
 globalThis.__midTestDirectImport=async()=>{imports++;if(importError)throw importError;return{loadDirectDachExtendedExtremeOutlook:async()=>directResult,loadDirectDachExtremeOutlook:async()=>directResult}};
 const dates=[48,72,96,120,144,168],ids=['48-72','72-96','96-120','120-144','144-168'];
 const base=Date.parse('2026-10-18T00:00:00Z');
@@ -121,6 +122,15 @@ try{
  workerError=undefined;workerResult=forecast();calls=0;imports=0;
  shortResult=await module.loadExtremeWeatherOutlook();
  assert.equal(shortResult.delivery,'worker');assert.equal(calls,1,'20-Minuten-alter Modellstand erfordert Wiedervalidierung');
+ // Ein älterer gemeinsamer Stand ist nur Zwischenanzeige: sofort gezeigt, nie gespeichert, im selben Aufruf ersetzt.
+ const hoursOld=()=>({...forecast(),checkedAt:new Date(Date.now()-2*3600000).toISOString(),interim:true,stale:true});
+ dataMap.clear();calls=0;imports=0;requests=[];const shown=[];workerResult=params=>params.interim?hoursOld():forecast();
+ shortResult=await module.loadExtremeWeatherOutlook(undefined,value=>{shown.push(value);assert.equal(dataMap.has('mid:extreme-outlook:payload:v6'),false)});
+ assert.equal(shown.length,1);assert.equal(shown[0].stale,true);assert.match(shown[0].staleReason,/Neue Gewitter .* können fehlen/);
+ assert.equal(shortResult.stale,false);assert.equal(shortResult.delivery,'worker');assert.equal(calls,2);assert.equal(requests[1].params.interim,undefined);
+ assert.notEqual(requests[0].options.cacheKey,requests[1].options.cacheKey,'Zwischenstand darf nicht als aktueller Stand zwischengespeichert werden');
+ dataMap.clear();calls=0;shown.length=0;workerResult=forecast();
+ await module.loadExtremeWeatherOutlook(undefined,value=>shown.push(value));assert.equal(calls,1,'Aktueller Stand braucht keinen zweiten Abruf');assert.equal(shown.length,0);
  console.log('MID .476: Kurzfrist-Vorschau, Frischevertrag und Fallback geprüft; bisherige .296-Regression bleibt bestehen.');
 }finally{
  for(const [k,v] of Object.entries({localStorage:saved.storage,__midTestFetchWorker:saved.fetch,__midTestDirectImport:saved.importer,__midTestCacheRead:saved.read,__midTestCacheWrite:saved.write})){if(v===undefined)delete globalThis[k];else globalThis[k]=v}

@@ -6,6 +6,7 @@ import {formatDateOnly,formatInZone} from './ForecastDisplayPrimitives';
 import {formatWeatherValue} from './weatherValueFormat';
 import {wind,type WindUnit} from './weather';
 import {mountainDayAccumulation,mountainTimeEpoch,type MountainLevelForecast} from './mountainSports';
+import {mountainResortLinks} from './mountainResortLinks';
 import {loadMountainSnowReport,mountainSnowLatest,mountainSnowOutlook,mountainSnowPast,type MountainConditions,type MountainSnowOutlook,type MountainSnowReport,type MountainSnowStation} from './mountainSnowReport';
 
 const H=3600000,DAY=24*H,ROLE={summit:'Berg',middle:'Mitte',valley:'Tal'} as const;
@@ -78,7 +79,7 @@ export function MountainSnowPanel({levels,unit}:{levels:MountainLevelForecast[];
  const rows=useMemo(()=>levels.map((level,index)=>snowRow(level,report?.levels[index]??null,Date.now())).sort((a,b)=>b.level.elevation-a.level.elevation),[levels,report]);
  const sorted=useMemo(()=>[...levels].sort((a,b)=>b.elevation-a.elevation),[levels]),measured=sorted.map(level=>({level,measured:report?.conditions[levels.indexOf(level)]??{}}));
  if(!levels.length)return null;
- const stations=[...(report?.levels.filter((station):station is MountainSnowStation=>station!==null)??[]),...(report?.nearby??[])],sources=[...new Map(stations.map(station=>[station.provider,station])).values()];
+ const stations=[...(report?.levels.filter((station):station is MountainSnowStation=>station!==null)??[]),...(report?.nearby??[])],resort=mountainResortLinks(levels),sources=[...new Map(stations.map(station=>[station.provider,station])).values()];
  const cell=(row:Row,day:1|3|7)=>{const point=row.outlook?.days[day];if(point)return <td>{depth(point.value)}<small>{range(point.low,point.high)}</small></td>;return <td className={row.model?styles.model:undefined}>{row.model?depth(row.modelAt(day)):'–'}</td>};
  return <div className={styles.panel} data-mid-view="mountain-snow" aria-busy={loading}>
   <section className={styles.block} aria-label="Schneelage je Höhenstufe"><header><h3>Schneelage</h3><p>Schneehöhe in cm{loading?' · Messwerte werden geladen':''}</p></header>
@@ -93,6 +94,7 @@ export function MountainSnowPanel({levels,unit}:{levels:MountainLevelForecast[];
   </section>
   <Conditions rows={measured} unit={unit}/>
   <FreshSnow levels={sorted} now={now}/>
+  {resort&&<nav className={styles.block} aria-label={`Offizielle Seiten des Skigebiets ${resort.name}`}><header><h3>Skigebiet {resort.name}</h3><p>Seiten des Betreibers</p></header><p className={styles.links}>{resort.links.map(link=><a key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.label}</a>)}</p></nav>}
   {report&&<details className={styles.stations}><summary><span>Messstationen und Quellen</span><small>{report.nearby.length?`${report.nearby.length} weitere ${report.nearby.length===1?'Station':'Stationen'} im Umkreis`:'Herkunft der Messwerte'}</small></summary>
    {report.nearby.length>0&&<table><thead><tr><th scope="col">Station</th><th scope="col">Höhe</th><th scope="col">Schnee</th></tr></thead><tbody>{report.nearby.map(station=>{const latest=mountainSnowLatest(station)!;return <tr key={station.id}><th scope="row">{station.name}<small>{station.kind==='resort'?'Skigebiet · ':''}{measuredAt(latest[0],timezone)}</small></th><td>{station.elevation}&nbsp;m</td><td><b>{depth(latest[1])}&nbsp;cm</b></td></tr>})}</tbody></table>}
    <p>Messwerte sind ungeprüfte Rohdaten und gelten für den Ort der Station. Pisten können durch Beschneiung, Wind und Präparierung abweichen. Die Prognose setzt am Messwert an und berücksichtigt Neuschnee, Setzung und Schmelze. Die Spanne traf im Test in rund 8 von 10 Fällen zu.</p>

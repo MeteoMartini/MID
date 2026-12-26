@@ -1409,7 +1409,11 @@ function weatherBundleIssues(hour){
 }
 function weatherRepairDistance(anchor,candidate,rank){const phase=value=>FORECAST_PRECIPITATION_CODES.has(Math.round(number(value)||0))?1:0;return rank*2+Math.abs((number(candidate.cloud)??50)-(number(anchor.cloud)??50))/25+Math.abs((number(candidate.probability)??0)-(number(anchor.probability)??0))/30+Math.abs((number(candidate.sunshineDuration)??0)-(number(anchor.sunshineDuration)??0))/1800+Math.abs((number(candidate.precipitation)??0)-(number(anchor.precipitation)??0))*2+Math.abs(phase(candidate.code)-phase(anchor.code))*1.5}
 function selectWeatherRepair(successful,anchor,epoch,country){const leadHours=(epoch-Date.now())/3600000,candidates=[];for(const[result,rank]of repairAuthorityCandidates(successful,leadHours,country).map((result,index)=>[result,index])){const hour=forecastHourAt(result,epoch);if(!hour||weatherBundleIssues(hour).length)continue;candidates.push({result,hour,score:weatherRepairDistance(anchor,hour,rank)})}return candidates.sort((a,b)=>a.score-b.score)[0]}
-function coherentWeatherHours(successful,anchorResult,country){return(anchorResult?.hours??[]).map(anchor=>{const issues=weatherBundleIssues(anchor),repair=issues.length?selectWeatherRepair(successful,anchor,anchor.epoch,country):undefined,source=repair?.result??anchorResult,hour=repair?.hour??anchor,repaired=Boolean(repair);return{time:hour.time,epoch:hour.epoch,temperature:hour.temperature,dewPoint:hour.dewPoint,pressure:hour.pressure,wind:hour.wind,gust:hour.gust,direction:hour.direction,precipitation:hour.precipitation,rain:hour.rain,showers:hour.showers,snowfall:hour.snowfall,probability:hour.probability,code:hour.code,baseProbability:anchor.probability,baseCode:anchor.code,cloud:hour.cloud,lowCloud:hour.lowCloud,humidity:hour.humidity,cape:hour.cape,liftedIndex:hour.liftedIndex,convectiveInhibition:hour.convectiveInhibition,sunshineDuration:hour.sunshineDuration,isDay:hour.isDay,sourceId:source.id,sourceLabel:repaired?`${source.label} · Best-Match-Reparatur`:source.label,sourceFamily:source.family,sourceRole:repaired?'repair':'best-match',repairReason:repaired?issues.join('; '):undefined,originalSourceId:'best_match',originalSourceLabel:'Open-Meteo Best Match'}}).filter(hour=>Number.isFinite(hour.epoch)&&Number.isFinite(hour.probability)&&fusionPrecipitationBundleComplete(hour))}
+// Open-Meteo kennt gefrierenden Niederschlag nur bei Modellen mit eigenem Feld. Allen anderen fehlt der Code:
+// Ihr „Regen“ bei Frost widerlegt das Glatteissignal der Basisstunde nicht.
+const FREEZING_CODE_MODELS=new Set(['icon_d2','icon_eu','icon_global','italiameteo_icon2i','geosphere_arome','gfs','hrrr','nam']);
+function repairKeepsFreezingCode(anchor,repair){return[56,57,66,67].includes(anchor?.code)&&!FREEZING_CODE_MODELS.has(repair.result.id)&&[51,53,55,61,63,65,80,81,82].includes(repair.hour.code)&&repair.hour.precipitation>=.1&&repair.hour.temperature<3}
+function coherentWeatherHours(successful,anchorResult,country){return(anchorResult?.hours??[]).map(anchor=>{const issues=weatherBundleIssues(anchor),repair=issues.length?selectWeatherRepair(successful,anchor,anchor.epoch,country):undefined,source=repair?.result??anchorResult,hour=repair?.hour??anchor,repaired=Boolean(repair),keepsFreezing=repaired&&repairKeepsFreezingCode(anchor,repair);return{time:hour.time,epoch:hour.epoch,temperature:hour.temperature,dewPoint:hour.dewPoint,pressure:hour.pressure,wind:hour.wind,gust:hour.gust,direction:hour.direction,precipitation:hour.precipitation,rain:hour.rain,showers:hour.showers,snowfall:hour.snowfall,probability:hour.probability,code:keepsFreezing?anchor.code:hour.code,baseProbability:anchor.probability,baseCode:anchor.code,cloud:hour.cloud,lowCloud:hour.lowCloud,humidity:hour.humidity,cape:hour.cape,liftedIndex:hour.liftedIndex,convectiveInhibition:hour.convectiveInhibition,sunshineDuration:hour.sunshineDuration,isDay:hour.isDay,sourceId:source.id,sourceLabel:repaired?`${source.label} · Best-Match-Reparatur`:source.label,sourceFamily:source.family,sourceRole:repaired?'repair':'best-match',repairReason:repaired?[...issues,...(keepsFreezing?['Glatteissignal der Basisstunde erhalten']:[])].join('; '):undefined,originalSourceId:'best_match',originalSourceLabel:'Open-Meteo Best Match'}}).filter(hour=>Number.isFinite(hour.epoch)&&Number.isFinite(hour.probability)&&fusionPrecipitationBundleComplete(hour))}
 
 async function forecastFusionResponse(url,env){
  const lat=number(url.searchParams.get('lat')),lon=number(url.searchParams.get('lon')),elevation=number(url.searchParams.get('elevation')),country=directCountryCode(url.searchParams.get('country')),refresh=url.searchParams.get('refresh')==='1';
@@ -2201,7 +2205,8 @@ async function geoSphereSnowMeasurement(lat,lon,elevation){
  return{available:false,provider,reason:'keine aktuelle, höhennahe Schneehöhenmessung'};
 }
 
-/** ALBINA local Tirol feed, CC BY 4.0, automatic unverified station values.
+/** ALBINA local Tirol feed, automatic unverified station values. The licence of lawinen.report covers only the avalanche
+ * services; Land Tirol publishes both operators below as open data (CC BY 4.0, data.gv.at bb43170b-30fb-48aa-893f-51c60d27056f).
  * Deliberately excludes unsupported operators and never treats HSD_24 as fresh snow. */
 const ALPINE_OBSERVATION_URL='https://static.avalanche.report/weather_stations/linea.geojson';
 const ALPINE_OBSERVATION_TTL=5*60_000,ALPINE_OBSERVATION_MAX_BYTES=1024*1024;
@@ -2257,7 +2262,7 @@ async function alpineObservationFeed(origin){
    if(hit){const r=await hit.json();if(Number.isFinite(r?.storedAt)&&now-r.storedAt>=0&&now-r.storedAt<ALPINE_OBSERVATION_TTL){const rows=alpineObservationRows(r.payload);if(rows.length){alpineFeedMemo={expiresAt:r.storedAt+ALPINE_OBSERVATION_TTL,rows};return rows}}}
   }catch{}
   try{
-   const r=await fetch(ALPINE_OBSERVATION_URL,{headers:{Accept:'application/geo+json, application/json'},redirect:'error',signal:AbortSignal.timeout(8000)});
+   const r=await fetch(ALPINE_OBSERVATION_URL,{headers:{Accept:'application/geo+json, application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION} (+https://github.com/MeteoMartini/MID)`},redirect:'error',signal:AbortSignal.timeout(8000)});
    if(!r.ok||!r.body||Number(r.headers.get('content-length'))>ALPINE_OBSERVATION_MAX_BYTES)throw Error('ALBINA feed unavailable');
    const reader=r.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let length=0,body='';
    try{while(true){const {done,value}=await reader.read();if(done)break;length+=value.byteLength;if(length>ALPINE_OBSERVATION_MAX_BYTES)throw Error('ALBINA feed exceeds byte limit');body+=decoder.decode(value,{stream:true})}body+=decoder.decode()}finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
@@ -4290,6 +4295,9 @@ async function dachShortCachedOutlook(request,env,ctx){
   if(Date.now()-dachShortRefreshAt>=40000){dachShortRefreshAt=Date.now();ctx.waitUntil(refresh().catch(()=>{}))}
   return previous;
  }
+ // One model cycle (3 h) at most, and only for callers that replace it in the same visit: radar-based
+ // thunderstorm evidence ages within minutes, so this answer must never pass as the current one.
+ if(previous&&age>=0&&age<3*60*60*1000&&new URL(request.url).searchParams.get('interim')==='1')return{...previous,stale:true,interim:true};
  try{return await refresh()}
  catch(error){if(previous&&age>=0&&age<3*60*60*1000)return{...previous,stale:true,staleReason:'Wetterquelle vorübergehend nicht verfügbar.'};throw error}
 }
@@ -5097,7 +5105,7 @@ const MOUNTAIN_SNOW_STATIONS=[
  * Nur frei nutzbare amtliche bzw. offene Quellen; jede Station behält Ort, Höhe und Messzeit. Fehlend bleibt fehlend.
  * Bezugszeiten: GeoSphere, SLF-Messfelder und DWD 06 UTC; SLF-IMIS-Tageswert 18 UTC des Vortags (an 30-Minuten-Werten bestimmt). */
 const MOUNTAIN_SNOW_SOURCES={
- T:{provider:'Lawinenwarndienst / Hydrographischer Dienst Tirol',url:'https://lawinen.report/weather/stations',license:'CC BY 4.0',kind:'automatic',maxAgeH:6},
+ T:{provider:'Land Tirol - data.tirol.gv.at (Lawinenwarndienst des Landes Tirol, Hydrographischer Dienst)',url:'https://www.data.gv.at/katalog/datasets/bb43170b-30fb-48aa-893f-51c60d27056f',license:'CC BY 4.0',kind:'automatic',maxAgeH:6},
  G:{provider:'GeoSphere Austria',url:'https://data.hub.geosphere.at/dataset/klima-v2-1d',license:'CC BY 4.0',kind:'daily',maxAgeH:36},
  I:{provider:'WSL-Institut für Schnee- und Lawinenforschung SLF',url:'https://www.slf.ch',license:'CC BY 4.0',kind:'automatic',maxAgeH:36},
  P:{provider:'WSL-Institut für Schnee- und Lawinenforschung SLF',url:'https://www.slf.ch',license:'CC BY 4.0',kind:'manual',maxAgeH:36},

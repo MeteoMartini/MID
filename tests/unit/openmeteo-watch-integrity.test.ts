@@ -164,3 +164,38 @@ describe('Worker to canonical forecast: incomplete weather bundle admission',()=
   expect(hour.weatherSourceId).toBe('ecmwf_ifs');
  });
 });
+
+describe('Reparaturstunde und Glatteis',()=>{
+ const epoch=Date.now()+144*3600e3;
+ const glaze={time:'x',epoch,temperature:-1,precipitation:1.5,rain:1.5,showers:0,snowfall:0,probability:70,code:66,cloud:98,lowCloud:95,humidity:97,cape:0,sunshineDuration:0,isDay:true};
+ const repair=(id:string,donor:Record<string,unknown>,basis:Record<string,unknown>={})=>{
+  const {tier,maxDays}=api.FORECAST_FUSION_MODELS.find((model:any)=>model.id===id);
+  return api.coherentWeatherHours([{id,label:id,family:id,tier,maxDays,hours:[{...glaze,code:61,...donor}]}],{id:'best_match',label:'Best Match',hours:[{...glaze,sunshineDuration:NaN,...basis}]},'DE')[0];
+ };
+ it.each([56,57,66,67])('ein Modell ohne Glatteisfeld löscht den Glatteiscode %s nicht',code=>{
+  const hour=repair('ecmwf_ifs',{},{code});
+  expect(hour.sourceId).toBe('ecmwf_ifs');
+  expect(hour.code).toBe(code);
+  expect(hour.repairReason).toContain('Glatteis');
+ });
+ it('ein Modell mit eigenem Glatteisfeld behält sein Urteil',()=>{
+  for(const id of ['icon_global','gfs'])expect(repair(id,{}).code).toBe(61);
+ });
+ it('Schnee, Trockenheit, Gewitter, Plusgrade und fehlende Temperatur der Ersatzstunde bleiben maßgeblich',()=>{
+  expect(repair('ecmwf_ifs',{code:73,rain:0,snowfall:1.05}).code).toBe(73);
+  expect(repair('ecmwf_ifs',{code:3,rain:0,precipitation:0}).code).toBe(3);
+  expect(repair('ecmwf_ifs',{code:95}).code).toBe(95);
+  expect(repair('ecmwf_ifs',{temperature:3}).code).toBe(61);
+  expect(repair('ecmwf_ifs',{temperature:NaN}).code).toBe(61);
+ });
+ it('der erhaltene Code erreicht die App-Stunde',()=>{
+  const time=new Date(epoch).toISOString(),base={...glaze,time,dewPoint:-1.4,precipitationAvailable:true,probabilityAvailable:true} as unknown as Hour;
+  const shown=(row:unknown)=>applyForecastFusionHours([base],[],[],{active:true,weatherHours:[JSON.parse(JSON.stringify(row))]} as ForecastFusionResult)[0].code;
+  const hour={...repair('ecmwf_ifs',{}),time};
+  expect(shown(hour)).toBe(66);
+  expect(shown({...hour,code:61})).toBe(61);
+ });
+ it('ohne Glatteis im Basismodell entsteht keines',()=>{
+  expect(repair('ecmwf_ifs',{},{code:63}).code).toBe(61);
+ });
+});
