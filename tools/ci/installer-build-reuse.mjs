@@ -2,6 +2,7 @@
 // promotion or test-result authority. The isolated native adapter must supply
 // original API responses, original archives and successful online Sigstore output.
 import {validateReleaseIdentity} from './git-native-shadow/release-identity-v2.mjs';
+import {validSourceGate} from './source-gate-observation.mjs';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual as same} from 'node:util';
 import {validateManifest} from './build-parity.mjs';
@@ -146,14 +147,15 @@ export function verifyCapturedInstallerBuild(capture,manifest,parsed,observation
  return {inputs,sourceInventory:actualSource,version:p.version};
 }
 
-export function createInstallerBuildEvidence({capture,manifest,parsed,observation,context:c,issuedAt,notAfter}){
+export function createInstallerBuildEvidence({capture,manifest,parsed,observation,context:c,issuedAt,notAfter,sourceGate=null}){
  const proof=verifyCapturedInstallerBuild(capture,manifest,parsed,observation,c);
- const report={schema:'mid.installer-build-evidence.v1',context:{...c},scope:'same-installer-run-attempt-web-build-only',issuedAt,notAfter,observation,manifest,sourceInventory:proof.sourceInventory,releaseAuthorized:false,testResultsReused:false};
+ const report={schema:'mid.installer-build-evidence.v1',context:{...c},scope:'same-installer-run-attempt-web-build-only',issuedAt,notAfter,observation,manifest,sourceInventory:proof.sourceInventory,...(sourceGate?{sourceGate}:{}),releaseAuthorized:false,testResultsReused:sourceGate!==null};
  return validateInstallerBuildEvidence(report,Date.parse(issuedAt));
 }
 export function validateInstallerBuildEvidence(r,now=Date.now()){
- if(!keys(r,'schema,context,scope,issuedAt,notAfter,observation,manifest,sourceInventory,releaseAuthorized,testResultsReused')||r.schema!=='mid.installer-build-evidence.v1'||r.scope!=='same-installer-run-attempt-web-build-only'||r.releaseAuthorized!==false||r.testResultsReused!==false)fail('EVIDENCE_SCHEMA');
- context(r.context);validateManifest(r.manifest);
+ const credited=Object.hasOwn(r??{},'sourceGate');
+ if(!keys(r,'schema,context,scope,issuedAt,notAfter,observation,manifest,sourceInventory,releaseAuthorized,testResultsReused'+(credited?',sourceGate':''))||r.schema!=='mid.installer-build-evidence.v1'||r.scope!=='same-installer-run-attempt-web-build-only'||r.releaseAuthorized!==false||r.testResultsReused!==credited)fail('EVIDENCE_SCHEMA');
+ context(r.context);if(credited&&!validSourceGate(r.sourceGate,r.context.releaseIdentity))fail('EVIDENCE_SOURCE_GATE');validateManifest(r.manifest);
  if(Object.hasOwn(r.context,'eventSha')&&(r.manifest.inputs.treeSha!==r.context.releaseIdentity.mergeTreeSha||r.manifest.identity.version!==r.context.releaseIdentity.version))fail('EVIDENCE_NATIVE_IDENTITY');
  if(r.manifest.inputs.sourceSha!==installerEventSha(r.context)||!r.manifest.inputs.preparedVersion||!keys(r.sourceInventory,'sourceInventorySha256,sourceInventoryFiles')||!matches(HASH,r.sourceInventory.sourceInventorySha256)||!pos(r.sourceInventory.sourceInventoryFiles)||r.sourceInventory.sourceInventoryFiles>30000)fail('EVIDENCE_INPUTS');
  if(!Number.isFinite(now)||!stamp(r.issuedAt)||!stamp(r.notAfter)||Date.parse(r.issuedAt)>now+60000||Date.parse(r.notAfter)<=now||Date.parse(r.notAfter)<=Date.parse(r.issuedAt)||Date.parse(r.notAfter)-Date.parse(r.issuedAt)>7200000)fail('EVIDENCE_FRESHNESS');
@@ -190,7 +192,7 @@ export function compareInstallerConsumerInputs(evidence,inputs,inventory){
  const differences=['node','npm','platform','arch','image','environmentSha'].filter(k=>expected[k]!==inputs[k]);
  return {state:differences.length?'AUTHENTICATED_INPUTS_REQUIRE_FULL_BUILD':'AUTHENTICATED_INPUTS_MATCH',differences,releaseAuthorized:false,testResultsReused:false};
 }
-export async function collectInstallerBuildEvidence({context:c,get,download,downloadSnapshot=download,decodeJsonArchive,verifyPayload,now=Date.now()}){
+export async function collectInstallerBuildEvidence({context:c,get,download,downloadSnapshot=download,decodeJsonArchive,verifyPayload,sourceGate=null,now=Date.now()}){
  context(c);const p='actions/runs/'+c.runId,ap=p+'/attempts/'+c.attempt;
  const snapshot=async()=>{const [run,attempt,jobs,artifacts]=await Promise.all([p,ap,ap+'/jobs?per_page=100',p+'/artifacts?per_page=100'].map(get));return {run,attempt,jobs,artifacts};};
  const before=await snapshot(),o=inspectInstallerBuildProducer(before,c);
@@ -209,5 +211,5 @@ export async function collectInstallerBuildEvidence({context:c,get,download,down
  // Sibling jobs can legitimately advance. Immutable producer/selected artifacts
 // must not change; comparing the complete mutable run JSON would false-block.
  if(!same(o,inspectInstallerBuildProducer(after,c)))fail('NATIVE_READBACK_DRIFT');
- return createInstallerBuildEvidence({capture,manifest,parsed,observation:o,context:c,issuedAt:new Date(now).toISOString(),notAfter:new Date(now+7200000).toISOString()});
+ return createInstallerBuildEvidence({capture,manifest,parsed,observation:o,context:c,issuedAt:new Date(now).toISOString(),notAfter:new Date(now+7200000).toISOString(),sourceGate});
 }
