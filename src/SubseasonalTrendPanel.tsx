@@ -8,6 +8,7 @@ import {formatDecimalFixed} from './format';
 import {HorizonSignalChart,type SignalSeries} from './HorizonSignalChart';
 import type {Location,WindUnit} from './weather';
 import {PeriodChart} from './design-recoding/PeriodChart';
+import trend from './design-recoding/Trend.module.css';
 import {ModuleHead} from './design-recoding/ModuleHead';
 
 type RawMetricKey='temperature_max'|'temperature_min'|'precipitation'|'pressure'|'cloud'|'wind';
@@ -29,7 +30,6 @@ interface ViewMetricDefinition{
   buttonLabel:string;
   unit:string;
   icon:typeof ThermometerSun;
-  colorClass:string;
 }
 
 interface TrendWeekValue{
@@ -122,11 +122,11 @@ const RAW_METRICS:RawMetricDefinition[]=[
 ];
 
 const VIEW_METRICS:ViewMetricDefinition[]=[
-  {id:'temperature',label:'Tmax & Tmin',buttonLabel:'Temperatur',unit:'°C',icon:ThermometerSun,colorClass:'metric-temperature'},
-  {id:'precipitation',label:'Niederschlag',buttonLabel:'Niederschlag',unit:'mm/Woche',icon:CloudRain,colorClass:'metric-precipitation'},
-  {id:'pressure',label:'Luftdruck',buttonLabel:'Luftdruck',unit:'hPa',icon:Gauge,colorClass:'metric-pressure'},
-  {id:'cloud',label:'Bewölkung',buttonLabel:'Bewölkung',unit:'%',icon:Cloud,colorClass:'metric-cloud'},
-  {id:'wind',label:'Wind',buttonLabel:'Wind',unit:'kt',icon:WindIcon,colorClass:'metric-wind'}
+  {id:'temperature',label:'Tmax & Tmin',buttonLabel:'Temperatur',unit:'°C',icon:ThermometerSun},
+  {id:'precipitation',label:'Niederschlag',buttonLabel:'Niederschlag',unit:'mm/Woche',icon:CloudRain},
+  {id:'pressure',label:'Luftdruck',buttonLabel:'Luftdruck',unit:'hPa',icon:Gauge},
+  {id:'cloud',label:'Bewölkung',buttonLabel:'Bewölkung',unit:'%',icon:Cloud},
+  {id:'wind',label:'Wind',buttonLabel:'Wind',unit:'kt',icon:WindIcon}
 ];
 
 const DAILY_VARIABLES=[...new Set(RAW_METRICS.map(metric=>metric.api))];
@@ -546,50 +546,21 @@ function metricSelectorFromStorage(stored:string|null):ViewMetric{
 function parseStoredSubseasonalView(raw:string|null):ModelView|null{return raw==='combined'||raw==='ecmwf-ec46'||raw==='noaa-gefs'?raw:null}
 function availableSubseasonalView(preferred:ModelView,models:readonly TrendModel[]):ModelView{return preferred==='combined'||models.some(model=>model.id===preferred)?preferred:'combined'}
 
-function renderComparisonArticle(metric:ViewMetric,week:TrendWeek,models:TrendModel[],combinedWeek:TrendWeek,climateWeeks:ClimateWeek[],windUnit:WindUnit){
-  if(metric==='temperature'){
-    const climateMax=climateNumber(climateWeeks,week.id,'temperature_max');
-    const climateMin=climateNumber(climateWeeks,week.id,'temperature_min');
-    return <article key={week.id}>
-      <strong>{formatDate(week.startDate)} – {formatDate(week.endDate)}</strong>
-      <small>{week.label}</small>
-      {models.map(model=>{
-        const maxValue=model.weeks.find(row=>row.id===week.id)?.values.temperature_max;
-        const minValue=model.weeks.find(row=>row.id===week.id)?.values.temperature_min;
-        if(!maxValue&&!minValue)return null;
-        return <span key={model.id}>{model.family}: Tmax {formatMetric(maxValue?.mean??Number.NaN,'temperature_max',windUnit)} · Tmin {formatMetric(minValue?.mean??Number.NaN,'temperature_min',windUnit)}<small> · Tmax P10–P90 {maxValue?`${formatMetric(maxValue.p10,'temperature_max',windUnit)} – ${formatMetric(maxValue.p90,'temperature_max',windUnit)}`:'–'} · Tmin P10–P90 {minValue?`${formatMetric(minValue.p10,'temperature_min',windUnit)} – ${formatMetric(minValue.p90,'temperature_min',windUnit)}`:'–'}</small></span>;
-      })}
-      {(combinedWeek.values.temperature_max||combinedWeek.values.temperature_min)?<em>Multi: Tmax {formatMetric(combinedWeek.values.temperature_max?.mean??Number.NaN,'temperature_max',windUnit)} · Tmin {formatMetric(combinedWeek.values.temperature_min?.mean??Number.NaN,'temperature_min',windUnit)} · {Math.max(combinedWeek.values.temperature_max?.modelCount??0,combinedWeek.values.temperature_min?.modelCount??0)} Modellfamilie{Math.max(combinedWeek.values.temperature_max?.modelCount??0,combinedWeek.values.temperature_min?.modelCount??0)===1?'':'n'}</em>:null}
-      {(Number.isFinite(climateMax)||Number.isFinite(climateMin))?<small className="climate-value">Klimamittel 1991–2020: Tmax {formatMetric(climateMax,'temperature_max',windUnit)} · Tmin {formatMetric(climateMin,'temperature_min',windUnit)}</small>:null}
-    </article>;
-  }
-  if(metric==='wind'){
-    const climateWind=climateNumber(climateWeeks,week.id,'wind');
-    return <article key={week.id}>
-      <strong>{formatDate(week.startDate)} – {formatDate(week.endDate)}</strong>
-      <small>{week.label}</small>
-      {models.map(model=>{const windValue=model.weeks.find(row=>row.id===week.id)?.values.wind;if(!windValue)return null;return <span key={model.id}>{model.family}: Wind {formatMetric(windValue.mean,'wind',windUnit)}<small> · P10–P90 {formatMetric(windValue.p10,'wind',windUnit)} – {formatMetric(windValue.p90,'wind',windUnit)}</small></span>})}
-      {combinedWeek.values.wind?<em>Multi: Wind {formatMetric(combinedWeek.values.wind.mean,'wind',windUnit)} · {combinedWeek.values.wind.modelCount} Modellfamilie{combinedWeek.values.wind.modelCount===1?'':'n'}</em>:null}
-      {Number.isFinite(climateWind)?<small className="climate-value">Klimamittel 1991–2020: Wind {formatMetric(climateWind,'wind',windUnit)}</small>:null}
-    </article>;
-  }
-  const rawMetric=metricRawKeys(metric)[0];
-  const climate=climateNumber(climateWeeks,week.id,rawMetric);
-  return <article key={week.id}>
-    <strong>{formatDate(week.startDate)} – {formatDate(week.endDate)}</strong>
-    <small>{week.label}</small>
-    {models.map(model=>{
-      const value=model.weeks.find(row=>row.id===week.id)?.values[rawMetric];
-      return value?<span key={model.id}>{model.family}: {formatMetric(value.mean,rawMetric,windUnit)}<small> · P10–P90 {formatMetric(value.p10,rawMetric,windUnit)} – {formatMetric(value.p90,rawMetric,windUnit)}</small></span>:null;
-    })}
-    {combinedWeek.values[rawMetric]?<em>Multi: {formatMetric(combinedWeek.values[rawMetric]!.mean,rawMetric,windUnit)} · {combinedWeek.values[rawMetric]!.modelCount} Modellfamilie{combinedWeek.values[rawMetric]!.modelCount===1?'':'n'}</em>:null}
-    {Number.isFinite(climate)?<small className="climate-value">Klimamittel 1991–2020: {formatMetric(climate,rawMetric,windUnit)}</small>:null}
-  </article>;
+/** One row per source, so that models, their mean and the climate reference compare directly. */
+function renderComparisonArticle(metric:ViewMetric,week:TrendWeek,models:TrendModel[],climateWeeks:ClimateWeek[],windUnit:WindUnit){
+  const keys=metricRawKeys(metric),families=Math.max(0,...keys.map(key=>week.values[key]?.modelCount??0));
+  const rows=models.map(model=>({id:model.id,label:model.family,values:model.weeks.find(row=>row.id===week.id)?.values})).filter(row=>keys.some(key=>row.values?.[key]));
+  return <tbody key={week.id}>
+    <tr><th scope="rowgroup" colSpan={keys.length+1}>{formatDate(week.startDate)} – {formatDate(week.endDate)} <small>{week.label}</small></th></tr>
+    {rows.map(row=><tr key={row.id}><th scope="row">{row.label}</th>{keys.map(key=>{const value=row.values?.[key];return <td key={key}>{value?<>{formatMetric(value.mean,key,windUnit)}<small>{formatMetric(value.p10,key,windUnit).split(/\s/)[0]} – {formatMetric(value.p90,key,windUnit).split(/\s/)[0]}</small></>:'–'}</td>})}</tr>)}
+    {families?<tr><th scope="row">Multi-Modell <small>{families} {families===1?'Familie':'Familien'}</small></th>{keys.map(key=><td key={key}>{formatMetric(week.values[key]?.mean??Number.NaN,key,windUnit)}</td>)}</tr>:null}
+    {keys.some(key=>Number.isFinite(climateNumber(climateWeeks,week.id,key)))?<tr><th scope="row">Klimamittel <small>1991–2020</small></th>{keys.map(key=><td key={key}>{formatMetric(climateNumber(climateWeeks,week.id,key),key,windUnit)}</td>)}</tr>:null}
+  </tbody>;
 }
 
 function WeeklyAnomalyChart({weeks,climateWeeks,metric,windUnit}:{weeks:TrendWeek[];climateWeeks:ClimateWeek[];metric:ViewMetric;windUnit:WindUnit}){
  const keys=metricRawKeys(metric),unit=metric==='temperature'?'K':metric==='cloud'?'Prozentpunkte':metric==='precipitation'?'mm/Woche':metric==='pressure'?'hPa':windUnitLabel(windUnit),series:SignalSeries[]=keys.map(key=>({id:key,label:key==='temperature_max'?'Tmax-Abweichung':key==='temperature_min'?'Tmin-Abweichung':VIEW_METRICS.find(item=>item.id===metric)?.label??metric,color:key==='temperature_min'?'var(--param-temperature-min)':key==='temperature_max'?'var(--param-temperature-max)':metric==='precipitation'?'var(--param-precipitation)':'var(--accent)',points:weeks.map(week=>{const value=week.values[key],climate=climateNumber(climateWeeks,week.id,key),difference=(raw:number|undefined)=>raw!==undefined&&Number.isFinite(raw)&&Number.isFinite(climate)?valueToDisplay(raw-climate,key,windUnit):null,mean=difference(value?.mean),q25=difference(value?.p25),q75=difference(value?.p75);return{id:week.id,label:formatDate(week.startDate).replace(/\.$/,''),labelEnd:formatDate(week.endDate).replace(/\.$/,''),mean,low:difference(value?.p10),high:difference(value?.p90),q25,q75,detail:`${formatDate(week.startDate)} – ${formatDate(week.endDate)} · ${value?.modelCount??0} Modellfamilien · ${q25!==null&&q75!==null&&q25<=0&&q75>=0?'mittlere Bandbreite umfasst Klimamittel':'Richtung im mittleren Ensemblebereich'}`}})}));
- return <><HorizonSignalChart series={series} unit={unit} label={`Wochenabweichungen ${metric} gegenüber ERA5 1991–2020 mit Unsicherheit`}/><div className="long-range-info"><p>Null = ERA5-Klimamittel 1991–2020. Dies sind unbereinigte Modellabweichungen zur Reanalyse, keine hindcastkalibrierten Wahrscheinlichkeiten. Ein Intervall über Null lässt die Richtung offen. Fehlende Klimawerte erzeugen keine Null-Anomalie.</p></div></>;
+ return <><HorizonSignalChart series={series} unit={unit} label={`Wochenabweichungen ${metric} gegenüber ERA5 1991–2020 mit Unsicherheit`}/><div className={trend.note}><p>Null = ERA5-Klimamittel 1991–2020. Dies sind unbereinigte Modellabweichungen zur Reanalyse, keine hindcastkalibrierten Wahrscheinlichkeiten. Ein Intervall über Null lässt die Richtung offen. Fehlende Klimawerte erzeugen keine Null-Anomalie.</p></div></>;
 }
 export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location:Location;windUnit?:WindUnit}){
   const [data,setData]=useState<TrendBundle|null>(null);
@@ -636,7 +607,7 @@ export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location
   const Icon=def.icon;
   const cacheLabel=data?.cacheStatus==='fresh-cache'?`Cache · ${data.cacheAgeMinutes} min`:data?.cacheStatus==='stale-cache'?`Fallback-Cache · ${data.cacheAgeMinutes} min`:data?.cacheStatus==='mixed-stale'?`teilweise Cache · ${data.cacheAgeMinutes} min`:'';
 
-  return <section className={`section-panel long-range-panel subseasonal-trend ${def.colorClass}`}>
+  return <section className={trend.panel} data-metric={metric}>
     <ModuleHead
       title="Wochenentwicklung"
       level={4}
@@ -652,61 +623,42 @@ export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location
     {!loading&&error?<p className="section-status error">{error}</p>:null}
 
     {!loading&&models.length?<>
-      {view!==activeView?<p className="long-range-info" role="status">Das gespeicherte Modell ist vorübergehend nicht verfügbar. Multi-Modell wird als Ersatz angezeigt; die persönliche Auswahl bleibt erhalten.</p>:null}
-      <div className="long-range-controls subseasonal-controls">
-        <div className="long-range-model-selector subseasonal-model-selector">
-          <button type="button" className={activeView==='combined'?'active':''} onClick={()=>setView('combined')}>
-            <b>Multi-Modell</b>
-            <small>{models.length} {models.length===1?'Familie':'Familien'}</small>
-          </button>
-          {models.map(model=><button key={model.id} type="button" className={activeView===model.id?'active':''} onClick={()=>setView(model.id)}>
-            <b>{model.family}</b>
-            <small>{model.members} Mitglieder{model.weeks.length?` · bis ${formatDate(model.weeks[model.weeks.length-1].endDate)}`:''}</small>
-          </button>)}
+      {view!==activeView?<p className={trend.note} role="status">Das gespeicherte Modell ist vorübergehend nicht verfügbar. Multi-Modell wird als Ersatz angezeigt; die persönliche Auswahl bleibt erhalten.</p>:null}
+      <div className={trend.controls}>
+        <div className={trend.switch} role="group" aria-label="Modell">
+          <button type="button" aria-pressed={activeView==='combined'} onClick={()=>setView('combined')}>Multi-Modell</button>
+          {models.map(model=><button key={model.id} type="button" aria-pressed={activeView===model.id} onClick={()=>setView(model.id)}>{model.family}</button>)}
         </div>
-        <div className="long-range-model-selector subseasonal-metric-selector">
-          {VIEW_METRICS.map(item=><button key={item.id} type="button" className={`${metric===item.id?'active ':''}${item.colorClass}`} onClick={()=>setMetric(item.id)}>
-            <b>{item.buttonLabel}</b>
-            <small>{item.id==='wind'?windUnitLabel(windUnit):item.unit}</small>
-          </button>)}
+        <small>{(selectedModel?[selectedModel]:models).map(model=>`${model.family}: ${model.members} Mitglieder${model.weeks.length?` bis ${formatDate(model.weeks[model.weeks.length-1].endDate)}`:''}`).join(' · ')}{activeView==='combined'&&models.length>1?' · gleich gewichtet':''}</small>
+        <div className={trend.chips} role="group" aria-label="Parameter">
+          {VIEW_METRICS.map(item=><button key={item.id} type="button" aria-pressed={metric===item.id} onClick={()=>setMetric(item.id)}>{item.buttonLabel}</button>)}
         </div>
       </div>
 
-      {infoOpen?<div className="long-range-method subseasonal-method-details" id="subseasonal-method-details">
+      {infoOpen?<div className={trend.method} id="subseasonal-method-details">
         <b>Methodik & Hinweise</b>
         <p>ECMWF EC46 liefert 51 Ensemblemitglieder bis Tag 46, NOAA GEFS 31 Ensemblemitglieder bis Tag 35. MID verdichtet beide Quellen auf Wochenblöcke ab Tag 15 und gewichtet Modellfamilien im Multi-Modell unabhängig von der Memberzahl 1:1.</p>
         <p>Temperatur wird konsistent als kombinierte Tmax/Tmin-Grafik gezeigt; Mittelkurven und Unsicherheitsbereiche folgen demselben Farbkonzept wie im 14-Tage-Ensemble. Wind wird als Wochenmittel geführt; nicht belastbar gelieferte Zusatzgrößen werden nicht als eigener Parameter angezeigt.</p>
         <p>Das Klimamittel wird wie im 14-Tage-Ensemble aus der ERA5-Seamless-Reanalyse 1991–2020 am Ort abgeleitet: ERA5-Land für die Landtemperatur, ERA5 für Niederschlag, Luftdruck, Bewölkung und Wind. Alle Größen werden kalendergleich für jeden Wochenblock aggregiert.</p>
         <p>Ab Tag 36 steht derzeit nur EC46 zur Verfügung; der Multi-Modell-Pfad reduziert sich dort automatisch auf die verbleibende Modellfamilie.</p>
         <p>Nur vollständige Sieben-Tage-Zeiträume fließen in Wochenwerte und Klimavergleich ein. Fehlende Tageswerte bleiben Lücken; die letzten vier EC46-Tage (43–46) werden hier nicht als scheinbar vollständige Woche oder mm/Woche dargestellt.</p>
-        <div className="subseasonal-source-list">{models.map(model=><div key={model.id}><b>{model.family}</b><small>{model.members} Mitglieder{model.weeks.length?` · bis ${formatDate(model.weeks[model.weeks.length-1].endDate)}`:''} · {model.gridLabel}{formatModelRun(model.runInitialisationTime)?` · Lauf ${formatModelRun(model.runInitialisationTime)} UTC`:''}</small></div>)}</div>
+        <div className={trend.sources}>{models.map(model=><div key={model.id}><b>{model.family}</b><small>{model.members} Mitglieder{model.weeks.length?` · bis ${formatDate(model.weeks[model.weeks.length-1].endDate)}`:''} · {model.gridLabel}{formatModelRun(model.runInitialisationTime)?` · Lauf ${formatModelRun(model.runInitialisationTime)} UTC`:''}</small></div>)}</div>
       </div>:null}
 
-      <div className="long-range-grid" style={{gridTemplateColumns:'1fr'}}>
-        <article className={`subseasonal-main-chart ${def.colorClass}`}>
+      <article className={trend.card}>
           <header>
-            <Icon size={18}/>
-            <div>
-              <strong>{def.label} · {selectedLabel}</strong>
-              <small>{trendDescription(selectedWeeks,climateWeeks,metric,windUnit)}</small>
-            </div>
+            <strong><Icon aria-hidden="true"/>{def.label} · {selectedLabel}</strong>
+            <small>{trendDescription(selectedWeeks,climateWeeks,metric,windUnit)}</small>
           </header>
-          <div className="long-range-model-selector"><button type="button" className={anomalyMode?'active':''} aria-pressed={anomalyMode} onClick={()=>setAnomalyMode(true)}>Abweichung & Unsicherheit</button><button type="button" className={!anomalyMode?'active':''} aria-pressed={!anomalyMode} onClick={()=>setAnomalyMode(false)}>Absolute Wochenwerte</button></div>
+          <div className={trend.switch} role="group" aria-label="Darstellung"><button type="button" aria-pressed={anomalyMode} onClick={()=>setAnomalyMode(true)}>Abweichung & Unsicherheit</button><button type="button" aria-pressed={!anomalyMode} onClick={()=>setAnomalyMode(false)}>Absolute Wochenwerte</button></div>
           {anomalyMode?<WeeklyAnomalyChart weeks={selectedWeeks} climateWeeks={climateWeeks} metric={metric} windUnit={windUnit}/>:<WeeklyTrendChart weeks={selectedWeeks} climateWeeks={climateWeeks} metric={metric} windUnit={windUnit} combined={activeView==='combined'}/>}
-          <footer>
-            <span>{activeView==='combined'?'Modellfamilien gleich gewichtet':'Ensemblemitglieder des gewählten Modells'}</span>
-          </footer>
-        </article>
-      </div>
+      </article>
 
-      <details className="long-range-models subseasonal-comparison">
-        <summary className="subseasonal-comparison-summary"><strong>Wochenvergleich nach Modell</strong> <small>{combined.length} Wochenblöcke · Einzelwerte öffnen</small></summary>
-        <div className="subseasonal-comparison-content">
-          <header className="subseasonal-comparison-heading"><h4>{def.label} je Wochenblock</h4></header>
-          <div className="long-range-model-strip">
-            {combined.map(week=>renderComparisonArticle(metric,week,models,week,climateWeeks,windUnit))}
-          </div>
-        </div>
+      <details className={`${trend.card} ${trend.weeks}`}>
+        <summary><strong>Wochenvergleich nach Modell</strong><small>{combined.length} Wochen · {def.label}</small></summary>
+        <table><thead><tr><th scope="col">Mittel und P10–P90</th>{metricRawKeys(metric).map(key=><th scope="col" key={key}>{TEMPERATURE_SERIES.find(item=>item.id===key)?.label??def.label}</th>)}</tr></thead>
+          {combined.map(week=>renderComparisonArticle(metric,week,models,climateWeeks,windUnit))}
+        </table>
       </details>
     </>:null}
   </section>;

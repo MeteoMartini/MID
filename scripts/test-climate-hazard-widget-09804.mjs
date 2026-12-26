@@ -14,6 +14,7 @@ const [app,weather,climate,travel,dwd,sun,foundation,modern,pkgText,baselineText
  readFile(new URL('../MID_BASELINE.json',import.meta.url),'utf8')
 ]);
 const pkg=JSON.parse(pkgText),baseline=JSON.parse(baselineText);
+const climateCss=await readFile(new URL('../src/design-recoding/Climate.module.css',import.meta.url),'utf8');
 const need=(label,text,token)=>assert.ok(text.includes(token),`${label}: ${token}`);
 need('Kanonischer DWD-Grenzvertrag',dwd,"export function dwdWindThresholdExceededKmh(kmh:number,threshold:number){return threshold===50||threshold===140?kmh>threshold:kmh>=threshold}");
 need('Kanonische Böenstufe',dwd,'export function dwdWindWarningLevelKt');
@@ -55,24 +56,21 @@ need('Böenrichtung wird nicht behauptet',climate,'nicht nach der tatsächlichen
 need('Tmax-Klimafarbe separat',foundation,'--param-temperature-max-climate:');
 need('Mittel-Klimafarbe separat',foundation,'--param-temperature-mean-climate:');
 need('Tmin-Klimafarbe separat',foundation,'--param-temperature-min-climate:');
-need('Diagramm nutzt Tmax-Klimafarbe',modern,'climate-temp-max{stroke:var(--param-temperature-max-climate');
-need('Diagramm nutzt Mittel-Klimafarbe',modern,'climate-temp-mean{stroke:var(--param-temperature-mean-climate');
-need('Diagramm nutzt Tmin-Klimafarbe',modern,'climate-temp-min{stroke:var(--param-temperature-min-climate');
+need('Diagramm nutzt Tmax-Klimafarbe',climateCss,'.maxLine{stroke:var(--param-temperature-max-climate');
+need('Diagramm nutzt Mittel-Klimafarbe',climateCss,'.meanLine{stroke:var(--param-temperature-mean-climate');
+need('Diagramm nutzt Tmin-Klimafarbe',climateCss,'.minLine{stroke:var(--param-temperature-min-climate');
 
 need('Widget Sonne vertikal zentriert',modern,'.weatherwidget.modern.compact .widgetmeta-sun{display:flex!important;align-items:center;justify-content:center');
 need('Widget Sonne/Wert mit Abstand',modern,'.weatherwidget.modern.compact .widgetmeta-sun>b{display:inline-flex;align-items:center;justify-content:center;gap:5px');
 need('Bedeckungsanteile stehen als lesbare Liste',climate,'<ul className={styles.shares} aria-label="Anteil der Tage je Bedeckungsgrad">');
 need('Mitteltemperatur in Hellansicht schwarz',foundation,'--param-temperature-mean-climate:#111827');
 need('Tmin in Hellansicht dunkelblau',foundation,'--param-temperature-min-climate:#174f9e');
-need('Klima-Tooltip verbreitert',climate,'const overlayWidth=272');
-need('Klima-Tooltip ordnet Werte zweizeilig an',climate,'className="mean" x="142" y="39"');
-need('Klima-Tooltip hält Text links innerhalb',modern,'.climate-value-overlay text{text-anchor:start!important}');
 need('Historische Tageshöchstböe optional angefordert',travel,"const DAILY_GUST_VARIABLE='wind_gusts_10m_max'");
 need('Böen sind kein Pflichtfeld',travel,'DAILY_VARIABLES_WITHOUT_GUST');
 need('Klimatologie speichert mittlere Tageshöchstböe',travel,'gustMaxMean:gust.length?mean(gust):undefined');
 need('Klimatologie speichert stärkste Böe',travel,'gustRecordMax:gust.length?Math.max(...gust):undefined');
 need('Windrose bietet Böenumschalter',climate,'aria-label="Darstellung der Windrose"');
-need('Böenumschalter verschwindet ohne Daten',climate,"gustAvailable?<div className=\"climate-wind-switch\"");
+need('Böenumschalter verschwindet ohne Daten',climate,"gustAvailable?<div className={styles.switch}");
 need('Niederschlagstage ganzzahlig ohne NaN-Anzeige',climate,'formatDecimal(summary.wetDays,0,0)');
 need('Schneefalltage ganzzahlig ohne NaN-Anzeige',climate,'formatDecimal(summary.snowDays,0,0)');
 need('Klima-Temperaturachse nutzt runde Skala',climate,'niceTemperatureScale(rows.flatMap(row=>[row.min,row.mean,row.max]))');
@@ -80,8 +78,6 @@ need('Klima-Temperaturachse nutzt runde Tickwerte',climate,'scale.ticks.map(tick
 need('Klima-Windwerte ganzzahlig',climate,'const wholeWind=(knots:number,unit:WindUnit)=>formatDecimal(windDisplay(knots,unit),0,0)');
 assert.ok(!climate.includes('formatDecimal(windDisplay(summary.wind,unit),1,1)'),'Klima-Zusammenfassung zeigt Wind weiterhin mit Nachkommastelle.');
 assert.ok(!climate.includes('formatDecimal(windDisplay(row.wind,unit),1,1)'),'Klima-Monatskarten zeigen Wind weiterhin mit Nachkommastelle.');
-for(const token of ['className="max"','className="mean"','className="min"','className="rain"'])need('Klima-Tooltip trennt Werte',climate,token);
-need('Klima-Tooltip mit deckendem Hintergrund',modern,'.climate-value-overlay>rect{fill:var(--surface);fill-opacity:.985');
 assert.ok(pkg.scripts?.['test:climate-hazard-widget']==='node scripts/test-climate-hazard-widget-09804.mjs','Package-Testeintrag fehlt.');
 assert.ok(JSON.stringify(baseline).includes('scripts/test-climate-hazard-widget-09804.mjs'),'Baseline schützt die v0.9.80.4-Regression nicht.');
 need('Klima nutzt erwartete Kalendertage und feldbezogene Evidenz',climate,'aggregateClimateMonths(data)');

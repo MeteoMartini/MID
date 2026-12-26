@@ -37,7 +37,7 @@ const checks=[
   ['real model run initialisation shown in model pills without redundant header',!source.includes('<b>Modellstand:</b>')&&source.includes('runInitialisationTime')&&source.includes('Lauf ${formatModelRun(model.runInitialisationTime)} UTC')],
   ['fetch time is labelled separately from model run',source.includes('Datenabruf ${formatDateTime(data.fetchedAt)} UTC')],
   ['dark theme parameter colors are concrete values',!foundation.includes('--param-precipitation:var(--param-precipitation)')&&!foundation.includes('--param-wind:var(--param-wind)')&&!foundation.includes('--param-gust:var(--param-gust)')],
-  ['comparison list label reflects metric',source.includes('<h4>{def.label} je Wochenblock</h4>')]
+  ['comparison list label reflects metric',source.includes('{combined.length} Wochen · {def.label}')]
 ];
 
 
@@ -59,7 +59,7 @@ assert.equal(displayed('combined',[{id:'noaa-gefs'}]),'combined','Explicit combi
 assert.ok(source.includes("useRawDisplayPreference<ModelView>('mid:subseasonal-trend:view','combined',parseStoredSubseasonalView,String)"),'Store retains historical key with synchronous, validated durable writes');
 assert.ok(!source.includes("setView(current=>current==='combined'"),'Provider fetch must never mutate stored model choice');
 assert.ok(!source.includes("localStorage.setItem('mid:subseasonal-trend:view'"),'No stale effect may silently overwrite a preference');
-assert.ok(source.includes("view!==activeView?<p className=\"long-range-info\" role=\"status\""),'Temporary availability fallback is visibly explained');
+assert.ok(source.includes("view!==activeView?<p className={trend.note} role=\"status\""),'Temporary availability fallback is visibly explained');
 
 const failed=checks.filter(([,ok])=>!ok);
 if(failed.length){

@@ -737,27 +737,7 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .forecast-source-diagnostics{margin:2px 0 10px;border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--surface) 95%,var(--accent) 2%);overflow:hidden}.forecast-source-diagnostics>summary{cursor:pointer;padding:8px 10px;color:var(--accent);font-weight:850;letter-spacing:.04em;list-style-position:inside}.forecast-source-diagnostics-body{display:grid;gap:10px;padding:0 10px 10px}.forecast-source-diagnostics-body>p{margin:0;color:var(--muted)}.forecast-source-diagnostics-body section{display:grid;gap:6px}.forecast-source-diagnostics-body section>header{display:grid;gap:2px}.forecast-source-diagnostics-body section>header small,.forecast-source-contract{color:var(--muted);font-size:8px;line-height:1.35}.forecast-source-weight-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:5px}.forecast-source-weight-list article{display:grid;gap:2px 8px;padding:7px 8px;border:1px solid var(--border);border-radius:9px;background:var(--surface)}.forecast-source-weight-list article span{display:flex;align-items:center;gap:5px;min-width:0}.forecast-source-weight-list article b{text-overflow:ellipsis}.forecast-source-weight-list article em{padding:1px 4px;border-radius:999px;background:color-mix(in srgb,var(--accent) 13%,var(--surface));color:var(--accent);font-style:normal;font-weight:850}.forecast-source-weight-list article>small{grid-column:1/-1;color:var(--muted);font-size:7.5px;line-height:1.3}
 
 /* MID parameter colour contract + Trend 14d+ mobile polish */
-.subseasonal-trend{--trend-color:var(--param-temperature-max)}
-.subseasonal-trend.metric-temperature{--trend-color:var(--param-temperature-max)}
-.subseasonal-trend.metric-precipitation{--trend-color:var(--param-precipitation)}
-.subseasonal-trend.metric-pressure{--trend-color:var(--param-pressure)}
-.subseasonal-trend.metric-cloud{--trend-color:var(--param-cloud)}
-.subseasonal-trend.metric-wind{--trend-color:var(--param-wind)}
-.subseasonal-controls{display:grid!important;gap:8px;padding:8px;border:1px solid color-mix(in srgb,var(--border) 78%,transparent);border-radius:13px;background:color-mix(in srgb,var(--panel,var(--surface)) 92%,transparent)}
-.subseasonal-model-selector,.subseasonal-metric-selector{display:grid!important;overflow:visible!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.subseasonal-model-selector button,.subseasonal-metric-selector button{min-width:0!important;width:100%;padding:8px 9px}
-.subseasonal-metric-selector button{border-color:color-mix(in srgb,var(--metric-color,var(--border)) 42%,var(--border))!important}
-.subseasonal-metric-selector button.metric-temperature{--metric-color:var(--param-temperature-max)}
-.subseasonal-metric-selector button.metric-precipitation{--metric-color:var(--param-precipitation)}
-.subseasonal-metric-selector button.metric-pressure{--metric-color:var(--param-pressure)}
-.subseasonal-metric-selector button.metric-cloud{--metric-color:var(--param-cloud)}
-.subseasonal-metric-selector button.metric-wind{--metric-color:var(--param-wind)}
-.subseasonal-metric-selector button.active{color:var(--metric-color);border-color:color-mix(in srgb,var(--metric-color) 70%,var(--border))!important;background:color-mix(in srgb,var(--metric-color) 10%,var(--panel,var(--surface)))!important}
-.subseasonal-main-chart>header>svg{color:var(--trend-color)!important}
 
-.subseasonal-comparison .climate-value{margin-top:3px;padding-top:3px;border-top:1px dashed var(--border);color:var(--muted)}
-@media(max-width:600px){.subseasonal-model-selector{grid-template-columns:repeat(3,minmax(0,1fr))}.subseasonal-metric-selector{grid-template-columns:repeat(2,minmax(0,1fr))}.subseasonal-model-selector button,.subseasonal-metric-selector button{padding:7px 8px}.subseasonal-model-selector b,.subseasonal-metric-selector b{font-size:.75rem}.subseasonal-model-selector small,.subseasonal-metric-selector small{font-size:.75rem}.subseasonal-comparison .long-range-model-strip{grid-template-columns:1fr!important}}
-@media(max-width:390px){.subseasonal-metric-selector{grid-template-columns:repeat(2,minmax(0,1fr))}.subseasonal-controls{padding:6px}.subseasonal-main-chart{padding:8px!important}}
 
 /* MID v0.9.78.0 · verbindliches appweites Wetterpiktogramm-System 2.0 */
 :root{
