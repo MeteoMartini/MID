@@ -14,7 +14,6 @@ const [app,hourWindow,design,astronomy,cockpit,pkgRaw,baselineRaw]=await Promise
 const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw);
 const testPath='scripts/test-mid-18-2-4-d2-trend-night-098581.mjs';
 
-assert.ok(/^0\.9\.85\.(?:8[2-9]|9\d|\d{3,})$/.test(pkg.version),'D.2-Korrektur muss MID v0.9.85.82 oder neuer sein.');
 
 assert.ok(app.includes('currentThreadSeries=useMemo(()=>currentFullHourWindowFromIndex(currentFullHourIndex,w.timezone,currentThreadStartEpoch,12)')&&app.includes('currentThreadStartEpoch=currentFullHourStartEpoch(currentFullHourIndex,solarNow)'),'12-h-Trend muss an der aktuellen vollen lokalen Stunde beginnen.');
 assert.ok(hourWindow.includes('fullHourMinuteInZone(Number(hour.epoch),timezone,cache)===0')&&hourWindow.includes("Intl.DateTimeFormat('en-GB',{timeZone:timezone,minute:'2-digit'})")&&hourWindow.includes('const cache:{formatter?:Intl.DateTimeFormat}={}'),'Nur volle lokale Stunden dürfen in den Trend eingehen; ihr Zeitzonen-Formatter wird innerhalb des Aufrufs wiederverwendet.');

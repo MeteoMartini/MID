@@ -11,7 +11,7 @@ const INSTALLER_PATH = '.github/workflows/install-mid.yml';
 const canonicalMergeRef = mergeSha => 'refs/tags/mid-cd-claims/installer-dispatch/'+createHash('sha256').update(JSON.stringify([1305110795,INSTALLER,mergeSha])).digest('hex');
 const id = value => Number.isSafeInteger(value) && value > 0;
 const sha = value => typeof value === 'string' && SHA.test(value);
-const version = value => typeof value === 'string' && /^0(?:\.(?:0|[1-9]\d*)){3}$/.test(value) && value.split('.').every(p => Number.isSafeInteger(Number(p)));
+const version = value => typeof value === 'string' && /^(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}$/.test(value) && value.split('.').every(p => Number.isSafeInteger(Number(p)));
 const older = (a,b) => {const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){if(x[i]!==y[i])return x[i]<y[i];}return false;};
 const hold = (state, details={}) => Object.freeze({schema:'mid.native-claim-bridge-observation.v1',state,...details,diagnosticOnly:true,releaseAuthorized:false,writeAuthorized:false,replayAuthorized:false,claimAuthorized:false,reuseAuthorized:false,signatureVerified:false});
 
