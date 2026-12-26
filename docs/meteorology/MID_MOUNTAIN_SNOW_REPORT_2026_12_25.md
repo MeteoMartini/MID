@@ -72,3 +72,13 @@ Für Sölden und Gurgl verweist MID auf Liftstatus, Schneebericht und Webcams de
 - Das Land Tirol veröffentlicht die Messwerte beider Dienste selbst unter CC BY 4.0 (data.gv.at, „Wetterstationsdaten Tirol“, bb43170b-30fb-48aa-893f-51c60d27056f). Alle 78 Stationen des Hydrographischen Dienstes und alle 140 des Lawinenwarndienstes aus dem Abruf stehen auch dort.
 - Vorgeschriebene Nennung: „Datenquelle: Land Tirol - data.tirol.gv.at“. Zusätzlich gilt für lawinen.report: eindeutige Kennung bei Abrufen, keine Massenabrufe zu Hauptzeiten.
 - Weitere Betreiber im selben Abruf (TIWAG, Verbund, Universität Innsbruck, BFW und andere) bleiben ausgeschlossen, solange keine Lizenz belegt ist.
+
+## Bergstation aus dem Skigebiet am Ort (Nachtrag 26.12.2026)
+
+Anlass: Für Sölden stand als „Berg“ der Pitztaler Gletscher (GeoSphere, 2.864 m, 241 cm vom Vortag) statt des Rettenbachferners (LWD Tirol, 2.970 m, 160 cm, 10-Minuten-Wert). Die Stationsauswahl war richtig, der Bezugspunkt falsch: Die automatische Profilwahl nahm die höchste Bergstation im Verbund, und das war die Pitztaler Wildspitzbahn.
+
+- Ursache: Lifte galten bis 2,6 km Abstand als ein Skigebiet. Innerhalb Söldens ist die größte Lücke 0,7 km, zum Pitztaler Gletscher sind es 2,2 km ohne Verbindung.
+- Regel jetzt: höchstens 2,0 km zwischen Liften; ein Gebiet mit Talstation bis 3 km vom Ort geht einem höheren, entfernteren vor.
+- Vergleich mit OpenStreetMap-Liften und Copernicus-Höhen an 13 Orten: Sölden (Tiefenbachbahn statt Wildspitzbahn), Mandarfen (eigenes Gebiet statt Söldner Talstation), Neustift und Obergurgl ändern sich, neun bleiben gleich (Ischgl, Kitzbühel, Lech, Mayrhofen, Oberstdorf, Saalbach, Serfaus, St. Anton, Zermatt).
+- Gespeicherte automatische Profile älterer Fassungen werden einmal neu bestimmt (`profileRevision`). Von Hand gesetzte Profile bleiben unverändert.
+- Folge: Auch Temperatur, Wind und Neuschnee der Bergstufe beziehen sich auf das eigene Skigebiet.
