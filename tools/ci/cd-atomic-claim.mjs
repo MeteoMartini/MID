@@ -126,12 +126,12 @@ export function githubClaimTransport({token,baseSha,fetchImpl=globalThis.fetch}=
    return commit.data.sha;
   },
   createRef:async(ref,sha)=>{
-   if(!/^refs\/tags\/mid-cd-claims\/(?:v0(?:\.(?:0|[1-9][0-9]*)){3}|installer-dispatch)\/[a-f0-9]{64}$/.test(ref??'')||!SHA.test(sha??''))fail();
+   if(!/^refs\/tags\/mid-cd-claims\/(?:v(?:0|20\d\d)(?:\.(?:0|[1-9][0-9]*)){3}|installer-dispatch)\/[a-f0-9]{64}$/.test(ref??'')||!SHA.test(sha??''))fail();
    await ensurePolicy(true);
    const r=await api('POST','git/refs',{ref,sha});return {...r.data,status:r.status};
   },
   readRef:async ref=>{
-   if(!/^refs\/tags\/mid-cd-claims\/(?:v0(?:\.(?:0|[1-9][0-9]*)){3}|installer-dispatch)\/[a-f0-9]{64}$/.test(ref??''))fail();
+   if(!/^refs\/tags\/mid-cd-claims\/(?:v(?:0|20\d\d)(?:\.(?:0|[1-9][0-9]*)){3}|installer-dispatch)\/[a-f0-9]{64}$/.test(ref??''))fail();
    const r=await api('GET','git/ref/'+ref.slice(5));if(r.status!==200)throw Error('MID_CLAIM_REF_UNVERIFIED');return r.data;
   }
  };

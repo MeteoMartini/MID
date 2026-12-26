@@ -15,7 +15,7 @@ test('bad response, ref/commit/type drift and failed readback cannot grant a cla
 test('invalid scope/owner and record failure stop before reservation',async()=>{const b=backend();for(const s of [{...scope,round:0},{...scope,extra:true},{...scope,version:'0.9.85.0558'},{...scope,headSha:'bad'}])assert.equal((await acquireAtomicClaim({scope:s,owner:'one',...b})).acquired,false);assert.equal((await acquireAtomicClaim({scope,owner:'bad owner',...b})).acquired,false);assert.equal((await acquireAtomicClaim({scope,owner:'one',...b,createRecord:async()=>null})).acquired,false);assert.equal(b.writes,0)});
 
 
-test('native REST adapter fixes host/methods, preserves201 versus422, no PATCH or retry',async()=>{
+for(const version of ['0.9.85.558','2026.12.26.1'])test('native REST adapter fixes host/methods, preserves201 versus422, no PATCH or retry: '+version,async()=>{
  const calls=[];let record,blob;
  const {createHash}=await import('node:crypto');
  const fetchImpl=async(url,o)=>{
@@ -32,7 +32,7 @@ test('native REST adapter fixes host/methods, preserves201 versus422, no PATCH o
   const response=new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json'}});Object.defineProperty(response,'url',{value:url});return response;
  };
  const transport=githubClaimTransport({token:'synthetic-noncredential',baseSha:sha('a'),fetchImpl});
- const r=await acquireAtomicClaim({scope,owner:'native-test',...transport});assert.equal(r.acquired,true);assert.equal(calls.length,12);assert.deepEqual(calls.map(c=>c[1].method),['GET','GET','GET','GET','POST','POST','POST','GET','GET','GET','POST','GET']);assert.equal(calls.some(c=>c[1].method==='PATCH'),false);
+ const r=await acquireAtomicClaim({scope:{...scope,version},owner:'native-test',...transport});assert.equal(r.acquired,true);assert.equal(calls.length,12);assert.deepEqual(calls.map(c=>c[1].method),['GET','GET','GET','GET','POST','POST','POST','GET','GET','GET','POST','GET']);assert.equal(calls.some(c=>c[1].method==='PATCH'),false);
 });
 test('native adapter rejects missing token and arbitrary write destinations before network',async()=>{
  assert.throws(()=>githubClaimTransport({}));let calls=0;const t=githubClaimTransport({token:'synthetic-noncredential',baseSha:sha('a'),fetchImpl:async()=>{calls++;throw Error('network')}});await assert.rejects(t.createRef('refs/heads/main',sha('b')));await assert.rejects(t.readRef('refs/heads/main'));assert.equal(calls,0);
