@@ -48,4 +48,9 @@ describe('Prüfung der Worker-Antwort',()=>{
   expect(validMountainSnowReport({...raw(),levels:[station({series:[[now,-4]]}),null]},2)!.levels[0]).toBeNull();
   expect(validMountainSnowReport({...raw(),levels:[station({url:'javascript:alert(1)'}),null]},2)!.levels[0]).toBeNull();
  });
+ it('prüft aktuelle Stationswerte einzeln und lässt ältere Antworten ohne sie zu',()=>{
+  const place={name:'Giggijoch',elevation:2532,epoch:now},temperature={...place,value:1.7,humidity:30},wind={...place,value:12,gust:null};
+  expect(validMountainSnowReport(raw(),2)!.conditions).toEqual([{},{}]);
+  expect(validMountainSnowReport({...raw(),conditions:[{temperature,wind},{temperature:{...temperature,value:'x'}}]},2)!.conditions).toEqual([{temperature,wind:{...place,value:12}},{}]);
+ });
 });

@@ -4,7 +4,7 @@ const source=readFileSync('worker-src/27-mountain-snow-report.js','utf8'),statio
 const distance=(a:number,b:number,c:number,d:number)=>{const t=(x:number)=>x*Math.PI/180,h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 12742000*Math.asin(Math.sqrt(h))};
 type Row={source:string;id:string;name:string;lat:number;lon:number;elevation:number;series:[number,number][]};
 type Api=Record<string,(...args:any[])=>any>&{MOUNTAIN_SNOW_STATIONS:[string,string,string,number,number,number][]};
-const api=Function('distance','number','WORKER_VERSION',`${stations}\n${source}\nreturn{MOUNTAIN_SNOW_STATIONS,mountainSnowPoints,mountainSnowAssign,mountainSnowGeoSphereSeries,mountainSnowImisSeries,mountainSnowDwdSeries,mountainSnowRomeEpoch,mountainSnowCurrent,mountainSnowBolzanoRows}`)(distance,(v:unknown)=>v===null||v===undefined||v===''||!Number.isFinite(Number(v))?undefined:Number(v),'test') as Api;
+const api=Function('distance','number','WORKER_VERSION',`${stations}\n${source}\nreturn{MOUNTAIN_SNOW_STATIONS,mountainSnowPoints,mountainSnowAssign,mountainSnowGeoSphereSeries,mountainSnowImisSeries,mountainSnowDwdSeries,mountainSnowRomeEpoch,mountainSnowCurrent,mountainSnowBolzanoRows,mountainWeatherReading,mountainWeatherAssign}`)(distance,(v:unknown)=>v===null||v===undefined||v===''||!Number.isFinite(Number(v))?undefined:Number(v),'test') as Api;
 const now=Date.UTC(2026,11,25,20),H=3600000,row=(source:string,id:string,elevation:number,values:[number,number][],lat=47,lon=11):Row=>({source,id,name:id,lat,lon,elevation,series:values});
 
 describe('Gemessene Schneehöhen je Höhenstufe',()=>{
@@ -52,5 +52,33 @@ describe('Gemessene Schneehöhen je Höhenstufe',()=>{
  it('führt ein eindeutiges Stationsverzeichnis mit Höhe',()=>{
   const list=api.MOUNTAIN_SNOW_STATIONS;expect(new Set(list.map(s=>s[0]+s[1])).size).toBe(list.length);
   expect(list.every(s=>s[3]>45&&s[3]<55.2&&s[4]>5&&s[4]<17.5&&s[5]>=200&&s[5]<4000)).toBe(true);
+ });
+});
+
+describe('Aktuelle Stationswerte je Höhenstufe',()=>{
+ const reading=(elevation:number,patch:Record<string,unknown>={},id=String(elevation))=>({...row('T',id,elevation,[]),weather:{epoch:now-H/2,temperature:-5,humidity:60,wind:20,gust:40,...patch}});
+ it('wertet eine exakte Windstille samt Maximum bei Frost als vereisten Sensor',()=>{
+  expect(api.mountainWeatherReading(now,-9.1,97,0,0)).toMatchObject({temperature:-9.1,humidity:97,wind:undefined,gust:undefined});
+  expect(api.mountainWeatherReading(now,8,50,0,0)).toMatchObject({wind:0,gust:0});
+  expect(api.mountainWeatherReading(now,-9,50,0,12)).toMatchObject({wind:0,gust:12});
+ });
+ it('verwirft unplausible Werte und Böen unter dem Mittelwind einzeln',()=>{
+  expect(api.mountainWeatherReading(now,-80,140,30,10)).toEqual({epoch:now,temperature:undefined,humidity:undefined,wind:30,gust:undefined});
+  expect(api.mountainWeatherReading(now,undefined,undefined,undefined,undefined)).toBeUndefined();
+  expect(api.mountainWeatherReading(undefined,1,1,1,1)).toBeUndefined();
+ });
+ it('wählt Temperatur und Wind unabhängig, aber je Station nur für eine Höhenstufe',()=>{
+  const points=[{lat:47,lon:11,elevation:2500},{lat:47,lon:11,elevation:3000}],rows=[reading(2530,{wind:undefined,gust:undefined}),reading(2700),reading(2980)];
+  const result=api.mountainWeatherAssign(points,rows,now);
+  expect(result[0].temperature.elevation).toBe(2530);expect(result[0].wind.elevation).toBe(2700);
+  expect(result[1].temperature.elevation).toBe(2980);expect(result[1].wind.elevation).toBe(2980);
+ });
+ it('nimmt keine veralteten oder zu fernen Werte',()=>{
+  const point=[{lat:47,lon:11,elevation:2500}];
+  expect(api.mountainWeatherAssign(point,[reading(2500,{epoch:now-4*H}),reading(2900)],now)).toEqual([{temperature:undefined,wind:undefined}]);
+ });
+ it('liest Südtiroler Wetterwerte auch ohne Schneehöhe',()=>{
+  const rows=api.mountainSnowBolzanoRows([{id:'1',name:'A',latitude:46.5,longitude:11.7,altitude:2055,hs:'--',t:'0.3',rh:'97',ff:'5.4',wMax:'18.7',lastUpdated:'2026-12-25T20:40:00'}],{});
+  expect(rows).toHaveLength(1);expect(rows[0].series).toEqual([]);expect(rows[0].weather).toMatchObject({temperature:.3,humidity:97,wind:5.4,gust:18.7});
  });
 });

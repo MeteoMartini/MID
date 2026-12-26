@@ -2,7 +2,7 @@
  "schema": 1,
  "source": "src/MountainWeather.tsx",
  "beforeSha": "ac44951c4fe90edce39a1e4033c9447745edb23f",
- "afterSha": "b062d58243c8f960c329ed462c5df24ee6f8e8d6",
+ "afterSha": "6e81876db018f8768e22312c5c8ed316dfe1da0a",
  "edits": [
   {
    "before": "",
@@ -18,7 +18,7 @@
   },
   {
    "before": "   <MountainEnrichmentDisclosure cacheInfo={cacheInfo} statuses={enrichments}/>\n",
-   "after": "   {data.season==='winter'&&<MountainSnowPanel levels={data.levels}/>}\n"
+   "after": "   {data.season==='winter'&&<MountainSnowPanel levels={data.levels} unit={unit}/>}\n"
   },
   {
    "before": "    <div className=\"mountain-links\"><section className=\"mountain-avalanche-status\" aria-label=\"Amtliche Lawinenlage\"><span><small>AMTLICH · REGIONALER LAWINENWARNDIENST</small><strong>Lawinenlage</strong><em>Gefahrenstufe und Lagebericht werden in MID nicht eigenständig bewertet.</em></span><a href={mountainAvalancheUrl(loc)} target=\"_blank\" rel=\"noreferrer\"><AlertTriangle size={15}/>Aktuelle amtliche Lawinenlage öffnen</a></section><MountainMethodologyDisclosure/></div>\n",
