@@ -43,8 +43,8 @@ def _get(url,timeout):
     response.raise_for_status();return response
 
 def directory(model,field,stamp,level=None,surface=100):
-    """Level in hPa, or a model layer number with surface type 150. DWD files pressure levels by surface type 100 and Pa."""
-    if model not in GRIDS or not re.fullmatch('[a-z0-9_]+',field) or surface not in (100,150):raise ValueError('unknown DWD ICON model or parameter')
+    """Level in hPa, a model layer number with surface type 150, or dBZ with 25. DWD files pressure levels by surface type 100 and Pa."""
+    if model not in GRIDS or not re.fullmatch('[a-z0-9_]+',field) or surface not in (25,100,150):raise ValueError('unknown DWD ICON model or parameter')
     path=f'/lvt1/{surface}/lv1/{level*100 if surface==100 else level}' if level is not None else ''
     return f"{ROOT}{model}/p/{field.upper()}{path}/r/{quote(stamp.strftime('%Y-%m-%dT%H:00'),safe='-')}/s/"
 

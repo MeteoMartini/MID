@@ -6,9 +6,9 @@ MAX_PREVIOUS_AGE=timedelta(hours=23) # readers refuse a run older than 24 h
 # The builder and the publication check share this list: a file that is built is a file that may be published.
 # DWD publishes no snowfall limit for ICON Global.
 SURFACE={'icon-eu':('gust','wind','snowdepth','snowlimit'),'icon':('gust','precipitation','snowdepth'),'icon-d2':('snowdepth','snowlimit')}
-FILENAME_RE=re.compile(r'^(prev-)?(icon-d2|icon-eu|icon|gfs|ifs)-((cw|ov|fa|fi|'+'|'.join(sorted({kind for kinds in SURFACE.values() for kind in kinds}))+r')-)?\d{3}\.bin$')
+FILENAME_RE=re.compile(r'^(prev-)?(icon-d2|icon-eu|icon|gfs|ifs)-((cw|ov|fa|fi|ft|'+'|'.join(sorted({kind for kinds in SURFACE.values() for kind in kinds}))+r')-)?\d{3}\.bin$')
 # Whole maps that are additions to the core fields, by their key in the index.
-ADDITION_KEYS=('overviewFrames','flightFrames','flightIcingFrames')
+ADDITION_KEYS=('overviewFrames','flightFrames','flightIcingFrames','flightTurbulenceFrames')
 def frame_references(product):
     """(expected file prefix, frame) of every published field of one model."""
     yield from (('',frame) for frame in product.get('frames',[]))
@@ -16,6 +16,7 @@ def frame_references(product):
     yield from (('ov-',frame) for frame in product.get('overviewFrames',[]))
     yield from (('fa-',frame) for frame in product.get('flightFrames',[]))
     yield from (('fi-',frame) for frame in product.get('flightIcingFrames',[]))
+    yield from (('ft-',frame) for frame in product.get('flightTurbulenceFrames',[]))
     yield from ((kind+'-',frame) for kind,field in product.get('surface',{}).items() for frame in field['frames'])
 def all_frames(product):
     """Every file of one model, including the terms kept from an earlier, longer run."""
