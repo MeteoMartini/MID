@@ -10,7 +10,7 @@ test('Q2b separately binds two source identities, permits only declared metadata
   const historical={package:'a'.repeat(40),merge:'b'.repeat(40),packageTree:'c'.repeat(40),tree:'d'.repeat(40)};
   const hash='e'.repeat(64),version='0.9.85.598';
   const record=(event,tree,stamp)=>({prepared:{version,exactSha256:stamp.repeat(64),sourceInventorySha256:hash},manifest:{schema:'mid.build-parity.v1',releaseAuthorized:false,
-    inputs:{sourceSha:event,treeSha:tree,preparedVersion:version,preparedLockSha:hash,preparedTreeSha256:hash,node:'v22.23.5',npm:'10.9.0'},
+    inputs:{sourceSha:event,treeSha:tree,preparedVersion:version,preparedLockSha:hash,preparedTreeSha256:hash,node:'v24.24.0',npm:'10.9.0'},
     identity:{sourceGitSha:event,version,builtAtUtc:stamp,assetsSha256:hash},
     files:[{path:'assets/index.js',bytes:3,sha256:hash},{path:'mid-build-identity.json',bytes:100,sha256:stamp.repeat(64)}]}});
   const a=record(historical.package,historical.packageTree,'1'),b=record(historical.merge,historical.tree,'2');
