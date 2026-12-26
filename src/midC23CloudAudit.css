@@ -1,5 +1,1 @@
 /* MID-C23: multiple real signals share wide screens; one signal keeps full width. */
-.cockpit-weather-profile__signals,
-html[data-mid-design='next'] .forecast-cockpit .cockpit-weather-profile__signals{
- grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))!important;
-}

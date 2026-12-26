@@ -94,14 +94,8 @@ html[data-mid-design='next'] .forecast-cockpit .mid-we-detail-toggle>span{
  min-width:0;text-align:left;overflow-wrap:anywhere;
 }
 /* One readable text scale for quarter-hour cards and full hour details. */
-html[data-mid-design='next'] .forecast-cockpit :is(.cockpit-weather-profile__note,.cockpit-meteogram-pro__tooltip-head small,.cockpit-meteogram-pro__tooltip-content dt){
+html[data-mid-design='next'] .forecast-cockpit :is(.cockpit-weather-profile__note){
  font-size:.75rem!important;font-weight:400!important;line-height:1.4!important;
-}
-html[data-mid-design='next'] .forecast-cockpit :is(.cockpit-weather-profile__data-title strong,.cockpit-meteogram-pro__tooltip-content dd){
- font-size:.8125rem!important;font-weight:600!important;line-height:1.4!important;
-}
-html[data-mid-design='next'] .forecast-cockpit .cockpit-meteogram-pro__tooltip-head b{
- font-size:1rem!important;font-weight:650!important;
 }
 /* Desktop: Diagramm + gewählte Stunde als Master/Detail nebeneinander erhalten. */
 @media(min-width:960px){

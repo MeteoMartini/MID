@@ -10,7 +10,9 @@ for(const token of [
  'chartHeight=profileY(632)',
  'chartCanvasHeight=chartHeight',
  'timeLabelStepMs=(chartDataWidth<200?6:3)*3600000','profileHourGridPoints=profileHourlyPoints.filter',
- 'weatherPictogramStep=1',
+ // Stündlich, solange die Symbole nebeneinander passen; sonst fasst ein Symbol zwei oder drei Stunden mit dem bedeutsamsten Wetter zusammen.
+ 'weatherPictogramStep=[1,2,3].find(step=>step*chartDataWidth/24>=weatherPictogramSize)??3',
+ 'mostSignificantHour(group,item=>item.point.code)',
  'profileWeatherIconY=profileY(78)',
  "const visibleTemperatureExtreme=(kind:'max'|'min')",
  // Nur endliche Kurvenpunkte dürfen ein Extrem bilden; der gemeinsame Formatter bewahrt NoData.
@@ -34,10 +36,9 @@ for(const token of ['onPointerDown={()=>activatePoint(item.point)}','onTouchStar
 for(const token of ['Wetterberuhigung','Max. Wetter-Hazard','Stündlich · ein Blick','Seitlich wischbar','Darstellung durchgängig einstündig.','Tag antippen: stündlicher Verlauf.','Kompakt pro Tag: Temperaturabweichung · Niederschlagssignal · Wind/Böen · Konsistenz.','Temperatur, gefühlte Temperatur, thermisches Empfinden, Niederschlag, Wind/Böen, Wolkenschichten und Wetter-Hazards in einer gemeinsamen Zeitachse.','Tendenz des Luftdrucks im kurzfristigen Verlauf.','Höchstes Nebel- oder Sichtsignal im dargestellten Zeitraum.','shortTermCalmWindow(','dailyTemperatureExtremes=chartDayBands.flatMap'])reject('Altvertrag',cockpit,token);
 for(const token of [
  '.cockpit-weather-profile .cockpit-meteogram-pro__canvas{height:auto;min-height:0}',
- '.cockpit-weather-profile__data-title{',
- '.cockpit-weather-profile__signals .impact-level-1{border-color:#e6c229}',
- '.cockpit-weather-profile__signals .impact-level-4{border-color:#9b59c6}'
 ])need('Styles',styles,token);
+const shortTermCss=await readFile(new URL('../src/design-recoding/ShortTermWorkspace.module.css',import.meta.url),'utf8');
+for(const [level,color] of [[1,'#e6c229'],[2,'#ef8d32'],[3,'#e74a4a'],[4,'#9b59c6']])need('Hinweisstufen',shortTermCss,`& > :global(.impact-level-${level}){border-color:${color}}`);
 const pv=JSON.parse(pkg).version,bv=JSON.parse(baseline).releaseVersion;if(pv!==bv)failures.push(`Versionen nicht synchron: ${pv}/${bv}`);
 if(failures.length){console.error('MID Wetterprofil-Layoutprüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('MID: responsives Wetterprofil, persistente Legende, 24-h-Tmin/Tmax und kompakte Info-Schaltflächen geprüft.');

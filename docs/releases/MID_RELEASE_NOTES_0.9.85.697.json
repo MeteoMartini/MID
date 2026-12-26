@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "version": "0.9.85.697",
+  "date": "2026-12-26",
+  "title": "Vorhersage kompakter und klarer lesbar",
+  "external": [
+    "Vorhersage: Jeder Tag steht in einer kompakten Zeile mit Symbol, Temperaturspanne, Niederschlag und Wind. So passen mehr Tage auf einen Blick.",
+    "24-Stunden-Profil: Wettersymbole überlappen nicht mehr. Fasst ein Symbol mehrere Stunden zusammen, zeigt es das bedeutsamste Wetter; Glatteis und Gewitter gehen nicht unter.",
+    "Einzeldaten je Stunde knapper: Menge und Wahrscheinlichkeit zuerst, Art und Rate nur bei erwartetem Niederschlag. Die 7-Tage-Kurve nutzt die volle Breite.",
+    "Extremwetter-Ausblick: Sturm, Eisregen und Gewitter folgen den Warnstufen des DWD.",
+    "Karten: Quellenlinks in der Legende sind gut lesbar."
+  ],
+  "internal": [
+    "#1432 vollständig; Folgestände von #1421, #1424 (nur Dokumentation), #1429 (ganze Tage beim Einzelabruf der Prognosefusion, NOAA NAM als eingestellt markiert) und #1430.",
+    "Von #1430 entfällt die zweite Korrektur des Tempo-Felds, weil v0.9.85.695 dieselbe Überdeckung bereits behebt.",
+    "Symbolrangfolge gebündelter Stunden: Gewitter, gefrierender, dann starker, mäßiger und leichter Niederschlag; WMO-Codenummern sind keine Rangfolge. Das Tagessymbol nutzt jetzt dieselbe Rangfolge: Ein leichter Schneeschauer verdeckt starken Schneefall nicht mehr.",
+    "Nicht geprüft: echte Geräte, VoiceOver, Safari."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.696: Main = mid-stable = Tag 552721c1bdaf23abac5ea3242be9a45fd3c45d42."
+  ]
+}

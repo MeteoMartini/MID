@@ -33,7 +33,7 @@ for(const token of [
  'chartEndEpoch=profileNow+PROFILE_WINDOW_MS',
  'window.setInterval(()=>setProfileNow(Date.now()),30000)',
  'profileDisplayPoints=profileHourlyPoints',
- '24 Stunden · 1-stündlich'
+ 'Stündlich · 24 h'
 ])assert.ok(cockpit.includes(token),`Gleitender stündlicher 24-h-Vertrag fehlt: ${token}`);
 assert.ok(!cockpit.includes('hours.slice(startIndex,startIndex+24)'),'Der alte Kalenderstunden-Ausschnitt darf nicht zurückkehren.');
 assert.ok(!cockpit.includes('ProfileResolution')&&!cockpit.includes('PROFILE_RESOLUTION_KEY')&&!cockpit.includes('profileResolution')&&!cockpit.includes('selectShortTermPoints('),'Entfernte 1h/3h-Auflösungslogik darf nicht zurückkehren.');

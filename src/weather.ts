@@ -238,7 +238,7 @@ const forecastCandidates:ForecastCandidate[]=[
  {id:'dmi_harmonie_arome_europe',label:'DMI Harmonie Europe',kind:'forecast',resolutionKm:2,forecastHorizonHours:60,countries:['DK','DE','NL','BE','NO','SE'],bbox:[-15,35,32,72]},
  {id:'italia_meteo_arpae_icon_2i',label:'ItaliaMeteo ICON-2I',kind:'forecast',countries:['IT']},
  {id:'ncep_hrrr_conus',label:'NOAA HRRR',kind:'forecast',rapidUpdate:true,resolutionKm:3,forecastHorizonHours:48,countries:['US','CA'],bbox:[-130,20,-60,55]},
- {id:'ncep_nam_conus',label:'NOAA NAM',kind:'forecast',resolutionKm:12,forecastHorizonHours:84,countries:['US','CA'],bbox:[-130,20,-60,55]},
+ {id:'ncep_nam_conus',label:'NOAA NAM',kind:'forecast',resolutionKm:12,forecastHorizonHours:84,countries:['US','CA'],bbox:[-130,20,-60,55],retired:true},
  {id:'ncep_nbm_conus',label:'NOAA NBM',kind:'forecast',rapidUpdate:true,resolutionKm:2.5,forecastHorizonHours:264,countries:['US','CA'],bbox:[-130,20,-60,55]},
  {id:'cmc_gem_hrdps',label:'GEM HRDPS 2,5 km',kind:'forecast',resolutionKm:2.5,forecastHorizonHours:48,countries:['CA','US'],bbox:[-150,35,-45,72]},
  {id:'cmc_gem_rdps',label:'GEM RDPS 10 km',kind:'forecast',resolutionKm:10,forecastHorizonHours:84,countries:['CA','US'],bbox:[-170,20,-35,90]},
@@ -472,15 +472,6 @@ export async function airQualityStation(lat:number,lon:number,signal?:AbortSigna
  try{const station=await directEeaAirQualityStation(lat,lon,signal);if(station.available)storeEeaStation(lat,lon,station);return station}catch(error){failures.push(error instanceof Error?error.message:String(error))}
  const cached=cachedEeaStation(lat,lon);if(cached)return cached;
  throw new Error(`EEA-Messstation nicht verfügbar. ${failures.join(' · ')}`);
-}
-
-export async function mountainForecast(lat:number,lon:number,valleyElevation:number,summitElevation:number,signal?:AbortSignal):Promise<MountainForecast>{
- const elevations=[Math.max(0,Math.round(valleyElevation)),Math.max(1,Math.round(summitElevation))];
- const vars=['temperature_2m','apparent_temperature','relative_humidity_2m','dew_point_2m','precipitation','rain','showers','snowfall','weather_code','cloud_cover','cloud_cover_low','visibility','freezing_level_height','wet_bulb_temperature_2m','wind_speed_10m','wind_gusts_10m','wind_direction_10m','is_day'];
- const p=new URLSearchParams({latitude:`${lat},${lat}`,longitude:`${lon},${lon}`,elevation:elevations.join(','),cell_selection:'nearest',timezone:'auto',forecast_hours:'48',models:'best_match',wind_speed_unit:'kn',current:vars.join(','),hourly:vars.join(',')});
- const result=await j<MountainWeather[]|MountainWeather>(`https://api.open-meteo.com/v1/forecast?${p}`,signal),rows=Array.isArray(result)?result:[result];
- if(rows.length<2)throw new Error('Höhenvergleich konnte nicht geladen werden.');
- return{valley:rows[0],summit:rows[1]};
 }
 
 export type OfficialWaterForecastPoint={valueCm?:number;validAt?:string;initializedAt?:string;forecastType?:'forecast'|'estimate';percentile10?:number;percentile90?:number};
@@ -1341,15 +1332,17 @@ function skyTrend(hours:Hour[],fallback:string){
  const base=compactSkyFallback(fallback);
  if(!Number.isFinite(early)||!Number.isFinite(late))return base;
  const delta=late-early,earlyLabel=conciseSkyLabel(early),lateLabel=conciseSkyLabel(late).toLocaleLowerCase('de-DE');
+ // „Wolkig“ spans four to six oktas: a real change inside it is named, not repeated („Wolkig, später wolkig“).
+ const sameLabel=earlyLabel.toLocaleLowerCase('de-DE')===lateLabel;
  if(delta>=30){
   const timing=Number.isFinite(midday)&&midday-early>=18?'ab Mittag':'später';
-  const full=`${earlyLabel}, ${timing} ${lateLabel}`;
-  return fitDayLabel(full,timing==='ab Mittag'?'Ab Mittag wolkiger':'Später wolkiger');
+  const change=timing==='ab Mittag'?'Ab Mittag wolkiger':'Später wolkiger';
+  return sameLabel?change:fitDayLabel(`${earlyLabel}, ${timing} ${lateLabel}`,change);
  }
  if(delta<=-30){
   const timing=Number.isFinite(midday)&&early-midday>=18?'ab Mittag':'später';
-  const full=`${earlyLabel}, ${timing} ${lateLabel}`;
-  return fitDayLabel(full,timing==='ab Mittag'?'Ab Mittag auflockernd':'Später auflockernd');
+  const change=timing==='ab Mittag'?'Ab Mittag auflockernd':'Später auflockernd';
+  return sameLabel?change:fitDayLabel(`${earlyLabel}, ${timing} ${lateLabel}`,change);
  }
  return base;
 }

@@ -20,7 +20,7 @@ console.log('OK visualization readability 098470');
 {const meteogram=await (await import('node:fs/promises')).readFile('src/MeteogramPanel.tsx','utf8');assert.match(meteogram,/Math\.max\(STAGE_WIDTH,view\)/);assert.match(meteogram,/plot:\{fill:'var\(--muted\)',fontSize:12/);assert.doesNotMatch(meteogram,/maxWidth:'100%'/);assert.equal((meteogram.match(/left=PLOT_LEFT/g)||[]).length,4,'Alle Meteogramm-Diagramme teilen eine Zeitachse.')}
 // The app draws the seven-day curve at the measured width; only the export keeps the fixed 700-unit canvas.
 const cockpit=await readFile(new URL('../src/ForecastCockpit.tsx',import.meta.url),'utf8'),curve=await readFile(new URL('../src/design-recoding/SevenDayCurve.module.css',import.meta.url),'utf8');
-assert.ok(cockpit.includes('const width=presentationReady?700:appWidth,height=224,left=presentationReady?42:34,right=presentationReady?10:4'),'Die 7-Tage-Kurve muss in der App mit echter Breite zeichnen, im Export unverändert.');
+assert.ok(cockpit.includes('const width=presentationReady?700:appWidth,height=224,left=presentationReady?42:36,right=presentationReady?10:4'),'Die 7-Tage-Kurve muss in der App mit echter Breite zeichnen, im Export unverändert.');
 assert.match(curve,/text\)\{font-size:12px|text\{font-size:12px/,'Beschriftungen der 7-Tage-Kurve brauchen 12 px.');
 const type=await readFile(new URL('../src/midC18TypographyReadability.css',import.meta.url),'utf8');
 assert.match(type,/\.ensemble-date-axis-tick,[^{]*\{font-size:12px\}/,'Ensemble-Achsen brauchen 12 px ab Tablet und im Bildexport.');

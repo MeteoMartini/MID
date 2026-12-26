@@ -29,11 +29,7 @@ for(const [label,text] of [['ForecastCockpit',cockpit],['ShortTermForecast',shor
 }
 
 for(const token of [
- '.cockpit-weather-profile__signals',
- 'display:flex!important',
- 'overflow-x:auto!important',
  '.cockpit-weather-profile__info-card',
- '@media(max-width:430px)',
  '@media(max-width:850px) and (orientation:landscape)',
  'max-width:100%!important'
 ])assert.ok(styles.includes(token),`C15-Dichte-/Viewport-Regel fehlt: ${token}`);

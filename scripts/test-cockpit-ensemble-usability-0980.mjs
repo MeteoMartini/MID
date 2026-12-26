@@ -21,7 +21,7 @@ assert.doesNotMatch(cockpit,/selectShortTermPoints\(/,'Entfernte 1h/3h-Auswahlag
 assert.doesNotMatch(cockpit,/Stündlich · ein Blick/,'Entfernte Wetterprofil-Pille darf nicht zurückkehren');
 assert.match(cockpit,/className="cockpit-meteogram-pro__datafield"/,'Einzeldatenfeld des Meteogramms muss vorhanden sein');
 assert.doesNotMatch(cockpit,/aria-label="Zeitauflösung"[\s\S]*?>1 h<[\s\S]*?>3 h</,'Das 24-h-Wetterprofil darf keinen 1h/3h-Darstellungsschalter mehr enthalten');
-assert.match(cockpit,/24 Stunden · 1-stündlich/,'24-h-Wetterprofil muss den verbleibenden stündlichen Vertrag sichtbar ausweisen');
+assert.match(cockpit,/Stündlich · 24 h/,'24-h-Wetterprofil muss den verbleibenden stündlichen Vertrag sichtbar ausweisen');
 assert.match(cockpit,/24-h-Wetterprofil/,'24-h-Wetterprofil fehlt');
 assert.doesNotMatch(cockpit,/Temperatur, gefühlte Temperatur, thermisches Empfinden, Niederschlag, Wind\/Böen, Wolkenschichten und Wetter-Hazards/,'Redundanter Wetterprofil-Erklärtext darf nicht zurückkehren');
 assert.match(cockpit,/windSignalColor\(gust\)/,'Windrichtungspfeile müssen warnstufenabhängig eingefärbt werden');
