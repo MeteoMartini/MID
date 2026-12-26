@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const source=read('worker-src/00-core-observations.js'),merged=read('worker.js'),proxy=read('worker/metar-proxy.js');
 const weather=read('src/weather-src/00-types-models-search.tsfrag'),generated=read('src/weather.ts');
-const fnMatch=source.match(/function geosphereAromeRunAdmissible\(metadata,now=Date\.now\(\)\)\{[^}]+\}/);
+const fnMatch=source.match(/function geosphereRunAdmissible\(metadata,now=Date\.now\(\)\)\{[^}]+\}/);
 assert(fnMatch,'A strict time-provenance guard is required');
 const admits=runInNewContext('('+fnMatch[0]+')',{Date,Number,String});
 const now=Date.parse('2026-11-05T12:00:00Z');
@@ -14,9 +14,9 @@ for(const x of [{}, {initialisationTime:'invalid'}, {initialisationTime:new Date
 for(const content of [source,merged,proxy]){
  assert.match(content,/id:'geosphere_arome'.*optionalCapability:true/,'AROME must be a single-model capability, not part of a fragile shared batch');
  assert.match(content,/const batchModels=models\.filter\(model=>!model\.directOnly&&!model\.optionalCapability\)/,'Shared MultiDomains request must exclude failing models');
- assert.match(content,/if\(!geosphereAromeRunAdmissible\(evidence\)\)/,'An HTTP 200 must not count without original-run freshness');
- assert.match(content,/byId\.set\('geosphere_arome',\{\.\.\.arome,successful:false,days:\[\],hours:\[\],runFreshness:0/,'No stale-model contribution or synthetic 0');
- assert.doesNotMatch(content,/apiIds:\['geosphere_claef_austria'\]/,'C-LAEF requires the separate multi-run/field/height qualification before production');
+ assert.match(content,/const claef=byId\.get\('geosphere_claef'\)[\s\S]{0,260}geosphereRunAdmissible\(evidence\)/,'C-LAEF: an HTTP 200 must not count without original-run freshness');
+ assert.match(content,/successful:false,days:\[\],hours:\[\],runFreshness:0,reason:'GeoSphere C-LAEF/,'No stale-model contribution or synthetic 0');
+ assert.match(content,/id:'geosphere_claef',apiIds:\['geosphere_claef_austria'\].*tier:2.*maxDays:2\.5.*optionalCapability:true,supplemental:true,weatherRepairEligible:false/,'C-LAEF successor: isolated, damped and never a weather-bundle repair source');
 }
 for(const content of [weather,generated])assert.match(content,/candidate\.id==='geosphere_arome_austria'&&Date\.now\(\)-modelMetaEpochMs\(data\.last_run_initialisation_time\)>12\*3600000/,'Frontend model-run badge must reject stale AROME');
 assert.match(source,/results=modelFetch\.results,successful=results\.filter\(result=>result\.successful\)/,'Only successfully admitted sources enter the canonical fusion');
@@ -50,6 +50,13 @@ const plan=worker.forecastFusionSelection(47.27,11.39,'AT');
 assert(!plan.some(x=>x.id==='geosphere_arome'));
 assert(plan.some(x=>x.anchor),'Canonical Best Match anchor remains available');
 assert(plan.some(x=>x.apiIds?.includes('dwd_icon_d2')),'DWD fallback remains available');
+// Successor C-LAEF joins the alpine selection without displacing ICON-D2 or another regional model.
+for(const[name,lat,lon,country]of[['Innsbruck',47.27,11.39,'AT'],['Wien',48.21,16.37,'AT'],['Bozen',46.5,11.35,'IT'],['München',48.14,11.58,'DE'],['Davos',46.8,9.83,'CH'],['Chamonix',45.92,6.87,'FR']]){
+ const ids=worker.forecastFusionSelection(lat,lon,country).map(x=>x.id);
+ assert(ids.includes('geosphere_claef')&&ids.includes('icon_d2')&&ids.includes('meteoswiss_icon_ch1')&&ids.includes('ecmwf_ifs'),name+': alpine model set incomplete');
+ assert(ids.length<=20,name+': model budget');
+}
+for(const[lat,lon,country]of[[53.55,10,'DE'],[43.2,11.3,'IT'],[47.5,19.04,'HU'],[48.86,2.35,'FR']])assert(!worker.forecastFusionSelection(lat,lon,country).some(x=>x.id==='geosphere_claef'),'No C-LAEF outside its admitted area');
 const injected={id:'geosphere_arome',apiIds:['geosphere_arome_austria']};
 const rejected=await worker.fetchForecastFusionModel(injected,47.27,11.39,590,{});
 assert.equal(rejected.successful,false);assert.equal(rejected.days.length,0);assert.equal(rejected.hours.length,0);
@@ -65,4 +72,4 @@ assert.equal(cache.readBestMatchInfoCache(47.27,11.39,'AT'),null,'Persisted acti
 cachedValue.value={summary:'current',likelyChain:'ICON-D2',candidateModels:'DWD ICON-D2',runs:[{id:'dwd_icon_d2'}]};
 assert(cache.readBestMatchInfoCache(47.27,11.39,'AT'),'Unrelated valid metadata cache is retained');
 assert.equal(networkCalls,0);
-console.log('Open-Meteo GeoSphere AROME retirement: all active metadata/background/mountain/fusion/phase paths and historic caches blocked before network; existing fallbacks, strict time/missing guards and C-LAEF qualification preserved.');
+console.log('Open-Meteo GeoSphere AROME retirement: all active metadata/background/mountain/fusion/phase paths and historic caches blocked before network; existing fallbacks, strict time/missing guards preserved; C-LAEF successor isolated and damped.');
