@@ -30,7 +30,6 @@
   padding-bottom:calc(88px + var(--mid-safe-bottom))!important;
  }
  html[data-mid-design='next'] .mid-page-grid{
-  width:100%!important;
   min-width:0!important;
   padding-bottom:18px!important;
  }

@@ -1,17 +1,8 @@
 /* MID-C12 · Vorhersage: one forecast workspace, not a deck of equal cards.
    Data, WMO/DWD thresholds, model/source metadata, confidence semantics and
    parameter colours remain untouched. This layer changes composition only. */
-
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace{
- overflow:hidden!important;
- border:1px solid var(--c8-line)!important;
- border-radius:var(--c8-radius)!important;
- background:var(--c8-paper)!important;
- box-shadow:none!important;
-}
 html[data-mid-design='next'] .forecast-cockpit.modern-workspace>.cockpit-body{
  display:grid!important;
- gap:0!important;
  padding:0!important;
  background:transparent!important;
 }
@@ -101,9 +92,6 @@ html[data-mid-design='next'] .cockpit-focus-card.fourteen small{
 
 
 @media(max-width:850px){
- html[data-mid-design='next'] .forecast-cockpit.modern-workspace{
-  border-radius:22px!important;
- }
  html[data-mid-design='next'] .forecast-cockpit.modern-workspace>footer{
   padding:7px 10px calc(7px + env(safe-area-inset-bottom))!important;
  }

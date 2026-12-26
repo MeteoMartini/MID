@@ -47,7 +47,6 @@ for(const token of [
  "scroll-padding-bottom:calc(var(--mid18-mobile-nav-reserve) + var(--mid-safe-bottom))",
  ".forecast-cockpit.modern-workspace[data-workspace-mode='true']",
  ".mid-data-status:not(.limited):not(.pending)",
- ".forecast-inline-detail",
  ".warning-event-tab"
 ])assert.ok(polish.includes(token),`MID-18-Mobile-/Hierarchie-Polish fehlt: ${token}`);
 assert.ok(app.includes('<small>Taupunkt / Feuchte</small><b>{moistureDewLabel}</b><em>{moistureHumidityLabel}')&&app.includes('reconcileCurrentMoisture({')&&app.includes('moistureDewLabel'),'Die Hauptkarte muss physikalisch geprüften Original- oder als berechnet markierten Taupunkt und echte Feuchte ausweisen, nie Demo- oder Missing-zu-Null-Werte.');

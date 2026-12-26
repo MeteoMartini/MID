@@ -29,7 +29,7 @@ for(const token of [
  'var(--mid-popover-viewport-max-height,100dvh)',
  'scrollbar-gutter:stable',
  ':focus-visible',
- 'min-width:var(--mid-ui-compact-touch)!important'
+ 'width:var(--mid-ui-compact-touch);height:var(--mid-ui-compact-touch)'
 ])assert.ok(styles.includes(token),`Appweite UI-Standardisierung fehlt: ${token}`);
 for(const token of ['visualViewport','gemeinsame, dichteabhängige Maximalhöhe','Tastaturfokus','--mid-ui-compact-touch'])assert.ok(contract.includes(token),`UI-Vertrag schützt die Standardisierung nicht: ${token}`);
 const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw);assert.equal(pkg.version,baseline.releaseVersion);assert.ok(baseline.requiredRegressionTests.includes(test));

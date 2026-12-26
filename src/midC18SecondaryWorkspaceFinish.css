@@ -9,8 +9,6 @@
    Lange Texte und Herkunftsangaben dürfen nie in Ellipsen verschwinden. */
 html[data-mid-design='next'] .warnings-responsive-shell{
  width:100%!important;
- max-width:100%!important;
- min-width:0!important;
 }
 html[data-mid-design='next'] .warnings-hybrid-head{
  display:grid!important;

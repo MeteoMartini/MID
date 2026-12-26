@@ -21,7 +21,6 @@ html[data-mid-design='next'] .modern-map-focus-shell,html[data-mid-design='next'
     right:auto!important;
     bottom:auto!important;
     left:max(12px,calc((100vw - 1540px)/2 + 12px))!important;
-    width:168px!important;
     transform:none!important;
   }
   html[data-mid-design='next'] .navigation-bottom-tabs .dashboard-section-quick.dashboard-bottom-tabs button{justify-content:flex-start!important}

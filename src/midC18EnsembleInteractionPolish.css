@@ -100,9 +100,6 @@ html[data-mid-design='next'] :is(
 
 /* Phone/tablet portrait: label first, preview below. No text/chart overlap. */
 @media(max-width:850px){
- html[data-mid-design='next'] .ensemble-metric-deck{
-  gap:6px!important;
- }
  html[data-mid-design='next'] .ensemble-metric-deck>button{
   grid-template-columns:minmax(0,1fr)!important;
   grid-template-rows:auto 30px!important;
@@ -118,8 +115,6 @@ html[data-mid-design='next'] :is(
  }
  html[data-mid-design='next'] .ensemble-metric-mini{
   grid-row:2!important;
-  height:30px!important;
-  align-self:end!important;
  }
  html[data-mid-design='next'] .trend-legend{
   gap:6px 9px!important;
@@ -150,9 +145,6 @@ html[data-mid-design='next'] :is(
 @media(max-width:390px){
  html[data-mid-design='next'] .ensemble-metric-deck{
   grid-template-columns:repeat(3,minmax(112px,1fr))!important;
- }
- html[data-mid-design='next'] .ensemble-metric-deck>button{
-  grid-template-rows:auto 28px!important;
  }
  html[data-mid-design='next'] .ensemble-metric-mini{
   height:28px!important;
