@@ -10,7 +10,6 @@ const [app,settingsCss,responsiveCss,portable,pkgRaw,baselineRaw]=await Promise.
  readFile(new URL('../MID_BASELINE.json',import.meta.url),'utf8')
 ]);
 const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw),self='scripts/test-health-settings-primary-navigation-0985130.mjs';
-const versionParts=String(pkg.version).split('.').map(Number);assert.deepEqual(versionParts.slice(0,3),[0,9,85]);assert.ok((versionParts[3]??0)>=130,'Der v0.9.85.130-Vertrag muss in 0.9.85.130+ fortbestehen.');
 assert.equal(baseline.releaseVersion,pkg.version);
 assert.equal(baseline.version,pkg.version);
 for(const key of ['requiredRegressionTests','regressionTests'])assert.ok(baseline[key]?.includes(self),self+' fehlt in '+key);

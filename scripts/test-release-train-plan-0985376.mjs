@@ -3,7 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {access,readdir,readFile as readRepositoryFile} from 'node:fs/promises';
 import {classifyReleaseFailure} from '../tools/ci/release-self-heal-classify.mjs';
 import {inspectRetryEvidence} from '../tools/ci/release-self-heal-evidence.mjs';
-import {parseMidVersion,makeProposedVersion,analyzeReleaseVersion,analyzeVerifiedReleaseVersion,verifyProposedTarget} from '../tools/ci/mid-release-version-proposal.mjs';
+import {parseMidVersion,makeProposedVersion,isNextMidVersion,analyzeReleaseVersion,analyzeVerifiedReleaseVersion,verifyProposedTarget} from '../tools/ci/mid-release-version-proposal.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validateManifest,analyzeCandidates,inspectRemote,inspectRemoteSnapshot,inspectStableVersion,prioritizeBacklog,discoverBacklog} from '../tools/ci/release-train-plan.mjs';
@@ -162,24 +162,31 @@ test('MID four-component version is preserved without SemVer conversion',()=>{
  for(const bad of ['1.01.2.3','0.9.85.454+meta','v0.9.85.454','0.9.85.-1','0.9.85.9007199254740992'])
   assert.throws(()=>parseMidVersion(bad));
 });
-test('only maintenance increments W',()=>{
- const r=analyzeReleaseVersion(one(),live);
- assert.equal(r.proposedVersion,'0.9.85.455');
- assert.equal(r.bump,'maintenance');
- assert.equal(r.releaseAuthorized,false);
- assert.equal(verifyProposedTarget(r,'0.9.85.455'),true);
+const NOW=Date.UTC(2026,11,26,8),day='2026.12.26.';
+test('first calendar version follows the 0.9.85 line for maintenance and feature alike',()=>{
+ for(const impact of ['maintenance','feature']){
+  const r=analyzeReleaseVersion(one(impact),live,NOW);
+  assert.equal(r.proposedVersion,day+1);assert.equal(r.bump,impact);assert.equal(r.releaseAuthorized,false);
+  assert.equal(verifyProposedTarget(r,day+1),true);
+ }
 });
-test('a verified prospective independent feature proposes Z and resets W',()=>{
- const r=analyzeReleaseVersion(one('feature'),live);
- assert.equal(r.proposedVersion,'0.9.86.0');
- assert.equal(verifyProposedTarget(r,'0.9.86.0'),true);
+test('calendar successor rule: daily restart, no gaps, no return to 0.9.85',()=>{
+ for(const [from,to,ok] of [
+  ['0.9.85.698',day+1,true],[day+1,day+2,true],[day+9,day+10,true],['2026.12.25.3',day+1,true],['2026.12.31.4','2027.1.1.1',true],
+  ['0.9.85.698','0.9.85.699',false],[day+1,'0.9.85.699',false],['0.9.85.698',day+2,false],[day+1,day+3,false],[day+2,day+2,false],[day+2,day+1,false],
+  [day+1,'2026.12.25.1',false],['2026.12.25.3',day+4,false],[day+1,'2026.12.27.1',false],[day+99,day+100,false],[day+1,'2026.13.1.1',false],
+  ['2026.2.1.1','2026.2.30.1',false],['1.1.1.7',day+1,false],['0.9.85',day+1,false],[null,day+1,false],[day+1,undefined,false]])
+  assert.equal(isNextMidVersion(from,to,to==='2027.1.1.1'?Date.UTC(2027,0,1):NOW),ok,from+' -> '+to);
+ assert.equal(makeProposedVersion(day+7,NOW),day+8);
+ assert.equal(makeProposedVersion('2026.12.24.7',NOW),day+1);
+ for(const base of [day+99,'2026.12.27.1','1.1.1.7'])assert.throws(()=>makeProposedVersion(base,NOW),/automatic version/);
 });
 test('mixed maintenance and feature proposals use highest compatible impact',()=>{
  const m=one();m.candidates.push({...m.candidates[0],pr:748,headSha:c,impact:'feature',changedPaths:['src/another.ts']});
- const r=analyzeReleaseVersion(m,live);
- assert.equal(r.proposedVersion,'0.9.86.0');
+ const r=analyzeReleaseVersion(m,live,NOW);
+ assert.equal(r.bump,'feature');
 });
-test('Y and X are never auto-proposed, even if manifest explicitly requests them',()=>{
+test('generation, breaking and unknown impact never receive a proposal',()=>{
  for(const impact of ['generation','breaking','unknown']){
   const r=analyzeReleaseVersion(one(impact),live);
   assert.equal(r.proposedVersion,null);
@@ -188,9 +195,9 @@ test('Y and X are never auto-proposed, even if manifest explicitly requests them
   assert.throws(()=>verifyProposedTarget(r,'1.0.0.0'));
  }
 });
-test('a forged target X or Y is forbidden regardless of impact and intent',()=>{
- const r=analyzeReleaseVersion(one('feature'),live);
- for(const desired of ['1.0.0.0','0.10.0.0','0.9.87.0','0.9.86.1'])
+test('a forged target is forbidden regardless of impact and intent',()=>{
+ const r=analyzeReleaseVersion(one('feature'),live,NOW);
+ for(const desired of ['1.0.0.0','0.9.86.0','0.9.85.455',day+2,'2026.12.25.1'])
   assert.throws(()=>verifyProposedTarget(r,desired));
 });
 test('stale source or version blocks, even when candidate evidence says maintenance',()=>{
@@ -207,16 +214,6 @@ test('malformed evidence and duplicate candidate entries fail closed',()=>{
   {candidates:[{...base.candidates[0],reason:''}]},
   {candidates:[base.candidates[0],base.candidates[0]]}])
   assert.throws(()=>analyzeReleaseVersion({...base,...update},live));
-});
-test('no automatic major bump even from a future major base',()=>{
- const m=one();m.baseVersion='1.1.1.7';
- const r=analyzeReleaseVersion(m,{...live,version:m.baseVersion});
- assert.equal(r.proposedVersion,'1.1.1.8');
- assert.throws(()=>verifyProposedTarget(r,'2.0.0.0'));
-});
-test('overflow is never silently wrapped',()=>{
- assert.throws(()=>makeProposedVersion('0.9.85.9007199254740991','maintenance'),/automatic version/);
- assert.throws(()=>makeProposedVersion('0.9.9007199254740991.5','feature'),/automatic version/);
 });
 }
 
@@ -324,9 +321,9 @@ const evidenceSnapshot=()=>({
 });
 const pinnedLive={mainSha:a,stableSha:a,version:'0.9.85.454'};
 test('verified GitHub files are required before proposing any MID version',()=>{
- const result=analyzeVerifiedReleaseVersion(versionEvidence(),pinnedLive,evidenceSnapshot());
+ const result=analyzeVerifiedReleaseVersion(versionEvidence(),pinnedLive,evidenceSnapshot(),Date.UTC(2026,11,26));
  assert.equal(result.verifiedDiffInventory,true);
- assert.equal(result.proposedVersion,'0.9.85.455');
+ assert.equal(result.proposedVersion,'2026.12.26.1');
  assert.equal(result.releaseAuthorized,false);
  assert.match(result.notice,/no semantic-impact proof/);
 });

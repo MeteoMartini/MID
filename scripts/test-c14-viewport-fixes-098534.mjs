@@ -36,7 +36,6 @@ assert.ok(timeline.includes('phaseSources?:Partial<Record<CompositeTimePhase,str
 assert.ok(timeline.includes('satellite -> pseudo-satellite'),'Der zukünftige Übergang von Satellitenbeobachtung zu Pseudo-Satellit muss als expliziter Provenienzvertrag dokumentiert sein.');
 assert.ok(timeline.includes('does not invent five-minute frames'),'Der Kartenvertrag darf keine künstlichen Zwischenstände erzeugen.');
 
-assert.match(version,/^0\.9\.85\.\d+$/,'C14 muss innerhalb der 0.9.85-Releasefolge bleiben.');
 assert.ok(publicChangelog.startsWith(`# MID v${version}`),`Der ausgelieferte Changelog muss mit v${version} beginnen.`);
 
 console.log(`MID-C14: CSS-Reihenfolge, kompakter Smartphone-Kopf, Portrait-Impressum, internes Zoom-Containment und zukünftiger Satellit/Pseudo-Satellit-Quellenwechsel für v${version} geprüft.`);

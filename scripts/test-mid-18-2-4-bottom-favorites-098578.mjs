@@ -37,7 +37,6 @@ for(const token of [
 ]) assert.ok(css.includes(token),`Bottom-/Favoriten-CSS-Vertrag fehlt: ${token}`);
 
 assert.ok(main.includes("import './midC18BottomFavorites.css';"),'B-Polish-CSS muss als abschließende Designschicht geladen werden.');
-assert.ok(String(pkg.version).startsWith('0.9.85.'),'Paketversion muss im aktuellen MID-0.9.85-Wartungszweig liegen.');
 assert.equal(baseline.releaseVersion,pkg.version,'Baseline- und Paketversion müssen übereinstimmen.');
 for(const key of ['requiredRegressionTests','regressionTests','requiredTests']) assert.ok((baseline[key]||[]).includes(testPath),`${testPath} fehlt in ${key}`);
 for(const path of [testPath,'src/midC18BottomFavorites.css','MID_BOTTOM_FAVORITES_0.9.85.78.md']) assert.ok((baseline.requiredFiles||[]).includes(path),`${path} fehlt in requiredFiles`);

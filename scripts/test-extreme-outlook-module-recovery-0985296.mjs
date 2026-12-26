@@ -9,8 +9,6 @@ const panel=await read('src/ExtremeWeatherOutlookPanel.tsx');
 const pkg=JSON.parse(await read('package.json'));
 const baseline=JSON.parse(await read('MID_BASELINE.json'));
 const test='scripts/test-extreme-outlook-module-recovery-0985296.mjs';
-assert.match(pkg.version,/^0\.9\.85\.\d+$/);
-assert.ok(Number(pkg.version.split('.').at(-1))>=296);
 for(const key of ['requiredRegressionTests','regressionTests'])assert.ok(baseline[key].includes(test),test+' fehlt in '+key);
 assert.ok(panel.includes('isExtremeChunkLoadError(error)')&&panel.includes('window.location.reload()'),'Explizite Wiederherstellung fehlt');
 assert.ok(panel.includes('previewExtremeWeatherOutlook(range)')&&panel.includes('setSlowStart(true)'),'Sichtbarer Cache-Kaltstart mit begrenztem Wartezustand fehlt');

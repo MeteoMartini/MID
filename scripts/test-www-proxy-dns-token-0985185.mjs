@@ -11,7 +11,6 @@ const workflows=[
 ];
 const self='scripts/test-www-proxy-dns-token-0985185.mjs';
 
-assert.match(pkg.version,/^0\.9\.85\.\d+$/);
 assert.equal(baseline.releaseVersion,pkg.version);
 assert.equal(baseline.version,pkg.version);
 assert.equal(pkg.scripts?.['test:www-proxy-dns-token'],`node ${self}`);

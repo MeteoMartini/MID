@@ -8,8 +8,8 @@ const run=(p={})=>({id:42,workflow_id:402176162,path:'.github/workflows/attested
 const inventory=(...runs)=>({total_count:runs.length,workflow_runs:runs});
 const deny=['recheckAuthorized','readyAuthorized','writeAuthorized','mergeAuthorized','releaseAuthorized','reuseAuthorized'];
 const noAuth=r=>deny.forEach(k=>assert.equal(r[k],false,k));
-const claim='refs/tags/mid-cd-claims/v0.9.85.598/'+createHash('sha256').update(JSON.stringify(['successor-ready',1144,'0.9.85.598',base,base,head,0])).digest('hex');
-const plan=(p={})=>({state:'SUCCESSOR_EMPTY_PASS_RECHECK_ELIGIBLE',qualificationRunId:42,expectedAttempt:1,jobId:43,emptyPassJobId:44,candidate:{pr:1144,headSha:head,baseSha:base,version:'0.9.85.598',branch:'chatgpt/v0.9.85.598-test'},claimRef:claim,recheckAuthorized:false,mergeAuthorized:false,releaseAuthorized:false,reuseAuthorized:false,...p});
+const claim='refs/tags/mid-cd-claims/v2026.12.25.1/'+createHash('sha256').update(JSON.stringify(['successor-ready',1144,'2026.12.25.1',base,base,head,0])).digest('hex');
+const plan=(p={})=>({state:'SUCCESSOR_EMPTY_PASS_RECHECK_ELIGIBLE',qualificationRunId:42,expectedAttempt:1,jobId:43,emptyPassJobId:44,candidate:{pr:1144,headSha:head,baseSha:base,version:'2026.12.25.1',branch:'chatgpt/v2026.12.25.1-test'},claimRef:claim,recheckAuthorized:false,mergeAuthorized:false,releaseAuthorized:false,reuseAuthorized:false,...p});
 const inputs=(p={})=>({stableSha:base,version:'0.9.85.597',expectedCandidate:{pr:1144,headSha:head},get:async()=>inventory(run()),readLog:async()=>'',plan:async()=>plan(),pause:async()=>{},...p});
 test('native discovery uniquely selects attempt 1, ignoring authentic skipped and manual qualifications',()=>{
  const r=selectQualification(inventory(run(),run({id:43,conclusion:'skipped'}),run({id:44,event:'workflow_dispatch'})),base);
@@ -29,13 +29,13 @@ test('late enrollment waits only for bounded original terminal readback, then in
  assert.equal(reads,3);assert.equal(waits,2);assert.equal(plans,1);assert.equal(r.state,'SUCCESSOR_EMPTY_PASS_RECHECK_ELIGIBLE');noAuth(r);
 });
 test('the first operative transition from promoted .598 to .599 remains exact',async()=>{
- const candidate={...plan().candidate,pr:1145,version:'0.9.85.599',branch:'chatgpt/v0.9.85.599-test'};
- const futureClaim='refs/tags/mid-cd-claims/v0.9.85.599/'+createHash('sha256').update(JSON.stringify(['successor-ready',1145,'0.9.85.599',base,base,head,0])).digest('hex');
- const request=inputs({version:'0.9.85.598',expectedCandidate:{pr:1145,headSha:head},plan:async()=>plan({candidate,claimRef:futureClaim})});
+ const candidate={...plan().candidate,pr:1145,version:'2026.12.25.2',branch:'chatgpt/v2026.12.25.2-test'};
+ const futureClaim='refs/tags/mid-cd-claims/v2026.12.25.2/'+createHash('sha256').update(JSON.stringify(['successor-ready',1145,'2026.12.25.2',base,base,head,0])).digest('hex');
+ const request=inputs({version:'2026.12.25.1',expectedCandidate:{pr:1145,headSha:head},plan:async()=>plan({candidate,claimRef:futureClaim})});
  const r=await collectNativeRecheck(request);
  assert.equal(r.state,'SUCCESSOR_EMPTY_PASS_RECHECK_ELIGIBLE');assert.equal(r.claimRef,futureClaim);noAuth(r);
  await assert.rejects(collectNativeRecheck({...request,plan:async()=>plan({candidate,claimRef:claim})}),/MID_NATIVE_RECHECK_/);
- await assert.rejects(collectNativeRecheck({...request,plan:async()=>plan({candidate:{...candidate,version:'0.9.85.598'},claimRef:futureClaim})}),/MID_NATIVE_RECHECK_/);
+ await assert.rejects(collectNativeRecheck({...request,plan:async()=>plan({candidate:{...candidate,version:'2026.12.25.1'},claimRef:futureClaim})}),/MID_NATIVE_RECHECK_/);
 });
 test('native waiting is bounded and replay/ambiguity never invokes the planner',async()=>{
  let reads=0,waits=0;const never=async()=>{assert.fail('planner must not run')};
@@ -44,13 +44,13 @@ test('native waiting is bounded and replay/ambiguity never invokes the planner',
 });
 test('the existing planner remains mandatory: failed or altered plan never becomes evidence',async()=>{
  await assert.rejects(collectNativeRecheck(inputs({plan:async()=>{throw Error('MID_SUCCESSOR_RECHECK_NOT_EMPTY')}})),/RECHECK_NOT_EMPTY/);
- for(const patch of [{jobId:44},{expectedAttempt:2},{qualificationRunId:43},{claimRef:claim+'0'},{releaseAuthorized:true},{writeAuthorized:true},{readyAuthorized:true},{candidate:{...plan().candidate,branch:'chatgpt/v0x9x85x598-test'}},{candidate:{...plan().candidate,headSha:merge}},{candidate:{...plan().candidate,version:'0.9.85.599'}}])await assert.rejects(collectNativeRecheck(inputs({plan:async()=>plan(patch)})),/MID_NATIVE_RECHECK_/);
+ for(const patch of [{jobId:44},{expectedAttempt:2},{qualificationRunId:43},{claimRef:claim+'0'},{releaseAuthorized:true},{writeAuthorized:true},{readyAuthorized:true},{candidate:{...plan().candidate,branch:'chatgpt/v2026x12x25x1-test'}},{candidate:{...plan().candidate,headSha:merge}},{candidate:{...plan().candidate,version:'2026.12.25.2'}}])await assert.rejects(collectNativeRecheck(inputs({plan:async()=>plan(patch)})),/MID_NATIVE_RECHECK_/);
  await assert.rejects(collectNativeRecheck(inputs({expectedCandidate:{pr:1141,headSha:head}})),/EVENT_CANDIDATE_DRIFT/);
 });
 const bytes=Buffer.from('trusted Stable workflow\n'),hash=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
 const file={type:'file',path,encoding:'base64',sha:hash,size:bytes.length,content:bytes.toString('base64')};
 const owner={id:75040651,login:'MeteoMartini'};
-const pr={number:1144,state:'open',draft:true,head:{sha:head,ref:'chatgpt/v0.9.85.598-test',repo},base:{ref:'main',sha:base,repo},labels:[{name:'mid-cd-successor'}]};
+const pr={number:1144,state:'open',draft:true,head:{sha:head,ref:'chatgpt/v2026.12.25.1-test',repo},base:{ref:'main',sha:base,repo},labels:[{name:'mid-cd-successor'}]};
 const comment={id:57,body:'MID_NATIVE_SUCCESSOR_RECHECK '+head,user:owner,author_association:'OWNER',created_at:'2026-12-09T22:00:00Z',updated_at:'2026-12-09T22:00:00Z',issue_url:'https://api.github.com/repos/'+repo.full_name+'/issues/1144'};
 const env={GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:repo.full_name,GITHUB_REPOSITORY_ID:String(repo.id),GITHUB_EVENT_NAME:'issue_comment',GITHUB_ACTOR:owner.login,GITHUB_ACTOR_ID:String(owner.id),GITHUB_SHA:base,GITHUB_WORKFLOW_SHA:base,GITHUB_REF:'refs/heads/main',GITHUB_REF_PROTECTED:'true',GITHUB_WORKFLOW_REF:repo.full_name+'/'+path+'@refs/heads/main',GITHUB_RUN_ID:'50',GITHUB_RUN_ATTEMPT:'1'};
 const event={repository:repo,action:'created',sender:owner,comment,issue:{number:1144,state:'open',pull_request:{url:'https://api.github.com/repos/'+repo.full_name+'/pulls/1144'},labels:pr.labels}};

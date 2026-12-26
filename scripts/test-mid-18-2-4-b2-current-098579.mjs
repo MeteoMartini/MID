@@ -38,7 +38,6 @@ for(const token of [
 ]) assert.ok(css.includes(token),`B.2/C Designvertrag fehlt: ${token}`);
 
 assert.ok(main.includes("import './midC18B2CurrentAtmosphere.css';"),'B.2/C Designschicht muss im Produktionsentry geladen werden.');
-assert.ok(String(pkg.version).startsWith('0.9.85.'),'Paketversion muss im MID-0.9.85-Wartungszweig bleiben.');
 assert.equal(baseline.releaseVersion,pkg.version,'Baseline- und Paketversion müssen übereinstimmen.');
 for(const key of ['requiredRegressionTests','regressionTests','requiredTests']){
   assert.ok((baseline[key]||[]).includes(testPath),`${testPath} fehlt in ${key}`);

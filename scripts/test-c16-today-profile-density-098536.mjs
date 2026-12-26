@@ -47,8 +47,7 @@ assert.ok(cockpit.includes('<div className={shortTermStyles.heading}><h3>Nächst
 const compactHeight=632*.72,tabletHeight=632*.86;
 assert.ok(compactHeight<460&&tabletHeight<550,'C16 muss die 24-h-Grafik auf Smartphone und Tablet sichtbar verkürzen.');
 
-const version=String(JSON.parse(pkg).version||''),versionMatch=version.match(/^0\.9\.85\.(\d+)$/);
-assert.ok(versionMatch&&Number(versionMatch[1])>=36,'C16 muss ab v0.9.85.36 in der 0.9.85-Releasefolge erhalten bleiben.');
+const version=String(JSON.parse(pkg).version||'');
 assert.ok(changelog.startsWith(`# MID v${version}`),`Der öffentliche Changelog muss mit MID v${version} beginnen.`);
 
 console.log('MID-C16: mobile 24-h-Profilgeometrie und Textfluss geschützt; Bild-Retirement in C15 geprüft.');

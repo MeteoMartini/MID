@@ -78,8 +78,10 @@ for(const relativePath of ['../public/service-worker.js','../public/sw.js']){
 
 const iosProjectUrl=new URL('../ios/App/App.xcodeproj/project.pbxproj',import.meta.url);
 try{
- const iosProject=await readFile(iosProjectUrl,'utf8'),parts=version.split('.').map(part=>Number.parseInt(part,10));
- const marketingVersion=parts.slice(0,3).join('.'),buildNumber=String(Math.max(1,(parts[3]??0)+1));
+ const iosProject=await readFile(iosProjectUrl,'utf8');
+ const [a,b,c,d=0]=version.split('.').map(part=>Number.parseInt(part,10));
+ // JJJJ.M.T.n -> iOS JJJJ.M, Build T*100+n; der Bestand 0.x.y.z behält x.y.z, Build z+1.
+ const [marketingVersion,buildNumber]=a>=2026?[`${a}.${b}`,String(c*100+d)]:[`${a}.${b}.${c}`,String(d+1)];
  const nextIosProject=iosProject
   .replace(/MARKETING_VERSION = [^;]+;/g,`MARKETING_VERSION = ${marketingVersion};`)
   .replace(/CURRENT_PROJECT_VERSION = [^;]+;/g,`CURRENT_PROJECT_VERSION = ${buildNumber};`);
