@@ -261,3 +261,9 @@ Originalquellen: https://github.com/advisories/GHSA-rwwr-mcmf-whxp ; https://git
 
 - Alle Workflows pinnen exakt Node `24.24.0` statt `22.23.5`: Sicherheitsrelease vom 09.12.2026 und Voraussetzung der Capacitor-9-CLI. Die Installer-Datei unterscheidet sich nur in ihren sechs Node-Pins und ist vorab registriert.
 - Das signierte Browser-/A/B-Systemabbild behält intern Node `22.23.5`, bis ein neues Abbild über den geschützten Weg qualifiziert ist.
+
+## Capacitor 9 · 26.12.2026 (Vorbereitung, #1065)
+
+- Capacitor Core / iOS / CLI 9.2.1 und alle sieben Plugins werden gemeinsam aktualisiert; ein regulär aufgelöstes Lockfile ohne neue Overrides. @capacitor/cli 9.2.1 -> xcode 4.0.0.
+- iOS startet über SwiftUI (`App.swift`, `CapacitorView.swift`) und verlangt iOS 16; Widgets bleiben bei iOS 17. Push-Vorbereitung im `AppDelegate` ist unverändert.
+- `npm run ios:sync` erzeugt `CapApp-SPM/symlinks`; der Ordner wird nicht eingecheckt. Nötig sind Node 24 und Xcode 27.

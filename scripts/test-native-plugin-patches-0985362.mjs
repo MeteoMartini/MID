@@ -5,18 +5,18 @@ import {createRequire} from 'node:module';
 
 const read=path=>readFile(new URL(`../${path}`,import.meta.url),'utf8');
 const pkg=JSON.parse(await read('package.json')),lock=JSON.parse(await read('package-lock.json'));
-const versions={app:'8.1.2',browser:'8.0.5',filesystem:'8.1.6',geolocation:'8.2.6',share:'8.0.3','status-bar':'8.0.4'};
+const versions={app:'9.0.3',browser:'9.0.3',filesystem:'9.0.0',geolocation:'9.0.1',share:'9.0.3','status-bar':'9.0.3'};
 for(const [name,version] of Object.entries(versions)){
  const full=`@capacitor/${name}`,entry=lock.packages[`node_modules/${full}`];
  assert.equal(pkg.dependencies[full],version);assert.equal(entry.version,version);
  const installed=JSON.parse(await read(`node_modules/${full}/package.json`));
- assert.equal(installed.version,version);assert.equal(installed.peerDependencies['@capacitor/core'],'>=8.0.0');
+ assert.equal(installed.version,version);assert.equal(installed.peerDependencies['@capacitor/core'],'>=9.0.0');
  assert.match(entry.integrity,/^sha512-/);assert.ok(entry.resolved.endsWith(`-${version}.tgz`));
  const spm=await read(`node_modules/${full}/Package.swift`);
- assert.ok(spm.includes('capacitor-swift-pm.git'));assert.ok(spm.includes('8.0.0'));
+ assert.ok(spm.includes('ionic-team/capacitor.git'));assert.ok(spm.includes('9.0.0'));
 }
-for(const name of ['core','ios'])assert.equal(pkg.dependencies[`@capacitor/${name}`],'8.6.3');
-assert.equal(pkg.devDependencies['@capacitor/cli'],'8.6.3');
+for(const name of ['core','ios'])assert.equal(pkg.dependencies[`@capacitor/${name}`],'9.2.1');
+assert.equal(pkg.devDependencies['@capacitor/cli'],'9.2.1');
 // Verify the actual installed CLI's native dependency generation, not a version string alone.
 const require=createRequire(import.meta.url);
 const {loadConfig}=require('../node_modules/@capacitor/cli/dist/config.js');
@@ -52,7 +52,7 @@ const mocks={
  './runtimePlatform':`export const isMidNativeRuntime=()=>globalThis.__midPluginPatchState.native;`,
  '@capacitor/filesystem':`const s=globalThis.__midPluginPatchState;export const Directory={Cache:'CACHE'};export const Filesystem={writeFile:async x=>s.calls.push(['write',x]),getUri:async x=>(s.calls.push(['uri',x]),{uri:'file:///cache/export'}),deleteFile:async x=>s.calls.push(['delete',x])};`,
  '@capacitor/share':`const s=globalThis.__midPluginPatchState;export const Share={share:async x=>{s.calls.push(['share',x]);if(s.shareError)throw s.shareError}};`,
- '@capacitor/geolocation':`const s=globalThis.__midPluginPatchState;export const Geolocation={checkPermissions:async()=>({location:s.permission}),requestPermissions:async x=>(s.calls.push(['permission',x]),{location:'granted'}),getCurrentPosition:async x=>{s.calls.push(['native-location',x]);if(s.geoError)throw s.geoError;return {coords:{latitude:50,longitude:8,accuracy:3},timestamp:123}}};`
+ '@capacitor/core':`const s=globalThis.__midPluginPatchState;const Geolocation={checkPermissions:async()=>({location:s.permission}),requestPermissions:async x=>(s.calls.push(['permission',x]),{location:'granted'}),getCurrentPosition:async x=>{s.calls.push(['native-location',x]);if(s.geoError)throw s.geoError;return {coords:{latitude:50,longitude:8,accuracy:3},timestamp:123}}};export const registerPlugin=name=>{if(name!=='Geolocation')throw Error(name);return Geolocation};`
 };
 async function adapter(path){
  const result=await build({entryPoints:[new URL(`../src/${path}.ts`,import.meta.url).pathname],bundle:true,format:'esm',platform:'node',write:false,plugins:[{name:'plugin-boundary',setup(b){b.onResolve({filter:/^(\.\/runtimePlatform|@capacitor\/)/},a=>({path:a.path,namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},a=>({contents:mocks[a.path],loader:'js'}));}}]});
