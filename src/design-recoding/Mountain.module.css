@@ -174,10 +174,10 @@
  & :global(.mountain-wind-light){--tint:color-mix(in srgb,#e4b94d 14%,transparent)}
  & :global(.mountain-wind-moderate){--tint:color-mix(in srgb,#ed9b42 22%,transparent)}
  & :global(.mountain-wind-heavy){--tint:color-mix(in srgb,#de6a64 28%,transparent)}
- & :global(.mountain-snow-trace){--tint:color-mix(in srgb,#70b9d9 10%,transparent)}
- & :global(.mountain-snow-light){--tint:color-mix(in srgb,#70b9d9 18%,transparent)}
- & :global(.mountain-snow-moderate){--tint:color-mix(in srgb,#70a6dc 26%,transparent)}
- & :global(.mountain-snow-heavy){--tint:color-mix(in srgb,#7f8cdb 34%,transparent)}
+ & :global(.mountain-snow-trace){--tint:color-mix(in srgb,var(--param-precipitation-snow) 10%,transparent)}
+ & :global(.mountain-snow-light){--tint:color-mix(in srgb,var(--param-precipitation-snow) 18%,transparent)}
+ & :global(.mountain-snow-moderate){--tint:color-mix(in srgb,var(--param-precipitation-snow) 26%,transparent)}
+ & :global(.mountain-snow-heavy){--tint:color-mix(in srgb,var(--param-precipitation-snow) 34%,transparent)}
  & :global(.mountain-precip-trace){--tint:color-mix(in srgb,#65b9ff 12%,transparent)}
  & :global(.mountain-precip-light){--tint:color-mix(in srgb,#3b9df5 20%,transparent)}
  & :global(.mountain-precip-moderate){--tint:color-mix(in srgb,#1675c8 32%,transparent)}
@@ -334,7 +334,7 @@
 }
 
 /* Snowfall limit: drawn at real pixels, so 12 px text stays 12 px */
-.root :global(.mountain-snowline-content){padding-bottom:.875rem;& > header{display:grid;gap:.5rem;margin:0;padding:0;border:0}& > footer{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin:0;color:var(--muted);font-size:.75rem;& > span{display:inline-flex;align-items:center;gap:.375rem;min-width:0}& i{flex:none;width:16px;height:10px;border-radius:3px}& i:global(.snow){background:color-mix(in srgb,#2f7fbc 46%,transparent)}& i:global(.rain){background:color-mix(in srgb,#75a85e 43%,transparent)}& i:global(.uncertainty){border:1px solid currentColor}& i:global(.precip){background:var(--param-precipitation,#3b9df5)}}}
+.root :global(.mountain-snowline-content){padding-bottom:.875rem;& > header{display:grid;gap:.5rem;margin:0;padding:0;border:0}& > footer{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin:0;color:var(--muted);font-size:.75rem;& > span{display:inline-flex;align-items:center;gap:.375rem;min-width:0}& i{flex:none;width:16px;height:10px;border-radius:3px}& i:global(.snow){background:color-mix(in srgb,var(--param-precipitation-snow) 46%,transparent)}& i:global(.rain){background:color-mix(in srgb,var(--param-precipitation) 24%,transparent)}& i:global(.uncertainty){border:1px solid currentColor}& i:global(.precip){background:var(--param-precipitation,#3b9df5)}}}
 .root :global(.mountain-snowline-horizons){display:grid;grid-template-columns:repeat(4,minmax(44px,1fr));gap:.25rem;width:min(100%,20rem);box-sizing:border-box;padding:.25rem;border:1px solid var(--mid-surface-line,var(--border));border-radius:1rem;background:color-mix(in srgb,var(--mid-surface-base,var(--surface)) 72%,var(--text) 4%)}
 .root :global(.mountain-snowline-precip-periods){display:flex;flex-wrap:wrap;gap:0 .5rem;font-size:.875rem;& > span{color:var(--muted)}}
 .root :global(.mountain-snowline-selected){display:flex;flex-wrap:wrap;gap:.125rem 1rem;padding:.75rem .875rem;border-radius:.75rem;background:color-mix(in srgb,var(--mid-surface-base,var(--surface)) 72%,var(--text) 4%);color:var(--muted);& > b{flex:1 1 100%;color:var(--text)}& strong{color:var(--text)}}
@@ -345,8 +345,8 @@
 
  & svg{display:block;width:100%;height:auto}
  & text{fill:var(--muted);font-size:12px;font-weight:400}
- & :global(.mountain-snowline-zone.snow){fill:#2f7fbc;fill-opacity:.3}
- & :global(.mountain-snowline-zone.rain){fill:#75a85e;fill-opacity:.26}
+ & :global(.mountain-snowline-zone.snow){fill:var(--param-precipitation-snow);fill-opacity:.3}
+ & :global(.mountain-snowline-zone.rain){fill:var(--param-precipitation);fill-opacity:.16}
  & :global(.mountain-snowline-precip){fill:var(--param-precipitation,#3b9df5);pointer-events:none}
  & :global(.mountain-snowline-precip.unresolved){stroke:currentColor;stroke-width:.6;stroke-dasharray:3 3}
  & :global(.mountain-snowline-grid){stroke:var(--mid-surface-line,var(--border));stroke-width:1}

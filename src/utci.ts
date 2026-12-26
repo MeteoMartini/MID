@@ -291,7 +291,7 @@ export type UtciCategory = {
 };
 
 export const UTCI_CATEGORIES: UtciCategory[] = [
-  { label: 'Extreme Kältebelastung', shortLabel: 'extrem kalt', color: 'var(--param-precipitation-snow)', minC: -Infinity, description: 'Außerhalb der thermischen Behaglichkeit. Kälteschutz erforderlich.' },
+  { label: 'Extreme Kältebelastung', shortLabel: 'extrem kalt', color: 'var(--param-temperature-min)', minC: -Infinity, description: 'Außerhalb der thermischen Behaglichkeit. Kälteschutz erforderlich.' },
   { label: 'Sehr starke Kältebelastung', shortLabel: 'sehr kalt', color: 'var(--param-wind)', minC: -40, description: 'Starke Kältebelastung. Angemessene Kleidung erforderlich.' },
   { label: 'Starke Kältebelastung', shortLabel: 'kalt', color: 'var(--param-pressure)', minC: -27, description: 'Deutliche Kältebelastung. Warme Kleidung empfohlen.' },
   { label: 'Mäßige Kältebelastung', shortLabel: 'mäßig kalt', color: 'var(--param-sunshine)', minC: -13, description: 'Mäßige Kältebelastung. Warme Kleidung empfohlen.' },
