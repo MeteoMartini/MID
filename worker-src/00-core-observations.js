@@ -2205,7 +2205,8 @@ async function geoSphereSnowMeasurement(lat,lon,elevation){
  return{available:false,provider,reason:'keine aktuelle, höhennahe Schneehöhenmessung'};
 }
 
-/** ALBINA local Tirol feed, CC BY 4.0, automatic unverified station values.
+/** ALBINA local Tirol feed, automatic unverified station values. The licence of lawinen.report covers only the avalanche
+ * services; Land Tirol publishes both operators below as open data (CC BY 4.0, data.gv.at bb43170b-30fb-48aa-893f-51c60d27056f).
  * Deliberately excludes unsupported operators and never treats HSD_24 as fresh snow. */
 const ALPINE_OBSERVATION_URL='https://static.avalanche.report/weather_stations/linea.geojson';
 const ALPINE_OBSERVATION_TTL=5*60_000,ALPINE_OBSERVATION_MAX_BYTES=1024*1024;
@@ -2261,7 +2262,7 @@ async function alpineObservationFeed(origin){
    if(hit){const r=await hit.json();if(Number.isFinite(r?.storedAt)&&now-r.storedAt>=0&&now-r.storedAt<ALPINE_OBSERVATION_TTL){const rows=alpineObservationRows(r.payload);if(rows.length){alpineFeedMemo={expiresAt:r.storedAt+ALPINE_OBSERVATION_TTL,rows};return rows}}}
   }catch{}
   try{
-   const r=await fetch(ALPINE_OBSERVATION_URL,{headers:{Accept:'application/geo+json, application/json'},redirect:'error',signal:AbortSignal.timeout(8000)});
+   const r=await fetch(ALPINE_OBSERVATION_URL,{headers:{Accept:'application/geo+json, application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION} (+https://github.com/MeteoMartini/MID)`},redirect:'error',signal:AbortSignal.timeout(8000)});
    if(!r.ok||!r.body||Number(r.headers.get('content-length'))>ALPINE_OBSERVATION_MAX_BYTES)throw Error('ALBINA feed unavailable');
    const reader=r.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let length=0,body='';
    try{while(true){const {done,value}=await reader.read();if(done)break;length+=value.byteLength;if(length>ALPINE_OBSERVATION_MAX_BYTES)throw Error('ALBINA feed exceeds byte limit');body+=decoder.decode(value,{stream:true})}body+=decoder.decode()}finally{await reader.cancel().catch(()=>{});reader.releaseLock()}

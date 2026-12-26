@@ -10,7 +10,7 @@ Im Winterprofil steht zuerst die Schneelage je Höhenstufe (Berg, Mitte, Tal): v
 
 | Kennung | Quelle | Lizenz | Bezugszeit | Verlauf |
 |---|---|---|---|---|
-| T | Lawinenwarndienst und Hydrographischer Dienst Tirol (lawinen.report) | CC BY 4.0 | 10 Minuten | Archivdateien vor 7, 3 und 1 Tag |
+| T | Land Tirol: Lawinenwarndienst und Hydrographischer Dienst, Abruf über lawinen.report | CC BY 4.0 | 10 Minuten | Archivdateien vor 7, 3 und 1 Tag |
 | G | GeoSphere Austria, klima-v2-1d (`sh_manu`, sonst `sh`) | CC BY 4.0 | täglich 06 UTC | täglich |
 | I | SLF, IMIS-Stationen | CC BY 4.0 | 30 Minuten | täglich |
 | P | SLF, Messfelder | CC BY 4.0 | täglich 06 UTC | täglich |
@@ -65,3 +65,10 @@ Temperatur, Feuchte, Wind und Böen je Höhenstufe aus denselben Diensten: lawin
 ## Offizielle Seiten der Skigebiete (26.12.2026)
 
 Für Sölden und Gurgl verweist MID auf Liftstatus, Schneebericht und Webcams des Betreibers. MID liest dort keine Betriebsdaten aus, weil keine Zustimmung vorliegt. Zugeordnet wird das nächste Skigebiet im Umkreis von 8 km um den Talort.
+
+## Lizenz der Tiroler Stationsdaten (geprüft 26.12.2026)
+
+- lawinen.report gibt nur die Stationen der Lawinenwarndienste frei (CC BY 4.0). Stationen anderer Betreiber sind ausgenommen, also auch die des Hydrographischen Dienstes.
+- Das Land Tirol veröffentlicht die Messwerte beider Dienste selbst unter CC BY 4.0 (data.gv.at, „Wetterstationsdaten Tirol“, bb43170b-30fb-48aa-893f-51c60d27056f). Alle 78 Stationen des Hydrographischen Dienstes und alle 140 des Lawinenwarndienstes aus dem Abruf stehen auch dort.
+- Vorgeschriebene Nennung: „Datenquelle: Land Tirol - data.tirol.gv.at“. Zusätzlich gilt für lawinen.report: eindeutige Kennung bei Abrufen, keine Massenabrufe zu Hauptzeiten.
+- Weitere Betreiber im selben Abruf (TIWAG, Verbund, Universität Innsbruck, BFW und andere) bleiben ausgeschlossen, solange keine Lizenz belegt ist.

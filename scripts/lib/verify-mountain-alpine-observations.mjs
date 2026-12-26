@@ -14,7 +14,7 @@ export async function verifyMountainAlpineObservations(root=new URL('../../',imp
   let upstream=0,tawes=0,puts=0;
   const fixedDate=class extends Date{static now(){return now}};
   const entries=new Map(),cache={match:async key=>entries.get(key.url)?.clone(),put:async(key,response)=>{puts++;entries.set(key.url,response.clone())}};
-  const context={Date:fixedDate,Number,Math,Map,Set,Array,JSON,Request,Response,AbortSignal,TextDecoder,URL,caches:{default:cache},fetch:async(url)=>{upstream++;assert.equal(url,'https://static.avalanche.report/weather_stations/linea.geojson');return new Response(JSON.stringify(data),{headers:oversize?{'content-length':'1048577'}:{'content-type':'application/geo+json'}})},geoSphereSnowMeasurement:async()=>{tawes++;return{available:false}}};
+  const context={WORKER_VERSION:'test',Date:fixedDate,Number,Math,Map,Set,Array,JSON,Request,Response,AbortSignal,TextDecoder,URL,caches:{default:cache},fetch:async(url)=>{upstream++;assert.equal(url,'https://static.avalanche.report/weather_stations/linea.geojson');return new Response(JSON.stringify(data),{headers:oversize?{'content-length':'1048577'}:{'content-type':'application/geo+json'}})},geoSphereSnowMeasurement:async()=>{tawes++;return{available:false}}};
   vm.createContext(context);
   const distance=source.split('\n').find(line=>line.startsWith('function distance('));
   const start=source.indexOf('const ALPINE_OBSERVATION_URL='),end=source.indexOf('async function weatherUndergroundRows(',start);
