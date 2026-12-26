@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "2026.12.26.2",
+  "date": "2026-12-26",
+  "title": "Fluggebietskarten in den Farben des Colour State",
+  "external": [
+    "Fluggebietskarten: Untergrenze und Nebel erscheinen in den bekannten Farben des militärischen Colour State, von BLU bis RED. Die Tabelle nennt die Stufe als Kürzel.",
+    "Der Colour State berücksichtigt hier keine allgemeine Sichtweite, weil der DWD sie nicht mehr offen bereitstellt. Der tatsächliche Zustand kann schlechter sein."
+  ],
+  "internal": [
+    "#1451 (zu #446): Grenzen 2500/1500/700/300/200 ft über Grund; Nebel gilt als RED und bleibt schraffiert. Böen nutzen dieselbe Farbskala an unveränderten DWD-Stufen.",
+    "Bei der Übernahme behoben: Böen ab 56 kt teilten den Farbwert des Nebels und wären schraffiert worden."
+  ],
+  "sourceOfTruth": [
+    "Promovierte 2026.12.26.1: Main = mid-stable = Tag OFFEN."
+  ]
+}
