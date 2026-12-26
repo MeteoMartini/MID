@@ -160,6 +160,8 @@ function dwdRucStaticObjectUrl(base,key){const clean=String(key||'');if(!clean||
 const MID_PHASE_EXTERNAL_SUBREQUEST_CAP=46;
 const MID_PHASE_RUC_SUBREQUEST_CAP=30;
 const MID_PHASE_LOOKUP_SUBREQUEST_CAP=14;
+// Kept free for ICON-EU and ICON Global: up to two metadata and four data requests each.
+const MID_PHASE_FALLBACK_RESERVE=12;
 // Counters are explicitly scoped to one phase-grid invocation, including
 // native Pages/codec, model metadata and forecast calls. No global quota state.
 function midPhaseRequestBudget(deadlineMs){
@@ -3605,6 +3607,9 @@ async function precipitationPhaseGridData(lat,lon,target,env){
   // RUC and D2 share one native grid: a cell confirmed outside its mask would only refuse the whole request.
   const shortlisted=coordinates.map((point,i)=>!phaseSourceByCell[i]&&!(ruc?.outside?.[i]&&model.id.startsWith('icon-d2'))&&phaseModelApplies(model,point.lat,point.lon)?i:null).filter(Number.isInteger);
   if(!shortlisted.length)continue;
+  // Splitting requests at a ragged D2 edge must leave enough budget for the wider models.
+  const reserveReached=()=>model.id.startsWith('icon-d2')&&phaseFetchBudget.used>=phaseFetchBudget.limit-MID_PHASE_FALLBACK_RESERVE;
+  if(reserveReached()){errors.push(model.label+': Abrufreserve fuer ICON-EU und ICON Global erreicht');continue}
   const meta=await phaseModelMetadata(model,phaseWallDeadlineMs,phaseFetchBudget);
   if(!meta){errors.push(model.label+': keine verifizierten aktuellen Metadaten');continue}
   // Respect the provider's current grid envelope, including D2's actual
@@ -3630,6 +3635,7 @@ async function precipitationPhaseGridData(lat,lon,target,env){
    const requestValid=async(indices)=>{
     if(rateLimited||!indices.length)return[];
     if(Date.now()>=phaseWallDeadlineMs-1200){errors.push(model.label+': Phasen-Gesamtbudget erreicht; fehlende Zellen bleiben NoData');return[]}
+    if(reserveReached()){errors.push(model.label+': Abrufreserve fuer ICON-EU und ICON Global erreicht; naechstes Modell uebernimmt');return[]}
     if(batches>=48||modelBatches>=28){errors.push(model.label+': Phasenrequest-Budget erreicht; fehlende Zellen bleiben NoData');return[]}
     modelPointRequests+=indices.length;batches++;modelBatches++;
     try{

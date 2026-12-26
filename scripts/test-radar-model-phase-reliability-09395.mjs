@@ -214,6 +214,26 @@ try{
   if(isolatedData.lats[j]<=50.55&&source==='dwd-icon-d2')throw new Error('Rejected D2 coordinate admitted as valid at '+index);
  }
 
+ // A ragged domain edge (live case Budapest) splits D2 requests down to single cells.
+ // That must never use up the budget ICON-EU needs to cover the remaining cells.
+ let raggedD2Calls=0;
+ globalThis.fetch=async request=>{
+  const url=new URL(typeof request==='string'?request:request.url);
+  if(url.hostname==='api.open-meteo.com'&&url.pathname.includes('/static/meta.json'))
+   return Response.json({last_run_initialisation_time:metaInitialMs/1000});
+  if(url.hostname!=='api.open-meteo.com')throw new Error('Unexpected network access '+url);
+  const model=url.searchParams.get('models'),lats=url.searchParams.get('latitude').split(',').map(Number),lons=url.searchParams.get('longitude').split(',').map(Number),d2=model.startsWith('dwd_icon_d2');
+  if(d2){raggedD2Calls++;if(lons.some(lon=>Math.round(lon*1000)%2))return Response.json({error:true,reason:'No data is available for this location'},{status:400})}
+  return Response.json(lats.map((lat,i)=>({latitude:lat,longitude:lons[i],elevation:50,[d2?'minutely_15':'hourly']:{
+   time:triple(d2?iso:hourIso),weather_code:triple(61),precipitation:triple(.3),rain:triple(.3),snowfall:triple(0),snowfall_height:triple(300),freezing_level_height:triple(500),temperature_2m:triple(1),relative_humidity_2m:triple(90)}})));
+ };
+ const raggedModule=await import('../worker/metar-proxy.js?phase-ragged-edge='+Date.now());
+ const raggedResponse=await raggedModule.default.fetch(new Request('https://mid.test/?mode=precipitation-phase-grid&lat=50.82&lon=7.05&target='+encodeURIComponent(target)),{});
+ const ragged=await raggedResponse.json();
+ if(raggedD2Calls<10)throw new Error('Ragged edge fixture did not exercise bisection');
+ if(Object.values(ragged.sourceCounts||{}).reduce((sum,n)=>sum+n,0)!==247)throw new Error('Ragged D2 edge starved ICON-EU: '+JSON.stringify([ragged.sourceCounts,ragged.phaseFetchBudget]));
+ if(ragged.phaseFetchBudget.used>ragged.phaseFetchBudget.limit)throw new Error('Phase subrequest cap exceeded');
+
  // The real 2026-11-07 Open-Meteo D2 grid advertises north=58.08 in WGS84.
  // Older candidate shortcut north=58 excluded a valid 58.05N D2 point.
  let d2NorthSeen=0,d2OutsideProviderSeen=0;
