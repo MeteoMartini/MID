@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "0.9.85.702",
+  "date": "2026-12-26",
+  "title": "Glatteis bleibt erhalten, Extremwetter-Ausblick sofort",
+  "external": [
+    "Vorhersage: Eine Glatteisangabe verschwindet nicht mehr, wenn MID eine lückenhafte Stunde durch ein anderes Modell ersetzt.",
+    "Extremwetter-Ausblick: Ein bis zu drei Stunden alter Stand erscheint sofort, klar gekennzeichnet, und wird im selben Aufruf ersetzt.",
+    "Bergwetter: Für Sölden und Gurgl führen Links zu Liften und Pisten, Schneebericht und Webcams des Betreibers."
+  ],
+  "internal": [
+    "#1442: Der Glatteiscode bleibt nur, wenn das Ersatzmodell kein Glatteis melden kann, flüssigen Niederschlag zeigt und unter 3 °C liegt; es entsteht nie neues Glatteis.",
+    "#1444 (#1045): Der ältere Stand wird nur auf Anforderung geliefert und nicht gespeichert; Gewitter und Starkregen können darin fehlen, der Hinweis sagt das.",
+    "#1443: reine Links, keine Übernahme von Betriebsdaten; ersetzt #1440.",
+    "Nicht geprüft: echte Geräte, VoiceOver, Safari."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.701: Main = mid-stable = Tag OFFEN."
+  ]
+}
