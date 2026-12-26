@@ -5,10 +5,10 @@ import {createHash} from 'node:crypto';
 import {execFile} from 'node:child_process';
 import {inspectReleaseSuccessor,activateReleaseSuccessor,successorJson,runSuccessorActivation,inspectUnenrolledSuccessors,successorMissingTarget,planSuccessorRecheck,createSuccessorReadGet} from './activate-release-successor.mjs';
 const base='a'.repeat(40),head='b'.repeat(40),version='0.9.85.557',own={id:1305110795,full_name:'MeteoMartini/MID'};
-const target={fromVersion:version,toVersion:'0.9.85.558',requireSourceOfTruth:true};
+const target={fromVersion:version,toVersion:'2026.12.25.1',requireSourceOfTruth:true};
 function contents(value){const bytes=Buffer.from(JSON.stringify(value));return {path:'MID_RELEASE_TARGET.json',type:'file',encoding:'base64',size:bytes.length,sha:createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),content:bytes.toString('base64')};}
 function fixture(){
- const p={number:42,node_id:'PR_native42',state:'open',draft:true,merged:false,head:{sha:head,ref:'chatgpt/v0.9.85.558-next',repo:own},base:{ref:'main',sha:base,repo:own},commits:1,changed_files:1,labels:[{name:'mid-cd-successor'}]};
+ const p={number:42,node_id:'PR_native42',state:'open',draft:true,merged:false,head:{sha:head,ref:'chatgpt/v2026.12.25.1-next',repo:own},base:{ref:'main',sha:base,repo:own},commits:1,changed_files:1,labels:[{name:'mid-cd-successor'}]};
  const listed=structuredClone(p);delete listed.merged;delete listed.commits;delete listed.changed_files;
  return {'branches/main':{name:'main',protected:true,commit:{sha:base}},'branches/mid-stable':{name:'mid-stable',protected:true,commit:{sha:base}},'pulls?state=open&base=main&per_page=100&page=1':[listed],'pulls/42':p,['contents/MID_RELEASE_TARGET.json?ref='+head]:contents(target),['compare/'+base+'...'+head+'?per_page=100&page=1']:{status:'ahead',base_commit:{sha:base},merge_base_commit:{sha:base},behind_by:0,ahead_by:1,total_commits:1,commits:[{sha:head}],files:[{filename:'app.ts'}]}};
 }
@@ -152,7 +152,7 @@ const negatives=[
  ['stale branch base',d=>d['pulls/42'].base.sha=head],
  ['unprotected Stable',d=>d['branches/mid-stable'].protected=false],
  ['extra release target schema',d=>d['contents/MID_RELEASE_TARGET.json?ref='+head]=contents({...target,schema:1})],
- ['unknown release target',d=>d['contents/MID_RELEASE_TARGET.json?ref='+head]=contents({...target,toVersion:'0.9.85.559'})],
+ ['unknown release target',d=>d['contents/MID_RELEASE_TARGET.json?ref='+head]=contents({...target,toVersion:'0.9.85.558'})],
  ['missing SoT requirement',d=>d['contents/MID_RELEASE_TARGET.json?ref='+head]=contents({...target,requireSourceOfTruth:false})],
  ['not descended from promoted Stable',d=>d['compare/'+base+'...'+head+'?per_page=100&page=1'].merge_base_commit.sha=head],
  ['truncated compare',d=>d['compare/'+base+'...'+head+'?per_page=100&page=1'].commits=[]],
@@ -166,7 +166,7 @@ test('final PR, queue membership and protected refs are rechecked',async()=>{
 test('target bytes require native Git blob identity, canonical base64 and bounded size',()=>{
  for(const change of [f=>f.sha=head,f=>f.size++,f=>f.content+='!',f=>f.type='symlink',f=>f.path='other']){const f=contents(target);change(f);assert.throws(()=>successorJson(f,'MID_RELEASE_TARGET.json'));}
 });
-const selected={pr:42,nodeId:'PR_native42',headSha:head,baseSha:base,branch:'chatgpt/v0.9.85.558-next',version:target.toVersion};
+const selected={pr:42,nodeId:'PR_native42',headSha:head,baseSha:base,branch:'chatgpt/v2026.12.25.1-next',version:target.toVersion};
 function adapters(){const calls=[];return {calls,inspect:async()=>{calls.push('inspect');return selected;},claim:async()=>{calls.push('claim');return {acquired:true};},markReady:async()=>{calls.push('ready');return {id:selected.nodeId,isDraft:false,headRefOid:head};},readback:async()=>{calls.push('readback');return {...fixture()['pulls/42'],draft:false};}};}
 test('one claim, one Ready, exact readback; never confers merge/reuse/release permission',async()=>{const a=adapters(),r=await activateReleaseSuccessor(a);assert.deepEqual(a.calls,['inspect','claim','inspect','ready','readback']);assert.equal(r.state,'SUCCESSOR_READY_SOURCE_GATES_REQUIRED');for(const k of ['mergeAuthorized','releaseAuthorized','reuseAuthorized'])assert.equal(r[k],false);});
 test('lost Ready response is terminal and never retries or rolls back',async()=>{const a=adapters();a.markReady=async()=>{a.calls.push('ready');throw Error('lost');};await assert.rejects(activateReleaseSuccessor(a));assert.deepEqual(a.calls,['inspect','claim','inspect','ready']);});
@@ -187,7 +187,7 @@ test('only the isolated post-verifier job receives the existing narrowly scoped 
 
 // Independent immutable target reads may overlap; never skip or retry a read.
 test('bounded discovery drains a failed batch, and complete success stays sorted',async()=>{
- const rows=Array.from({length:9},(_,i)=>({...fixture()['pulls/42'],number:50-i,head:{sha:(i+1).toString(16).repeat(40),ref:'chatgpt/v0.9.85.558-next',repo:own},labels:[]}));
+ const rows=Array.from({length:9},(_,i)=>({...fixture()['pulls/42'],number:50-i,head:{sha:(i+1).toString(16).repeat(40),ref:'chatgpt/v2026.12.25.1-next',repo:own},labels:[]}));
  let active=0,peak=0,calls=[];
  const get=(bad=false)=>async path=>{
   const index=rows.findIndex(r=>path.endsWith(r.head.sha));assert.ok(index>=0);

@@ -1,3 +1,7 @@
+# MID v0.9.85.703 · Vorbereitung auf Versionsnummern nach Datum
+
+- Promovierte v0.9.85.702: Main = mid-stable = Tag e7987773991458f4dc187adf2c5be564ac2b705e.
+
 # MID v0.9.85.702 · Glatteis bleibt erhalten, Extremwetter-Ausblick sofort
 
 - Promovierte v0.9.85.701: Main = mid-stable = Tag faf0123ec3c976a9b6e639dca70664e00c800212.

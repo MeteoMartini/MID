@@ -1,3 +1,9 @@
+## MID v0.9.85.703 · 2026-12-26 · Vorbereitung auf Versionsnummern nach Datum
+
+- #1446: Die Release-Werkzeuge kennen Datumsversionen JJJJ.M.T.n; einzige Regel ist isNextMidVersion. Dies ist das letzte Release der Reihe 0.9.85.
+- Zwei Vergleiche behoben, die Versionen ab 2027.1 als älter eingestuft hätten.
+- 24 alte Prüfungen auf die Reihe 0.9.85 entfallen, die fachlichen Prüfungen bleiben.
+
 ## MID v0.9.85.702 · 2026-12-26 · Glatteis bleibt erhalten, Extremwetter-Ausblick sofort
 
 - #1442: Der Glatteiscode bleibt nur, wenn das Ersatzmodell kein Glatteis melden kann, flüssigen Niederschlag zeigt und unter 3 °C liegt; es entsteht nie neues Glatteis.

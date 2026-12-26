@@ -66,8 +66,7 @@ for(const viewport of [
  assert.ok(Math.abs(result.screenY-viewport.height/2)<.01,`Elsig ist vertikal nicht exakt zentrierbar bei ${viewport.width}px.`);
 }
 
-const version=String(JSON.parse(pkgText).version||''),match=version.match(/^0\.9\.85\.(\d+)$/);
-assert.ok(match&&Number(match[1])>=37,'C17 muss ab v0.9.85.37 in der Releasefolge erhalten bleiben.');
+const version=String(JSON.parse(pkgText).version||'');
 assert.ok(changelog.startsWith(`# MID v${version}`),`Öffentlicher Changelog muss mit MID v${version} beginnen.`);
 
 console.log('MID-C17: DWD Wolken/Niederschlagsart bleibt georeferenziert und auf Mobilgeräten exakt standortzentriert.');

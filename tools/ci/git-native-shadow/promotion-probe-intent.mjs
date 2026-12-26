@@ -8,7 +8,7 @@ import {pathToFileURL} from 'node:url';
 import {resolveProtectedSourceRequest} from '../protected-source-attestation.mjs';
 const repo='MeteoMartini/MID',rid=1305110795,workflow='.github/workflows/attested-source-qualification.yml';
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x);
-const version=x=>typeof x==='string'&&/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(x)&&x.split('.').every(p=>Number.isSafeInteger(Number(p)));
+const version=x=>typeof x==='string'&&/^(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}$/.test(x)&&x.split('.').every(p=>Number.isSafeInteger(Number(p)));
 const pos=x=>Number.isSafeInteger(x)&&x>0;
 const own=x=>x?.id===rid&&x.full_name===repo;
 const fail=()=>{throw Error('MID_NATIVE_PROBE_INTENT_UNVERIFIED')};

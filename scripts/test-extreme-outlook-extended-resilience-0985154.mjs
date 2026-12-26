@@ -6,7 +6,6 @@ const [client,direct,workerSource,aggregate,proxy,generator,pkgRaw,baselineRaw]=
  read('src/extremeWeatherOutlook.ts'),read('src/extremeWeatherOutlookDirect.generated.js'),read('worker-src/25-dach-extreme-outlook.js'),read('worker.js'),read('worker/metar-proxy.js'),read('scripts/build-maintenance-aggregates.mjs'),read('package.json'),read('MID_BASELINE.json')
 ]);
 const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw),test='scripts/test-extreme-outlook-extended-resilience-0985154.mjs';
-assert.ok(Number(pkg.version.split('.').at(-1))>=154); // Historical release test remains valid for subsequent maintenance releases.
 for(const key of ['requiredRegressionTests','regressionTests'])assert.ok(baseline[key]?.includes(test),test+' fehlt in '+key);
 for(const source of [workerSource,aggregate,proxy,direct]){
  assert.ok(source.includes("async function dachExtremeFetchJson(url,label,cacheTtl=600)"),'konfigurierbarer Upstream-Cache fehlt');
