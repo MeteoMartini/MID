@@ -20,7 +20,7 @@ export const originalJobs=Object.freeze([{"id": 150600729215, "name": "Release-Z
 export function verifyQualificationWorkflow(a,b){
  if(typeof a!=='string'||a!==b)fail('WORKFLOW_MIRRORS');
  const index=a.indexOf('  independent_build:');
- if(index<0||!['5b1fac4471f6435b20bb07c6c14968b3023c8bb03ffe52848f6de3c84d789b52','47918dd058f526ec83537e2f3d70f14eacc0802a7497d055b4d1e7b234050755','6b3ce237894bc6a651e21dac3e8735fe1b6804fc9652fb0a59c93b8921000132'].includes(createHash('sha256').update(a.slice(index)).digest('hex')))fail('WORKFLOW_GATES');
+ if(index<0||!['5b1fac4471f6435b20bb07c6c14968b3023c8bb03ffe52848f6de3c84d789b52','47918dd058f526ec83537e2f3d70f14eacc0802a7497d055b4d1e7b234050755','6b3ce237894bc6a651e21dac3e8735fe1b6804fc9652fb0a59c93b8921000132','78050a16110b7a451f3f34530da25be983a143ee5948c2967affd492b48947c9'].includes(createHash('sha256').update(a.slice(index)).digest('hex')))fail('WORKFLOW_GATES');
  return true;
 }
 export async function qualifyNativeRepair({get,head,synthetic,prNumber,event}){

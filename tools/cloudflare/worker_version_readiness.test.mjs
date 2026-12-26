@@ -99,7 +99,7 @@ test('all executable installer mirrors bind visibility before staging and keep m
     'ci/github/staged/native-install-mid.yml', 'workflow-patches/install-mid.yml'];
   const bytes = readFileSync(paths[0]);
   const blob = createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
-  assert.equal(blob, 'af9cd95a2f5129c87533405a05ff2f97777abeb6');
+  assert.equal(blob, '6f77e77abc21cdae52cba4e5836bb6e524c80a02');
   assert.equal(isRegisteredNativeInstallerWorkflowBlob('a241273f6ec08b3d69c0efcc4c74813ed4f87379'), true, 'historical signed Installer profile remains valid');
   assert.equal(isRegisteredNativeInstallerWorkflowBlob(blob), true);
   for (const path of paths) assert.deepEqual(readFileSync(path), bytes);

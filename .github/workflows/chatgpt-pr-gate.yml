@@ -89,7 +89,7 @@ jobs:
       - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           package-manager-cache: false
 
       - name: Lockfile und npm-Registry prüfen
@@ -279,7 +279,7 @@ jobs:
       - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           package-manager-cache: false
 
       - name: Abhängigkeiten reproduzierbar installieren
@@ -392,7 +392,7 @@ jobs:
       - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           package-manager-cache: false
 
       - name: Abhängigkeiten reproduzierbar installieren
@@ -509,7 +509,7 @@ jobs:
       - name: Set up pinned Node.js 22
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           package-manager-cache: false
       - name: Verify exact source SHA and detect RUC change paths
         id: changed
@@ -555,7 +555,7 @@ jobs:
       - name: Set up pinned Node.js 22
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           package-manager-cache: false
       - name: Set up pinned native Python GRIB runtime
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -644,7 +644,7 @@ jobs:
       - name: Node für den bestehenden unabhängigen Codec-Nachweis einrichten
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           package-manager-cache: false
       - name: Vollständiges Kartenpaket, Rohrollback und Codec unabhängig prüfen
         shell: bash
@@ -718,7 +718,7 @@ jobs:
       - name: Node.js 22 ohne blockierenden Remote-npm-Cache einrichten
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           package-manager-cache: false
       - name: Abhängigkeiten reproduzierbar installieren
         shell: bash

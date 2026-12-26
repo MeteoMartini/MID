@@ -112,7 +112,7 @@ test('Source optional remote npm cache cannot block exact Node setup or bypass m
  }).map(match=>match[1]);
  assert.deepEqual(actualSetups.sort(),requiredSourceJobs.sort(),'All expected Source jobs including original RUC admission must retain their own pinned Node setup');
  assert.equal(setups.length,requiredSourceJobs.length);
- for(const [,sha,config] of setups){assert.equal(sha,'8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce');assert.match(config,/node-version: 22.23.5/);assert.match(config,/package-manager-cache: false/);assert.doesNotMatch(config,/\bcache: npm/)}
+ for(const [,sha,config] of setups){assert.equal(sha,'8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce');assert.match(config,/node-version: 24.24.0/);assert.match(config,/package-manager-cache: false/);assert.doesNotMatch(config,/\bcache: npm/)}
  for(const token of ['npm ci','npm run audit:dependencies','npm run audit:all','npm run build','npm run test:regressions','fail-fast: false','Agent-Quellstand vollständig prüfen'])assert.ok(source.includes(token),token);
  // Only the two exact, advisory timing uploads may fail without failing the gate.
  assert.equal(inspectSourceTimingUploads(source,await read('ci/github/workflows/install-mid.yml')),true);
@@ -284,7 +284,7 @@ test('artifact transfer remains bounded, same-run, diagnostic and nonprivileged'
  const seal=w.indexOf('build-transfer-observation.mjs seal '),transfer=w.indexOf('build-transfer-observation.mjs verify '),compare=w.indexOf('build-parity.mjs compare ');
  assert.ok(seal>w.indexOf('build-parity.mjs inventory ')&&seal<w.indexOf('path: dist/')&&transfer>w.indexOf('path: ${{ env.MID_AB_TEMP }}/payload-a')&&compare>transfer);
  assert.ok(w.includes('needs: independent_build'));assert.ok(w.includes('copy: [a, b]'));
- assert.equal((w.match(/path: dist\//g)||[]).length,1);assert.equal((w.match(/node-version: 22\.23\.5/g)||[]).length,4,'independent producer, byte verifier, A/B workers and acceptance share the pinned Node');
+ assert.equal((w.match(/path: dist\//g)||[]).length,1);assert.equal((w.match(/node-version: 24\.24\.0/g)||[]).length,4,'independent producer, byte verifier, A/B workers and acceptance share the pinned Node');
  assert.equal((w.match(/\$RUNNER_TEMP\/payload-a/g)||[]).length,1,'initial byte-only comparator has one payload read; A/B execution is separately bounded');
  for(const token of ['- tools/ci/build-transfer-observation.mjs','- tools/ci/build-transfer-observation.test.mjs','"$RUNNER_TEMP/a/transfer.json"','"$RUNNER_TEMP/b/transfer.json"','"$RUNNER_TEMP/transfer-result.json"'])assert.ok(w.includes(token),token);
 });
