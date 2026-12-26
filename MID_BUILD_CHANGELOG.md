@@ -1,3 +1,8 @@
+## MID v2026.12.26.1 · 2026-12-26 · Niederschlagsart auch am Rand des Modellgebiets
+
+- #683: RUC und ICON-D2 teilen dasselbe native Gitter. Bestätigt außerhalb liegende Zellen werden bei den D2-Modellen nicht mehr angefragt; vorher erschöpften die Teilabrufe das Limit, bevor ICON-EU antworten konnte. Unbekannte Zellen gelten nie als außerhalb.
+- Erstes Release mit Datumsversion (#1446).
+
 ## MID v0.9.85.703 · 2026-12-26 · Vorbereitung auf Versionsnummern nach Datum
 
 - #1446: Die Release-Werkzeuge kennen Datumsversionen JJJJ.M.T.n; einzige Regel ist isNextMidVersion. Dies ist das letzte Release der Reihe 0.9.85.

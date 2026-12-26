@@ -1,3 +1,7 @@
+# MID v2026.12.26.1 · Niederschlagsart auch am Rand des Modellgebiets
+
+- Promovierte v0.9.85.703: Main = mid-stable = Tag 2caf6384c117e0c7d56b25fc647b16a1fc7c0411.
+
 # MID v0.9.85.703 · Vorbereitung auf Versionsnummern nach Datum
 
 - Promovierte v0.9.85.702: Main = mid-stable = Tag e7987773991458f4dc187adf2c5be564ac2b705e.

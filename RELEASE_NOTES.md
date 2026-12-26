@@ -1,3 +1,8 @@
+# MID v2026.12.26.1
+
+- Karten: Regen und Schnee erscheinen jetzt auch rund um Warschau und Budapest zuverlässig aus ICON-EU.
+- Die Versionsnummer nennt ab jetzt das Datum: Jahr, Monat, Tag und laufende Nummer.
+
 # MID v0.9.85.703
 
 - Ab dem nächsten Release nennt die Versionsnummer das Datum, zum Beispiel 2026.12.26.1. An der App selbst ändert sich dadurch nichts.
