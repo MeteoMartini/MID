@@ -706,7 +706,7 @@ jobs:
           test -n "$MID_RUC_WORKER_HEALTH_URL" || { echo "::error::Ohne produktiven Worker-Health-Endpunkt keine RUC-Vollkompression."; exit 1; }
       - name: GitHub-Pages-Artefakt hochladen
         if: steps.predownload_guard.outputs.allowed == 'true' && steps.publish_guard.outputs.allowed == 'true'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           name: mid-ruc-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: ./.ruc-site
@@ -782,7 +782,7 @@ jobs:
           test "$bytes" -lt 950000000
       - name: Rollback-Rohdaten als GitHub-Pages-Artefakt hochladen
         if: ${{ failure() && steps.rollback_raw.outcome == 'success' }}
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           name: mid-ruc-pages-rollback-${{ github.run_id }}-${{ github.run_attempt }}
           path: ./.ruc-rollback-site
@@ -1211,11 +1211,11 @@ jobs:
           extract_pages_tar(archives[0], target)
           PY
           python tools/ruc/verify_fast_pages_publish.py --bundle bundle --rollback-site rollback-site --stable-sha "$STABLE_SHA"
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with:
           name: mid-fast-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: bundle/candidate-site
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with:
           name: mid-fast-rollback-${{ github.run_id }}-${{ github.run_attempt }}
           path: rollback-site
