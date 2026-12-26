@@ -1,3 +1,4 @@
+import {isRegisteredNativeInstallerWorkflowBlob} from './mid-installer-dispatch.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,symlinkSync,rmSync,readdirSync,existsSync,lstatSync} from 'node:fs';
@@ -34,6 +35,9 @@ const blob=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest(
 test('candidate workflow exactly limited to one Heavy job, source/consumer/signature/aggregate/run/attempt gates unmodified',()=>{
  const active=read('ci/github/workflows/install-mid.yml'),staged=read('ci/github/staged/browser-isolated-install-mid.yml');
  assert.equal(blob(active),'af9cd95a2f5129c87533405a05ff2f97777abeb6');
+ // Registered successor (#1065): exactly the six Node pins differ.
+ assert.equal(active.toString().split('node-version: 22.23.5').length,7);
+ assert.ok(isRegisteredNativeInstallerWorkflowBlob(blob(Buffer.from(active.toString().replaceAll('node-version: 22.23.5','node-version: 24.24.0')))));
  assert.deepEqual(active,staged);
  const next=staged.toString();const range=s=>[s.slice(0,s.indexOf('\n  verify_heavy:\n')),s.slice(s.indexOf('\n  verify_heavy:\n'),s.indexOf('\n  install_build:\n')),s.slice(s.indexOf('\n  install_build:\n'))];
  const [before,newHeavy,after]=range(next);
