@@ -1,3 +1,7 @@
+# MID v2026.12.26.7
+
+- Die App-Bau- und Releaseumgebung wird aktualisiert. Bedienung und Wetterlogik bleiben unverändert.
+
 # MID v2026.12.26.6
 
 - Wetterphasen im 14-Tage-Trend bleiben auf dem Smartphone auch bei breiteren Schriften kompakt.

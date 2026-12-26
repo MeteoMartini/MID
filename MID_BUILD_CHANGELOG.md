@@ -1,3 +1,8 @@
+## MID v2026.12.26.7 · 2026-12-26 · App-Bauumgebung: Node-24-Sicherheitsstand
+
+- Teilpaket #1065 / #1460 / #1475: 16 allgemeine Workflow-Paare, Installer-/Deploy-Spiegel und exakte Runtime-Verträge mit Node 24.24.0. Das signierte Browserabbild bleibt vorerst Node 22.
+- 12 dedizierte wissenschaftliche Workflows und ihre offenen Originaldatenbefunde bleiben unverändert; keine Änderungen an Datenautorität oder Science-Pin.
+
 ## MID v2026.12.26.6 · 2026-12-26 · Kompaktere Wetterphasen im 14-Tage-Trend
 
 - Nachbesserung der in Stable 2026.12.26.5 beobachteten mobilen Regression (51976648770/1, Core 1): Abstände und explizite Zeilenhöhe der Wetterphasen.

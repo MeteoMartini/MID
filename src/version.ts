@@ -1,1 +1,1 @@
-export const MID_VERSION='2026.12.26.6';
+export const MID_VERSION='2026.12.26.7';
