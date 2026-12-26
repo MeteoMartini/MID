@@ -27,7 +27,7 @@ function fixture(i=legacyIncident,paths=legacyPaths,inventoryOriginalJobs=legacy
  ['contents/MID_RELEASE_TARGET.json?ref='+head]:content({fromVersion:i.baseVersion,toVersion:i.version,requireSourceOfTruth:true},'MID_RELEASE_TARGET.json')
  };
  const key='contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha;
- const setPin=p=>data[key]=content({[i.version==='0.9.85.694'?'pagesBaseline694':i.version==='0.9.85.666'?'cssCheckpoint666':i.version==='0.9.85.663'?'runStatus663':i.version==='0.9.85.662'?'dispatchHold662':i.pr===1308?'mapBudget656':i.pr===1286?'inventory649':i.pr===1258?'inventory634':'inventory623']:p},'tools/recovery/worker-candidate-pins.json');setPin(pin);
+ const setPin=p=>data[key]=content({[i.version==='2026.12.26.2'?'claimName2':i.version==='0.9.85.694'?'pagesBaseline694':i.version==='0.9.85.666'?'cssCheckpoint666':i.version==='0.9.85.663'?'runStatus663':i.version==='0.9.85.662'?'dispatchHold662':i.pr===1308?'mapBudget656':i.pr===1286?'inventory649':i.pr===1258?'inventory634':'inventory623']:p},'tools/recovery/worker-candidate-pins.json');setPin(pin);
  const claims=profileClaims??[["refs/tags/mid-cd-claims/v0.9.85.622/e704d173af633ce0464935a3e9f0d7a3b6dac53ac3e6a28a016b338161a938b0","e0d21587403f10ed9f67d288a398708a15cd129f","4da0832f6d341a9bf1cdba8609dcf317a4027bcc","1ebd8290ff6b18d8e7dcd8872662ec2ca0b98272"],["refs/tags/mid-cd-claims/installer-dispatch/dae25b1ca023be3ca849c00739aa64b8e521fce9e2af59f48f43702c0edbe221","649bab3e1b3f4a740f8dd2776907d9c5b123c2de","8d6421155ac2abccd4d91b953c5f69eede736a46","53dda63950427c8ac2648e1ffe8dd9519be8c0e9"]];
  for(const [ref,commit,parent,b]of claims){data['git/ref/'+ref.slice(5)]={ref,object:{type:'commit',sha:commit}};data['commits/'+commit]={sha:commit,parents:[{sha:parent}],author:{id:333327823,type:'Bot',login:'mid-release-bot-meteomartini[bot]'},commit:{verification:{verified:true,reason:'valid'}},files:[{filename:'.mid/cd-claim.json',sha:b}]};}
  let count=0;const get=async p=>{count++;assert.ok(Object.hasOwn(data,p),'Unexpected GET '+p);return structuredClone(data[p]);};
@@ -287,3 +287,30 @@ for(const [name,mutate] of [
  ['failed original Source',f=>f.data['actions/runs/'+i694.source].conclusion='failure'],['failed publisher',f=>f.data['actions/runs/'+i694.publisher].conclusion='failure'],
  ['foreign dispatch claim',f=>f.data['git/ref/'+claims694[1][0].slice(5)].object.sha=head],['unsigned source claim',f=>f.data['commits/'+claims694[0][1]].commit.verification.verified=false]
 ])test('.694 baseline incident rejects '+name,async()=>{const f=fixture694();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
+
+import {claimName2Incident as c2,claimName2Paths as pathsC2} from './native-inventory-recovery.mjs';
+import {claimIdentity as claimC2} from './cd-atomic-claim.mjs';
+const installersC2='actions/workflows/install-mid.yml/runs?head_sha='+c2.main+'&per_page=100',jobsC2='actions/runs/'+c2.publisher+'/attempts/1/jobs?per_page=100',claimPathC2='git/matching-refs/'+c2.absentClaim;
+function fixtureC2(){
+ const f=fixture(c2,pathsC2,[],[]),step=(name,conclusion)=>({name,status:'completed',conclusion});
+ delete f.data['actions/runs/'+c2.installer];delete f.data['actions/runs/'+c2.installer+'/attempts/1/jobs?per_page=100'];
+ f.data['actions/runs/'+c2.publisher].conclusion='failure';f.data[installersC2]={total_count:0,workflow_runs:[]};f.data[claimPathC2]=[];
+ f.data['pulls/'+c2.originalPr]={number:c2.originalPr,state:'open',merged:false,head:{sha:c2.originalHead,repo},base:{sha:c2.main,ref:'main',repo}};
+ f.data[jobsC2]={total_count:1,jobs:[{id:c2.publisherJob,run_id:c2.publisher,run_attempt:1,head_sha:c2.main,status:'completed',conclusion:'failure',steps:[step('MID Release Bot Token erzeugen','success'),step('Geprüften Agent-PR automatisch zusammenführen','failure'),step('Zusammengeführten main-Stand laden','skipped'),step('Mergegebundenen Quelltransport auswählen','skipped'),step('Release-ZIP aus dem aktuellen main-Quellstand erzeugen und committen','skipped'),step('Bewährten MID-Installer explizit starten','skipped')]}]};
+ return f;
+}
+test('2026.12.26.2 claim-name incident proves an unmerged stop without any reservation',async()=>{
+ const f=fixtureC2(),r=await qualifyInventoryRecovery(f.options);assert.equal(r.main,c2.main);assert.equal(r.stable,c2.main);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);
+ assert.equal('refs/'+c2.absentClaim,claimC2({kind:'source-merge',pr:c2.originalPr,version:c2.baseVersion,epochSha:c2.main,baseSha:c2.main,headSha:c2.originalHead,round:0}).ref);
+ assert.equal(pathsC2.length,14);assert.equal(pathsC2.some(p=>/^(?:src|\.github|ci|worker|worker-src|scripts)\//.test(p)),false);
+});
+for(const [name,mutate] of [
+ ['stale Stable',f=>f.data['branches/mid-stable'].commit.sha=head],['moved Main',f=>f.data['branches/main'].commit.sha=head],
+ ['previous root',f=>f.data['branches/'+c2.rootBranch].commit.sha=c2.previousRoot],['missing owner pin',f=>f.setPin(undefined)],
+ ['extra product path',f=>{f.pin.files.push({path:'src/App.tsx',sha:blob});f.setPin(f.pin);}],
+ ['existing reservation',f=>f.data[claimPathC2]=[{ref:'refs/'+c2.absentClaim}]],['unreadable reservation inventory',f=>f.data[claimPathC2]={message:'x'}],
+ ['merged original',f=>f.data['pulls/'+c2.originalPr].merged=true],['closed original',f=>f.data['pulls/'+c2.originalPr].state='closed'],['moved original head',f=>f.data['pulls/'+c2.originalPr].head.sha=head],
+ ['existing Installer',f=>f.data[installersC2].total_count=1],['successful publisher',f=>f.data['actions/runs/'+c2.publisher].conclusion='success'],['repeated publisher',f=>f.data['actions/runs/'+c2.publisher].run_attempt=2],
+ ['failed Source',f=>f.data['actions/runs/'+c2.source].conclusion='failure'],['foreign publisher job',f=>f.data[jobsC2].jobs[0].id++],
+ ['merge step success',f=>f.data[jobsC2].jobs[0].steps[1].conclusion='success'],['later failure',f=>f.data[jobsC2].jobs[0].steps[5].conclusion='failure'],['executed dispatch',f=>f.data[jobsC2].jobs[0].steps[5].conclusion='success']
+])test('2026.12.26.2 claim-name incident rejects '+name,async()=>{const f=fixtureC2();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});

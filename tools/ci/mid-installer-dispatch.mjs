@@ -261,7 +261,7 @@ export function createInstallerApi(env,fetchImpl=globalThis.fetch,{preserveClaim
 const BRIDGE_READ_PATHS=Object.freeze([
  /^branches\/(?:main|mid-stable)$/,
  /^releases\/latest$/,
- /^git\/ref\/tags\/v0(?:\.(?:0|[1-9]\d*)){3}$/,
+ /^git\/ref\/tags\/v(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}$/,
  /^git\/ref\/tags\/mid-cd-claims\/installer-dispatch\/[a-f0-9]{64}$/,
  /^git\/commits\/[a-f0-9]{40}$/,
  /^git\/trees\/[a-f0-9]{40}\?recursive=1$/,
@@ -276,7 +276,7 @@ const BRIDGE_READ_PATHS=Object.freeze([
 const BRIDGE_POLICY_PATHS=Object.freeze([/^rulesets\/(?:28565059|28564924)$/]);
 const BRIDGE_BOOTSTRAP_PATHS=Object.freeze([
  ...BRIDGE_READ_PATHS,...BRIDGE_POLICY_PATHS,
- /^git\/ref\/tags\/mid-cd-claims\/v0(?:\.(?:0|[1-9]\d*)){3}\/[a-f0-9]{64}$/,
+ /^git\/ref\/tags\/mid-cd-claims\/v(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}\/[a-f0-9]{64}$/,
  /^git\/blobs\/[a-f0-9]{40}$/,
  /^contents\/package\.json\?ref=[a-f0-9]{40}$/
 ]);
