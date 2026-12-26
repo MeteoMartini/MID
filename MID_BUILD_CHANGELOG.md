@@ -1,3 +1,16 @@
+## MID v0.9.85.696 · 2026-12-25 · Gemessene Schneehöhen je Höhenstufe, 14-Tage-Diagramm in voller Breite
+
+- #1422 (Entfall der Einzeldiagramme einschließlich Wind und Sonne vom Projekteigentümer am 25.12.2026 bestätigt), #1426.
+- Schneemessungen: Lawinenwarndienst/Hydrographischer Dienst Tirol, GeoSphere, SLF, DWD (CC BY 4.0), Südtirol über Open Data Hub (CC0).
+- Schneehöhenprognose geprüft mit GEFS an 42.010 Fällen; für das Modell der App n/a. Stationsabdeckung lückenhaft.
+- Nicht geprüft: echte Geräte, VoiceOver, Rechenzeit im Cloudflare-Betrieb.
+
+## MID v0.9.85.695 · 2026-12-25 · Amtliche Warnungen für jeden Ort, klare Kartenlegende
+
+- #1429, #1430.
+- Außerhalb Deutschlands hängt die Landbestimmung bei fehlender Angabe weiter am Geodienst im Browser.
+- Nicht geprüft: echte Geräte, Safari, VoiceOver.
+
 ## MID v0.9.85.694 · 2026-12-25 · Pollenflug für ganz Deutschland, Extremwetter-Ausblick antwortet sofort
 
 - Der erste Installationslauf hielt vor dem Build an, weil GitHub Pages bei v0.9.85.693 einen Zwischenversuch abgelehnt hatte. Dieses Gegenrelease erkennt genau diesen einen, vollständig belegten Stand an; die allgemeine Prüfung bleibt streng.
