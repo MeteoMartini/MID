@@ -78,7 +78,7 @@ export function compareProductionGitBuild(reference,direct,{mergeSha,mergeTreeSh
 }
 
 export function runProductionGitBuild({reference,mergeSha,mergeTreeSha,environment=process.env,invoke=execFileSync}){
- assert.equal(process.version,'v22.23.5');assert.equal(process.platform,'linux');assert.equal(process.arch,'x64');
+ assert.equal(process.version,'v24.24.0');assert.equal(process.platform,'linux');assert.equal(process.arch,'x64');
  assert.match(mergeSha,sha);assert.match(mergeTreeSha,sha);
  const work=mkdtempSync(join(tmpdir(),'mid-production-git-build-'));
  try{
