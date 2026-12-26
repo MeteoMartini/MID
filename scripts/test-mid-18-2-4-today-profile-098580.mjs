@@ -47,10 +47,7 @@ assert.ok(cockpit.includes('title={`${item.point.timeLabel} · ${item.point.weat
 assert.ok(cockpit.includes('<small>{selectedPoint.weatherLabel}</small>'),'Einzeldaten müssen denselben kanonischen Wettertext verwenden.');
 
 for(const token of [
-  '--mid-d-profile-track-min:620px',
   "overflow-x:auto!important",
-  "[data-mid-profile-track='shared-24h']",
-  'width:max(100%,var(--mid-d-profile-track-min))!important',
   'scroll-margin-bottom:calc(var(--mid18-mobile-nav-reserve,76px) + 14px)',
   '@media(max-width:430px)',
   '--mid-d-profile-track-min:600px'

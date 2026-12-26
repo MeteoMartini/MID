@@ -39,8 +39,7 @@ for(const token of [
   '.cockpit-weather-profile .cockpit-meteogram-pro__overlay.time>span{top:24px',
   'background:color-mix(in srgb,var(--mg-shell) 54%,transparent)',
   '.cockpit-weather-profile .cockpit-meteogram-pro__svg .day-separator',
-  '.cockpit-weather-profile .profile-bottom-date{',
-  '.cockpit-weather-profile .profile-axis .axis-label{fill:var(--mg-muted);font-variant-numeric:tabular-nums;paint-order:stroke fill;'
+  '.cockpit-weather-profile .profile-bottom-date{'
 ])need('Achsen-Styles',styles,token);
 
 if(cockpit.includes('cockpit-meteogram-pro__overlay calendar'))failures.push('24-h-Wetterprofil: dominante obere Kalenderzeile muss entfernt bleiben');

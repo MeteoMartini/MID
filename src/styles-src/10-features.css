@@ -58,16 +58,6 @@
 .model-run-popover.app-portal-popover>strong{display:block;font-size:12px}.model-run-popover.app-portal-popover>p{margin:0;color:var(--muted)}
 
 /* v0.7.95.10 – sehr kompaktes Ensemble-Temperatur-Tooltip */
-.compact-trend-tooltip{
-  width:min(336px,calc(100vw - 24px));
-  min-width:0;
-  gap:6px;
-  padding:8px 9px;
-}
-.compact-trend-tooltip .tooltip-meta-line{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:4px 7px;align-items:baseline}
-@media(max-width:520px){
-  .compact-trend-tooltip{width:min(286px,calc(100vw - 24px));padding:7px 8px}
-}
 
 
 /* MID v0.7.95.25/26 – Modelllauf-Änderungsradar und erweiterte Funktionen */
@@ -134,10 +124,8 @@ button,input,select,[role="button"]{touch-action:manipulation}
 }
 
 /* MID v0.7.100.5 – Kompositbedienung, sichtbare Nowcast-Symbole und flüssigeres Scrollen */
-.composite-card{contain:layout paint style;isolation:isolate}
-.composite-switch.compact{grid-template-columns:auto minmax(0,1fr)!important;min-width:0!important;min-height:44px!important;padding:6px 8px!important;border-radius:12px!important;contain:layout paint style}
 .composite-switch.compact>span{min-width:0}
-.composite-switch.compact small{display:block!important;min-height:0!important;margin-top:2px!important;color:var(--muted)!important;font-size:6.6px!important;line-height:1.12!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;-webkit-line-clamp:unset!important}
+.composite-switch.compact small{color:var(--muted)!important;-webkit-line-clamp:unset!important}
 .composite-switch-icon{display:grid;place-items:center;background:color-mix(in srgb,var(--primary) 8%,var(--s2));font-size:15px;line-height:1}
 .composite-switch.active .composite-switch-icon{background:color-mix(in srgb,var(--primary) 16%,var(--s2))}
 .radarmap{contain:layout paint style;isolation:isolate;overscroll-behavior:contain}
@@ -185,7 +173,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .radar-location-marker{width:19px!important;filter:drop-shadow(0 2px 3px rgba(15,38,62,.34))!important}.radar-location-bearing::before{border-radius:2px!important}.radar-location-ring{left:2px!important;top:9px!important;width:15px!important;height:15px!important;box-shadow:0 0 0 1px #21a4eb,0 1px 3px rgba(0,0,0,.34)!important}.radar-location-ring em{width:7.5px!important;height:7.5px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.24)!important}
 .ensemble,.ensemble-chart-export,.ensemble-chart-export .chart,.ensemble-chart-export .recharts-responsive-container,.ensemble-chart-export .recharts-wrapper{min-width:0!important;width:100%!important;max-width:100%!important}.ensemble-chart-export{min-width:0;max-width:100%;contain:inline-size}.ensemble-chart-export .chart{overflow:visible}.ensemble-chart-export .charthead,.ensemble-chart-actions,.trend-chart-toolbar,.trend-legend,.rain-legend{min-width:0;max-width:100%}.ensemble-chart-export svg{max-width:100%}
 /* MID v0.8.26.5 – belastbare Recharts-3-Livegröße */
-.ensemble-responsive-chart{display:block;width:100%;height:100%;min-width:0;min-height:180px;overflow:visible}
 .ensemble-responsive-chart>.recharts-wrapper,.ensemble-responsive-chart>svg{width:100%!important;height:100%!important;min-width:0}
 @media(max-width:420px){.radar-nowcast-strip.compact .radar-nowcast-chart{grid-template-columns:32px minmax(0,1fr)}}
 
@@ -299,13 +286,8 @@ button,input,select,[role="button"]{touch-action:manipulation}
 
 /* MID v0.7.108.1 – dauerhaft lesbare Achsentitel im Ensemble-Niederschlagsdiagramm */
 .ensemble-rain-plot{
-  display:grid;
-  grid-template-columns:44px minmax(0,1fr) 52px;
   gap:6px;
-  align-items:stretch;
-  width:100%;
   height:100%;
-  min-width:0;
 }
 .ensemble-rain-chart-core{
   min-height:0;
@@ -367,13 +349,8 @@ button,input,select,[role="button"]{touch-action:manipulation}
 
 /* MID v0.7.108.2 – dauerhaft lesbare Achsentitel im Ensemble-Temperaturdiagramm */
 .ensemble-temp-plot{
-  display:grid;
-  grid-template-columns:44px minmax(0,1fr) 52px;
   gap:6px;
-  align-items:stretch;
   flex:1 1 auto;
-  width:100%;
-  min-width:0;
   min-height:0;
 }
 .ensemble-temp-chart-core{
@@ -606,7 +583,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .detail-legend-toggle:focus-visible{outline:2px solid color-mix(in srgb,var(--primary) 72%,white);outline-offset:2px}
 .detail-legend-toggle small{color:var(--muted);font-size:9px;font-weight:650}
 .detail-legend-shell .detaillegend{margin:4px 0 2px}
-.detaillegend i.pressureline{background:var(--param-pressure)!important}
 .detaillegend.interactive button:disabled{cursor:not-allowed;opacity:.3}
 .hour-tooltip-cloud-uvi b{font-variant-numeric:tabular-nums}
 @media(max-width:760px){
@@ -656,7 +632,7 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .wind-legend i.line.mean{border-top-width:2px;border-top-style:dashed}
 .wind-legend i.line.mean.wind{border-color:var(--param-wind)}
 .wind-legend i.line.mean.gust{border-color:var(--param-gust)}
-.ensemble-wind-plot{display:grid;grid-template-columns:44px minmax(0,1fr) 52px;gap:6px;align-items:stretch;flex:1 1 auto;width:100%;min-width:0;min-height:0}
+.ensemble-wind-plot{gap:6px;min-height:0}
 .ensemble-wind-chart-core{min-height:0}
 .ensemble-wind-chart-core>.recharts-responsive-container{min-width:0!important;min-height:0!important}
 .ensemble-wind-axis-title{color:var(--muted);font-size:10px;font-weight:700;line-height:1;letter-spacing:.01em;pointer-events:none;user-select:none}
@@ -698,7 +674,7 @@ button,input,select,[role="button"]{touch-action:manipulation}
 
 /* Reisewetter & Reiseplaner */
 /* v0.8.19.5 compact hourly thunder risk in the existing precipitation tile */
-.hour-tooltip-precipitation em{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hour-tooltip-precipitation em{text-overflow:ellipsis}
 .hourly-thunder-risk{display:inline-flex;align-items:center;gap:2px;font-weight:800;color:#d89a28}
 .hourly-thunder-risk.high{color:#e66b54}
 
@@ -751,9 +727,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
 
 /* MID v0.8.24.1 – lesbare diagonale Datumsachse in allen Ensemble-Diagrammen */
 .ensemble-date-axis-tick{
- fill:var(--muted);
- font-weight:700;
- letter-spacing:.01em;
  text-rendering:geometricPrecision;
  pointer-events:none;
  user-select:none;
@@ -864,7 +837,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .short-term-thunder{line-height:1.15}
 .short-term-wind small,.short-term-precip small,.short-term-precip em{line-height:1.2}
 .short-term-detail>header small{line-height:1.35}
-.short-term-detail>header button{width:36px;height:36px;min-width:36px;min-height:36px}
 .short-term-detail small{line-height:1.3}
 .short-term-detail strong{font-size:var(--mid-text-sm)}
 .nowcast-object-legend>strong{font-size:var(--mid-text-xs)}
@@ -876,7 +848,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .radarlegend.compact.collapsed .radarlegend-toggle{min-height:36px;padding:6px 8px}
 .radarlegend.compact.collapsed .radarlegend-toggle strong{font-size:var(--mid-text-xs)}
 .radarlegend.compact.collapsed .radarlegend-toggle small{font-size:var(--mid-text-micro)!important}
-.legend-active-chips em{font-size:var(--mid-text-micro);line-height:1.15}
 @media(pointer:coarse){
  .short-term-detail>header button{width:40px;height:40px;min-width:40px;min-height:40px}
  .radarlegend-toggle,.radarlegend.compact.collapsed .radarlegend-toggle{min-height:40px}

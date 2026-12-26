@@ -15,9 +15,7 @@ html[data-mid-design='next'] .forecast-cockpit.modern-workspace>footer{
  margin:0!important;
  padding:8px 14px!important;
  border:0!important;
- border-top:1px solid var(--c8-line)!important;
  border-radius:0!important;
- background:color-mix(in srgb,var(--c8-raised) 62%,transparent)!important;
  color:var(--muted)!important;
  box-shadow:none!important;
 }
@@ -92,9 +90,6 @@ html[data-mid-design='next'] .cockpit-focus-card.fourteen small{
 
 
 @media(max-width:850px){
- html[data-mid-design='next'] .forecast-cockpit.modern-workspace>footer{
-  padding:7px 10px calc(7px + env(safe-area-inset-bottom))!important;
- }
  html[data-mid-design='next'] .cockpit-focus-card.fourteen{
   grid-template-columns:1fr!important;
  }

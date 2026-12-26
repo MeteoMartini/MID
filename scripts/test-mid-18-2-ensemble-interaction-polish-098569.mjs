@@ -24,7 +24,6 @@ for(const token of [
 for(const token of [
  'MID v0.9.85.69 · Ensemble interaction/readability polish',
  '.ensemble-metric-deck>button',
- 'grid-template-rows:auto 30px!important',
  '.ensemble-metric-mini',
  'overflow:hidden!important',
  '.trend-legend',

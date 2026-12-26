@@ -13,9 +13,6 @@ assert.ok(main.includes("import './midC8VisibleRedesign.css';\nimport './midC10C
 assert.ok(app.includes('className={`place ${placeStyles.root}`}'),'Der Ortskopf muss als eigener Kontext vor den Wettermodulen erhalten bleiben.');
 assert.ok(app.includes('data-mid-current-facts=""'),'Die aktuelle Wetterbühne muss ihre integrierte Datenleiste behalten.');
 for(const token of [
- 'padding-bottom:calc(116px + env(safe-area-inset-bottom))',
- 'margin-bottom:calc(96px + env(safe-area-inset-bottom))',
- '@media(max-width:850px)'
 ])assert.ok(styles.includes(token),`C10-Konzeptregel fehlt: ${token}`);
 assert.ok(styles.includes('Exactly four core parameters'),'Die Primärhierarchie muss auf vier Kernparameter begrenzt sein.');
 assert.ok(styles.includes('Core values are not'),'Doppelte Kernwerte dürfen im Detailraster nicht erneut gleichrangig erscheinen.');

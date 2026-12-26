@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {readPresentationEntrySources} from './lib/presentationEntrySources.mjs';
 import {readAppFeatureSources} from './lib/appFeatureSources.mjs';
 import assert from 'node:assert/strict';
@@ -49,7 +50,7 @@ assert.ok(app.includes("label:'Ab jetzt',module:'short-term'")&&app.includes("'A
 assert.ok(app.includes('<WeatherWorkspace id="current-weather-metrics" className="current-weather-metrics" layout="metrics" hidden={!metricsOpen}')&&app.includes('Weitere aktuelle Werte')&&app.includes('Atmosphäre, Umwelt & Astronomie'),'Aktuell-Mehrbereich braucht eine klare visuelle Informationshierarchie.');
 assert.ok(currentMoreTrend.includes('#current-weather-metrics')&&currentMoreTrend.includes('.current-more-head')&&currentMoreTrend.includes('grid-template-columns:repeat(2,minmax(0,1fr))'),'Aktuell-Mehrbereich muss als kompakter responsiver Informationsbereich gestaltet sein.');
 assert.ok(app.includes('quickTapStart')&&app.includes('quickTapEnd')&&app.includes('Reihenfolge unter Favoriten verwalten ändern'),'Favoritenleiste muss Touch-Taps zuverlässig behandeln und Sortierung ausschließlich in die Verwaltung verweisen.');
-assert.ok(favoriteLogoSquares.includes('min-height:44px!important')&&favoriteLogoSquares.includes('touch-action:pan-x!important'),'Favoritenkarten brauchen ein vollwertiges Touchziel und horizontales Scrollen ohne Tap-Verlust.');
+assert.ok(/\.header-favorites \.favorite-bubbles>button\{[^}]*min-height:44px!important/.test(readFileSync('src/midC18ResponsivePolish.css','utf8'))&&favoriteLogoSquares.includes('touch-action:pan-x!important'),'Favoritenkarten brauchen ein vollwertiges Touchziel und horizontales Scrollen ohne Tap-Verlust.');
 assert.ok(favoriteLogoSquares.includes('background:transparent!important')&&favoriteLogoSquares.includes('object-fit:contain!important'),'MID-Logo muss transparent und unverzerrt eingebettet bleiben.');
 assert.ok(renderer.includes("SUN_CELL_SHADES")&&renderer.includes("CLOUD_CELL_SHADES"),'Wetterquadrate brauchen erkennbare Sonnen-/Bewölkungsabstufungen aus derselben Skybar-Stufe.');
 assert.ok(!renderer.includes("cell.state==='clear-night'&&!base&&!precip?<circle"),'Unklare Punktkodierung für klare Nacht darf nicht mehr gerendert werden.');

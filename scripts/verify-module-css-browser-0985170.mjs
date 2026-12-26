@@ -114,12 +114,12 @@ try{
    for(const item of [current,reference].filter(Boolean)){await item.page.getByLabel('Widget-Darstellung',{exact:true}).selectOption(view);if(view==='curve')await item.page.locator('.seven-day-temperature-quantiles').waitFor();}
    if(view==='curve'&&!reference){
     const page=current.page,strip=()=>page.locator('.seven-day-curve-skybar');
-    await page.getByRole('checkbox',{name:'Skybar',exact:true}).check();
+    await page.getByRole('checkbox',{name:'Wetterstreifen',exact:true}).check();
     const fullBand=await strip().innerHTML();
     for(const rain of [false,true])for(const sun of [false,true])for(const sky of [false,true]){
      await page.getByRole('checkbox',{name:'Niederschlag',exact:true}).setChecked(rain);
      await page.getByRole('checkbox',{name:'Sonnenstunden',exact:true}).setChecked(sun);
-     await page.getByRole('checkbox',{name:'Skybar',exact:true}).setChecked(sky);
+     await page.getByRole('checkbox',{name:'Wetterstreifen',exact:true}).setChecked(sky);
      assert.equal(await page.locator('.seven-day-curve-rain-row').count(),rain?1:0);
      assert.equal(await page.locator('.seven-day-curve-sun-row').count(),sun?1:0);
      assert.equal(await strip().count(),sky?1:0);

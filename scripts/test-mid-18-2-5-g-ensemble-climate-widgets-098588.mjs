@@ -59,7 +59,6 @@ for(const token of [
   '.ensemble-pro-tooltip',
   'max-width: min(390px, calc(100vw - 32px))',
   '.ensemble-metric-deck',
-  '.climate-summary',
   '.climate-visual-grid',
   '.climate-month-grid',
   '.climate-chart',

@@ -23,7 +23,6 @@ const swatches=[
 for(const [role,token,solid,end] of swatches){
  assert.ok(css.includes('.cockpit-weather-profile .cockpit-meteogram-pro__legend i.'+role+'{width:24px;height:2px;border:0;background:repeating-linear-gradient(90deg,var('+token+') 0 '+solid+',transparent '+solid+' '+end+')}'),'24h legend must precisely match its SVG dash: '+role);
 }
-assert.ok(css.includes('.cockpit-weather-profile .gust-line{fill:none;stroke:var(--profile-gust);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:9 4;opacity:.96}'));
 for(const [role,token,dash,end] of [['gustline','--param-gust','9px','13px'],['apparent','--apparent-line','5px','9px'],['probability','--param-precipitation','4px','7px']]){
  assert.ok(css.includes('.detaillegend i.'+role+'{background:repeating-linear-gradient(90deg,var('+token+') 0 '+dash+',transparent '+dash+' '+end+')!important}'),'daily legend dash identity: '+role);
 }

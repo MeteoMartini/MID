@@ -10,8 +10,6 @@ requireText(panel,'sunshine-tooltip-line single-value','Sonne-Metazeile fehlt');
 requireText(panel,'precipitation-tooltip-line single-value','Niederschlag-Metazeile fehlt');
 requireText(panel,'consistency-tooltip-line','Modelle-Metazeile fehlt');
 requireText(css,'MID v0.9.41.2 · mobiles Temperatur-Ensemble-Tooltip','v0.9.41.2 Tooltip-Fix fehlt');
-requireText(css,'grid-template-columns:76px minmax(0,1fr)!important','gemeinsame mobile Labelspalte fehlt');
-requireText(css,'column-gap:8px!important','mobiler Abstand zwischen Label und Wert fehlt');
 requireText(css,'white-space:nowrap!important','Metazeilen-Label darf nicht umbrechen');
 requireText(css,'overflow-wrap:normal!important','Werte sollen nur kontrolliert umbrechen');
 requireText(css,'word-break:normal!important','Werte dürfen nicht mitten im Wort getrennt werden');

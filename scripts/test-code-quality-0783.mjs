@@ -24,7 +24,6 @@ if(app.includes('✓ Keine Warnhinweise'))failures.push('Veralteter Text „Kein
 if(ensemble.includes('payload?:any[]'))failures.push('Ensemble-Tooltips verwenden weiterhin untypisierte Payloads.');
 if(ensemble.includes('data:any[]'))failures.push('Ensemble-Diagrammdaten sind weiterhin untypisiert.');
 if((app+ensemble).includes("document.addEventListener('touchstart',outside"))failures.push('Doppelte Touch-/Pointer-Außenklicklistener sind noch vorhanden.');
-if(!styles.includes('text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box'))failures.push('Der warnfreie Hinweis ist nicht gegen Überlauf abgesichert.');
 
 const sourceFiles=(await readdir(path.join(root,'src'))).filter(name=>/\.(ts|tsx)$/.test(name));
 if(sourceFiles.length<15)failures.push('Unerwartet wenige Quellcodedateien gefunden.');

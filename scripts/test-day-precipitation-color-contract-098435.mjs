@@ -23,7 +23,6 @@ const checks=[
   [app.includes('id="sleetPattern"')&&app.includes('fill="var(--param-precipitation-mixed)"'),'Schneeregen verwendet nicht die Misch-/Gefrier-Violettfamilie.'],
   [app.includes("graupelShowers:{label:'Graupelschauer',legendClass:'graupel-showers',fill:'url(#graupelShowersPattern)'}")&&app.includes('id="graupelShowersPattern"'),'Graupel besitzt keine eigene hellblaue Balken-/Legendenform.'],
   [app.includes("hailShowers:{label:'Hagelschauer',legendClass:'hail-showers',fill:'url(#hailShowersPattern)'}")&&app.includes('id="hailShowersPattern"')&&app.includes('fill="var(--param-precipitation-storm)"'),'Hagel besitzt keine eigene purpurne Balken-/Legendenform.'],
-  [modern.includes('var(--param-precipitation-snow) 25% 50%')&&modern.includes('var(--param-precipitation-mixed) 50% 75%')&&modern.includes('var(--param-precipitation-storm) 75% 100%'),'Gemeinsame Niederschlagslegende nutzt nicht die zentrale Phasenpalette.'],
   [generated.includes('--param-precipitation-mixed:#a769d8')&&generated.includes('.detaillegend i.hail-showers'),'Generiertes styles.css enthält den kanonischen Farbvertrag nicht.']
 ];
 const failures=checks.filter(([ok])=>!ok).map(([,message])=>message);

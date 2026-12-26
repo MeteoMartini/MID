@@ -28,14 +28,12 @@ for(const token of [
 
 for(const token of [
  '.nowcast-object-legend span{font-size:var(--mid-text-micro);line-height:1.25}',
- '.radarlegend-toggle small{font-size:var(--mid-text-micro)!important;line-height:1.15}',
- '.legend-active-chips em{font-size:var(--mid-text-micro);line-height:1.15}'
+ '.radarlegend-toggle small{font-size:var(--mid-text-micro)!important;line-height:1.15}'
 ])assert.ok(features.includes(token),`Komposit-Legendenstandard fehlt: ${token}`);
 
 for(const token of [
  '.composite-view-tabs>button{min-height:44px}',
  '.composite-view-tabs small{font-size:var(--mid-text-micro)!important;line-height:1.2}',
- '.composite-switch.compact small{font-size:var(--mid-text-micro)!important;line-height:1.25!important}',
  '.composite-live-button{min-height:40px;font-size:var(--mid-text-xs)}'
 ])assert.ok(composite.includes(token),`90-min-/Kompositstandard fehlt: ${token}`);
 

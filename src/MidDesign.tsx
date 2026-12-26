@@ -29,6 +29,4 @@ export type MidTimelineFrame={id:string;label:string;detail?:string;phase?:'obse
 
 export type MidLayerChip={id:string;label:string;active?:boolean;disabled?:boolean;loading?:boolean};
 
-export function MidInsight({eyebrow='MID Analyse',title,children,source,className=''}:{eyebrow?:string;title:string;children:ReactNode;source?:ReactNode;className?:string}){return <section className={`mid-insight${className?` ${className}`:''}`}><header><small>{eyebrow}</small><strong>{title}</strong></header><p>{children}</p>{source?<footer>{source}</footer>:null}</section>}
-
 export function MidForecastRow({className='',children,...props}:{className?:string;children:ReactNode}&HTMLAttributes<HTMLDivElement>){return <div {...props} className={`mid-forecast-row${className?` ${className}`:''}`}>{children}</div>}

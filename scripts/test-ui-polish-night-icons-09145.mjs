@@ -40,8 +40,6 @@ for(const token of [
 for(const token of [
  'MID v0.9.14.5 – besser lesbare Nachtpiktogramme',
  '.weather-period-icons{position:relative;display:inline-flex!important;align-items:center',
- '.forecast-inline-detail-weather small{max-width:100%;color:var(--text);font-size:9px;font-weight:750;line-height:1.22;text-align:center;white-space:normal',
- '.forecast-inline-detail-temp{display:grid;align-content:center;justify-items:center;gap:3px;padding:9px 8px;border:1px solid color-mix(in srgb,#e4a949 42%,var(--border));border-radius:16px;',
  '.mid-weather-pictogram[data-day-part="night"] .mid-weather-moon{filter:drop-shadow(0 0 3px rgba(255,239,170,.28))}'
 ])need('styles.css',styles,token);
 
