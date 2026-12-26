@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {regressionSuite} from './regression-suite.mjs';
-import {REGRESSION_CORE_SUBSHARDS,REGRESSION_CORE_BALANCE_SWAPS,REGRESSION_CORE_STABLE_ADDITIONS,REGRESSION_SHARD_NAMES,regressionCoreSubshards,regressionShard,regressionShardPlan} from './regression-shards.mjs';
+import {REGRESSION_CORE_SUBSHARDS,REGRESSION_CORE_PLACES,REGRESSION_SHARD_NAMES,regressionCoreShard,regressionCoreSubshards,regressionShard,regressionShardPlan} from './regression-shards.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const file='scripts/test-core-regression-isolated-matrix-0985354.mjs';
@@ -28,41 +29,27 @@ assert.equal(actual.length,full.length,'All core tests must execute once across 
 assert.equal(keys.size,full.length,'No test may be executed by two Core jobs.');
 assert.deepEqual([...keys].sort(),[...full].sort(),'Missing core tests are a release blocker.');
 assert.equal(actual.filter(name=>name==='test-core-regression-isolated-matrix-0985354.mjs').length,1);
-// The original modulo partition remains the independent reference. Verify
-// precisely the three evidence-bound swaps, unchanged per-shard counts, and
-// complete one-to-one test inventory. Any missing/renamed test fails closed.
-const expectedSwaps=[
- {slow:'test-compact-profile-location-0985235.mjs',destination:'core-1/4',light:'test-mid-original-dwd-weather-profile-09310.mjs'},
- {slow:'test-favorites-profile-0985242.mjs',destination:'core-1/4',light:'test-pollen-compact-dwd-levels-0985129.mjs'},
- {slow:'test-module-css-consolidation-0985170.mjs',destination:'core-4/4',light:'test-mid-weather-profile-axes-09322.mjs'},
-];
-assert.deepEqual(REGRESSION_CORE_BALANCE_SWAPS,expectedSwaps,'Only the independently reviewed three cost-balancing swaps are authorized.');
-assert.deepEqual(REGRESSION_CORE_STABLE_ADDITIONS,[
- {test:'test-current-moisture-0985462.mjs',destination:'core-4/4'},
- {test:'test-codeql-4393-pin-0985475.mjs',destination:'core-1/4'},
- {test:'test-current-surroundings-temperature-0985476.mjs',destination:'core-4/4'},
- {test:'test-lazy-notifications-settings-0985482.mjs',destination:'core-1/4'},
- {test:'test-lazy-optional-settings-0985483.mjs',destination:'core-1/4'},
- {test:'test-deferred-mountain-css-0985483.mjs',destination:'core-3/4'},
- {test:'test-startup-asset-evidence-0985482.mjs',destination:'core-3/4'},
- {test:'test-startup-js-gate-0985482.mjs',destination:'core-4/4'},
- {test:'test-css-ownership-0985484.mjs',destination:'core-3/4'}
-],'New approved regressions must run exactly once in qualified mandatory Core jobs without shifting historical allocations');
-const additions=new Set(REGRESSION_CORE_STABLE_ADDITIONS.map(row=>row.test));
-const previous=full.filter(name=>!additions.has(name));
-const expected=Object.fromEntries(REGRESSION_CORE_SUBSHARDS.map((name,index)=>[name,previous.filter((_,i)=>i%REGRESSION_CORE_SUBSHARDS.length===index)]));
-for(const {slow,destination,light} of expectedSwaps){
- const overloaded=expected['core-2/4'],spare=expected[destination],sourceIndex=overloaded.indexOf(slow),destIndex=spare.indexOf(light);
- assert.notEqual(sourceIndex,-1,'Original slow test must belong to core-2/4: '+slow);
- assert.notEqual(destIndex,-1,'Lightweight donor must belong to original destination: '+light);
- overloaded[sourceIndex]=light;spare[destIndex]=slow;
+// Membership depends only on a test's own name. Compare with an independent
+// calculation, then prove that inventory changes never move another test.
+const places=Object.entries(REGRESSION_CORE_PLACES);
+for(const [name,shard] of places){
+ assert.ok(full.includes(name),'Measured place for a missing test: '+name);
+ assert.ok(REGRESSION_CORE_SUBSHARDS.includes(shard),'Unknown Core job: '+shard);
 }
-for(const {test,destination} of REGRESSION_CORE_STABLE_ADDITIONS)expected[destination].push(test);
-for(const [index,name] of REGRESSION_CORE_SUBSHARDS.entries()){
- assert.deepEqual(parts[name],expected[name].sort(),'Shard membership or deterministic execution order drift: '+name);
- assert.equal(parts[name].length,previous.filter((_,i)=>i%REGRESSION_CORE_SUBSHARDS.length===index).length+REGRESSION_CORE_STABLE_ADDITIONS.filter(x=>x.destination===name).length,'Balancing and new scientific regression must preserve per-shard test counts: '+name);
+const expectedShard=name=>REGRESSION_CORE_PLACES[name]??'core-'+(Number.parseInt(createHash('sha256').update(name).digest('hex').slice(0,8),16)%4+1)+'/4';
+for(const name of REGRESSION_CORE_SUBSHARDS){
+ assert.deepEqual(parts[name],full.filter(test=>expectedShard(test)===name).sort(),'Shard membership or deterministic execution order drift: '+name);
  assert.ok(parts[name].length>0,`Core subshard empty: ${name}`);
 }
+const shardOf=partition=>new Map(Object.entries(partition).flatMap(([shard,names])=>names.map(name=>[name,shard])));
+const before=shardOf(parts),unplaced=full.filter(name=>!Object.hasOwn(REGRESSION_CORE_PLACES,name));
+for(const changed of [full.filter(name=>!unplaced.slice(0,7).includes(name)),['test-000-new.mjs',...full],[...full,'test-zzz-new.mjs']]){
+ const after=shardOf(regressionCoreSubshards(changed));
+ assert.equal(after.size,changed.length,'Every remaining or added test keeps exactly one Core job');
+ for(const [name,shard] of after)if(before.has(name))assert.equal(shard,before.get(name),'Inventory change moved an unrelated test: '+name);
+}
+assert.throws(()=>regressionCoreSubshards(full.filter(name=>name!==places[0][0])),/unknown tests/,'A retired test must also release its measured place');
+assert.equal(regressionCoreShard(places[0][0]),places[0][1]);
 // New scientific programs run through existing required wrappers. Keep the
 // promoted planner and its top-level inventory unchanged; the static imports
 // execute the complete programs and propagate every failure to the same shard.
@@ -74,12 +61,12 @@ function mandatoryStaticImport(source,target){
  return imports.length===1&&!imports[0].importClause;
 }
 const requiredPrograms=[
- ['test-current-shortterm-temperature-consistency-095340.mjs','verify-current-utci-caller-admission.mjs','core-1/4'],
- ['test-openmeteo-update-audit-09540.mjs','verify-current-utci-query-contract.mjs','core-3/4'],
- ['test-cockpit-shortterm-insight-09171.mjs','verify-shortterm-utci-provenance.mjs','core-4/4'],
+ ['test-current-shortterm-temperature-consistency-095340.mjs','verify-current-utci-caller-admission.mjs'],
+ ['test-openmeteo-update-audit-09540.mjs','verify-current-utci-query-contract.mjs'],
+ ['test-cockpit-shortterm-insight-09171.mjs','verify-shortterm-utci-provenance.mjs'],
 ];
-for(const [wrapper,program,shard] of requiredPrograms){
- assert.equal(parts[shard].filter(name=>name===wrapper).length,1,'The established scientific wrapper remains mandatory exactly once: '+wrapper);
+for(const [wrapper,program] of requiredPrograms){
+ assert.equal(actual.filter(name=>name===wrapper).length,1,'The established scientific wrapper remains mandatory exactly once: '+wrapper);
  assert.ok(!tests.includes(program),'Verifier must not become a second top-level regression: '+program);
  const source=await readFile(path.join(root,'scripts',wrapper),'utf8'),target='./'+program,statement="import '"+target+"';";
  assert.ok(mandatoryStaticImport(source,target),'Complete scientific verifier requires one unconditional static import: '+program);
