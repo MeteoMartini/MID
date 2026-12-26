@@ -63,7 +63,7 @@ jobs:
         run: python qa_icon_v1_originals.py "$RUNNER_TEMP/icon"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Read every produced field with the app validators

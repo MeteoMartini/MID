@@ -27,7 +27,8 @@ async function syncNativeStatusBar(dark:boolean){
  if(!isMidNativeRuntime())return;
  const{StatusBar,Style}=await import('@capacitor/status-bar');
  await StatusBar.setOverlaysWebView({overlay:false}).catch(()=>undefined);
- await StatusBar.setStyle({style:dark?Style.Light:Style.Dark}).catch(()=>undefined);
+ // Style names the background: Dark = light text on a dark surface.
+ await StatusBar.setStyle({style:dark?Style.Dark:Style.Light}).catch(()=>undefined);
 }
 
 export async function startMidNativeRuntimeBridge(){

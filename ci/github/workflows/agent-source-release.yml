@@ -50,7 +50,7 @@ jobs:
       - name: Node.js 22 für Review-Readback
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
 
       - name: Source und A/B vor jeder Schreibberechtigung zusammenführen
         id: wakeup
@@ -399,7 +399,7 @@ jobs:
         if: steps.pr.outputs.eligible == 'true' && steps.pr.outputs.already_merged == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
 
       - name: Bewährten MID-Installer explizit starten
         if: steps.pr.outputs.eligible == 'true'
