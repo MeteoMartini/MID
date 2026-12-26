@@ -14,7 +14,6 @@ html[data-mid-design='next']{
 /* Shared labels and metadata: readable, less mechanical. */
 html[data-mid-design='next'] :is(
  .mid-data-status small,
- .mid-insight small,
  .forecast-date small,
  .forecast-meta small,
  .warnings-hybrid-head small,
@@ -31,7 +30,6 @@ html[data-mid-design='next'] :is(
 
 html[data-mid-design='next'] :is(
  .mid-data-status b,
- .mid-insight footer,
  .cockpit-footer-info,
  .forecast-source-diagnostics>summary
 ){
@@ -41,7 +39,6 @@ html[data-mid-design='next'] :is(
 }
 
 html[data-mid-design='next'] :is(
- .mid-insight p,
  .precip-now-info
 ){
  font-size:var(--mid18-text-body)!important;
@@ -59,11 +56,6 @@ html[data-mid-design='next'] :is(
  letter-spacing:-.012em!important;
 }
 
-html[data-mid-design='next'] .mid-insight strong{
- font-size:.875rem!important;
- line-height:1.25!important;
- letter-spacing:-.008em!important;
-}
 
 /* Controls and chips: compact but not tiny. */
 html[data-mid-design='next'] :is(
@@ -114,7 +106,6 @@ html[data-mid-design='next'] .warning-event-main strong{
 /* Reduce shouty all-caps feeling while keeping semantic eyebrows. */
 html[data-mid-design='next'] :is(
  .mid-data-status small,
- .mid-insight small,
  .forecast-date small,
  .warnings-hybrid-head small,
  .warning-event-tab-head small,
