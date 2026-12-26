@@ -43,7 +43,7 @@ const expectedDev={
  vite:'8.4.5',
  '@vitejs/plugin-react':'6.3.1',
 };
-const lockedVersion=(name,declared)=>name==='typescript-strada'?'6.0.3':name==='lucide-react'?'1.94.0':name==='@types/react'?'19.3.4':declared.replace(/^\^/,'');
+const lockedVersion=(name,declared)=>name==='typescript-strada'?'6.0.3':name==='lucide-react'?'1.95.0':name==='@types/react'?'19.3.4':declared.replace(/^\^/,'');
 for(const [name,version] of Object.entries(expected)){
  if(pkg.dependencies?.[name]!==version)failures.push(`${name}: Stable-Vertrag ${version}, package.json ${pkg.dependencies?.[name]??'fehlt'}`);
  const locked=lock.packages?.[`node_modules/${name}`]?.version, want=lockedVersion(name,version);
@@ -84,4 +84,4 @@ const vite=await readFile(new URL('../vite.config.ts',import.meta.url),'utf8');
 for(const token of ["minify:'oxc'","cssMinify:'lightningcss'",'rolldownOptions','codeSplitting'])if(!vite.includes(token))failures.push(`Vite-8-Vertrag fehlt: ${token}`);
 for(const deprecated of ["minify:'esbuild'","cssMinify:'esbuild'",'rollupOptions','manualChunks'])if(vite.includes(deprecated))failures.push(`Deprecated Vite-Pfad ist noch aktiv: ${deprecated}`);
 if(failures.length){console.error('MID-Abhängigkeits-Upgrade-Policy verletzt:\n- '+failures.join('\n- '));process.exit(1)}
-console.log('Dependency-Policy geprüft: React 19.3.1, Recharts 3.11.3, Lucide 1.94.0, MapLibre 6.23.1, TypeScript 7.1.2 sowie Vite 8.4.5/plugin-react 6.3.1 sind reproduzierbar geschützt.');
+console.log('Dependency-Policy geprüft: React 19.3.1, Recharts 3.11.3, Lucide 1.95.0, MapLibre 6.23.1, TypeScript 7.1.2 sowie Vite 8.4.5/plugin-react 6.3.1 sind reproduzierbar geschützt.');
