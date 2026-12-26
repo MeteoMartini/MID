@@ -14,9 +14,9 @@ ungünstigster Wert oder einzelne Stunde, Verlauf am gewählten oder angetippten
 |---|---|---|
 | Untergrenze | CEILING − HSURF, über Grund, abgerundet | Colour State: 200/300/700/1500/2500 ft (RED, AMB, YLO, GRN, WHT, BLU) |
 | Nebel | WW 45/48 | laut Definition Sicht unter 1 km; gewertet als RED, schraffiert |
-| Gewitter, gefrierender Regen | WW 17, 95–99; 56, 57, 66, 67 | ja/nein |
-| Vereisung | QC auf 45 Modellflächen bis 24.500 ft, T aus Druckflächen, HHL | unterkühltes Wasser ab 0,05/0,2/0,5 g/m³ mit Unter- und Obergrenze |
-| Böen | VMAX_10M, Höchstwert der Stunde davor | 28/34/48/56 kt (Bft 7, 8, 10, 11) |
+| Gewitter, gefrierender Regen | WW 17, 95–99; 56, 57, 66, 67 | siehe unten |
+| Vereisung | QC auf 45 Modellflächen bis 24.500 ft, T aus Druckflächen, HHL | unterkühltes Wasser, Stufen siehe unten, mit Unter- und Obergrenze |
+| Böen | VMAX_10M, Höchstwert der Stunde davor | 28/34/48 kt (Bft 7, 8, 10) |
 
 `CEILING` = Geländehöhe + 16.000 m bedeutet „keine“. Fehlende Zellen bleiben `null` und werden schraffiert, nie als „frei“ gezeigt.
 
@@ -40,4 +40,21 @@ aus; bei knappem Speicherbudget entfallen die fernsten Termine zuerst.
 - Grenzen und Bezug auf die Hauptwolkenuntergrenze (ab 5/8) wie beim GeoInfoDienst der Bundeswehr, DWD-Broschüre METAR/TREND/TAF. Der britische Colour State zählt schon ab 3/8 und teilt YLO; das Modellfeld passt zur deutschen Fassung.
 - Der vollständige Colour State braucht die Sichtweite. VIS fehlt im DWD-Angebot für ICON-D2, ICON-D2-RUC und ICON-EU (geprüft 26.12.2026). Die Karte nennt deshalb die Einschränkung: Der echte Zustand kann schlechter sein, nie besser.
 - Nebel unter 1 km kann AMB oder RED sein. Gewertet wird die ungünstigere Stufe. BLU+ (ab 20.000 ft) ist nicht ableitbar, das Feld endet bei 10.000 ft.
-- Farbtöne rechnerisch auf Abstand bei Rot-, Grün- und Blauschwäche gewählt: kleinster Farbabstand ΔE76 24. Böen nutzen dieselbe Skala (YLO, AMB, RED, dunkelrot) an den unveränderten DWD-Stufen.
+- Farbtöne rechnerisch auf Abstand bei Rot-, Grün- und Blauschwäche gewählt: kleinster Farbabstand ΔE76 24.
+
+## Gefahren in LGT, MOD und SEV (26.12.2026)
+Auftrag des Projekteigentümers. Eine Farbskala für alle Gefahren wie in den Vereisungskarten des DWD (ADWICE): LGT grün, MOD gelb, SEV rot.
+
+| Gefahr | LGT | MOD | SEV | Grundlage |
+|---|---|---|---|---|
+| Vereisung in Wolken (unterkühltes Wasser) | 0,1 g/m³ | 0,6 g/m³ | 1,2 g/m³ | Vorhersageskala, wiedergegeben in FAA AR-01/91 |
+| Böen am Boden | 28 kt | 34 kt | 48 kt | DWD: Windböen, Sturmböen, schwere Sturmböen |
+| Gewitter (WW 17, 95–99) | – | – | immer | ICAO: starke Vereisung und Turbulenz sind mitgemeint |
+| Gefrierender Regen (WW 66, 67) | – | – | immer | ADWICE setzt dieses Szenario stets auf SEV |
+| Gefrierender Niesel (WW 56, 57) | – | leicht | mäßig, stark | eigene Festlegung |
+
+- Die bisherigen Stufen 0,05/0,2/0,5 g/m³ entfallen; 0,05 bis unter 0,1 g/m³ steht in der Tabelle als „Spuren“.
+- Verteilung im Lauf 26.12., 09 UTC (9 Termine, alle Gitterpunkte): ab 0,1 g/m³ 12,6 %, ab 0,6 g/m³ 2,7 %, ab 1,2 g/m³ 0,1 %.
+- Grenze: Modelle können den Wassergehalt unterschätzen, und große Tropfen fehlen in dieser Größe. Starke Vereisung ist auch unter 1,2 g/m³ möglich. Kein Vergleich mit Pilotenmeldungen.
+- Große MOD- und SEV-Gebiete tragen einen Namen, etwa „MOD ICE + GUST“ (Blöcke von rund 45 km, ab acht zusammenhängenden). Kleinere bleiben nur farbig.
+- Kartenbasis: Küsten, Grenzen, Flüsse und Orte aus denselben Vektorkacheln wie die Umfeldkarte (`UnifiedVectorReference`), vorher vereinfachte Natural-Earth-Grenzen.

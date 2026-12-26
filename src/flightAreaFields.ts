@@ -23,19 +23,33 @@ export const COLOUR_STATES=[
  {code:'RED',below:2,label:'unter 200 ft',color:'#c0141f',ink:'#fff'},{code:'AMB',below:3,label:'200 bis unter 300 ft',color:'#e8790c',ink:'#10202e'},
  {code:'YLO',below:7,label:'300 bis unter 700 ft',color:'#f7d417',ink:'#10202e'},{code:'GRN',below:15,label:'700 bis unter 1500 ft',color:'#5cc26a',ink:'#10202e'},
  {code:'WHT',below:25,label:'1500 bis unter 2500 ft',color:'#f7f9fb',ink:'#10202e'},{code:'BLU',below:Infinity,label:'ab 2500 ft oder keine',color:'#2a5fc4',ink:'#fff'}] as const;
-const [RED,AMB,YLO]=COLOUR_STATES;
+const [RED,,YLO,GRN]=COLOUR_STATES;
 /** Fog means visibility below 1 km, so AMB at best: rated RED, striped so that it stays recognisable. */
 export const FOG={label:'Nebel (Sicht unter 1 km), gewertet als RED',cell:'fog',color:'#5a0a12',swatch:`repeating-linear-gradient(135deg,#5a0a12 0 2px,${RED.color} 2px 6px)`};
-/** DWD's warning steps for gusts: Bft 7, 8, 10 and 11. */
-export const GUST_CLASSES=[{from:28,color:YLO.color},{from:34,color:AMB.color},{from:48,color:RED.color},{from:56,color:'#5a0a12'}] as const;
-/** Greatest supercooled cloud water in the column, g/m³ times 100. */
-export const ICING_CLASSES=[{from:5,label:'ab 0,05 g/m³',color:'#a6cdfa'},{from:20,label:'ab 0,2 g/m³',color:'#4a8de8'},{from:50,label:'ab 0,5 g/m³',color:'#1b449f'}] as const;
-export const FREEZING_COLOR='#d6266b',THUNDER_COLOR=significantWeatherStyle(95)?.color??'#eb4ff0';
-const isFog=(code:number|null)=>code===45||code===48,isFreezing=(code:number|null)=>code!==null&&[56,57,66,67].includes(code),isThunder=(code:number|null)=>code!==null&&[17,95,96,97,99].includes(code);
+/** One severity scale for every hazard, in the colours of DWD's icing charts (LGT green, MOD yellow, SEV red). */
+export const SEVERITIES=[{...GRN,code:'LGT'},{...YLO,code:'MOD'},{...RED,code:'SEV'}] as const;
+export type HazardKind=Exclude<FlightHazardId,'all'>;
+/** Lower limits for LGT, MOD and SEV. Gusts in kt: DWD's Windböen, Sturmböen, schwere Sturmböen. Icing: greatest
+ * supercooled cloud water in g/m³ times 100, forecaster scale quoted in FAA AR-01/91; aircraft type and droplet size decide the real effect. */
+const LIMITS={gust:[28,34,48],icing:[10,60,120]} as const;
+/** ICAO: a thunderstorm implies severe icing and turbulence. DWD ADWICE: freezing rain is always severe icing.
+ * Light freezing drizzle is MID's own MOD. */
+export const HAZARD_INFO:Record<HazardKind,{short:string;legend:string}>={
+ thunder:{short:'TS',legend:'TS Gewitter: immer SEV'},
+ freezing:{short:'FZ',legend:'FZ gefrierender Niederschlag: Regen SEV, leichter Niesel MOD'},
+ icing:{short:'ICE',legend:'ICE Vereisung in Wolken: LGT ab 0,1 · MOD ab 0,6 · SEV ab 1,2\u00a0g/m³'},
+ gust:{short:'GUST',legend:'GUST Böen am Boden: LGT ab 28 · MOD ab 34 · SEV ab 48\u00a0kt'}};
+const isFog=(code:number|null)=>code===45||code===48;
 /** Colour state from ceiling and fog; undefined without a value. */
 export const colourState=(ceiling:number|null|undefined,weather:number|null|undefined)=>isFog(weather??null)?RED:ceiling===null||ceiling===undefined?undefined:COLOUR_STATES.find(s=>ceiling<s.below);
-const level=(classes:readonly {from:number}[],value:number|null)=>value===null?0:classes.filter(c=>value>=c.from).length;
-export const gustLevel=(value:number|null)=>level(GUST_CLASSES,value),icingLevel=(value:number|null)=>level(ICING_CLASSES,value);
+/** 0 none, 1 LGT, 2 MOD, 3 SEV. The value is the weather code for thunder and freezing precipitation. */
+function severityLevel(kind:HazardKind,value:number|null|undefined){
+ if(value===null||value===undefined)return 0;
+ if(kind==='thunder')return [17,95,96,97,99].includes(value)?3:0;
+ if(kind==='freezing')return value===56?2:[57,66,67].includes(value)?3:0;
+ return LIMITS[kind].filter(limit=>value>=limit).length;
+}
+export const hazardSeverity=(kind:HazardKind,value:number|null|undefined)=>SEVERITIES[severityLevel(kind,value)-1];
 
 function admitted(model:SynopticModel,frames:SynopticFrame[]|undefined,prefix:'fa'|'fi'){
  const run=Date.parse(model.run);
@@ -84,17 +98,43 @@ export function conditionCells(hours:FlightHour[]):(string|null)[]{
   return fog?FOG.cell:colourState(worst,null)?.color??null;
  });
 }
-/** '' = none of the shown hazards in the model, null = no data. In the overview the strongest class wins. */
-export function hazardCells(hours:FlightHour[],icing:FlightIcing[],hazard:FlightHazardId):(string|null)[]{
- const size=hours[0]?.weather.length??icing[0]?.water.length??0,show=(id:FlightHazardId)=>hazard==='all'||hazard===id;
- return Array.from({length:size},(_,i)=>{
-  let known=false,thunder=false,freezing=false,gust=0,ice=0;
-  for(const h of hours){const code=h.weather[i];if(show('thunder')||show('freezing')){if(code!==null)known=true;thunder||=show('thunder')&&isThunder(code);freezing||=show('freezing')&&isFreezing(code)}if(show('gust')){if(h.gust[i]!==null)known=true;gust=Math.max(gust,gustLevel(h.gust[i]))}}
-  if(show('icing'))for(const f of icing){if(f.water[i]!==null)known=true;ice=Math.max(ice,icingLevel(f.water[i]))}
-  if(!known)return null;
-  // Thunder and freezing rain first; then the higher class, at a tie the gust.
-  return thunder?THUNDER_COLOR:freezing?FREEZING_COLOR:gust&&gust>=ice?GUST_CLASSES[gust-1].color:ice?ICING_CLASSES[ice-1].color:'';
+const KINDS:HazardKind[]=['thunder','freezing','icing','gust'];
+/** Strongest severity per cell over all given hours and the hazards that reach it (bits in the order of KINDS); -1 = no data. */
+export function hazardField(hours:FlightHour[],icing:FlightIcing[],hazard:FlightHazardId){
+ const size=hours[0]?.weather.length??icing[0]?.water.length??0,levels=new Int8Array(size).fill(-1),kinds=new Uint8Array(size);
+ KINDS.forEach((kind,k)=>{
+  if(hazard!=='all'&&hazard!==kind)return;
+  for(const values of kind==='icing'?icing.map(f=>f.water):hours.map(h=>kind==='gust'?h.gust:h.weather))for(let i=0;i<size;i++){
+   const value=values[i];if(value===null)continue;const found=severityLevel(kind,value);if(found>levels[i]){levels[i]=found;kinds[i]=1<<k}else if(found===levels[i])kinds[i]|=1<<k
+  }
  });
+ return {levels,kinds};
+}
+type HazardField=ReturnType<typeof hazardField>;
+/** '' = none of the shown hazards in the model, null = no data. */
+export const hazardColours=(field:HazardField)=>Array.from(field.levels,v=>v<0?null:v?SEVERITIES[v-1].color:'');
+export const hazardCells=(hours:FlightHour[],icing:FlightIcing[],hazard:FlightHazardId)=>hazardColours(hazardField(hours,icing,hazard));
+/** Names for the large MOD and SEV areas, as on a significant weather chart, which leaves LGT out: blocks of about 45 km with mostly one severity,
+ * joined to areas of at least eight blocks, named after the hazards that cover a third of them. Smaller ones stay colour only. */
+export function hazardLabels(field:HazardField,grid:{lats:number[];lons:number[]},limit=5){
+ const BLOCK=10,cols=Math.floor(grid.lons.length/BLOCK),rows=Math.floor(grid.lats.length/BLOCK),blocks=new Uint8Array(cols*rows),causes=blocks.map(()=>0);
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  const at=r*cols+c,cells=Array.from({length:BLOCK*BLOCK},(_,n)=>(r*BLOCK+Math.floor(n/BLOCK))*grid.lons.length+c*BLOCK+n%BLOCK),count=(test:(i:number)=>boolean)=>cells.filter(test).length;
+  const level=[3,2].find(l=>count(i=>field.levels[i]===l)>=BLOCK*BLOCK*.5);if(!level)continue;
+  blocks[at]=level;KINDS.forEach((_,k)=>{if(count(i=>field.levels[i]===level&&(field.kinds[i]&1<<k)>0)>=BLOCK*BLOCK/3)causes[at]|=1<<k});
+ }
+ const areas:{text:string;level:number;size:number;lat:number;lon:number}[]=[],seen=new Uint8Array(blocks.length);
+ for(let start=0;start<blocks.length;start++){
+  const level=blocks[start];if(!level||seen[start])continue;const area=[start];seen[start]=1;
+  for(let n=0;n<area.length;n++){const at=area[n],c=at%cols;for(const next of [c?at-1:-1,c<cols-1?at+1:-1,at-cols,at+cols])if(next>=0&&next<blocks.length&&!seen[next]&&blocks[next]===level){seen[next]=1;area.push(next)}}
+  const names=KINDS.filter((_,k)=>area.filter(v=>causes[v]&1<<k).length>=area.length/3).map(kind=>HAZARD_INFO[kind].short);if(area.length<8||!names.length)continue;
+  // The block nearest to the centre lies inside the area, the centre itself may not.
+  const row=area.reduce((s,v)=>s+Math.floor(v/cols),0)/area.length,col=area.reduce((s,v)=>s+v%cols,0)/area.length,away=(v:number)=>(Math.floor(v/cols)-row)**2+(v%cols-col)**2,middle=area.reduce((a,v)=>away(v)<away(a)?v:a);
+  areas.push({text:`${SEVERITIES[level-1].code} ${names.join(' + ')}`,level,size:area.length,lat:grid.lats[Math.floor(middle/cols)*BLOCK+BLOCK/2],lon:grid.lons[middle%cols*BLOCK+BLOCK/2]});
+ }
+ const shown:typeof areas=[];
+ for(const area of areas.sort((a,b)=>b.level-a.level||b.size-a.size))if(shown.length<limit&&shown.every(s=>Math.abs(s.lat-area.lat)>1.6||Math.abs(s.lon-area.lon)>7))shown.push(area);
+ return shown;
 }
 export function flightPixels(cells:(string|null)[],grid:{lats:number[];lons:number[]}){
  const {lats,lons}=grid,width=lons.length,height=Math.round(lats.length*1.6),dy=lats[1]-lats[0],dx=lons[1]-lons[0],bounds:[[number,number],[number,number]]=[[lats[0]-dy/2,lons[0]-dx/2],[lats.at(-1)!+dy/2,lons.at(-1)!+dx/2]];
@@ -105,7 +145,7 @@ export function flightPixels(cells:(string|null)[],grid:{lats:number[];lons:numb
    const cell=cells[row*width+x];if(cell==='')continue;const at=(y*width+x)*4;
    // Missing: grey hatching, never an empty map that reads as "nothing there".
    if(cell===null){if((x+y)%6<2){data.set([110,122,134],at);data[at+3]=150}continue}
-   const tone=cell===FOG.cell?((x+y)%6<2?FOG.color:RED.color):cell;
+   const tone=cell!==FOG.cell?cell:(x+y)%6<2?FOG.color:RED.color;
    let color=colors.get(tone);if(!color)colors.set(tone,color=rgb(tone));data.set(color,at);data[at+3]=255;
   }
  }
@@ -125,7 +165,7 @@ export const ceilingText=(value:number|null|undefined)=>value===null||value===un
 export const weatherText=(code:number|null|undefined)=>code===null||code===undefined?'–':isFog(code)?'Nebel':significantWeatherStyle(code)?.label??'ohne';
 export const gustText=(value:number|null|undefined)=>value===null||value===undefined?'–':String(value);
 export function icingText(field:FlightIcing|undefined,cell:number){
- const water=field?.water[cell];if(!field||water===null||water===undefined)return '–';if(icingLevel(water)===0)return 'keine';
+ const water=field?.water[cell];if(!field||water===null||water===undefined)return '–';if(!hazardSeverity('icing',water))return water>=5?'Spuren':'keine';
  const base=field.base[cell],top=field.top[cell];
  return base===null||top===null?'ja':`${base===0?'Boden':feet(base)}–${feet(top)}`;
 }

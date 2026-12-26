@@ -2,9 +2,9 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {AlertTriangle,RefreshCw} from 'lucide-react';
 import {HtmlMarker,ImageQuadLayer,MapFitBounds,MidMapLibre} from './MapLibreCore';
 import UnifiedVectorBasemap from './UnifiedVectorBasemap';
-import ModelMapContextOverlay from './ModelMapContextOverlay';
+import UnifiedVectorReference from './UnifiedVectorReference';
 import {loadEstablishedSynopticIndex,type SynopticFrame} from './nativeSynopticFields';
-import {COLOUR_STATES,FOG,FREEZING_COLOR,GUST_CLASSES,ICING_CLASSES,THUNDER_COLOR,ceilingText,colourState,conditionCells,flightCell,flightPeriods,flightPicture,gustText,hazardCells,icingText,loadFlightHour,loadFlightIcing,weatherText,type FlightHazardId,type FlightHour,type FlightIcing,type FlightPeriodId} from './flightAreaFields';
+import {COLOUR_STATES,FOG,HAZARD_INFO,SEVERITIES,ceilingText,colourState,conditionCells,flightCell,flightPeriods,flightPicture,gustText,hazardColours,hazardField,hazardLabels,hazardSeverity,icingText,loadFlightHour,loadFlightIcing,weatherText,type FlightHazardId,type FlightHour,type FlightIcing,type FlightPeriodId,type HazardKind} from './flightAreaFields';
 import {displayTimeLabel,formatDisplayDateTime} from './timeDisplay';
 import {displayChoice,useDisplayPreference} from './useDisplayPreference';
 import './flightArea.css';
@@ -18,7 +18,7 @@ function Choice<T extends string>({label,value,options,onChange}:{label:string;v
  return <div className="flight-area-choice" role="group" aria-label={label}>{options.map(([id,text])=><button key={id} type="button" aria-pressed={value===id} onClick={()=>onChange(id)}>{text}</button>)}</div>;
 }
 function Swatch({color,children}:{color:string;children:string}){return <li><i style={{background:color}}/>{children}</li>}
-function StateCode({state}:{state:ReturnType<typeof colourState>}){return state?<b className="flight-area-code" style={{background:state.color,color:state.ink}}>{state.code}</b>:<>–</>}
+function StateCode({state,none='–'}:{state?:{code:string;color:string;ink:string};none?:string}){return state?<b className="flight-area-code" style={{background:state.color,color:state.ink}}>{state.code}</b>:<>{none}</>}
 function useDark(){
  const read=()=>typeof document!=='undefined'&&(document.documentElement.dataset.theme==='dark'||document.documentElement.classList.contains('dark')),[dark,setDark]=useState(read);
  useEffect(()=>{const observer=new MutationObserver(()=>setDark(read()));observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});return()=>observer.disconnect()},[]);return dark;
@@ -44,7 +44,7 @@ export default function FlightAreaPanel({lat,lon,timezone}:{lat:number;lon:numbe
  const hours=useMemo(()=>current?.hours.filter(h=>time===null||Date.parse(h.time)===time)??[],[current,time]);
  // Icing is available every three hours: a single hour shows the nearest term, at most one hour away.
  const icing=useMemo(()=>current?.icing.filter(f=>time===null||Math.abs(Date.parse(f.time)-time)<=HOUR)??[],[current,time]);
- const grid=hours[0]??icing[0],picture=useMemo(()=>grid?flightPicture(view==='conditions'?conditionCells(hours):hazardCells(hours,icing,hazard),grid):null,[grid,hours,icing,view,hazard]);
+ const grid=hours[0]??icing[0],shown=useMemo(()=>{if(!grid)return null;if(view==='conditions')return {picture:flightPicture(conditionCells(hours),grid),labels:[]};const field=hazardField(hours,icing,hazard);return {picture:flightPicture(hazardColours(field),grid),labels:hazardLabels(field,grid)}},[grid,hours,icing,view,hazard]),picture=shown?.picture??null;
  const clock=(value:number|string,options:Intl.DateTimeFormatOptions={weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})=>formatDisplayDateTime(value,timezone,options);
  const place=point??{lat,lon},cell=current?.hours[0]?flightCell(current.hours[0],place.lat,place.lon):-1,needsIcing=view==='hazards'&&(hazard==='all'||hazard==='icing');
  const missing=period&&current?9-period.hours.length:0,icingMissing=Boolean(current&&needsIcing&&!icing.length);
@@ -59,19 +59,19 @@ export default function FlightAreaPanel({lat,lon,timezone}:{lat:number;lon:numbe
    <MapFitBounds south={43.6} west={-2.5} north={57.6} east={19} padding={4} maxZoom={6}/>
    <UnifiedVectorBasemap dark={dark} zIndex={-10}/>
    {picture?<ImageQuadLayer id="flight-area" url={picture.url} bounds={picture.bounds} opacity={view==='conditions'?.92:.8} zIndex={10} resampling="nearest"/>:null}
-   <ModelMapContextOverlay/>
+   <UnifiedVectorReference dark={dark}/>
+   {shown?.labels.map(l=><HtmlMarker key={`${l.text}-${l.lat}-${l.lon}`} latitude={l.lat} longitude={l.lon} anchor="center" zIndex={2} className="flight-area-name" html={`<span>${l.text}</span>`}/>)}
    <HtmlMarker latitude={place.lat} longitude={place.lon} anchor="center" zIndex={3} html='<span class="flight-area-marker" aria-hidden="true"></span>'/>
   </MidMapLibre>
   {!picture?<div className="flight-area-state" role="status">{loading?<><RefreshCw className="spin" size={20}/><span>Modellfelder werden geladen …</span></>:<><AlertTriangle size={20}/><strong>Keine Karte verfügbar</strong><span>{error||(!published?'Der Datendienst hat für diesen Modelllauf noch keine Flugwetterfelder veröffentlicht.':'Für diesen Zeitraum fehlen die Modellfelder.')} Das ist keine Entwarnung.</span>{retry}</>}</div>:null}</div>
   {picture&&error?<p className="flight-area-note" role="alert"><AlertTriangle size={16}/>{error} Der bisherige Stand bleibt sichtbar. {retry}</p>:null}
   {picture&&(missing>0||icingMissing)?<p className="flight-area-note" role="status"><AlertTriangle size={16}/>{[missing>0?`${missing} von 9 Stunden fehlen.`:'',icingMissing?'Vereisungsdaten fehlen.':''].filter(Boolean).join(' ')} Fehlende Daten sind keine Entwarnung.</p>:null}
   <ul className="flight-area-legend" aria-label="Legende">{view==='conditions'?<><li className="flight-area-legend-title">Farben nach Colour State, nur aus Untergrenze und Nebel</li>{[...COLOUR_STATES].reverse().map(s=><Swatch key={s.code} color={s.color}>{`${s.code} ${s.label}`}</Swatch>)}<Swatch color={FOG.swatch}>{FOG.label}</Swatch></>:<>
-   {hazard==='all'||hazard==='thunder'?<Swatch color={THUNDER_COLOR}>Gewitter</Swatch>:null}{hazard==='all'||hazard==='freezing'?<Swatch color={FREEZING_COLOR}>Gefrierender Regen oder Niesel</Swatch>:null}
-   {hazard==='all'||hazard==='icing'?ICING_CLASSES.map(c=><Swatch key={c.from} color={c.color}>{`Vereisung ${c.label}`}</Swatch>):null}{hazard==='all'||hazard==='gust'?GUST_CLASSES.map(c=><Swatch key={c.from} color={c.color}>{`Böen ab ${c.from} kt`}</Swatch>):null}</>}
-   <li><i className="flight-area-missing"/>keine Daten</li></ul>
+   {SEVERITIES.map((s,i)=><Swatch key={s.code} color={s.color}>{`${s.code} ${['leicht','mäßig','stark'][i]}`}</Swatch>)}</>}
+   <li><i className="flight-area-missing"/>keine Daten</li>{view==='hazards'?(Object.keys(HAZARD_INFO) as HazardKind[]).filter(kind=>hazard==='all'||hazard===kind).map(kind=><li key={kind} className="flight-area-legend-limits">{HAZARD_INFO[kind].legend}</li>):null}</ul>
   {current&&cell>=0?<section className="flight-area-point"><h4>{point?`Kartenpunkt ${place.lat.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})}° N, ${place.lon.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})}° O`:'Gewählter Ort'} <small>{displayTimeLabel()}</small></h4><table><thead><tr><th scope="col">Zeit</th>{view==='conditions'?<><th scope="col">Stufe</th><th scope="col">Untergrenze</th><th scope="col">Wetter</th></>:<><th scope="col">Böen kt</th><th scope="col">Wetter</th><th scope="col">Vereisung ft MSL</th></>}</tr></thead>
-   <tbody>{current.hours.map(h=><tr key={h.time} className={time===Date.parse(h.time)?'active':''}><th scope="row">{clock(h.time,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</th>{view==='conditions'?<><td><StateCode state={colourState(h.ceiling[cell],h.weather[cell])}/></td><td>{ceilingText(h.ceiling[cell])}</td><td>{weatherText(h.weather[cell])}</td></>:<><td>{gustText(h.gust[cell])}</td><td>{weatherText(h.weather[cell])}</td><td>{icingText(near(h.time),cell)}</td></>}</tr>)}</tbody></table>
+   <tbody>{current.hours.map(h=><tr key={h.time} className={time===Date.parse(h.time)?'active':''}><th scope="row">{clock(h.time,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</th>{view==='conditions'?<><td><StateCode state={colourState(h.ceiling[cell],h.weather[cell])}/></td><td>{ceilingText(h.ceiling[cell])}</td><td>{weatherText(h.weather[cell])}</td></>:<><td className="flight-area-gust"><StateCode state={hazardSeverity('gust',h.gust[cell])} none=""/> {gustText(h.gust[cell])}</td><td><StateCode state={hazardSeverity('thunder',h.weather[cell])??hazardSeverity('freezing',h.weather[cell])} none=""/> {weatherText(h.weather[cell])}</td><td><StateCode state={hazardSeverity('icing',near(h.time)?.water[cell])} none=""/> {icingText(near(h.time),cell)}</td></>}</tr>)}</tbody></table>
    {point?<button type="button" onClick={()=>setPoint(null)}>Zurück zum gewählten Ort</button>:<small>Karte antippen für einen anderen Punkt.</small>}</section>:null}
-  <p className="flight-area-source">{view==='conditions'?'Hauptwolkenuntergrenze über Grund und Wetter aus dem Modell, Grenzwerte wie beim militärischen Colour State. Dieser verlangt auch die Sichtweite; der DWD stellt sie seit 30.11.2026 nicht mehr offen bereit. Der tatsächliche Zustand kann deshalb schlechter sein, etwa bei Dunst, Regen oder Schnee.':'Vereisung: unterkühltes Wolkenwasser im Modell, alle 3 Stunden, bis 24.500 ft; zwischen Unter- und Obergrenze können Lücken liegen. Böen: Höchstwert der Stunde davor. Turbulenz in der Höhe, Gebirgswellen und Jetstream sind nicht enthalten.'} Eigene MID-Übersicht, keine amtliche Flugwetterberatung, kein gemeldeter Colour State und kein GAFOR. {model?`DWD ICON-D2, Lauf ${clock(model.run)} · CC BY 4.0. `:''}Kartenbasis: OpenFreeMap, © OpenMapTiles, © OpenStreetMap-Mitwirkende; Grenzen und Orte: Natural Earth.</p>
+  <p className="flight-area-source">{view==='conditions'?'Hauptwolkenuntergrenze über Grund und Wetter aus dem Modell, Grenzwerte wie beim militärischen Colour State. Dieser verlangt auch die Sichtweite; der DWD stellt sie seit 30.11.2026 nicht mehr offen bereit. Der tatsächliche Zustand kann deshalb schlechter sein, etwa bei Dunst, Regen oder Schnee.':'LGT, MOD und SEV sind aus dem Modell abgeleitet; wie stark Vereisung wirkt, hängt vom Luftfahrzeug und der Tropfengröße ab. Gewitter schließen starke Vereisung und Turbulenz ein. Vereisung: unterkühltes Wolkenwasser, alle 3 Stunden, bis 24.500 ft; zwischen Unter- und Obergrenze können Lücken liegen. Böen: Höchstwert der Stunde davor, kein Maß für Turbulenz. Turbulenz in der Höhe, Gebirgswellen und Jetstream sind nicht enthalten.'} Eigene MID-Übersicht, keine amtliche Flugwetterberatung, kein gemeldeter Colour State und kein GAFOR. {model?`DWD ICON-D2, Lauf ${clock(model.run)} · CC BY 4.0. `:''}Kartenbasis: OpenFreeMap, © OpenMapTiles, © OpenStreetMap-Mitwirkende.</p>
  </section>;
 }
