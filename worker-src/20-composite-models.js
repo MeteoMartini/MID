@@ -421,7 +421,10 @@ async function midPhaseJsonResponse(input,init={},timeoutMs=6000,budget=null){
  if(budget&&(ms<250||!budget.claim('provider')))throw Error('Phasen-Subrequestbudget erreicht; unbestätigte Zellen bleiben NoData');
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(new DOMException('Phase JSON body deadline','TimeoutError')),ms);
  try{
-  const response=await fetch(input,{...init,redirect:budget?'manual':init.redirect,signal:controller.signal});
+  let response=await fetch(input,{...init,redirect:budget?'manual':init.redirect,signal:controller.signal});
+  // The provider renames model directories by redirect. One hop on the same host, charged to the same budget and deadline.
+  const moved=budget&&[301,302,307,308].includes(response.status)?response.headers.get('location'):null,target=moved?new URL(moved,input):null;
+  if(target&&target.origin===new URL(input).origin&&budget.claim('provider'))response=await fetch(target.toString(),{...init,redirect:'manual',signal:controller.signal});
   rememberOpenMeteoQuota(response,origin);
   let payload={};
   try{payload=await response.json()}catch(error){if(controller.signal.aborted)throw error}
