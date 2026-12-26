@@ -1,3 +1,8 @@
+# MID v0.9.85.700
+
+- Flugmeteorologie: neue Fluggebietskarten für das ICON-D2-Gebiet mit Wolkenuntergrenze und Nebel sowie Gewitter, gefrierendem Regen, Vereisung und Böen für die nächsten 18 Stunden.
+- Die Karten erscheinen, sobald der Datendienst die Flugwetterfelder veröffentlicht. Bis dahin steht dort, dass sie noch fehlen. Sie sind eine eigene MID-Übersicht und keine amtliche Flugwetterberatung.
+
 # MID v0.9.85.699
 
 - Widget- und Bildexport: ein ruhiges Formular mit klaren Bezeichnungen und großen Tippflächen, auf Tablets mehrspaltig.
