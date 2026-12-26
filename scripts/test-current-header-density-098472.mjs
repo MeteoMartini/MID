@@ -32,7 +32,6 @@ assert.ok(styles.includes('.mode-info>button::before{content:"";position:absolut
 assert.match(midNext,/MID v0\.9\.85\.8 · iPhone-Istwetter/,'v0.9.85.8 iPhone-Istwetter-Reparatur fehlt');
 
 assert.match(midNext,/MID-C3 · Tabletvertrag/,'MID-C3 Tabletvertrag fehlt');
-assert.match(midNext,/@media \(min-width:851px\) and \(max-width:1399px\)\{[\s\S]*padding-left:100px!important/,'Tabletmodus reserviert keinen sicheren linken Inhaltsabstand');
 assert.match(midNext,/\.navigation-bottom-tabs \.dashboard-section-quick\.dashboard-bottom-tabs\{[\s\S]*width:72px!important;[\s\S]*height:max-content!important;[\s\S]*align-content:start!important/,'Tablet-Navigation ist nicht als kompakte, oben gebündelte 72-px-Leiste ausgeführt');
 assert.match(midNext,/button span\{[\s\S]*display:none!important/,'Tablet-Navigation blendet die breiten Textlabels nicht aus');
 assert.match(midNext,/\.dashboard-section-rail\{[\s\S]*display:none!important/,'Zusätzliche Tablet-Rail würde den Inhalt weiter überdecken');

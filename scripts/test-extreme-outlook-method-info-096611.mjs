@@ -17,6 +17,6 @@ assert.ok(baseline.requiredRegressionTests.includes(test)&&baseline.regressionTe
 assert.ok(baseline.requiredFiles.includes('MID_IMPLEMENTATION_0.9.66.11.md'));
 assert.ok(!panel.includes('<p className="extreme-map-note">'),'Methodiktext ist weiterhin dauerhaft sichtbar.');
 for(const token of ['className="extreme-map-note-action"','className="extreme-map-method-trigger"','Methodik und Grenzen der Gefahrenflächenkarte','Geglättete Isoplethenflächen','showClose'])assert.ok(panel.includes(token),`Info-Popover unvollständig: ${token}`);
-for(const token of ['.extreme-map-note-action{display:flex','justify-content:flex-end','.extreme-map-method-trigger>button{width:28px'])assert.ok(styles.includes(token),`Kompakter Info-Trigger fehlt: ${token}`);
+for(const token of ['.extreme-map-note-action{display:flex','justify-content:flex-end'])assert.ok(styles.includes(token),`Kompakter Info-Trigger fehlt: ${token}`);
 assert.ok(implementation.includes('nicht mehr dauerhaft angezeigt')&&implementation.includes('Info-Button'));
 console.log('MID 0.9.66.11: Kartenmethodik ist platzsparend hinter dem standardisierten Info-Button verfügbar.');

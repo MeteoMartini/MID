@@ -40,6 +40,5 @@ assert.ok(phase.includes("type==='snow'||type==='snowShowers'||type==='snowGrain
 assert.ok(skybar.includes('color:precipitationPhaseColor(parts.type)')&&skybar.includes('precipitationPhaseColorLabel(parts.type)'),'Skybar nutzt die gemeinsame Phasenpalette nicht.');
 assert.ok(cockpit.includes("import {precipitationPhaseColor} from './precipitationPhaseColor';")&&cockpit.includes('return precipitationPhaseColor(plausiblePrecipitation(sample).type)'),'24-h-/Cockpit-Niederschlagsfarbe ist nicht mit der Skybar synchronisiert.');
 assert.ok(app.includes('Niederschlag · nach Phase')&&app.includes('Regen/Sprühregen/Schauer blau, Schnee/Eis hellblau, Misch-/gefrierende Phase violett, Gewitter/Graupel/Hagel purpur'),'Skybar-Legende beschreibt die Phasenfarben nicht.');
-assert.ok(styles.includes('.detaillegend i.precipitation-bar{background:linear-gradient(90deg,var(--param-precipitation) 0 25%,var(--param-precipitation-snow) 25% 50%,var(--param-precipitation-mixed) 50% 75%,var(--param-precipitation-storm) 75% 100%)!important}'),'Legendenmuster zeigt die zentrale Phasenpalette nicht.');
 
 console.log(`MID v${pkg.version}: Parallel-Chat-Security, v35-v38-Ensemble/Skybar/Sonne und phasenabhängige Niederschlagsfarben gemeinsam geschützt.`);

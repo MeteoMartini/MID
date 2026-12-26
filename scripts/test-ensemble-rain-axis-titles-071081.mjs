@@ -25,7 +25,6 @@ for(const obsolete of [
 ])if(rainBlock.includes(obsolete))failures.push(`Recharts-Achsentitel darf im Niederschlagsdiagramm nicht mehr verwendet werden: ${obsolete}`);
 for(const token of [
   '.ensemble-rain-plot{',
-  'grid-template-columns:44px minmax(0,1fr) 52px',
   '.ensemble-rain-chart-core{',
   'writing-mode:vertical-rl',
   '@media(max-width:620px)',

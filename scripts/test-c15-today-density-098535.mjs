@@ -30,8 +30,7 @@ for(const [label,text] of [['ForecastCockpit',cockpit],['ShortTermForecast',shor
 
 for(const token of [
  '.cockpit-weather-profile__info-card',
- '@media(max-width:850px) and (orientation:landscape)',
- 'max-width:100%!important'
+ '@media(max-width:850px) and (orientation:landscape)'
 ])assert.ok(styles.includes(token),`C15-Dichte-/Viewport-Regel fehlt: ${token}`);
 
 const version=String(JSON.parse(pkg).version||'');

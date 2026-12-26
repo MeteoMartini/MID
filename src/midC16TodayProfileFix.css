@@ -9,12 +9,6 @@ html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__st
  min-width:0!important;
  max-width:100%!important;
 }
-html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__svg{
- display:block!important;
- width:100%!important;
- max-width:100%!important;
- overflow:visible!important;
-}
 
 @media(max-width:850px){
  html[data-mid-design='next'] .cockpit-weather-profile .cockpit-meteogram-pro__stage{

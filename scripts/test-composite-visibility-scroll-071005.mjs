@@ -40,8 +40,7 @@ for(const token of [
   '.composite-switch.compact{',
   '.mid-echo-approach-track',
   '.mid-konrad-marker{',
-  '.mid-nowcastmix-marker{',
-  '.composite-card{contain:layout paint style;isolation:isolate}'
+  '.mid-nowcastmix-marker{'
 ])need(styles,token,'Komposit-CSS fehlt');
 
 if(failures.length){

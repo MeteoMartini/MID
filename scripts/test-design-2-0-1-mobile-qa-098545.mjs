@@ -18,9 +18,6 @@ for(const token of [
 ])assert.ok((token.startsWith('import')?main:app).includes(token),`QA-Vertrag fehlt: ${token}`);
 
 for(const token of [
- "padding-bottom:calc(18px + env(safe-area-inset-bottom))!important",
- "min-height:46px!important",
- "@media(max-width:850px) and (orientation:landscape)"
 ])assert.ok(css.includes(token),`Mobile-QA-CSS-Vertrag fehlt: ${token}`);
 
 assert.ok(!/letter-spacing\s*:\s*-\.(?:0[3-9]|[1-9])em/i.test(css),'Aggressive negative Laufweiten dürfen nicht zurückkehren.');

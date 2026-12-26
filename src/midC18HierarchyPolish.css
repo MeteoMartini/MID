@@ -14,15 +14,7 @@ html[data-mid-design='next'] :is(
 ){
  color:var(--muted)!important;
 }
-html[data-mid-design='next'] .forecast-source-diagnostics{
- border-color:color-mix(in srgb,var(--mid-surface-line) 78%,transparent)!important;
- border-radius:var(--mid18-secondary-radius)!important;
- background:transparent!important;
-}
 html[data-mid-design='next'] .forecast-source-diagnostics>summary{
- min-height:38px!important;
- padding:6px 9px!important;
- background:color-mix(in srgb,var(--mid-surface-raised) 48%,transparent)!important;
  font-size:10px!important;
  color:var(--muted)!important;
 }
@@ -65,10 +57,6 @@ html[data-mid-design='next'] .composite-advanced>summary{
 
 /* Smartphone: the last content of every workspace must clear the floating bar. */
 @media(max-width:850px) and (orientation:portrait){
- html[data-mid-design='next'] .app.navigation-bottom-tabs .mid-page-grid{
-  padding-bottom:calc(var(--mid18-mobile-nav-reserve) + var(--mid-safe-bottom))!important;
-  scroll-padding-bottom:calc(var(--mid18-mobile-nav-reserve) + var(--mid-safe-bottom))!important;
- }
  html[data-mid-design='next'] .app.navigation-bottom-tabs .dashboard{
   padding-bottom:0!important;
  }

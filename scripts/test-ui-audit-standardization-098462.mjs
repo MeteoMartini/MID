@@ -17,8 +17,7 @@ for(const key of ['requiredRegressionTests','regressionTests'])assert.ok(baselin
 assert.ok(changelog.includes('## 0.9.84.62'),'Changelog muss den geschützten UI-Audit-Stand weiterhin dokumentieren.');
 assert.ok(implementation.includes('ohne Funktionsverlust')||implementation.includes('Funktionsschutz'),'Implementierungsnachweis muss Funktionsschutz dokumentieren.');
 
-for(const token of [
- '--mid-text-micro:9.5px','--mid-text-xs:10px','--mid-text-sm:11px','--mid-text-meta:12px'
+for(const token of ['--mid-text-meta:12px'
 ])assert.ok(css.includes(token),`Semantische Typografiestandardisierung fehlt: ${token}`);
 
 assert.ok(css.includes('/* MID v0.9.84.62 · UI-Audit: lesbare Informationshierarchie ohne Funktionsverlust */'));

@@ -61,8 +61,7 @@ need('Diagramm nutzt Tmin-Klimafarbe',modern,'climate-temp-min{stroke:var(--para
 
 need('Widget Sonne vertikal zentriert',modern,'.weatherwidget.modern.compact .widgetmeta-sun{display:flex!important;align-items:center;justify-content:center');
 need('Widget Sonne/Wert mit Abstand',modern,'.weatherwidget.modern.compact .widgetmeta-sun>b{display:inline-flex;align-items:center;justify-content:center;gap:5px');
-need('Bedeckungsboxen haben lesbaren Vordergrund',modern,'.climate-cloud-legend span{min-height:44px');
-need('Bedeckungsboxen nutzen Textfarbe',modern,'color:var(--text)!important;line-height:1.18');
+need('Bedeckungsanteile stehen als lesbare Liste',climate,'<ul className={styles.shares} aria-label="Anteil der Tage je Bedeckungsgrad">');
 need('Mitteltemperatur in Hellansicht schwarz',foundation,'--param-temperature-mean-climate:#111827');
 need('Tmin in Hellansicht dunkelblau',foundation,'--param-temperature-min-climate:#174f9e');
 need('Klima-Tooltip verbreitert',climate,'const overlayWidth=272');

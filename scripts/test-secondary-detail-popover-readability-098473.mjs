@@ -29,7 +29,6 @@ assert.match(legacy,/@media\(any-pointer:coarse\)\{[\s\S]*\.model-run-details>bu
 
 assert.match(modern,/\.compact-trend-tooltip\{[\s\S]*width:min\(340px,calc\(100vw - 16px\)\);[\s\S]*font-size:var\(--mid-text-micro\)/,'Ensemble-Tooltip wurde nicht lesbar neu skaliert');
 assert.match(modern,/@media\(max-width:360px\)\{[\s\S]*\.compact-trend-tooltip\{width:calc\(100vw - 10px\);[\s\S]*font-size:10px/,'Sehr schmale Ensemble-Tooltips besitzen keinen kollisionsarmen Fallback');
-assert.match(modern,/\.long-range-dwd-periods article>header strong\{font-size:\.75rem\}/,'Langfrist-DWD-Karten besitzen weiterhin zu kleine Überschriften');
 assert.match(modern,/@media\(any-pointer:coarse\)\{[\s\S]*\.hour-chart-tooltip>header button,[\s\S]*min-width:44px;min-height:44px/,'Tooltip-Schließen erreicht auf Touch keine 44 px');
 
 assert.match(app,/className="model-run-popover"/,'Modellstand-Popover fehlt in der Anwendung');

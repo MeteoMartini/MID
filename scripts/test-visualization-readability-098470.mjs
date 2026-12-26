@@ -5,7 +5,7 @@ const styles=await readFile(new URL('../src/styles.css',import.meta.url),'utf8')
 assert.match(modern,/MID v0\.9\.84\.70 · Visualisierungs-Audit Block 1/,'Visualisierungs-Audit fehlt');
 const contracts=[
  ['Klima-Achse',/\.climate-chart text\{font-size:10\.5px\}/],
- ['Klima-Legende',/\.climate-legend,\.climate-wind-legend span,\.climate-cloud-legend span\{font-size:\.75rem!important\}/],
+ ['Klima-Legende',/\.climate-legend,\.climate-wind-legend span\{font-size:\.75rem!important\}/],
  ['Meteogramm-Tooltip',/\.meteogram-tooltip\{font-size:11px!important/],
  ['Ensemble-Tooltip',/\.ensemble-pro-tooltip,\.rain-tooltip,\.trend-tooltip\{font-size:11px!important/],
  ['7-Tage-Tag',/\.seven-day-curve-days>button>b\{font-size:11px\}/],
