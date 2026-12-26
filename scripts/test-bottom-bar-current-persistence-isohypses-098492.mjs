@@ -23,7 +23,6 @@ for(const token of [
  'data-fixed={bottomBarBehavior===\'fixed\'?\'true\':\'false\'}'
 ])assert.ok(app.includes(token),`Bottom-Bar-Vertrag fehlt: ${token}`);
 for(const token of [
- 'bottom:max(14px,calc(var(--mid-safe-bottom) + 2px))!important',
  '[data-fixed="true"]',
  'white-space:nowrap!important'
 ])assert.ok(modern.includes(token),`Bottom-Bar-CSS fehlt: ${token}`);

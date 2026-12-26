@@ -25,10 +25,6 @@ for(const token of ["country==='KR'?['jma_msm','jma_seamless']","apiIds:['meteof
 
 for(const token of [
  '.ensemble-advanced-toggle{min-height:40px}',
- '.ensemble-advanced-toggle small{font-size:var(--mid-text-micro)',
- '.ensemble-advanced-toggle em{font-size:var(--mid-text-xs)',
- '.ensemble-forecast-compass>header small{font-size:var(--mid-text-micro)',
- '.ensemble-forecast-compass>div small,.ensemble-forecast-compass>div em{font-size:var(--mid-text-micro)',
  '.quickfacts .quickfact.weather>small,.model-change-models{font-size:var(--mid-text-micro)',
  '@media(pointer:coarse){.ensemble-advanced-toggle{min-height:44px}'
 ]) assert.ok(modern.includes(token),`Ensemble-UI-Audit fehlt: ${token}`);

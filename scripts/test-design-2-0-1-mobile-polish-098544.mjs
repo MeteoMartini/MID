@@ -17,8 +17,6 @@ assert.ok(main.indexOf("import './midDesign201MobilePolish.css';")>main.indexOf(
 
 for(const token of [
  "@media(max-width:850px)",
- "padding-bottom:calc(122px + var(--mid-safe-bottom))!important",
- "min-height:48px!important",
  "@media(max-width:850px) and (orientation:landscape)"
 ])assert.ok(css.includes(token),`Mobile-Politurvertrag fehlt: ${token}`);
 

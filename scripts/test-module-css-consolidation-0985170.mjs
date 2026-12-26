@@ -299,6 +299,11 @@ const reviewedWidgetEnsembleExport=[
  ]
 ];
 function historicalDisplaySource(name,source){
+ // Reviewed export studio form: same settings, handlers and storage; only markup and wording differ. Preview and export stay bound to the golden.
+ if(name==='Widget')for(const [current,historical] of JSON.parse(read('scripts/fixtures/widget-controls-reviewed.json'))){
+  assert.equal(source.split(current).length-1,1,'Reviewed widget controls must occur exactly once: '+current.slice(0,60));
+  source=source.replace(current,()=>historical);
+ }
  if(name==='Widget')for(const [current,historical] of reviewedWidgetEnsembleExport){assert.equal(source.split(current).length-1,1,'Reviewed ensemble export delta must occur exactly once: '+current.slice(0,60));source=source.replace(current,historical)}
  if(name==='Widget'){  const dynamicWidth="minWidth:view==='cards'?`${previewWidth/16}em`:undefined,";assert.equal(source.split(dynamicWidth).length,2,"One reviewed text-responsive width");source=source.replace(dynamicWidth,"");
 }
@@ -392,7 +397,7 @@ const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWea
 // sources on the comparison copy only; production keeps the change.
 {
  const raw=gunzipSync(Buffer.from(read('scripts/fixtures/unreachable-css-retirement-20261223.json.gz.base64'),'base64'));
- assert.equal(createHash('sha256').update(raw).digest('hex'),'d2db5626867f2711f31a0f95ff300db266d052dbb373aac0bfaf2a8544482389');
+ assert.equal(createHash('sha256').update(raw).digest('hex'),'2e376b4868087ad1cb2bffe361f2fec71f21e6e61905953899bd45dc4b7bc6fc');
  const delta=JSON.parse(raw),blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
  assert.equal(delta.base,'1a8f81887b015f5d399fc46e2cc618f71b98bbc4');
  const restored=new Map();

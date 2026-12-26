@@ -61,7 +61,6 @@ html[data-mid-design='next'] .module-shell-toggle:not(:disabled):hover{backgroun
    über die gesamte Displayhöhe verteilt. */
 @media (min-width:851px) and (max-width:1399px){
  html[data-mid-design='next'] .app.navigation-bottom-tabs.with-section-navigation{
-  padding-left:100px!important;
   padding-right:clamp(14px,2vw,28px)!important;
   padding-bottom:0!important;
  }

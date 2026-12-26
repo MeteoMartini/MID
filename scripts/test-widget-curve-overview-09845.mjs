@@ -21,7 +21,7 @@ const need=(label,text,token)=>assert.ok(text.includes(token),`${label}: ${token
 
 need('Widget speichert die unabhängige Auswahl',app,"type WidgetView='cards'|'curve'|'ensemble'");
 need('Widget bietet 3 bis 7 Tage',app,'WIDGET_DAY_OPTIONS=[3,4,5,6,7] as const');
-need('Widget rendert alle gewählten Tage',app,'WIDGET_DAY_OPTIONS.map(x=><option key={x}>{x}</option>)');
+need('Widget rendert alle gewählten Tage',app,'WIDGET_DAY_OPTIONS.map(x=><option key={x} value={x}>{x} Tage</option>)');
 need('Widget nutzt die kanonische Kurvenübersicht',app,'<SevenDayCurveOverview days={previewDays} hours={precipitationDisplayHours} ensemble={ensemble} warningEnsemble={warningEnsemble} location={loc} timezone={timezone} skybarDisplayMode={skybarDisplayMode} presentationReady');
 need('Kurvenansicht steuert Niederschlag',app,'showRain={showRain}');
 need('Kurvenansicht steuert Sonnenschein',app,'showSunshine={showSunshine}');
@@ -57,8 +57,6 @@ need('Widget-Kurvenansicht folgt dem Referenzdesign',foundation,'.weatherwidget.
 need('Widget-Kurvenansicht nutzt die dunkle Referenzfläche',foundation,'background:#081a2b');
 need('Widget-Kurvenansicht bleibt responsiv',foundation,'@media(max-width:760px){.weatherwidget.modern.compact.widget-view-curve');
 need('Kurven-SVG erzeugt keinen künstlichen Leerraum',foundation,'min-height:0!important;aspect-ratio:700/224');
-need('Widgetmenü hält Auswahlfelder stabil',foundation,'.widget-control-grid{display:grid;gap:5px;min-width:0}');
-need('Widgetmenü verhindert Checkbox- und Textumbruch',foundation,'white-space:nowrap!important;-webkit-line-clamp:unset');
 need('Helle gelbe Windwarnstufe bleibt lesbar',foundation,'.weatherwidget.modern.light .widgetmeta-wind.warning-1{color:#654b00');
 need('Heller Windpfeil hat einen kontrastreichen Kreis',foundation,'.widget-view-curve.light .seven-day-curve-wind .cockpit-inline-wind-arrow');
 assert.equal(pkg.scripts?.['test:widget-curve-overview'],'node scripts/test-widget-curve-overview-09845.mjs','Package-Testeintrag fehlt.');

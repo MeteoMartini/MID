@@ -1,7 +1,7 @@
 /* MID 18.2.5 · Arbeitspaket G · Ensemble / Klima / Widgets
    Reine Darstellungs-/Interaktionsschicht. Meteorologische Daten- und Fachlogik bleiben unangetastet. */
 
-.climate-panel,.climate-controls,.climate-summary,.climate-cloud-card,.climate-visual-grid,.climate-main-chart,.climate-wind-card,.climate-month-grid {
+.climate-panel,.climate-controls,.climate-visual-grid,.climate-main-chart,.climate-wind-card,.climate-month-grid {
   min-width: 0;
 }
 
@@ -61,34 +61,22 @@
 }
 
 /* Klima: bestehende Produktionsinstrumente ruhiger und responsiv staffeln. */
-.climate-controls,.climate-main-chart > header,.climate-wind-card > header,.climate-cloud-card > header,.climate-month-grid article > header {
+.climate-controls,.climate-main-chart > header,.climate-wind-card > header,.climate-month-grid article > header {
   min-width: 0;
   gap: 10px;
   flex-wrap: wrap;
 }
 
-.climate-controls > *,.climate-summary > article,.climate-main-chart > header > *,.climate-wind-card > header > *,.climate-cloud-card > header > *,.climate-month-grid article,.climate-month-grid article > header > *,.climate-windrose,.climate-cloud-shares,.climate-cloud-legend,.climate-legend,.climate-insight,.climate-panel footer {
+.climate-controls > *,.climate-main-chart > header > *,.climate-wind-card > header > *,.climate-month-grid article,.climate-month-grid article > header > *,.climate-windrose,.climate-legend,.climate-panel footer {
   min-width: 0;
 }
 
-.climate-state,.climate-summary small,.climate-summary-detail,.climate-main-chart small,.climate-wind-card small,.climate-cloud-card small,.climate-month-grid small,.climate-cloud-legend span,.climate-wind-legend span,.climate-panel footer,.climate-favorite-name span {
+.climate-state,.climate-main-chart small,.climate-wind-card small,.climate-month-grid small,.climate-wind-legend span,.climate-panel footer,.climate-favorite-name span {
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-.climate-summary {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: stretch;
-  gap: 10px;
-}
 
-.climate-summary > article {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100%;
-  overflow: hidden;
-}
 
 .climate-visual-grid {
   display: grid;
@@ -97,9 +85,7 @@
   gap: 12px;
 }
 
-.climate-main-chart,
-.climate-wind-card,
-.climate-cloud-card {
+.climate-main-chart,.climate-wind-card {
   box-sizing: border-box;
   max-width: 100%;
   overflow: hidden;
@@ -125,12 +111,7 @@
   overflow: hidden;
 }
 
-.climate-month-picker,
-.climate-presets,
-.climate-wind-switch,
-.climate-cloud-legend,
-.climate-wind-legend,
-.climate-legend {
+.climate-month-picker,.climate-presets,.climate-wind-switch,.climate-wind-legend,.climate-legend {
   min-width: 0;
   flex-wrap: wrap;
 }
@@ -156,9 +137,6 @@
 
 
 @media (max-width: 900px) {
-  .climate-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 
   .climate-visual-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -170,7 +148,7 @@
 }
 
 @media (max-width: 720px) {
-  .climate-summary,.climate-visual-grid,.climate-month-grid {
+  .climate-visual-grid,.climate-month-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -184,7 +162,7 @@
   }
 
 
-  .climate-controls,.climate-main-chart > header,.climate-wind-card > header,.climate-cloud-card > header {
+  .climate-controls,.climate-main-chart > header,.climate-wind-card > header {
     align-items: flex-start;
   }
 
@@ -202,13 +180,13 @@
     max-width: calc(100vw - 20px);
   }
 
-  .climate-summary > article,.climate-main-chart,.climate-wind-card,.climate-cloud-card,.climate-month-grid > article {
+  .climate-main-chart,.climate-wind-card,.climate-month-grid > article {
     padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
   }
 }
 
 @media (max-width: 850px) and (orientation: landscape) {
-  .climate-summary,.climate-month-grid {
+  .climate-month-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

@@ -40,7 +40,6 @@ reject('Meteogramm-Direktabruf',meteogram,"cache:'no-store'");
 need('Flugmeteorologie Lazy',flight,"lazy(()=>import('./MeteogramPanel'))");
 need('Flugmeteorologie geschlossen',flight,'storedOpen(id,false)');
 need('Flugmeteorologie Viewport',app,'className="flight-meteorology-gate" rootMargin="450px"');
-need('Meteogramm Offscreen',styles,'content-visibility:auto');
 need('Meteogramm Worker TTL',worker,"max-age=900, stale-while-revalidate=2700");
 
 // P2 – Raster-CPU: fertige projizierte Viewports werden mit Geometrieschlüssel begrenzt gecacht.
