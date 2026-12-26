@@ -16,19 +16,24 @@ export type FlightPeriodId='near'|'later';
 export type FlightHazardId='all'|'thunder'|'freezing'|'icing'|'gust';
 export const NO_CEILING=101,CEILING_OPEN=100;
 
-/** GAFOR's height steps, applied above ground; no GAFOR classification (that needs visibility and route heights). */
-export const CEILING_CLASSES=[
- {below:5,label:'unter 500 ft',color:'#9c2f8f'},{below:10,label:'500 bis unter 1000 ft',color:'#d93a32'},
- {below:20,label:'1000 bis unter 2000 ft',color:'#f0902a'},{below:50,label:'2000 bis unter 5000 ft',color:'#f4d64a'},
- {below:Infinity,label:'ab 5000 ft oder keine',color:'#a9c9d8'}] as const;
-export const FOG={label:'Nebel (Sicht unter 1 km)',color:'#46206e'};
+/** Military colour state as used by the Bundeswehr (ceiling from 5/8, lower limits 2500/1500/700/300/200 ft).
+ * The full state also needs visibility, which no open DWD model provides: the real state can be worse, never better.
+ * Colours are chosen to stay apart with colour vision deficiency as well. */
+export const COLOUR_STATES=[
+ {code:'RED',below:2,label:'unter 200 ft',color:'#c0141f',ink:'#fff'},{code:'AMB',below:3,label:'200 bis unter 300 ft',color:'#e8790c',ink:'#10202e'},
+ {code:'YLO',below:7,label:'300 bis unter 700 ft',color:'#f7d417',ink:'#10202e'},{code:'GRN',below:15,label:'700 bis unter 1500 ft',color:'#5cc26a',ink:'#10202e'},
+ {code:'WHT',below:25,label:'1500 bis unter 2500 ft',color:'#f7f9fb',ink:'#10202e'},{code:'BLU',below:Infinity,label:'ab 2500 ft oder keine',color:'#2a5fc4',ink:'#fff'}] as const;
+const [RED,AMB,YLO]=COLOUR_STATES;
+/** Fog means visibility below 1 km, so AMB at best: rated RED, striped so that it stays recognisable. */
+export const FOG={label:'Nebel (Sicht unter 1 km), gewertet als RED',color:'#5a0a12',swatch:`repeating-linear-gradient(135deg,#5a0a12 0 2px,${RED.color} 2px 6px)`};
 /** DWD's warning steps for gusts: Bft 7, 8, 10 and 11. */
-export const GUST_CLASSES=[{from:28,color:'#ffe06a'},{from:34,color:'#ffab2e'},{from:48,color:'#ee5a2b'},{from:56,color:'#a81331'}] as const;
+export const GUST_CLASSES=[{from:28,color:YLO.color},{from:34,color:AMB.color},{from:48,color:RED.color},{from:56,color:'#5a0a12'}] as const;
 /** Greatest supercooled cloud water in the column, g/m³ times 100. */
 export const ICING_CLASSES=[{from:5,label:'ab 0,05 g/m³',color:'#a6cdfa'},{from:20,label:'ab 0,2 g/m³',color:'#4a8de8'},{from:50,label:'ab 0,5 g/m³',color:'#1b449f'}] as const;
 export const FREEZING_COLOR='#d6266b',THUNDER_COLOR=significantWeatherStyle(95)?.color??'#eb4ff0';
 const isFog=(code:number|null)=>code===45||code===48,isFreezing=(code:number|null)=>code!==null&&[56,57,66,67].includes(code),isThunder=(code:number|null)=>code!==null&&[17,95,96,97,99].includes(code);
-export const ceilingClass=(value:number)=>CEILING_CLASSES.findIndex(c=>value<c.below);
+/** Colour state from ceiling and fog; undefined without a value. */
+export const colourState=(ceiling:number|null|undefined,weather:number|null|undefined)=>isFog(weather??null)?RED:ceiling===null||ceiling===undefined?undefined:COLOUR_STATES.find(s=>ceiling<s.below);
 const level=(classes:readonly {from:number}[],value:number|null)=>value===null?0:classes.filter(c=>value>=c.from).length;
 export const gustLevel=(value:number|null)=>level(GUST_CLASSES,value),icingLevel=(value:number|null)=>level(ICING_CLASSES,value);
 
@@ -76,7 +81,7 @@ export function conditionCells(hours:FlightHour[]):(string|null)[]{
  return Array.from({length:size},(_,i)=>{
   let worst:number|null=null,fog=false;
   for(const h of hours){if(isFog(h.weather[i]))fog=true;const c=h.ceiling[i];if(c!==null&&(worst===null||c<worst))worst=c}
-  return fog?FOG.color:worst===null?null:CEILING_CLASSES[ceilingClass(worst)].color;
+  return fog?FOG.color:colourState(worst,null)?.color??null;
  });
 }
 /** '' = none of the shown hazards in the model, null = no data. In the overview the strongest class wins. */
@@ -100,7 +105,8 @@ export function flightPixels(cells:(string|null)[],grid:{lats:number[];lons:numb
    const cell=cells[row*width+x];if(cell==='')continue;const at=(y*width+x)*4;
    // Missing: grey hatching, never an empty map that reads as "nothing there".
    if(cell===null){if((x+y)%6<2){data.set([110,122,134],at);data[at+3]=150}continue}
-   let color=colors.get(cell);if(!color)colors.set(cell,color=rgb(cell));data.set(color,at);data[at+3]=255;
+   const tone=cell===FOG.color&&(x+y)%6>=2?RED.color:cell;
+   let color=colors.get(tone);if(!color)colors.set(tone,color=rgb(tone));data.set(color,at);data[at+3]=255;
   }
  }
  return {data,width,height,bounds};
