@@ -1,3 +1,7 @@
+# MID v2026.12.26.2
+
+- Technische Korrektur im Veröffentlichungsweg. An den Funktionen der App ändert sich nichts.
+
 # MID v2026.12.26.1
 
 - Karten: Regen und Schnee erscheinen jetzt auch rund um Warschau und Budapest zuverlässig aus ICON-EU.

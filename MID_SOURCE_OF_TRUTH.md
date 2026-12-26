@@ -1,3 +1,7 @@
+# MID v2026.12.26.2 · Technische Korrektur für künftige Updates
+
+- Promovierte 2026.12.26.1: Main = mid-stable = Tag 249721c13c113e63e9e0df0f763f9e76e4237536.
+
 # MID v2026.12.26.1 · Niederschlagsart auch am Rand des Modellgebiets
 
 - Promovierte v0.9.85.703: Main = mid-stable = Tag 2caf6384c117e0c7d56b25fc647b16a1fc7c0411.

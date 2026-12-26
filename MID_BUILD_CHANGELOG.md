@@ -1,3 +1,7 @@
+## MID v2026.12.26.2 · 2026-12-26 · Technische Korrektur für künftige Updates
+
+- #1456: Die einmalige Merge-Reservierung lässt jetzt auch Datumsversionen zu (Folgefehler aus #1446). Vorfallprofil claimName2 für #1455.
+
 ## MID v2026.12.26.1 · 2026-12-26 · Niederschlagsart auch am Rand des Modellgebiets
 
 - #683: RUC und ICON-D2 teilen dasselbe native Gitter. Bestätigt außerhalb liegende Zellen werden bei den D2-Modellen nicht mehr angefragt; vorher erschöpften die Teilabrufe das Limit, bevor ICON-EU antworten konnte. Unbekannte Zellen gelten nie als außerhalb.
