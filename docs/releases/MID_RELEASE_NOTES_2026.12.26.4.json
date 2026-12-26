@@ -12,6 +12,6 @@
     "#1459 (#1065): Installer-Datei für Node.js 24.24.0 vorab registriert, noch ohne Wirkung."
   ],
   "sourceOfTruth": [
-    "Promovierte 2026.12.26.3: Main = mid-stable = Tag OFFEN."
+    "Promovierte 2026.12.26.3: Main = mid-stable = Tag 976a3f363aac718a439cdad448ce3ffab943de8f."
   ]
 }
