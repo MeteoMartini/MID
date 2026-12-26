@@ -8,11 +8,11 @@ const components={
  'src/ClimatePanel.tsx':'.climate-panel',
  'src/EnsemblePanel.tsx':'.ensemble',
  'src/LongRangePanel.tsx':'.long-range-panel',
- 'src/SubseasonalTrendPanel.tsx':'.subseasonal-comparison',
  'src/ExtremeWeatherOutlookPanel.tsx':'.extreme-outlook-panel',
  'src/ShortTermForecast.tsx':'.short-term-forecast'
 };
 assert.match(modern,/MID v0\.9\.84\.70 · App-weiter Designvertrag/,'appweiter Designvertrag fehlt');
+assert.match(await read('src/SubseasonalTrendPanel.tsx'),/className=\{trend\.panel\}/,'Witterungstrend nutzt den gemeinsamen Trend-Baustein nicht');
 for(const [file,selector] of Object.entries(components)){
  const source=await read(file),className=selector.slice(1);
  assert.ok(source.includes(className),`${file} enthält die erwartete Hauptansicht ${selector} nicht`);

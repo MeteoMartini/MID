@@ -10,10 +10,54 @@
  & dt{color:var(--muted);font-size:.75rem}
  & dd{margin:0;font-size:1.25rem;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
 }
+/* One card for every climate block: title left, key figure right. */
+.card{display:grid;align-content:start;gap:.75rem;min-width:0;padding:.875rem 1rem;border:1px solid var(--border);border-radius:.875rem;background:var(--surface);
+ & header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.125rem .75rem;min-width:0}
+ & :is(h3,header strong){margin:0;font-size:.875rem;font-weight:600;line-height:1.4}
+ & :is(small,header span,header p){margin:0;color:var(--muted);font-size:.75rem;font-weight:400;line-height:1.45}
+ & [data-climate-wind]{font-weight:600;color:color-mix(in srgb,var(--param-wind) 60%,var(--text))}
+ & [data-climate-wind=gust]{color:color-mix(in srgb,var(--param-gust) 40%,var(--text))}
+}
+.pair{display:grid;gap:.75rem;min-width:0}
+.legend,.speeds{display:flex;flex-wrap:wrap;gap:.25rem .75rem;color:var(--muted);font-size:.75rem;
+ & span{display:inline-flex;align-items:center;gap:.375rem}
+}
+.legend span::before{content:"";width:1rem;height:3px;border-radius:99px;background:var(--key)}
+.legend .rainKey::before{width:.5rem;height:.75rem;border-radius:.1875rem;opacity:.72}
+.maxKey{--key:var(--param-temperature-max-climate)}
+.meanKey{--key:var(--param-temperature-mean-climate)}
+.minKey{--key:var(--param-temperature-min-climate)}
+.rainKey{--key:var(--param-precipitation)}
+.chart{display:block;width:100%;height:auto;overflow:visible;
+ & text{fill:var(--muted);font-size:14px;text-anchor:middle}
+ & .axis{text-anchor:start}
+ & path{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+ & [role=button]{cursor:pointer;outline:none}
+ & [role=button]:is(:hover,:focus-visible,[aria-pressed=true]) .hit{fill:color-mix(in srgb,var(--primary) 7%,transparent);stroke:color-mix(in srgb,var(--primary) 42%,var(--border))}
+}
+.grid line{stroke:var(--border)}
+.hit{fill:transparent}
+.rain{fill:var(--param-precipitation);opacity:.72}
+.maxLine{stroke:var(--param-temperature-max-climate)}
+.meanLine{stroke:var(--param-temperature-mean-climate)}
+.minLine{stroke:var(--param-temperature-min-climate)}
+.values{margin:0;color:var(--muted);font-size:.75rem;line-height:1.45;& strong{color:var(--text);font-weight:600}}
+/* Wind rose: petals on rings with round percentages. One hue, four steps of speed. */
+[data-climate-windrose]{--rose:var(--param-wind);& [data-speed="0"]{--mix:30%}& [data-speed="1"]{--mix:52%}& [data-speed="2"]{--mix:76%}& [data-speed="3"]{--mix:100%}}
+[data-climate-windrose=gust]{--rose:var(--param-gust)}
+.rose{display:block;width:min(100%,19rem);height:auto;margin-inline:auto;
+ & circle{fill:none;stroke:var(--border)}
+ & path{fill:color-mix(in srgb,var(--rose) var(--mix),var(--surface));stroke:var(--surface);stroke-width:1}
+ & text{fill:var(--text);font-size:11px;font-weight:600;text-anchor:middle}
+ & .ring{fill:var(--muted);font-size:10px;font-weight:400;paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+}
+.speeds{justify-content:center;& i{width:.625rem;height:.625rem;border-radius:.1875rem;background:color-mix(in srgb,var(--rose) var(--mix),var(--surface))}}
+.switch{display:flex;gap:.25rem;padding:.25rem;border:1px solid var(--border);border-radius:.875rem;background:var(--s2);
+ & button{flex:1;min-height:44px;border:0;border-radius:.625rem;background:transparent;color:var(--muted);font:inherit;font-size:.875rem;font-weight:600;cursor:pointer}
+ & button[aria-pressed=true]{background:var(--surface);color:var(--text)}
+}
 /* Month table: twelve comparable rows, details in a quiet second line. */
-.months{display:grid;gap:.5rem;min-width:0;padding:.875rem 1rem;border:1px solid var(--border);border-radius:.875rem;background:var(--surface);
- & h3{margin:0;font-size:.875rem;font-weight:600}
- & header p{margin:.125rem 0 0;color:var(--muted);font-size:.75rem;line-height:1.45}
+.months{gap:.5rem;
  & abbr{text-decoration:none}
  & table{width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}
  & :is(th,td){padding:.5rem 0 0 .5rem;text-align:right;font-weight:600;white-space:nowrap}
@@ -26,10 +70,6 @@
 .method{& summary{display:flex;align-items:center;min-height:44px;color:var(--text);font-weight:600;cursor:pointer}& p{margin:0 0 .5rem}}
 .max{color:color-mix(in srgb,var(--param-temperature-max) 60%,var(--text))}
 .min{color:color-mix(in srgb,var(--param-temperature-min) 60%,var(--text))}
-.cloud{display:grid;gap:.75rem;min-width:0;padding:.875rem 1rem;border:1px solid var(--border);border-radius:.875rem;background:var(--surface);
- & header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.125rem .75rem;& strong{font-size:.875rem;font-weight:600}}
- & small{color:var(--muted);font-size:.75rem;line-height:1.45}
-}
 .stack{display:flex;height:.75rem;overflow:hidden;border:1px solid var(--border);border-radius:999px;& span{min-width:0}}
 .shares{display:grid;gap:.25rem;margin:0;padding:0;list-style:none;font-size:.875rem;
  & li{display:grid;grid-template-columns:.75rem minmax(0,1fr) auto;align-items:center;gap:.625rem}
@@ -41,5 +81,7 @@
 :is(.stack,.shares) :global(.medium){background:#b8c0c6}
 :is(.stack,.shares) :global(.high){background:#87939c}
 :is(.stack,.shares) :global(.overcast){background:#596773}
+@media(max-width:620px){.chart text{font-size:24px}}
 @media(max-width:374px){.months{padding-inline:.625rem;& tbody th span{display:none}}}
+@media(min-width:900px){.pair{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
 @media(min-width:760px){.summary{grid-template-columns:2fr 1fr 1fr}.temperature{grid-column:auto}.shares{grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.25rem 1.5rem}}

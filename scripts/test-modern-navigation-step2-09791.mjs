@@ -40,8 +40,8 @@ for(const token of [
 for(const token of [
  "initialHorizon?:'46d'|'season'",
  "initialHorizon==='season'?seasonalRef.current:weatherTrendRef.current",
- 'ref={weatherTrendRef} className="long-range-subsection weather-trend-subsection"',
- 'ref={seasonalRef} className="long-range-subsection seasonal-forecast-subsection"'
+ 'ref={weatherTrendRef} className={trend.section} data-trend-section="weeks"',
+ 'ref={seasonalRef} className={trend.section} data-trend-section="season"'
 ])assert.ok(longRange.includes(token),`Langfrist-Fokusvertrag fehlt: ${token}`);
 
 for(const token of [

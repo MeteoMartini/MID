@@ -23,7 +23,7 @@ need('Seasonal-Refresh',seasonal,"cache:refresh?'reload':'default'");
 need('Seasonal-Refresh',seasonal,'refresh:refresh?1:undefined');
 need('Seasonal-UI',longRange,'load(true)');
 need('Seasonal-UI',longRange,'Saisonvorhersagen ausdrücklich aktualisieren');
-need('Seasonal-UI',longRange,'seasonal-forecast-subsection');
+need('Seasonal-UI',longRange,'data-trend-section="season"');
 need('Seasonal-UI',longRange,'Saisonvorhersagen');
 reject('Seasonal-API',seasonal,"cache:'no-store'");
 need('Seasonal-Worker',worker,"refresh=url.searchParams.get('refresh')==='1'");

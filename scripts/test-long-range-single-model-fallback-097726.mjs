@@ -8,7 +8,7 @@ const [panel,comparison,pkgText,baselineText]=await Promise.all([
 ]);
 const pkg=JSON.parse(pkgText),baseline=JSON.parse(baselineText),test='scripts/test-long-range-single-model-fallback-097726.mjs';
 
-assert.ok(panel.includes("models.length?<section className=\"long-range-overview\"")&&panel.includes("Saisontrend · ${singleModel?.family??models[0].family}"),'Der saisonale Langfristtrend muss bereits bei genau einem numerisch verfügbaren Modell gerendert werden.');
+assert.ok(panel.includes("models.length?<section className={trend.panel}>")&&panel.includes("Saisontrend · ${singleModel?.family??models[0].family}"),'Der saisonale Langfristtrend muss bereits bei genau einem numerisch verfügbaren Modell gerendert werden.');
 assert.ok(panel.includes("months={multiModel?tempCombined:models[0].months}")&&panel.includes("months={multiModel?precipCombined:models[0].months}"),'Bei nur einem Saisonmodell müssen dessen echte Temperatur- und Niederschlags-Rauchfahnen statt eines Hinweis-Kastens erscheinen.');
 assert.ok(panel.includes("combined={multiModel}")&&panel.includes("Linie = Modell-/Ensemble-Mittel"),'Single-Model-Fallback muss die echte Modell-/Ensemble-Streuung klar vom Poor-Man’s-Ensemble unterscheiden.');
 assert.ok(!panel.includes('Ein einzelnes Saisonmodell verfügbar:'),'Der fehlerauslösende reine Single-Model-Hinweiskasten darf den Langfristtrend nicht mehr ersetzen.');
