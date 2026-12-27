@@ -1,4 +1,4 @@
-import {storageFallbackEntries} from './storageSafety';
+import {storageFallbackEntries,FAVORITE_STORAGE_KEYS,readDurableStorageValue,writeFavoriteStorageSnapshot} from './storageSafety';
 export type PortableUserState={values:Record<string,string>};
 
 const ROOT_KEYS=new Set(['theme','windUnit']);
@@ -66,6 +66,8 @@ export function collectPortableUserData(storage:Storage=localStorage):PortableUs
 
 export function replacePortableUserData(values:Record<string,string>,storage:Storage=localStorage,removeMissing=true){
  let changed=false;
+ const completeFavorites=storage===localStorage&&FAVORITE_STORAGE_KEYS.every(key=>typeof values[key]==='string')&&values['mid:favorites']===values['mid:favorites:shadow:v1'];
+ if(completeFavorites&&FAVORITE_STORAGE_KEYS.some(key=>readDurableStorageValue(key)!==values[key])){writeFavoriteStorageSnapshot({serialized:values['mid:favorites'],tombstones:values['mid:favorites:tombstones:v1'],order:values['mid:favorites:order:v1'],revision:values['mid:favorites:updated-at']});changed=true}
  if(removeMissing){
   const remove=new Set<string>();
   for(let index=0;index<storage.length;index++){
@@ -76,7 +78,7 @@ export function replacePortableUserData(values:Record<string,string>,storage:Sto
   for(const key of remove){storage.removeItem(key);changed=true}
  }
  for(const[key,value]of Object.entries(values)){
-  if(!isPortableUserDataKey(key)||typeof value!=='string')continue;
+  if(!isPortableUserDataKey(key)||typeof value!=='string'||(completeFavorites&&FAVORITE_STORAGE_KEYS.some(favoriteKey=>favoriteKey===key)))continue;
   if(storage.getItem(key)===value)continue;
   storage.setItem(key,value);changed=true;
  }

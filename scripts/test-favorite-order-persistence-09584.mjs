@@ -11,14 +11,14 @@ const baseline=JSON.parse(baselineRaw),pkg=JSON.parse(pkgRaw),test='scripts/test
 for(const [source,token,label] of [
  [app,"const FAVORITES_ORDER_KEY='mid:favorites:order:v1'",'App kennt eigene Favoritenreihenfolge'],
  [app,'function persistFavoriteOrder(values:Favorite[])','Reihenfolge wird unmittelbar persistiert'],
- [app,'persistFavoriteOrder(values);','jede Favoritenmutation synchronisiert die Reihenfolge'],
+ [app,'writeFavoriteStorageSnapshot({serialized,order,revision,tombstones:','jede Favoritenmutation schreibt die Reihenfolge in derselben Mirrorgruppe'],
  [app,'applyFavoriteOrder(applyFavoriteTombstones(recovered,tombstones))','Start-Recovery stellt gespeicherte Reihenfolge her'],
  [sync,"const FAVORITES_ORDER_KEY='mid:favorites:order:v1'",'Gerätesync kennt Reihenfolge'],
  [sync,'function ensureLocalFavoriteOrderSnapshot()','Bestandsmigration erfolgt vor Remote-Pull'],
  [sync,'function mergeFavoriteOrderSnapshots(','Reihenfolge besitzt konfliktfesten Merge'],
  [sync,'remoteAt>localAt','nur strikt neuere Remote-Reihenfolge darf lokal überschreiben'],
  [sync,'values[FAVORITES_ORDER_KEY]=mergedFavorites.order','gemergte Reihenfolge wird in Snapshot übernommen'],
- [sync,'localStorage.setItem(FAVORITES_ORDER_KEY,merged.order)','Pending-Merge schreibt Reihenfolge lokal zurück'],
+ [sync,'tombstones:merged.tombstones,order:merged.order','Pending-Merge schreibt Reihenfolge in derselben Mirrorgruppe zurück'],
  [sync,'export async function restoreDeviceSyncState(){ensureLocalFavoriteOrderSnapshot();','Startabgleich schützt lokale Bestandsreihenfolge vor dem Pull']
 ]) assert.ok(source.includes(token),label);
 assert.ok(state.includes('Reihenfolge'), 'State-Integritätsvertrag muss die Favoritenreihenfolge ausdrücklich schützen.');
