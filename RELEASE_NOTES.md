@@ -1,3 +1,9 @@
+# MID v2026.12.27.3
+
+- Die Ortsübersicht und der Wettervergleich zeigen, wann amtliche Warninformationen für jeden gespeicherten Ort zuletzt empfangen und bestätigt wurden.
+- Bei veralteten oder ausgefallenen Warnquellen bleiben zuletzt gemeldete relevante Warnungen klar gekennzeichnet sichtbar. Warnstatus und Prognosedaten werden unabhängig behandelt.
+- Lange Ortsnamen, Warnstatus und Wetterbeschriftungen können auf schmalen Geräten bei vergrößerter Schrift umbrechen.
+
 # MID v2026.12.27.2
 
 - Bei unterbrochener oder veralteter amtlicher Warnquelle zeigt MID keine Entwarnung mehr. Die Warnlage wird als nicht aktuell bestätigt gekennzeichnet.

@@ -1,3 +1,9 @@
+## MID v2026.12.27.3 · 2026-12-27 · Verlässliche Warnlage für alle Favoriten
+
+- Vorhandene 6-Minuten-Empfangsalter-Validierung wird gemeinsam verwendet. Ein einziger Timer aktualisiert den sichtbaren Warnstatus bei Ablauf; Offline-/Resume-Prüfung macht keine neuen periodischen Warnrequests.
+- Der bestehende begrenzte Mehrort-Ladevorgang fragt pro Ort einmal amtliche Warnungen ab, auch wenn der unabhängige Prognoseabruf fehlschlägt. Exakte Anfrageidentität schützt gleichnamige/verlegte Favoriten; bisherige Prognose-/Ensemble-Ranking- und Quelllogik bleiben erhalten.
+- Bestehende Ortsvergleichsregression und Browserprofile um zeitabhängige Warnzustände, kontrollierte Teilantworten, Wiederverbindung, exakte Ortsidentität und Textstress ergänzt.
+
 ## MID v2026.12.27.2 · 2026-12-27 · Verlässlicher amtlicher Warnstatus
 
 - #1481 + ec326ae288f65318cf07bcc9941d318b17f1fb75: Transport-Receipt bis App und Refresh; Ablauf sechs Minuten, Wiederabruf fünf Minuten ab Empfang; bestehender Drei-Minuten-Cache und Retry-Kadenz bleiben.

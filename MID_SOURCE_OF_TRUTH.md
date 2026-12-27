@@ -1,3 +1,8 @@
+# MID v2026.12.27.3 · Verlässliche Warnlage für alle Favoriten
+
+- Promovierte 2026.12.27.2: Main=mid-stable=Tag=Katalog 2ffd212bd0f7fcd0be9282d8684e8ec88cbb0288 / Tree ae655e6705985e346c09769991d63a0537d0c5ca.
+- Audit #422 / https://github.com/MeteoMartini/MID/issues/422#issuecomment-8116527673; Folge zu #1482, keine parallele Claude-Rx-Arbeit.
+
 # MID v2026.12.27.2 · Verlässlicher amtlicher Warnstatus
 
 - Promovierte 2026.12.27.1: Main=mid-stable=Tag=Katalog 9bc84b52fcf14c887acbfff36433288c208f3476 / Tree 74cb74190652f9c81dbef4ea00ce1a54213f4ab1.
