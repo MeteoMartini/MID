@@ -1,3 +1,8 @@
+# MID v2026.12.27.5 · Amtliche Warnungen im Ortsvergleich zur richtigen Zeit
+
+- Promovierte 2026.12.27.4: Main=mid-stable=Tag=Katalog d15016ebf39ff2409c912d689b2488e4c6f62213 / Tree bb133da82f2f5b3ae04be9771732b89930831843; Installer 52097938088/1 SUCCESS.
+- LC P0 #422 und #1489: ae6f8df9b9395d72f2f431e5ec217bed2d89af73 / Tree 9a165afe5a238c97f757467f43f603d910842b2b, native vollständige Revision 52139942241/1 SUCCESS; Original #1490 ungemergt geschlossen.
+
 # MID v2026.12.27.4 · Verlässliche Sonnenscheindauer in der Prognose
 
 - Promovierte 2026.12.27.3: Main=mid-stable=Tag=Katalog c14df23e5a3957700dea6b6191db423d0f38e9b2 / Tree d13a4515291dca7992d4869d507ad51e61b5a2e5, Installer 52092401940/1 SUCCESS.

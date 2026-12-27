@@ -1,3 +1,8 @@
+## MID v2026.12.27.5 · 2026-12-27 · Amtliche Warnungen im Ortsvergleich zur richtigen Zeit
+
+- Zeitprojektion der amtlichen Warnungen von den stündlichen Wettermetriken getrennt; gemeinsamer Timer berücksichtigt Empfang, CAP-Beginn und CAP-Ablauf ohne zusätzliche Netzabrufe. Wetterfenster, Profilranking und amtliche Quellen bleiben erhalten.
+- Vier SHA-identische Produkt-/Regressionsblobs aus #1489, keine Änderung an App.tsx, Datenautoritäten, Warnschwellen oder bestehenden Browserassertionen. Historischer .4-Favoriten-Scrolltimeout bleibt dokumentierter, nicht ursächlich behobener Befund.
+
 ## MID v2026.12.27.4 · 2026-12-27 · Verlässliche Sonnenscheindauer in der Prognose
 
 - Zentrale Sonnenschein-Zulassung akzeptiert endliche Zahlen und bestehendes dezimales/exponentielles NUM-Altformat, keine implizite JavaScript-Konvertierung von Booleans, Arrays, Objekten, leeren oder ungeeigneten Strings. Bestehende physikalische Grenzen bleiben unverändert.
