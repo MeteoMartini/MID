@@ -1,53 +1,64 @@
 import {createForecastFusionRefresh} from './forecastFusionRefresh';
 
 const REFRESH_MS=300_000,FIRST_RETRY_MS=5_000,MAX_CONFIRMED_AGE_MS=360_000;
+export const OFFICIAL_WARNING_EXPIRED='Amtliche Warnlage nicht mehr aktuell bestätigt.';
 
-/**
- * Keep official warnings current while the app stays open in the foreground.
- * A short outage keeps the last confirmed state; an old confirmation is never
- * presented as current, so the status then becomes unavailable.
- */
-export function createOfficialWarningRefresh<T>(options:{
+/** Only the local transport receipt establishes freshness, never cache access or UI mount time. */
+export function officialWarningReceiptCurrent(receivedAt:number|undefined,now:number):receivedAt is number{
+ return typeof receivedAt==='number'&&Number.isFinite(receivedAt)&&receivedAt>=0&&Number.isFinite(now)&&now>=receivedAt&&now-receivedAt<MAX_CONFIRMED_AGE_MS;
+}
+
+/** Keep the last confirmed state while the source is temporarily unavailable; expire independently of network. */
+export function createOfficialWarningRefresh<T extends {receivedAt:number}>(options:{
  load:(signal:AbortSignal)=>Promise<T>;
  apply:(value:T)=>void;
  fail:(message:string)=>void;
- confirmed:boolean;
+ confirmedAt:number|undefined;
  available:()=>boolean;
  now:()=>number;
  setTimer:(callback:()=>void,delay:number)=>number;
  clearTimer:(id:number)=>void;
 }){
- let confirmedAt=options.confirmed?options.now():Number.NEGATIVE_INFINITY,dueAt=options.now()+(options.confirmed?REFRESH_MS:FIRST_RETRY_MS);
- // Freshness must expire independently of network availability or completion of
- // an in-flight request. Otherwise a disconnected foreground can retain an
- // old all-clear forever after the retry loop stops scheduling.
- let expiryTimer:number|undefined,expired=false,lastFailure:string|undefined;
+ const startedAt=options.now();
+ let confirmedAt=options.confirmedAt,dueAt=officialWarningReceiptCurrent(confirmedAt,startedAt)?confirmedAt+REFRESH_MS:startedAt+FIRST_RETRY_MS;
+ let expiryTimer:number|undefined,expired=false,lastFailure:string|undefined,scheduleFromReceipt=false;
  const clearExpiry=()=>{if(expiryTimer!==undefined)options.clearTimer(expiryTimer);expiryTimer=undefined};
  const checkExpiry=()=>{
   clearExpiry();
-  if(!Number.isFinite(confirmedAt)||expired)return;
-  const age=options.now()-confirmedAt;
-  if(!Number.isFinite(age)||age<0||age>=MAX_CONFIRMED_AGE_MS){
+  if(confirmedAt===undefined||expired)return;
+  const now=options.now();
+  if(!officialWarningReceiptCurrent(confirmedAt,now)){
    expired=true;
-   options.fail(lastFailure??'Amtliche Warnlage nicht mehr aktuell bestätigt.');
+   options.fail(lastFailure??OFFICIAL_WARNING_EXPIRED);
    return;
   }
-  expiryTimer=options.setTimer(checkExpiry,MAX_CONFIRMED_AGE_MS-age);
+  expiryTimer=options.setTimer(checkExpiry,MAX_CONFIRMED_AGE_MS-(now-confirmedAt));
  };
  const loop=createForecastFusionRefresh<T>({
   load:async signal=>{
-   try{return await options.load(signal)}
-   catch(error){
+   try{
+    const value=await options.load(signal);
+    if(!officialWarningReceiptCurrent(value.receivedAt,options.now()))throw new Error(OFFICIAL_WARNING_EXPIRED);
+    return value;
+   }catch(error){
     if(!signal.aborted){
      lastFailure=error instanceof Error?error.message:'Amtliche Warnungen konnten nicht geladen werden.';
-     if(!Number.isFinite(confirmedAt))options.fail(lastFailure);else checkExpiry();
+     if(confirmedAt===undefined)options.fail(lastFailure);else checkExpiry();
     }
     throw error;
    }
   },
-  apply:value=>{confirmedAt=options.now();expired=false;lastFailure=undefined;options.apply(value);checkExpiry()},
+  apply:value=>{
+   confirmedAt=value.receivedAt;expired=false;lastFailure=undefined;
+   dueAt=confirmedAt+REFRESH_MS;scheduleFromReceipt=true;
+   options.apply(value);checkExpiry();
+  },
   available:options.available,
-  setTimer:(callback,delay)=>{dueAt=options.now()+delay;return options.setTimer(callback,delay)},
+  setTimer:(callback,delay)=>{
+   const now=options.now(),wait=scheduleFromReceipt?Math.max(140,dueAt-now):delay;
+   scheduleFromReceipt=false;dueAt=now+wait;
+   return options.setTimer(callback,wait);
+  },
   clearTimer:options.clearTimer,
  });
  return{resume(){checkExpiry();loop.resume(Math.max(140,dueAt-options.now()))},pause:loop.pause,stop(){loop.stop();expired=true;clearExpiry()}};
