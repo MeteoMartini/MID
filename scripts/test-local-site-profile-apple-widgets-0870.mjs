@@ -55,7 +55,7 @@ for(const [input,expected]of [[0,0],['0',0],[' 12.5 ',12.5],['1e2',100]])if(help
 if(helpers.direction(361,90)!==90||helpers.direction(-1,180)!==180||helpers.direction(360)!==0||helpers.value(null,8)!==8)failures.push('Qualified raw fallback or north direction lost');
 
 // Execute the actual producer parser before the actual Widget adapter.
-const producer=await import('data:text/javascript;base64,'+Buffer.from(worker+'\nexport{parseForecastFusionModelPayload,fetchForecastFusionModel,nativeWidgetWindFields};').toString('base64'));
+const producer=await import('data:text/javascript;base64,'+Buffer.from(worker+'\nexport{parseForecastFusionModelPayload,fetchForecastFusionModel,nativeWidgetWindFields,forecastFusionResponse};').toString('base64'));
 for(const [input,available] of [[0,true],[12,true],[null,false],[false,false],[-1,false],['',false],[' ',false],[[],false],[{},false]]){
  const payload={timezone:'UTC',utc_offset_seconds:0,hourly:{time:['2026-07-28T10:00'],temperature_2m:[15],precipitation:[0],precipitation_probability:[0],rain:[0],showers:[0],snowfall:[0],weather_code:[1],cloud_cover:[20],is_day:[1],wind_speed_10m:[input],wind_gusts_10m:[input],wind_direction_10m:[input]},daily:{time:['2026-07-28'],temperature_2m_max:[15],temperature_2m_min:[5],weather_code:[1],precipitation_sum:[0],precipitation_probability_max:[0],rain_sum:[0],showers_sum:[0],snowfall_sum:[0],wind_speed_10m_max:[input],wind_gusts_10m_max:[input],wind_direction_10m_dominant:[input]}};
  const parsed=producer.parseForecastFusionModelPayload(payload,{id:'fixture'},'best_match');
@@ -120,7 +120,7 @@ globalThis.fetch=async input=>{
   if(windFixture!==null){
    payload.current.wind_speed_10m=windFixture.speed;payload.current.wind_gusts_10m=windFixture.gust;payload.current.wind_direction_10m=windFixture.direction;
    payload.hourly.wind_speed_10m=Array(4).fill(windFixture.speed);payload.hourly.wind_gusts_10m=Array(4).fill(windFixture.gust);payload.hourly.wind_direction_10m=Array(4).fill(windFixture.direction);
-   payload.daily.wind_gusts_10m_max=[windFixture.gust];payload.daily.wind_direction_10m_dominant=[windFixture.direction];
+   payload.daily.wind_speed_10m_max=[windFixture.speed];payload.daily.wind_gusts_10m_max=[windFixture.gust];payload.daily.wind_direction_10m_dominant=[windFixture.direction];
   }
   return new Response(JSON.stringify(payload),{status:200,headers:{'content-type':'application/json'}});
  }
@@ -167,6 +167,14 @@ try{
   const singleFields=producer.nativeWidgetWindFields(single.days[0].wind,single.days[0].gust,single.days[0].direction);
   if(singleFields.windGustAvailable!==input.available[1]||singleFields.windDirectionAvailable!==input.available[2])failures.push('Single-model daily parser invents known wind');
   if(wire.daily[0].windGustMaxAvailable!==input.available[1]||wire.daily[0].windGustMax!==input.expected[1])failures.push('Daily independent gust missing/zero lost');
+ }
+
+ for(const [speed,gust,expectedWind,expectedGust]of [[-1,12,null,12],[null,12,null,12],[false,12,null,12],[null,0,null,0],[-1,0,null,0],[8,null,8,null],[0,0,0,0],[8,12,8,12],[12,0,12,12]]){
+  windFixture={speed,gust,direction:0};
+  const fusedResponse=await producer.forecastFusionResponse(new URL('https://mid.test/?lat=0&lon=0&country=BR'),{}),fusedWire=await fusedResponse.json();
+  if(!fusedResponse.ok||!fusedWire.days?.[0])throw Error('Actual fusion fixture missing anchor');
+  if(fusedWire.days[0].confidence<65||!fusedWire.days[0].applied)throw Error('Actual fusion fixture must exercise applied weighted consensus');
+  for(const row of [fusedWire.modelDays[0],fusedWire.days[0]])if(row.wind!==expectedWind||row.gust!==expectedGust)failures.push('Actual weighted fusion loses independent gust: '+JSON.stringify({speed,gust,actualWind:row.wind,actualGust:row.gust,expectedWind,expectedGust}));
  }
 }finally{globalThis.fetch=originalFetch}
 
