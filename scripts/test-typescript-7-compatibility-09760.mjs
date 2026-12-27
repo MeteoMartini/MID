@@ -28,7 +28,7 @@ assert.equal(typeof ts.transpileModule,'undefined','TypeScript 7 darf nicht vers
 
 for(const [name,value] of Object.entries({react:'19.3.1','react-dom':'19.3.1','react-is':'19.3.1'}))assert.equal(pkg.dependencies?.[name],value,`${name} muss dem qualifizierten React-19-Gesamtvertrag entsprechen.`);
 assert.equal(pkg.devDependencies?.vite,'8.4.5');
-assert.equal(pkg.devDependencies?.['@vitejs/plugin-react'],'6.3.1');
+assert.equal(pkg.devDependencies?.['@vitejs/plugin-react'],'6.4.0');
 
 assert.equal(appConfig.compilerOptions?.strict,true);
 assert.equal(appConfig.compilerOptions?.isolatedModules,true);

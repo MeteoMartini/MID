@@ -1,3 +1,8 @@
+# npm-safe-Transfer #1467 · vorbereiteter Kandidat, 27.12.2026 (kein Release-Target)
+
+- Lucide React: 1.96.0 (Manifestbereich `^1.87.0` unverändert); `@vitejs/plugin-react`: 6.4.0; transitiv `@rolldown/pluginutils`: 1.1.2. Donor #1467 `64380df49ee4ea81849f9788a3eb600bf427a8ab`, auf promovierter .2 `2ffd212bd0f7fcd0be9282d8684e8ec88cbb0288` vorbereitet. Nur drei Nicht-Root-Lockknoten und ein Rootpin geändert, keine Donor-Versionsnummer, keine sonstigen Updates.
+- Originale Releases https://github.com/lucide-icons/lucide/releases/tag/1.96.0 (Null-/Undefined-Attributbehandlung, Icons) und https://github.com/vitejs/vite-plugin-react/releases/tag/plugin-react%406.4.0 (optionale experimentelle SSR-Unterstützung, erweiterter OXC-Peerbereich); keine neue SSR-Konfiguration. Node-/Vite-Peer, React, MapLibre, Capacitor, Sicherheits-Overrides unverändert. Donor-SRI/Registry-URLs exakt übernommen; unabhängige Registry-Metadaten und Tarball-Installation noch nicht bestätigt. Vollständiges npm ci, Audit, Build und alle Browser-/Releasegates erst auf tatsächlicher neuer Stable; keine Performance- oder Freigabebehauptung. Historische Nachweise unten unverändert.
+
 # Gebündelte Bibliotheksupdates · Kandidat .685, 25.12.2026
 
 - **MapLibre GL JS: 6.23.1** / MapLibre GL JS 6.23.1 (Style-Spec 27.7.0), **Vite: 8.4.5** (Rolldown 1.5.1, 16 Plattformbindungen), **TypeScript: 7.1.2** / TypeScript 7.1.2, **PostCSS: 8.5.35**, **Lucide React: 1.95.0** und `@types/react` 19.3.4 als Lockauflösung bei unverändertem Manifestbereich.
