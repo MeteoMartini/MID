@@ -307,7 +307,42 @@ function nativeEpsHour(row,epoch,index,referenceEpoch){
  // never add quantiles or derive speed from marginal U/V percentiles.
  return {validEpoch:epoch,interval,temperatureC:quantiles('2t',false),gustMs:quantiles('10fg',true),precipitationWaterMm:quantiles('tp',true),snowWaterMm:quantiles('sf',true)};
 }
-export function mountainNativeClaefEvidence({control,ensemble,points}){
+// Offline terrain binding to the provider's pinned CF NetCDF excerpt. The
+// underlying full file is checked by the reproducible extraction utility;
+// this decoder is not a production authority or a height-transfer model.
+const nativeOroSha='ea8111c4219fc078d04405443910a26cea913f7e7d9d4493d01afe2ca0593878';
+const nativeStationMetaSha='7f3ccb9bec6fa9e906f8d937d9b2ecc06fdc6539c84f750ed9ccea237af0f8f4';
+const near=(a,b)=>num(a)&&num(b)&&Math.abs(a-b)<1e-6;
+function bindNativeClaefTerrain(orography,rows){
+ const g=orography?.grid,source=orography?.source,cells=orography?.cells;
+ if(orography?.kind!=='native-claef-orography-excerpt-v1'||source?.sha256!==nativeOroSha||source?.sizeBytes!==4941005||
+  source?.url!=='https://public.hub.geosphere.at/public/resources/misc/nwp_oro-v2-1km.nc'||
+  g?.crs!=='EPSG:4326'||g?.heightVariable!=='orog'||g?.heightUnits!=='m'||g?.verticalDatum!==null||
+  g?.latitudeCount!==945||g?.longitudeCount!==1300||!near(g?.south,claefGrid.south)||!near(g?.north,claefGrid.north)||
+  !near(g?.west,claefGrid.west)||!near(g?.east,claefGrid.east)||!near(g?.latitudeStep,claefGrid.latStep)||!near(g?.longitudeStep,claefGrid.lonStep)||
+  !Array.isArray(cells)||!cells.length)throw Error('Invalid C-LAEF orography source/grid');
+ const keys=new Set(),ids=new Set();
+ for(const c of cells){
+  const pt=c?.requestedPoint,grid=c?.grid,i=c?.rowIndex,j=c?.columnIndex;
+  if(!eligiblePoint(pt)||!Number.isInteger(i)||i<0||i>=945||!Number.isInteger(j)||j<0||j>=1300||
+    !near(grid?.latitude,claefGrid.south+i*claefGrid.latStep)||!near(grid?.longitude,claefGrid.west+j*claefGrid.lonStep)||
+    !near(grid?.latitude,nativeGridCoordinate(pt.latitude,claefGrid.south,claefGrid.latStep))||
+    !near(grid?.longitude,nativeGridCoordinate(pt.longitude,claefGrid.west,claefGrid.lonStep))||
+    !num(c?.gridElevationM)||c.gridElevationM< -500||c.gridElevationM>9000||
+    typeof c?.id!=='string'||!c.id||ids.has(c.id)||keys.has(i+'/'+j))throw Error('Invalid or duplicate C-LAEF orography cell');
+  ids.add(c.id);keys.add(i+'/'+j);
+ }
+ return rows.map(row=>{
+  const matching=cells.filter(c=>samePoint(c.requestedPoint,row.point)&&near(c.grid.latitude,row.grid.latitude)&&near(c.grid.longitude,row.grid.longitude));
+  if(matching.length!==1)throw Error('C-LAEF orography does not bind requested point/grid');
+  const cell=matching[0],differenceM=row.point.elevation-cell.gridElevationM;
+  return {gridOrographyBound:true,gridElevationM:cell.gridElevationM,nominalHeightDifferenceM:differenceM,
+   // A sensitivity only: the standard atmosphere gradient is not an alpine
+   // local lapse rate, and the vertical datum is not established.
+   temperatureSensitivityOffsetC:-.0065*differenceM,verticalDatumVerified:false};
+ });
+}
+export function mountainNativeClaefEvidence({control,ensemble,points,orography}){
  if(!Array.isArray(points)||!points.length||points.some(p=>!eligiblePoint(p)||p.latitude<claefGrid.south-claefGrid.latStep/2||p.latitude>claefGrid.north+claefGrid.latStep/2||p.longitude<claefGrid.west-claefGrid.lonStep/2||p.longitude>claefGrid.east+claefGrid.lonStep/2))throw Error('Invalid C-LAEF requested points');
  const det=nativeClaefSeries(control,points,claefControlUnits),eps=nativeClaefSeries(ensemble,points,claefEpsUnits);
  const sameRun=det.referenceEpoch===eps.referenceEpoch;
@@ -317,12 +352,65 @@ export function mountainNativeClaefEvidence({control,ensemble,points}){
  // Even with a matched run, neither provider grid orography nor historical
  // availability nor calibrated altitude-specific skill is proved here.
  const paired=sameRun&&equalAxis&&sameGrid;
+ const terrain=orography===undefined?null:bindNativeClaefTerrain(orography,det.rows);
  return {kind:'native-claef-grid-evidence',family:claefFamily,independentGroups:1,sameRun,equalAxis,sameGrid,
   controlReferenceEpoch:det.referenceEpoch,ensembleReferenceEpoch:eps.referenceEpoch,paired,operationallyQualified:false,
   holdReasons:[...(!sameRun?['run-mismatch']:[]),...(!equalAxis?['axis-mismatch']:[]),...(!sameGrid?['grid-mismatch']:[]),
-   'grid-orography-not-qualified','run-availability-not-archived','height-specific-skill-not-qualified','provider-forecast-api-prerelease'],
-  points:det.rows.map((row,i)=>({requestedPoint:row.point,grid:row.grid,heightQualified:false,
+   ...(terrain?['vertical-datum-not-qualified','height-transfer-not-qualified']:['grid-orography-not-qualified']),
+   'run-availability-not-archived','height-specific-skill-not-qualified','provider-forecast-api-prerelease'],
+  points:det.rows.map((row,i)=>({requestedPoint:row.point,grid:row.grid,heightQualified:false,...(terrain?terrain[i]:{gridOrographyBound:false}),
    controlHours:det.epochs.map((epoch,j)=>nativeControlHour(row,epoch,j,det.referenceEpoch)),
    ensembleHours:eps.epochs.map((epoch,j)=>nativeEpsHour(eps.rows[i],epoch,j,eps.referenceEpoch)),
    matchedHours:paired?det.epochs.length:0}))};
+}
+
+// Predeclared single-run terrain sensitivity on stations from the two earlier
+// studies, but a new UTC period. Unchecked observations are diagnostic only.
+const nativeTerrainStationIds=[39,66,213,17901,14812,17320];
+const nativeTerrainStart=Date.parse('2026-12-27T00:00:00Z'),nativeTerrainRun=Date.parse('2026-12-26T21:00:00Z'),nativeTerrainHours=16;
+export function evaluateNativeClaefTerrainSensitivity({control,observations,orography}){
+ const meta=orography?.stations,source=orography?.stationSource;
+ if(source?.sha256!==nativeStationMetaSha||source?.qc10!=='automatisch geprüft'||source?.qc0!=='ungeprüfte Daten'||
+  !Array.isArray(meta)||meta.length!==nativeTerrainStationIds.length||
+  !nativeTerrainStationIds.every((id,i)=>meta[i]?.id===id))throw Error('Invalid native station metadata');
+ const points=meta.map(s=>({latitude:s.lat,longitude:s.lon,elevation:s.altitude}));
+ if(points.some(p=>!eligiblePoint(p)))throw Error('Invalid native station coordinates');
+ const det=nativeClaefSeries(control,points,{'2t':'degree Celsius','10fg':'m s-1'});
+ if(det.referenceEpoch!==nativeTerrainRun||det.epochs.length!==nativeTerrainHours||
+  !det.epochs.every((epoch,j)=>epoch===nativeTerrainStart+j*HOUR)||
+  observations?.type!=='FeatureCollection'||observations?.version!=='v1'||observations?.media_type!=='application/json'||
+  !Array.isArray(observations.timestamps)||observations.timestamps.length!==nativeTerrainHours||
+  !observations.timestamps.every((time,j)=>nativeUtc(time)===det.epochs[j])||
+  !Array.isArray(observations.features)||observations.features.length!==points.length)throw Error('Invalid native terrain validation run/axis');
+ const terrain=bindNativeClaefTerrain(orography,det.rows),pairs=[],counts={tl:{qualified:0,unchecked:0,missing:0,otherQuality:0},ffx:{qualified:0,unchecked:0,missing:0,otherQuality:0}};
+ for(const [i,s] of meta.entries()){
+  const matching=observations.features.filter(f=>f.properties?.station===s.id),obs=matching[0],pt=points[i],model=det.rows[i];
+  if(matching.length!==1||obs.geometry?.type!=='Point'||obs.geometry?.coordinates?.length!==2||
+   obs.geometry.coordinates[0]!==pt.latitude||obs.geometry.coordinates[1]!==pt.longitude)throw Error('Invalid native terrain observation station');
+  for(const [parameter,key,unit] of [['tl','2t','°C'],['ffx','10fg','m/s']]){
+   const field=obs.properties.parameters?.[parameter],flag=obs.properties.parameters?.[parameter+'_flag'];
+   if(field?.unit!==unit||flag?.unit!=='code'||!Array.isArray(field.data)||!Array.isArray(flag.data)||
+    field.data.length!==nativeTerrainHours||flag.data.length!==nativeTerrainHours||
+    !field.data.every(v=>v===null||num(v))||!flag.data.every(v=>v===null||Number.isInteger(v)))throw Error('Invalid native terrain observation units/data');
+   for(let j=0;j<nativeTerrainHours;j++){
+    const raw=model.fields[key].data[j],observed=field.data[j],qc=flag.data[j],c=counts[parameter];
+    if(!num(raw)||!num(observed)||qc===null||(parameter==='ffx'&&(raw<0||observed<0))){c.missing++;continue;}
+    const quality=qc===10?'qualified':qc===0?'unchecked':null;
+    if(!quality){c.otherQuality++;continue;}
+    c[quality]++;
+    const models=parameter==='tl'?[raw,raw+terrain[i].temperatureSensitivityOffsetC]:[raw];
+    pairs.push({station:s.id,parameter,quality,observed,models});
+   }
+  }
+ }
+ const scores=(rows,parameter)=>({raw:scorePairs(rows,v=>v[0]),...(parameter==='tl'?{standardLapse:scorePairs(rows,v=>v[1])}:{})});
+ const summary=(parameter,quality)=>{const subset=pairs.filter(r=>r.parameter===parameter&&r.quality===quality);
+  return {aggregate:scores(subset,parameter),stations:Object.fromEntries(nativeTerrainStationIds.map(id=>[id,scores(subset.filter(r=>r.station===id),parameter)]))};};
+ return {kind:'single-native-run-terrain-sensitivity',operationallyQualified:false,verticalDatumVerified:false,
+  runEpoch:det.referenceEpoch,stationCount:points.length,counts,
+  // QC=10 and QC=0 are never pooled. No skill or activation claim for either.
+  metrics:Object.fromEntries(['tl','ffx'].map(parameter=>[parameter,{qualified:summary(parameter,'qualified'),unchecked:summary(parameter,'unchecked')} ])),
+  terrain:terrain.map((t,i)=>({station:meta[i].id,...t})),
+  holdReasons:['historical-availability-not-proved','single-run-not-regime-validation','vertical-datum-not-qualified',
+   ...(!counts.tl.qualified||!counts.ffx.qualified?['quality-controlled-pairs-missing']:[])]};
 }

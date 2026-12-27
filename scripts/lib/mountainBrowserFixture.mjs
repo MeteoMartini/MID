@@ -69,14 +69,17 @@ export function browserPrelude(favorite,location,mountain,diagnosticMode,regiona
        Object.assign(row.hourly_units,{wind_speed_10m:'kn',wind_gusts_10m:'kn',wind_direction_10m:'°',weather_code:'wmo code',cloud_cover:'%',cloud_cover_low:'%'});
        if(url.searchParams.get('models')==='meteoswiss_icon_ch1'){
         const windKeys=['wind_speed_10m','wind_gusts_10m','wind_direction_10m'],amountKeys=['precipitation','rain','showers','snowfall','weather_code','cloud_cover','cloud_cover_low','sunshine_duration'];
-        // No preceding hour at model start, no regional middle-station values,
-        // and only three complete amount intervals at the other two heights.
+        // No preceding hour at model start, no regional middle-station values.
+        // Three complete amount fixtures: valid, physically contradictory, and
+        // independently rounded liquid components. Only two must be admitted.
         for(const [key,values] of Object.entries(row.hourly)){
          row.hourly[key]=values.slice(24,57).map((value,hour)=>{
           if(key==='time')return value;
           if(role===1)return null;
           if(windKeys.includes(key))return key==='wind_gusts_10m'?(role===2?70:50):key==='wind_speed_10m'?(role===2?45:30):290;
-          return amountKeys.includes(key)&&hour>=2&&hour<=4?value:null;
+          if(!amountKeys.includes(key)||hour<2||hour>4)return null;
+          const phase=hour===2?{precipitation:4.3,rain:2.1,showers:.8,snowfall:.65,weather_code:75}:hour===3?{precipitation:.1,rain:10,showers:3,snowfall:0,weather_code:63}:{precipitation:1,rain:.51,showers:.5,snowfall:0,weather_code:61};
+          return key in phase?phase[key]:value;
          });
         }
        }

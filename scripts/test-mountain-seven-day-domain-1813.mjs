@@ -65,6 +65,30 @@ rejectAll({...regional,hourly:{...regional.hourly,time:[axis[0],axis[1],axis[1],
 const allNull=make(Object.fromEntries(Object.keys(units).map(k=>[k,null])));rejectAll(allNull);
 const incomplete=make({precipitation:4,rain:null,showers:null,snowfall:null,weather_code:75});
 const phase=merge(baseline,incomplete);for(const k of ['precipitation','rain','showers','snowfall','weather_code'])assert.equal(phase.weather.hourly[k][2],baseline.hourly[k][2]);
+// Regional amounts are a joint preceding-hour water bundle. Liquid phases
+// cannot exceed total by more than the provider's 0.01 mm rounding envelope.
+const weatherKeys=['precipitation','rain','showers','snowfall','weather_code','cloud_cover','cloud_cover_low','sunshine_duration'];
+const wetBase=make({precipitation:1,rain:.8,showers:.2,weather_code:61,cloud_cover:80,cloud_cover_low:70,sunshine_duration:60});
+const wetBaseBefore=JSON.stringify(wetBase);
+const impossible=merge(wetBase,make({precipitation:.1,rain:10,showers:3,weather_code:63,cloud_cover:90,cloud_cover_low:85,sunshine_duration:0}));
+for(const key of weatherKeys)assert.deepEqual(impossible.weather.hourly[key],wetBase.hourly[key],key+' retains the entire original bundle');
+assert.equal(impossible.coverage.hourlyEpochs.precipitation,undefined);
+assert.equal(JSON.stringify(wetBase),wetBaseBefore,'Rejected source cannot mutate base');
+const consistentRain=merge(wetBase,make({precipitation:2,rain:1.5,showers:.5,weather_code:63}));
+assert.equal(consistentRain.weather.hourly.precipitation[2],2);
+const roundingEdge=merge(wetBase,make({precipitation:1,rain:.51,showers:.5,weather_code:61}));
+assert.equal(roundingEdge.weather.hourly.rain[2],.51,'One centimm rounding excess is not a physical contradiction');
+assert.ok(roundingEdge.coverage.hourlyEpochs.precipitation.length);
+const aboveRounding=merge(wetBase,make({precipitation:1,rain:.52,showers:.5}));
+assert.deepEqual(aboveRounding.weather.hourly.rain,wetBase.hourly.rain);
+const floatingRounding=merge(wetBase,make({precipitation:1,rain:.515,showers:.5}));
+assert.equal(floatingRounding.weather.hourly.rain[2],.515,'Mathematical 0.015 bound tolerates binary arithmetic');
+const zeroContrast=merge(wetBase,make({precipitation:0,rain:.01,showers:0}));
+assert.deepEqual(zeroContrast.weather.hourly.precipitation,wetBase.hourly.precipitation,'Zero total retains existing complete-bundle guard');
+const snowOnly=merge(wetBase,make({precipitation:.1,rain:0,showers:0,snowfall:5,weather_code:73}));
+assert.equal(snowOnly.weather.hourly.snowfall[2],5,'Snow depth in cm must never be treated as liquid water mm');
+const partialRain=merge(wetBase,make({precipitation:2,rain:null,showers:.5,snowfall:0}));
+assert.deepEqual(partialRain.weather.hourly.precipitation,wetBase.hourly.precipitation);
 const wrongUnit=merge(baseline,{...regional,hourly_units:{...units,wind_gusts_10m:'km/h'}});assert.equal(wrongUnit.weather.hourly.wind_gusts_10m[2],30);assert.equal(wrongUnit.weather.hourly.wind_direction_10m[2],359);
 const wrongWind=merge(baseline,make({wind_speed_10m:90,wind_gusts_10m:70}));assert.equal(wrongWind.weather.hourly.wind_speed_10m[2],15);assert.equal(wrongWind.weather.hourly.wind_gusts_10m[2],30);
 const wrongThermal=merge(baseline,make({temperature_2m:-15,dew_point_2m:-5}));assert.equal(wrongThermal.weather.hourly.temperature_2m[2],-5);
@@ -280,3 +304,86 @@ assert.equal(initialDecoded.points[0].controlHours[0].interval,null);assert.equa
 assert.equal(initialDecoded.points[0].controlHours[0].snowWaterMm,null);assert.equal(initialDecoded.points[0].ensembleHours[0].snowWaterMm,null);
 assert.equal(initialDecoded.points[0].controlHours[0].temperatureC,native.points[0].controlHours[0].temperatureC);
 console.log('Native GeoSphere C-LAEF admission: 3 distinct 1 km grid cells, 159 same-run cell-hours; real percentiles, explicit water equivalents/intervals, fail-closed height and provider authority.');
+
+// Native 1 km terrain source now available: preserve the distinction between
+// authenticated grid orography, nominal height mismatch, and qualified
+// physical transfer. The fixed lapse sensitivity is not a forecast weight.
+const {evaluateNativeClaefTerrainSensitivity}=await import('./lib/mountainHeightConsensusStudy.mjs');
+const terrainEvidenceFiles=[
+ ['orography','6d87544c0636b3795d79b8bc652279171d56dd146cbe758b5bf8d655128942ea'],
+ ['terrain-control','28f65cf58c1073666861cfc30b38f0a3c1be2008696b90860425fa9f87f75aba'],
+ ['terrain-observations','82c5f0acd303c95120c3a03aab9118b19023b781caf9c2daa3da605b1454e8d3'],
+ ['control-metadata','2a80daf352e8ad4ada076d4a101adb3c4452da4b21504a451d75b8927a673e40'],
+ ['ensemble-metadata','8939c1560d8803fa1f85bebfbd46e4ca7e33c79939058fd181daafbaa2abc2a3'],
+ ['station-metadata','7f3ccb9bec6fa9e906f8d937d9b2ecc06fdc6539c84f750ed9ccea237af0f8f4']
+];
+const [terrainEvidence,terrainControl,terrainObservations,detMeta,ensembleMeta,stationMeta]=await Promise.all(terrainEvidenceFiles.map(async ([name,digest])=>{
+ const raw=await evidence('alpine-claef-'+name+'-20261227.json');
+ assert.equal(createHash('sha256').update(raw).digest('hex'),digest);return JSON.parse(raw);
+}));
+assert.equal(terrainEvidence.source.sha256,'ea8111c4219fc078d04405443910a26cea913f7e7d9d4493d01afe2ca0593878');
+assert.equal(terrainEvidence.cells.length,9);
+assert.equal(terrainEvidence.stationSource.sha256,terrainEvidenceFiles[5][1]);
+assert.deepEqual(detMeta.grid_bounds,ensembleMeta.grid_bounds);
+assert.equal(detMeta.spatial_resolution_m,1000);assert.equal(ensembleMeta.spatial_resolution_m,1000);
+assert.ok(detMeta.available_forecast_reftimes.includes(terrainControl.reference_time));
+assert.ok(detMeta.available_forecast_reftimes.includes(matchedNative.reference_time));
+assert.ok(ensembleMeta.available_forecast_reftimes.includes(nativeEnsemble.reference_time));
+for(const s of terrainEvidence.stations){
+ const actual=stationMeta.stations.filter(row=>row.id===s.id);
+ assert.equal(actual.length,1);
+ for(const key of ['id','name','lat','lon','altitude','valid_from','valid_to'])assert.equal(s[key],actual[0][key]);
+}
+assert.equal(stationMeta.code_lists.q21.find(q=>q.key===0).value,terrainEvidence.stationSource.qc0);
+assert.equal(stationMeta.code_lists.q21.find(q=>q.key===10).value,terrainEvidence.stationSource.qc10);
+const terrainBound=mountainNativeClaefEvidence({...nativeInput,orography:terrainEvidence});
+assert.ok(terrainBound.paired);assert.equal(terrainBound.operationallyQualified,false);
+assert.deepEqual(terrainBound.points.map(p=>p.gridOrographyBound),[true,true,true]);
+assert.deepEqual(terrainBound.points.map(p=>p.heightQualified),[false,false,false]);
+assert.deepEqual(terrainBound.points.map(p=>round3(p.gridElevationM)),[1609.878,2681.997,3032]);
+assert.deepEqual(terrainBound.points.map(p=>round3(p.nominalHeightDifferenceM)),[-249.878,-581.997,-132]);
+assert.deepEqual(terrainBound.points.map(p=>round3(p.temperatureSensitivityOffsetC)),[1.624,3.783,.858]);
+assert.equal(terrainBound.points[0].controlHours[14].temperatureC,nativeSample.temperatureC,'Native temperature is not overwritten by sensitivity');
+assert.ok(!terrainBound.holdReasons.includes('grid-orography-not-qualified'));
+assert.ok(terrainBound.holdReasons.includes('vertical-datum-not-qualified')&&terrainBound.holdReasons.includes('height-transfer-not-qualified'));
+assert.equal(terrainBound.points[0].verticalDatumVerified,false);
+const badTerrain=structuredClone(terrainEvidence);badTerrain.cells[0].rowIndex++;
+assert.throws(()=>mountainNativeClaefEvidence({...nativeInput,orography:badTerrain}),/orography cell/);
+const missingTerrain=structuredClone(terrainEvidence);missingTerrain.cells.shift();
+assert.throws(()=>mountainNativeClaefEvidence({...nativeInput,orography:missingTerrain}),/does not bind/);
+const wrongTerrainSource=structuredClone(terrainEvidence);wrongTerrainSource.source.sha256='0'.repeat(64);
+assert.throws(()=>mountainNativeClaefEvidence({...nativeInput,orography:wrongTerrainSource}),/source\/grid/);
+const wrongTerrainDatum=structuredClone(terrainEvidence);wrongTerrainDatum.grid.verticalDatum='MSL';
+assert.throws(()=>mountainNativeClaefEvidence({...nativeInput,orography:wrongTerrainDatum}),/source\/grid/);
+const terrainStudyInput={control:terrainControl,observations:terrainObservations,orography:terrainEvidence};
+const terrainStudy=evaluateNativeClaefTerrainSensitivity(terrainStudyInput);
+assert.equal(terrainStudy.operationallyQualified,false);assert.equal(terrainStudy.stationCount,6);
+assert.deepEqual(terrainStudy.counts,{tl:{qualified:0,unchecked:80,missing:16,otherQuality:0},ffx:{qualified:0,unchecked:96,missing:0,otherQuality:0}});
+assert.equal(terrainStudy.metrics.tl.qualified.aggregate.raw.mae,null);
+assert.equal(terrainStudy.metrics.tl.qualified.aggregate.standardLapse.mae,null);
+assert.equal(terrainStudy.metrics.ffx.qualified.aggregate.raw.mae,null);
+assert.deepEqual([round3(terrainStudy.metrics.tl.unchecked.aggregate.raw.mae),round3(terrainStudy.metrics.tl.unchecked.aggregate.standardLapse.mae)],[1.704,1.734]);
+assert.equal(round3(terrainStudy.metrics.ffx.unchecked.aggregate.raw.mae),2.717);
+assert.ok(terrainStudy.holdReasons.includes('quality-controlled-pairs-missing'));
+const syntheticFlag=structuredClone(terrainStudyInput);syntheticFlag.observations.features[0].properties.parameters.tl_flag.data[0]=10;
+const splitQC=evaluateNativeClaefTerrainSensitivity(syntheticFlag);
+assert.equal(splitQC.counts.tl.qualified,1);assert.equal(splitQC.counts.tl.unchecked,79);
+assert.equal(splitQC.metrics.tl.qualified.aggregate.raw.n,1);assert.equal(splitQC.metrics.tl.unchecked.aggregate.raw.n,79);
+assert.equal(splitQC.operationallyQualified,false);
+const terrainBadStation=structuredClone(terrainStudyInput);terrainBadStation.observations.features[0].geometry.coordinates.reverse();
+assert.throws(()=>evaluateNativeClaefTerrainSensitivity(terrainBadStation),/observation station/);
+const terrainBadTime=structuredClone(terrainStudyInput);terrainBadTime.control.reference_time='2026-12-26T18:00+00:00';
+assert.throws(()=>evaluateNativeClaefTerrainSensitivity(terrainBadTime),/run\/axis/);
+const terrainBadObsUnit=structuredClone(terrainStudyInput);terrainBadObsUnit.observations.features[0].properties.parameters.tl.unit='K';
+assert.throws(()=>evaluateNativeClaefTerrainSensitivity(terrainBadObsUnit),/observation units/);
+console.log('Native C-LAEF terrain bound: 9 exact provider cells, 159 paired cell-hours; 80 unchecked temperature and 96 unchecked gust pairs, zero QC10 pairs, no height-transfer or skill authorization.');
+const phaseCanaryText=await evidence('alpine-precipitation-phase-canary-20261227.json');
+assert.equal(createHash('sha256').update(phaseCanaryText).digest('hex'),'f71f0cb430b6072bc45255f7f2a09c69d73f0848b70ae1cd8232412d2fdff7d6');
+const phaseCanary=JSON.parse(phaseCanaryText);
+for(const [model,completeHours] of [['icon_d2',46],['meteoswiss_icon_ch1',31],['italia_meteo_arpae_icon_2i',48],['meteofrance_arome_france_hd',0]]){
+ const fields=['precipitation','rain','showers','snowfall','cloud_cover','cloud_cover_low'].map(k=>k+'_'+model);
+ assert.deepEqual(fields.map(k=>phaseCanary.hourly_units[k]),['mm','mm','mm','cm','%','%']);
+ const complete=phaseCanary.hourly.time.map((_,i)=>fields.map(k=>phaseCanary.hourly[k][i])).filter(row=>row.every(Number.isFinite));
+ assert.equal(complete.length,completeHours);
+ assert.ok(complete.every(([p,r,s])=>p===0&&r===0&&s===0),'Original canary was dry, not proof of wet consistency');
+}

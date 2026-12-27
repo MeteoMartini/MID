@@ -437,7 +437,15 @@ function mergeMountainRegionalForecast(base:MountainPointWeather,regional:Mounta
   const n=(key:string)=>read(key) as number;
   if(keys[0]==='temperature_2m')return n('dew_point_2m')<=n('temperature_2m')&&n('wet_bulb_temperature_2m')<=n('temperature_2m')&&n('wet_bulb_temperature_2m')>=n('dew_point_2m');
   if(keys[0]==='wind_speed_10m')return n('wind_gusts_10m')>=n('wind_speed_10m');
-  if(keys[0]==='precipitation')return n('precipitation')>=0&&(n('precipitation')===0?n('rain')===0&&n('showers')===0&&n('snowfall')===0:n('rain')>0||n('showers')>0||n('snowfall')>0);
+  if(keys[0]==='precipitation'){
+   const total=n('precipitation'),rain=n('rain'),showers=n('showers'),snow=n('snowfall');
+   // Open-Meteo serializes mm amounts separately to 0.01 mm (SDK Unit.swift
+   // significantDigits). Three independent half-step roundings allow 0.015 mm
+   // excess at most. Snowfall is cm, not water-equivalent mm: do not add it.
+   const liquidRoundingToleranceMm=.015+4*Number.EPSILON*Math.max(1,total,rain,showers);
+   if(rain+showers-total>liquidRoundingToleranceMm)return false;
+   return total===0?rain===0&&showers===0&&snow===0:rain>0||showers>0||snow>0;
+  }
   return true;
  };
  const usable=(keys:string[])=>keys.every(key=>base.hourly_units?.[key]===units[key]&&regional.hourly_units?.[key]===units[key]&&Array.isArray(base.hourly[key])&&base.hourly[key].length===baseTimes.length&&Array.isArray(regional.hourly[key])&&regional.hourly[key].length===regionalTimes.length);

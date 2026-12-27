@@ -616,7 +616,19 @@ try{
   const summit=await readComparison();
   assert.ok(summit.gusts.includes(70)&&summit.gusts.every(gust=>gust===70||gust===90),'Regional wind and retained initial base must reach the actual table');
   assert.match(summit.summary,/bis 90/);assert.match(summit.text,/Best Match 90/);assert.match(summit.text,/ICON-CH1 70/);
-  assert.match(summit.text,/Niederschlagsmenge 3\/12 Std\./);assert.match(summit.text,/keine kalibrierte Unsicherheit oder amtliche Warnung/);
+  assert.match(summit.text,/Niederschlagsmenge 2\/12 Std\./);assert.match(summit.text,/keine kalibrierte Unsicherheit oder amtliche Warnung/);
+  const phaseDisplay=()=>evaluate(`JSON.stringify((()=>{
+   const table=document.querySelector('.mountain-hourly-grid'),fixture=window.__mountainFixtureExpectedPrecipitation,
+    times=[...table.querySelectorAll('thead time')].map(e=>e.getAttribute('datetime')),
+    amounts=[...table.querySelectorAll('.mountain-hourly-precip [data-mid-forecast-amount="precipitation"]')];
+   return [25,26,27].map(index=>{const time=fixture.times[index],visible=times.indexOf(time),node=amounts[visible];
+    return {time,visible,label:node?.getAttribute('aria-label')||'',text:node?.textContent||'',base:fixture.byRole[2].values[index+1]};});
+  })())`).then(JSON.parse);
+  const phases=await phaseDisplay();
+  assert.ok(phases.every(p=>p.visible>=0),`All three phase fixture intervals must be displayed: ${JSON.stringify(phases)}`);
+  assert.match(phases[0].label,/Modellwert 4 mm/,'Healthy regional amount reaches preceding-hour cell');
+  assert.equal(phases[1].base,2.3);assert.match(phases[1].label,/Modellwert 2 mm/,'Contradictory 0.1/10/3 regional interval falls back to original basis');
+  assert.match(phases[2].label,/Modellwert 1 mm/,'Rounded liquid components remain admissible');
   assert.match(summit.current,/Basis: Open-Meteo Best Match/);
   // One station with no usable regional group must not inherit another's source.
   await clickButtonContaining('.mountain-level-picker button','Mittelstation');
@@ -634,11 +646,13 @@ try{
    const controls=await measureControls(comparisonSelector+' > summary');
    assert.equal(controls.length,1);assert.ok(controls[0].hit&&controls[0].height>=44&&controls[0].width>=44,`Regional disclosure ${viewport.label} ${theme}: ${JSON.stringify(controls)}`);
    const expanded=await readComparison();assert.ok(expanded.width<=expanded.viewport+1,`Regional comparison must not overflow ${viewport.label} ${theme}`);
+   assert.match(expanded.text,/Niederschlagsmenge 2\/12 Std\./);
+   assert.match((await phaseDisplay())[1].label,/Modellwert 2 mm/,`Contradictory interval remains base in ${viewport.label} ${theme}`);
    await clickAt(comparisonSelector+' > summary');
    await waitForValue('Modellvergleich geschlossen',`!document.querySelector('${comparisonSelector}[open]')`,Boolean);
   }
   await cdp('Target.disposeBrowserContext',{browserContextId:isolated.result.browserContextId},null);
-  console.log(`Alpine regional comparison: actual CH model path, partial precipitation intervals, both alternative gust directions, missing middle height, and disclosure ${viewports.length} × ${themes.length} themes verified.`);
+  console.log(`Alpine regional comparison: actual CH model path, contradictory phase fallback/rounding edge, partial precipitation intervals, both alternative gust directions, missing middle height, and disclosure ${viewports.length} × ${themes.length} themes verified.`);
  }
 
  if(screenshotDir){
