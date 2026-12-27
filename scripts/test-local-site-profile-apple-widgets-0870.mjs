@@ -74,7 +74,11 @@ if(!swift.includes('snapshot.units.windLabel')||!snapshot.includes('case "kn": r
 
 const swiftTool=spawnSync('swift',['--version'],{encoding:'utf8',timeout:15000});
 if(swiftTool.error?.code==='ENOENT'){
- if(process.env.GITHUB_ACTIONS==='true')failures.push('Native Swift Codable qualification requires the existing runner Swift compiler.');
+ // The mandatory host Draft preflight compiles Swift; the immutable browser
+ // regression image has no Swift toolchain and retains all JS/wire assertions.
+ const browserShard=process.env.MID_BROWSER_RUNTIME_PROFILE==='qualified-immutable-v1'&&/^(?:core-[1-4]\/4|heavy-[a-z-]+)$/.test(process.env.MID_REGRESSION_SHARD||'');
+ if(browserShard)console.log('MID_SWIFT_WIND_CODABLE_SEPARATE: immutable browser shard; mandatory host Draft preflight owns Swift compilation.');
+ else if(process.env.GITHUB_ACTIONS==='true'||/^\d+$/.test(process.env.GITHUB_RUN_ID||''))failures.push('Native Swift Codable qualification requires the existing runner Swift compiler.');
  else console.log('MID_SWIFT_WIND_CODABLE_PENDING: local Swift compiler absent; no native acceptance.');
 }else if(swiftTool.status!==0)failures.push('Swift toolchain failed: '+(swiftTool.stderr||swiftTool.error?.message||swiftTool.status));
 else{
