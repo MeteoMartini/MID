@@ -82,6 +82,15 @@ function historicalMountainZoneSource(file,source){
  assert.equal(delta.helperSha,'a224a25ddc723b83a640e0a8370f2dd051dc7362');
  // Measured snow report replaces the one-line snow summary (#510): exact hunks, inverted first and
  // only on this historical comparison copy. Hourly, daily and risk calculations are unchanged.
+ // #1488: exact meteorological source-label hunk only. The inverse is used
+ // exclusively for the historical CSS comparison; the complete candidate
+ // and predecessor blobs remain pinned. Actual rendering uses new source.
+ const heightSourceAfter="level.regionalContribution?`Best Match · ${level.regionalContribution.label} (Teilfelder)`:'Open-Meteo Best Match";
+ const heightSourceBefore="data.coreSources.find(source=>source.id!=='best_match'&&source.used)?.label??'Open-Meteo Best Match'}{data.coreSources.find(source=>source.id!=='best_match'&&source.used)?.horizonHours?` · bis +${data.coreSources.find(source=>source.id!=='best_match'&&source.used)!.horizonHours} h`:'";
+ assert.equal(blobSha(source),'daa8b0532f17472864984d56dcf5931055041d6e','Mountain height source label full source drift');
+ assert.equal(source.split(heightSourceAfter).length,2,'Exact height source label hunk must occur once');
+ source=source.replace(heightSourceAfter,heightSourceBefore);
+ assert.equal(blobSha(source),'0665f4f10b19015f8d4b16e3722a23c2189435a2','Height source label inverse must restore the exact predecessor');
  const snowPanel=JSON.parse(read('scripts/fixtures/mountain-snow-panel-reviewed-delta-20261225.json'));
  assert.equal(snowPanel.source,file);assert.equal(blobSha(source),snowPanel.afterSha,'Mountain snow panel full source drift');
  for(const edit of [...snowPanel.edits].reverse()){assert.equal(source.split(edit.after).length,2,'Exact mountain snow panel hunk must occur once');source=source.split(edit.after).join(edit.before);}
