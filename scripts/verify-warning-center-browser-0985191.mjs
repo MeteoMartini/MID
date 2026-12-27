@@ -42,6 +42,8 @@ const expectCase=async(overrides,title,required,forbidden=[])=>{
 const receipt=now-360000,lastKnown={error:'Amtliche Quelle offline',receivedAt:receipt};
 await expectCase(lastKnown,'Warnstatus nicht bestimmbar',[props.alerts[0].description,props.alerts[0].instruction,'zuletzt gemeldet','Zuletzt empfangen:','nicht erneut bestätigt'],['Keine amtlichen Wetterwarnungen']);
 if(!await page.locator('.official-message').isVisible())throw Error('Last-known original warning not readable');
+const lastEvent=await page.locator('.warning-event-row[data-origin="official"]').innerText();
+if(!lastEvent.includes('ZULETZT GEMELDET')||!lastEvent.includes('Nicht erneut bestätigt'))throw Error('Timeline silently presents a last-known warning as current');
 await expectCase({loading:true,receivedAt:receipt},'Warnlage wird geprüft',[props.alerts[0].description,props.alerts[0].instruction,'zuletzt gemeldet'],['Keine amtlichen Wetterwarnungen']);
 await expectCase({alerts:[],automatic:[],provider:'DWD · Abruf unvollständig',receivedAt:now},'Warnstatus nicht bestimmbar',['Abruf unvollständig','nicht als Entwarnung'],['Keine amtlichen Wetterwarnungen']);
 await expectCase({alerts:[],automatic:[],error:'Amtliche Quelle offline',receivedAt:receipt},'Warnstatus nicht bestimmbar',['Amtliche Quelle offline','nicht als Entwarnung'],['Keine amtlichen Wetterwarnungen']);

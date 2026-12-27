@@ -9,7 +9,7 @@
   ],
   "internal": [
     "#1481 + ec326ae288f65318cf07bcc9941d318b17f1fb75: Transport-Receipt bis App und Refresh; Ablauf sechs Minuten, Wiederabruf fünf Minuten ab Empfang; bestehender Drei-Minuten-Cache und Retry-Kadenz bleiben.",
-    "Acht fachliche Pfade plus Erweiterung der vorhandenen Browserprüfung. App-Warnhunks auf .1 übertragen, Bergwetter und C-LAEF-Scope unverändert. Kein Eingriff in amtliche Warnschwellen, neue Datenautoritäten oder API-Last."
+    "Acht fachliche Pfade plus Erweiterung der vorhandenen Browserprüfung und Anpassung der veralteten Ortskopf-Textassertion sowie des Favoriten-VM-Scopes an die verifizierte Receipt-Semantik. App-Warnhunks auf .1 übertragen, Bergwetter und C-LAEF-Scope unverändert. Kein Eingriff in amtliche Warnschwellen, neue Datenautoritäten oder API-Last."
   ],
   "sourceOfTruth": [
     "Promovierte 2026.12.27.1: Main=mid-stable=Tag=Katalog 9bc84b52fcf14c887acbfff36433288c208f3476 / Tree 74cb74190652f9c81dbef4ea00ce1a54213f4ab1.",
