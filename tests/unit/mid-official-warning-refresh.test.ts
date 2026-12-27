@@ -4,9 +4,9 @@ import {createOfficialWarningRefresh} from '../../src/officialWarningRefresh';
 
 const value=(id:string)=>({alerts:[{id,headline:id}] as any[],provider:'DWD'});
 function setup(confirmed:boolean){
- const state={visible:true,applied:[] as any[],failed:[] as string[]},signals:AbortSignal[]=[];
+ const state={visible:true,online:true,applied:[] as any[],failed:[] as string[]},signals:AbortSignal[]=[];
  const load=vi.fn(async(signal:AbortSignal):Promise<any>=>{signals.push(signal);return value('neu')});
- const refresh=createOfficialWarningRefresh({load,confirmed,apply:v=>state.applied.push(v),fail:m=>state.failed.push(m),available:()=>state.visible,now:()=>Date.now(),
+ const refresh=createOfficialWarningRefresh({load,confirmed,apply:v=>state.applied.push(v),fail:m=>state.failed.push(m),available:()=>state.visible&&state.online,now:()=>Date.now(),
   setTimer:(run,delay)=>setTimeout(run,delay) as unknown as number,clearTimer:id=>clearTimeout(id)});
  return{state,load,refresh,signals};
 }
@@ -28,10 +28,32 @@ describe('amtliche Warnungen bei offener App',()=>{
   await vi.advanceTimersByTimeAsync(60_000);expect(state.failed).toEqual(['aus']);expect(state.applied).toEqual([]);
   load.mockResolvedValue(value('wieder da'));await vi.advanceTimersByTimeAsync(300_000);expect(state.applied).toHaveLength(1);refresh.stop();
  });
+ it('beendet einen veralteten Entwarnungsstatus auch ohne Netz und ohne neuen Abruf',async()=>{
+  const{state,load,refresh}=setup(true);refresh.resume();state.online=false;
+  await vi.advanceTimersByTimeAsync(359_999);expect(state.failed).toEqual([]);expect(load).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);expect(state.failed).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(360_000);expect(state.failed).toHaveLength(1);expect(load).not.toHaveBeenCalled();
+  state.online=true;refresh.resume();await vi.advanceTimersByTimeAsync(200);expect(state.applied).toHaveLength(1);refresh.stop();
+ });
+ it('begrenzt die Bestätigungsdauer auch bei schon fehlendem Netz',async()=>{
+  const{state,load,refresh}=setup(true);state.online=false;refresh.resume();
+  await vi.advanceTimersByTimeAsync(360_000);expect(state.failed).toHaveLength(1);expect(load).not.toHaveBeenCalled();refresh.stop();
+ });
+ it('lässt eine alte Bestätigung während eines noch offenen Abrufs ablaufen',async()=>{
+  const{state,load,refresh}=setup(true);let done!:(v:any)=>void;load.mockImplementation(()=>new Promise(r=>{done=r}));
+  refresh.resume();await vi.advanceTimersByTimeAsync(300_000);expect(load).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(60_000);expect(state.failed).toHaveLength(1);
+  done(value('neu bestätigt'));await vi.advanceTimersByTimeAsync(1);expect(state.applied).toHaveLength(1);refresh.stop();
+ });
+ it('erneuert die Frist ausschließlich bei erfolgreicher Bestätigung',async()=>{
+  const{state,refresh}=setup(true);refresh.resume();await vi.advanceTimersByTimeAsync(300_000);expect(state.applied).toHaveLength(1);
+  state.online=false;await vi.advanceTimersByTimeAsync(359_999);expect(state.failed).toEqual([]);
+  await vi.advanceTimersByTimeAsync(1);expect(state.failed).toHaveLength(1);refresh.stop();
+ });
  it('ruht im Hintergrund und holt beim Zurückkehren eine fällige Prüfung sofort nach',async()=>{
   const{state,load,refresh}=setup(true);refresh.resume();state.visible=false;refresh.pause();
   await vi.advanceTimersByTimeAsync(900_000);expect(load).not.toHaveBeenCalled();
-  state.visible=true;refresh.resume();await vi.advanceTimersByTimeAsync(200);expect(load).toHaveBeenCalledTimes(1);refresh.stop();
+  state.visible=true;refresh.resume();expect(state.failed).toHaveLength(1);await vi.advanceTimersByTimeAsync(200);expect(load).toHaveBeenCalledTimes(1);refresh.stop();
  });
  it('häuft bei kurzem Wechsel keine Abrufe an',async()=>{
   const{load,refresh}=setup(true);refresh.resume();await vi.advanceTimersByTimeAsync(60_000);
