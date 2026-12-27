@@ -1,5 +1,9 @@
 # Bergwetter – höhenbezogene Fusionsstudie (Draft, nicht aktiviert)
 
+## 28.12.2026: direkte Schneegrenze und appweiter Prüfauftrag
+
+Der [Höhen-/App-Fusionsaudit](MID_HEIGHT_APPWIDE_FUSION_AUDIT_2026_12_28.md) dokumentiert den erweiterten Nutzerauftrag, den bestehenden appweiten Fusionspfad, offene wissenschaftliche Gates und den separat an LC übergebenen MOSMIX-Windfehler. Neue Softwarekorrektur: Ensemble-Schneegrenzen erhalten die direkte modellierte Höhe vor der gröberen 850-hPa-Ableitung. Die Streuung stammt nur vom jeweils gewählten Verfahren; fehlende Streuung bleibt eine Datenlücke. Nichtnumerische Providerwerte erzeugen keine 0-m-Höhe oder Nullstreuung. Zwei getrennte RED→GREEN-Nachweise und der vollständige bestehende Schneegrenzentest einschließlich 178 Intervall-Assertions bestanden. Dies belegt Datenkonsistenz, keine neue empirische Prognosegüte. Keine zusätzliche Abfrage, Gewichtung oder Niederschlagsabkühlung; alle neun bisherigen Aktivierungsgates bleiben FAIL. Neue Head-/Tree-/CI-Nachweise stehen am PR.
+
 Basis: MID v2026.12.27.4, `d15016ebf39ff2409c912d689b2488e4c6f62213`, Tree `bb133da82f2f5b3ae04be9771732b89930831843`. Fachclaim [#509](https://github.com/MeteoMartini/MID/issues/509#issuecomment-8119003348); temporäre Nutzerübernahme der ruhenden Alpenarbeit. #1472-Donor `c50b97cf4f5e3fe09bb0940f44d9c5f645b17fa3`, Tree `ee479c2f896b37c9a4c16845bb034bfbd4cbffb0` bleibt unverändert. Keine Target-, Publisher- oder neue Quellenautorität.
 
 ## Stufe und Ziel

@@ -1,3 +1,8 @@
+# MID v2026.12.27.7 · Verlässliche Sonnenscheindauer
+
+- Donor #1493 f0abc49b190ece157a86665c9eb0f7865dea2405 / cf79506a3bb4fc92c6c0f19dc5885937524b845b; Stable ef6782f1feb5109717614118e90eb0002c027821 / 8b87d60b68d95025f3c81b4b01ef166946c20885.
+- Vorqualifikation: Ingress 52174494489/1, Draft 52174494492/1, native Vollrevision 52174560907/1 auf QA-only #1499. Kanonischer Head benötigt eigene vollständige Qualifikation.
+
 # MID v2026.12.27.6 · Ortsfavoriten zuverlässig speichern
 
 - Promovierte 2026.12.27.5: Main=mid-stable=Tag=Katalog b8e659425cc330a57db8a230f9f09fecc660deb4 / Tree 1df32b1cb549745d23ecf9f6966161895a9657d4.

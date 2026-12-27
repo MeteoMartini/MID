@@ -334,7 +334,7 @@ export function snowLineEnsembleHorizon(maxDays:unknown):{forecast_hours:string}
  const bounded=Math.min(14,maxDays);
  return bounded<2?{forecast_hours:String(Math.ceil(bounded*24))}:{forecast_days:String(Math.ceil(bounded))};
 }
-function snowLineNumber(value:unknown){if(value===null||value===undefined||value==='')return NaN;const parsed=Number(value);return Number.isFinite(parsed)?parsed:NaN}
+function snowLineNumber(value:unknown){return typeof value==='number'&&Number.isFinite(value)?value:NaN}
 /** A missing spread component cannot be interpreted as physical certainty (sigma=0). */
 export function snowLinePhysicalSpread(t850:unknown,z850:unknown,snowSpread:unknown,freezeSpread:unknown,gradient:number){const temperature=snowLineNumber(t850),height=snowLineNumber(z850);if(Number.isFinite(temperature)&&temperature>=0&&Number.isFinite(height)&&height>=0&&Number.isFinite(gradient)&&gradient>0)return Math.sqrt((temperature/gradient)**2+height**2);for(const candidate of [snowSpread,freezeSpread]){const value=snowLineNumber(candidate);if(Number.isFinite(value)&&value>=0)return value;}return Number.NaN;}
 /** A 200-OK NoData response must not suppress narrower, potentially valid variable tiers. */
@@ -374,10 +374,12 @@ async function fetchSnowLineMeanModel(loc:Location,definition:(typeof SNOWLINE_E
  for(const [field,values] of Object.entries(hourly))if(field!=='time'&&(!Array.isArray(values)||values.length!==times.length))throw new Error(`${definition.label}: inkonsistente Feld-/Zeitachse ${field}`);
  for(let index=0;index<times.length;index++){
   const epoch=epochs[index],temperature850=snowLineNumber(t850[index]),height850=snowLineNumber(z850[index]),freeze=snowLineNumber(freezing[index]);
-  let mean=dwdSnowfallLimit({temperature850,geopotentialHeight850:height850,freezingLevelHeight:freeze});
-  if(!Number.isFinite(mean))mean=snowLineNumber(snow[index]);
+  const native=snowLineNumber(snow[index]),nativeUsable=Number.isFinite(native)&&native>=0&&native<=8000,thermalUsable=Number.isFinite(temperature850)&&Number.isFinite(height850)&&height850>-500&&height850<7000;
+  const mean=preferredSnowfallLimit({snowfallHeight:native,temperature850,geopotentialHeight850:height850,freezingLevelHeight:freeze});
   if(!Number.isFinite(mean)||!Number.isFinite(epoch))continue;
-  const spread=snowLinePhysicalSpread(t850Spread[index],z850Spread[index],snowSpread[index],freezingSpread[index],gradient);
+  // Keep the uncertainty paired with the selected mean. A different field's
+  // spread is not evidence for the snowline interval, even when it is finite.
+  const spread=nativeUsable?snowLinePhysicalSpread(null,null,snowSpread[index],null,gradient):thermalUsable?snowLinePhysicalSpread(t850Spread[index],z850Spread[index],null,null,gradient):snowLinePhysicalSpread(null,null,null,freezingSpread[index],gradient);
   const sigma=Number.isFinite(spread)?clamp(spread,0,1500):Number.NaN,delta=Number.isFinite(sigma)?1.28155*sigma:Number.NaN;
   points.push({epoch,time:new Date(epoch).toISOString(),mean,spread:sigma,low:Number.isFinite(delta)?Math.max(0,mean-delta):Number.NaN,high:Number.isFinite(delta)?Math.min(8000,mean+delta):Number.NaN});
  }

@@ -1,3 +1,8 @@
+# MID v2026.12.27.7
+
+- Die aktuelle Sonnenscheindauer berücksichtigt bis zu vier zusammenhängende Viertelstunden und zeigt den tatsächlichen Auswertungszeitraum.
+- Fehlende Sonnenscheindaten werden nicht als null Sonnenminuten dargestellt. Ersatzwerte werden mit ihrem tatsächlichen Zeitraum gekennzeichnet.
+
 # MID v2026.12.27.6
 
 - Neue Ortsfavoriten werden auch bei unterbrochenen Speichervorgängen und beim Wiederöffnen der App besser geschützt.
