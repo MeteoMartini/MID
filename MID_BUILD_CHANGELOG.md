@@ -1,3 +1,8 @@
+## MID v2026.12.27.7 · 2026-12-27 · Verlässliche Sonnenscheindauer
+
+- #374 / #1493: sechs unverändert übernommene Produkt- und QA-Pfade; keine Favoriten-, Datenautoritäts- oder Modellgewichtungsänderung.
+- Strengere verhaltensbasierte Mapper- und Labeltests statt veralteter Strukturannahmen.
+
 ## MID v2026.12.27.6 · 2026-12-27 · Ortsfavoriten zuverlässig speichern
 
 - Favoritenpersistenz mit transaktionaler Spiegelgruppe, Revisions- und Tombstone-Abgleich, Hydration-Barriere und konfliktfesten Mutationen; keine neue Datenautorität oder Abhängigkeit.
