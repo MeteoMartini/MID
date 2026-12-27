@@ -9,7 +9,7 @@ const dir=mkdtempSync(join(tmpdir(),'mid-location-intelligence-'));
 try{
  await build({entryPoints:['src/locationComparison.ts','src/modelRunChanges.ts'],outdir:dir,bundle:true,platform:'node',format:'esm',logLevel:'silent'});
  const changes=await import(pathToFileURL(join(dir,'modelRunChanges.js')));
- const {comparePlace,rankPlaces,distanceKm,placeWarningIdentity,preparePlaceForecast,applyPlaceWarningResult,placeWarningStatus,nextPlaceWarningExpiry}=await import(pathToFileURL(join(dir,'locationComparison.js')));
+ const {comparePlace,rankPlaces,distanceKm,placeWarningIdentity,preparePlaceForecast,applyPlaceWarningResult,placeWarningStatus,nextPlaceWarningExpiry,projectPlaceWarnings,placeWarningValidity,nextPlaceWarningTransition}=await import(pathToFileURL(join(dir,'locationComparison.js')));
  const origin={id:1,name:'A',latitude:50,longitude:7,timezone:'UTC'},start=Date.parse('2026-10-12T10:00Z'),times=Array.from({length:6},(_,i)=>new Date(start+i*3600000).toISOString().slice(0,16));
  const weather={latitude:50,longitude:7,elevation:40,timezone:'UTC',current:{},daily:{},hourly:{time:times,temperature_2m:Array(6).fill(18),wind_gusts_10m:Array(6).fill(12),wind_speed_10m:Array(6).fill(6),precipitation:Array(6).fill(0),precipitation_probability:Array(6).fill(20)}};
  for(const field of ['is_day','weather_code','cloud_cover','uv_index','relative_humidity_2m','dew_point_2m','apparent_temperature','rain','showers','snowfall','wind_direction_10m'])weather.hourly[field]=Array(6).fill(field==='relative_humidity_2m'?60:0);
@@ -54,6 +54,23 @@ try{
  assert.equal(nextPlaceWarningExpiry([empty,reported],start+5*minute),minute,'Expired receipt no longer keeps a timer alive');
  assert.equal(nextPlaceWarningExpiry([empty,reported],start+6*minute),undefined,'No timer for all-expired receipts');
  assert.equal(nextPlaceWarningExpiry([{...reported,warningReceivedAt:start+1}],start),undefined,'Future receipt fails closed');
+ // A warning before the first full forecast hour still applies; time-only projection
+ // changes warning priority without remapping weather or changing weather ranking.
+ const beforeStart=start-18*minute,shortRed={id:'pre-red',headline:'Rot',source:'DWD',level:'red',onset:new Date(beforeStart-minute).toISOString(),expires:new Date(beforeStart+5*minute).toISOString()},shortOrange={id:'pre-orange',headline:'Orange',source:'DWD',level:'orange',onset:new Date(beforeStart+minute).toISOString(),expires:new Date(beforeStart+8*minute).toISOString()};
+ const prePlace={...place,alerts:[shortRed,shortOrange],warningReceivedAt:beforeStart-1000},baseRow=comparePlace(prePlace,origin,start,6),windowEnd=start+6*3600000;
+ const pre=projectPlaceWarnings(baseRow,beforeStart,windowEnd);
+ assert.deepEqual(pre.warnings.map(a=>a.id),['pre-red','pre-orange']);assert.equal(pre.priority,5);
+ assert.equal(placeWarningValidity(shortRed,beforeStart),'active');assert.equal(placeWarningValidity(shortOrange,beforeStart),'upcoming');
+ assert.equal(nextPlaceWarningTransition([prePlace],beforeStart),minute);
+ assert.equal(placeWarningValidity(shortOrange,beforeStart+minute),'active');
+ assert.equal(projectPlaceWarnings(baseRow,beforeStart+5*minute,windowEnd).priority,4,'Expires at the exact CAP boundary');
+ assert.equal(projectPlaceWarnings(baseRow,beforeStart+8*minute,windowEnd).warnings.length,0);
+ assert.equal(projectPlaceWarnings(baseRow,beforeStart+8*minute,windowEnd).priority,baseRow.priority);
+ assert.equal(pre.hours,baseRow.hours);assert.equal(pre.dryHours,baseRow.dryHours);assert.equal(pre.rain,baseRow.rain);
+ const unknown={...shortRed,id:'unknown',onset:'',expires:''};
+ assert.equal(placeWarningValidity(unknown,beforeStart),'unknown');
+ assert.equal(projectPlaceWarnings({...baseRow,place:{...prePlace,alerts:[unknown]}},beforeStart,windowEnd).warnings.length,1,'Unknown time is not an all-clear');
+ assert.equal(projectPlaceWarnings(baseRow,beforeStart+minute,windowEnd).warnings.length,2,'Last-known positives remain until actual expiry');
  const ensemble=[{temperatureHours:times.map((time,i)=>({time,epoch:start+i*3600000,p25:16,p75:20,memberCount:10,modelFamilyCount:2}))}];assert.equal(comparePlace({...place,ensemble},origin,start,6).spread,4);assert.equal(comparePlace({...place,ensemble:[{temperatureHours:ensemble[0].temperatureHours.slice(0,5)}]},origin,start,6).spread,null);
  const risky=comparePlace({...place,weather:{...weather,hourly:{...weather.hourly,precipitation_probability:Array(6).fill(60)}}},origin,start,6);assert.equal(risky.dryHours,0,'Dry deterministic amount alone cannot establish a confident dry window');
  const old={version:1,createdAt:'2026-10-25T00:00Z',runKey:'a',signature:'old',days:[],precipitationOnset:'2026-10-25T02:00',precipitationOnsetEpoch:Date.parse('2026-10-25T00:00Z'),timezone:'Europe/Berlin'},next={...old,signature:'new',precipitationOnsetEpoch:Date.parse('2026-10-25T01:00Z')};assert.equal(changes.compareModelChangeSnapshots(old,next).items.find(i=>i.metric==='onset').delta,1,'Stored absolute rain onset disambiguates the repeated DST hour');
