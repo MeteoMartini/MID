@@ -101,18 +101,34 @@ try{
   assert.deepEqual(errors,[]);cssCoverage.push(assertCssRuleUsageComplete(await collectCssRuleUsage(cssSession,{viewport:[width,height],theme,scope:'Vite development fixture; production CSS and remaining dashboard modules excluded',views:width===390||width===1536?['favorites','settings','Current','forecast','radar','map fallback']:['favorites']}),`Favorites CSS ${width}/${theme}`));await context.close();cases++;console.log(`Favorites App ${width}/${theme}: comparison, persistence, touch targets${width===390||width===1536?', management, navigation, Radar and WebGL recovery':''} passed`);
  }
  if(!process.env.MID_FAVORITES_QA_WIDTH||Number(process.env.MID_FAVORITES_QA_WIDTH)===390){
-  const context=await browser.newContext({viewport:{width:390,height:844},colorScheme:'light'}),page=await context.newPage();
+  const context=await browser.newContext({viewport:{width:390,height:844},colorScheme:'light'}),page=await context.newPage(),cssSession=await startCssRuleUsageTracking(context,page);
   try{
    await page.addInitScript(()=>{const set=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(this===localStorage&&key==='mid:favorites'&&sessionStorage.getItem('qa-primary-quota')==='1')throw new DOMException('QA primary quota','QuotaExceededError');return set.call(this,key,value)}});
    await page.route('**/*',route=>{const url=new URL(route.request().url());if(url.origin===base&&!url.pathname.startsWith('/api/'))return route.continue();return route.fulfill({status:503,json:{error:'QA: foreground source unavailable'}})});
    await page.goto(base+'/__favorites242?theme=light&favoritePersistence=1');await page.waitForFunction(()=>window.__qaFavoriteState?.().length===3);
    await page.getByRole('navigation',{name:'Hauptnavigation'}).getByRole('button',{name:'Aktuell',exact:true}).click();
+   assert.equal(await page.evaluate(()=>window.__qaFavoriteFlush()),true);
+   const nativeBefore=await page.evaluate(()=>({primary:Storage.prototype.getItem.call(localStorage,'mid:favorites'),revision:Storage.prototype.getItem.call(localStorage,'mid:favorites:updated-at')}));
+   assert.deepEqual(JSON.parse(nativeBefore.primary).map(f=>f.id),['a','b','c']);assert.ok(Number.isFinite(Date.parse(nativeBefore.revision)));
+   const readMirror=()=>page.evaluate(async()=>{
+    const keys=['mid:favorites','mid:favorites:shadow:v1','mid:favorites:tombstones:v1','mid:favorites:order:v1','mid:favorites:updated-at'];
+    const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('mid-durable-storage-v1',1);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('QA mirror blocked'))});
+    try{return await new Promise((resolve,reject)=>{const tx=db.transaction('values','readonly'),store=tx.objectStore('values'),records={};for(const key of keys){const req=store.get(key);req.onsuccess=()=>{records[key]=req.result};req.onerror=()=>reject(req.error)}tx.oncomplete=()=>resolve(records);tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error)})}finally{db.close()}
+   });
+   const assertMirror=async(expectedIds,deletedId)=>{const records=await readMirror(),primary=records['mid:favorites'],shadow=records['mid:favorites:shadow:v1'],order=records['mid:favorites:order:v1'],tombstones=records['mid:favorites:tombstones:v1'],revision=records['mid:favorites:updated-at'];assert.ok(primary&&shadow&&order&&tombstones&&revision,'all five persisted mirror records required');assert.equal(primary.value,shadow.value);assert.deepEqual(JSON.parse(primary.value).map(f=>f.id),expectedIds);assert.deepEqual(JSON.parse(order.value).ids,expectedIds);assert.ok(Date.parse(revision.value)>Date.parse(nativeBefore.revision),'durable revision advanced');if(deletedId)assert.ok(JSON.parse(tombstones.value)[deletedId]>0,'explicit tombstone persisted');else assert.equal(primary.nativeCommitted,false,'mirror required because native primary write failed');return revision.value};
    await page.evaluate(()=>sessionStorage.setItem('qa-primary-quota','1'));
    await page.getByRole('button',{name:'Zu Favoriten hinzufügen',exact:true}).click();await page.waitForFunction(()=>window.__qaFavoriteState().length===4&&window.__qaFavoriteState().some(f=>f.location.name==='Referenzort'));
    const addedId=await page.evaluate(()=>window.__qaFavoriteState().find(f=>f.location.name==='Referenzort').id);assert.equal(await page.evaluate(()=>window.__qaFavoriteFlush()),true);
-   await page.reload();await page.waitForFunction(id=>window.__qaFavoriteState?.().some(f=>f.id===id),addedId);await page.getByRole('button',{name:'Aus Favoriten entfernen',exact:true}).waitFor();
+   const addedIds=await page.evaluate(()=>window.__qaFavoriteState().map(f=>f.id));assert.deepEqual(addedIds.filter(id=>id!==addedId),['a','b','c']);
+   const nativeAfterAdd=await page.evaluate(()=>({primary:Storage.prototype.getItem.call(localStorage,'mid:favorites'),revision:Storage.prototype.getItem.call(localStorage,'mid:favorites:updated-at')}));
+   assert.deepEqual(nativeAfterAdd,nativeBefore,'blocked native primary and companion revision stay unchanged');
+   const addRevision=await assertMirror(addedIds);
+   await reloadWithCssCheckpoint(cssSession,page);await page.waitForFunction(id=>window.__qaFavoriteState?.().some(f=>f.id===id),addedId);assert.deepEqual(await page.evaluate(()=>window.__qaFavoriteState().map(f=>f.id)),addedIds);await page.getByRole('button',{name:'Aus Favoriten entfernen',exact:true}).waitFor();
    await page.getByRole('button',{name:'Aus Favoriten entfernen',exact:true}).click();await page.waitForFunction(id=>window.__qaFavoriteState().length===3&&window.__qaFavoriteTombstones()[id]>0,addedId);assert.equal(await page.evaluate(()=>window.__qaFavoriteFlush()),true);
-   await page.reload();await page.waitForFunction(id=>window.__qaFavoriteState?.().length===3&&window.__qaFavoriteTombstones?.()[id]>0,addedId);assert.deepEqual(await page.evaluate(()=>window.__qaFavoriteState().map(f=>f.id)),['a','b','c']);
+   const deleteRevision=await assertMirror(['a','b','c'],addedId);assert.ok(Date.parse(deleteRevision)>Date.parse(addRevision),'deletion advances durable revision');
+   await reloadWithCssCheckpoint(cssSession,page);await page.waitForFunction(id=>window.__qaFavoriteState?.().length===3&&window.__qaFavoriteTombstones?.()[id]>0,addedId);assert.deepEqual(await page.evaluate(()=>window.__qaFavoriteState().map(f=>f.id)),['a','b','c']);
+   const persistenceCss=assertCssRuleUsageComplete(await collectCssRuleUsage(cssSession,{viewport:[390,844],theme:'light',scope:'Vite development fixture; favorite persistence with injected native quota and controlled reloads',views:['Current','favorite persistence']}),'Favorites persistence CSS 390/light');
+   mkdirSync(join(process.cwd(),'artifacts'),{recursive:true});writeFileSync(join(process.cwd(),'artifacts','favorite-persistence-css-evidence.json'),JSON.stringify(persistenceCss,null,2)+'\n');
    console.log('Actual App: add, native primary quota, durable mirror, reload, delete, reload; original favorites and tombstone preserved.');
   }finally{await context.close()}
  }
