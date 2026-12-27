@@ -20,12 +20,15 @@ try{
  forward.hourly.cloud_cover=[49,49];
  const visible=precipitationPresentationHours(mapHours(forward));assert.equal(visible[0].sunshineDuration,1000,'Visible10:00–11:00 slot receives the raw11:00 sunshine sum');
  assert.equal(detailSkyBarSegments(visible,0,0,100,8).find(s=>s.layer==='base').thicknessLevel,1,'Shared Skybar classifies the correctly aligned source duration');
- for(const invalid of ['missing','duplicate','off-grid','null']){
+ for(const invalid of ['missing','duplicate','off-grid','null','blank','boolean','array']){
   const t=times.slice(),v=values.slice();
   if(invalid==='missing'){t.splice(2,1);v.splice(2,1)}
   if(invalid==='duplicate'){t[2]=t[1]}
   if(invalid==='off-grid'){t[2]='2026-06-20T10:31'}
   if(invalid==='null')v[2]=null;
+  if(invalid==='blank')v[2]='  ';
+  if(invalid==='boolean')v[2]=false;
+  if(invalid==='array')v[2]=[0];
   assert.equal(mapHours(make(t,v))[0].sunshineDuration,1234,invalid+' quarters must retain known hourly fallback');
  }
  const shuffled=[4,2,0,7,1,6,3,5];assert.equal(mapHours(make(shuffled.map(i=>times[i]),shuffled.map(i=>values[i])))[0].sunshineDuration,1000,'Order does not change interval membership');
