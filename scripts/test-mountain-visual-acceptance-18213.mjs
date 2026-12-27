@@ -328,7 +328,7 @@ try{
   profileSource:'manual',profileConfidence:'high',profileUpdatedAt:'2026-09-25T12:00:00.000Z',
  };
  const favorite={id:'mid-18-2-15-visual-fixture',location,alias:'MID 18.2.15 Sölden-Winterprofil',group:'Visualtests',isDefault:true,rules:{enabled:false},mountain,water:{enabled:false,waterType:'auto',activity:'general',maxWaveHeight:1.5,maxGustKt:28,minWaterTemperature:15}};
-  const fixtureScript=await cdp('Page.addScriptToEvaluateOnNewDocument',{source:browserPrelude(favorite,location,mountain,enrichmentMode)});
+  await cdp('Page.addScriptToEvaluateOnNewDocument',{source:browserPrelude(favorite,location,mountain,enrichmentMode)});
  await cdp('Page.navigate',{url:`${baseUrl}/#mid-section-mountain`});
  await waitForValue('MID-Oberfläche',`Boolean(document.querySelector('.dashboard-bottom-tabs'))`,Boolean);
   try{
@@ -588,15 +588,29 @@ try{
  // regional path, its partial coverage and the stronger alternative in both themes.
  if(!twoStations&&!enrichmentMode){
   const comparisonSelector='.mountain-model-comparison';
-  await evaluate('localStorage.clear();sessionStorage.clear();true');
-  await cdp('Page.removeScriptToEvaluateOnNewDocument',{identifier:fixtureScript.result.identifier});
+  // Isolate persisted app state (including IndexedDB/service workers) from the
+  // completed AT matrix. Reuse the browser, server and candidate build.
+  const isolated=await cdp('Target.createBrowserContext',{},null);
+  const regionalTarget=await cdp('Target.createTarget',{url:'about:blank',browserContextId:isolated.result.browserContextId},null);
+  const regionalSession=await cdp('Target.attachToTarget',{targetId:regionalTarget.result.targetId,flatten:true},null);
+  sessionId=regionalSession.result.sessionId;
+  await cdp('Page.enable');
+  await cdp('Runtime.enable');
+  await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true,screenWidth:390,screenHeight:844,screenOrientation:{type:'portraitPrimary',angle:0}});
   const swissLocation={...location,id:'zermatt-regional-fixture',name:'Zermatt',latitude:46.0207,longitude:7.7491,elevation:1620,country:'Schweiz',country_code:'CH',timezone:'Europe/Zurich'};
   const swissMountain={...mountain,valleyElevation:1620,middleElevation:2400,summitElevation:3300,valleyName:'Talstation Zermatt · Testprofil',middleName:'Mittelstation Zermatt · Testprofil',summitName:'Bergstation Zermatt · Testprofil',valleyLatitude:46.0207,valleyLongitude:7.7491,middleLatitude:46.008,middleLongitude:7.73,summitLatitude:45.995,summitLongitude:7.72};
   await cdp('Page.addScriptToEvaluateOnNewDocument',{source:browserPrelude({...favorite,id:'mid-ch-regional-fixture',alias:'Zermatt · Regionalmodell',location:swissLocation,mountain:swissMountain},swissLocation,swissMountain,'',true)});
-  await cdp('Page.navigate',{url:`${baseUrl}/?mountain-regional-fixture=1#mid-section-mountain`});
-  await waitForValue('Schweizer Bergwetter',`document.querySelector('.mountain-hourly-heading>span>strong')?.textContent||''`,value=>value.includes('Zermatt'),60000);
-  await clickButtonContaining('.mountain-level-picker button','Bergstation');
-  await waitForValue('Aktives Schweizer Regionalmodell',`document.querySelector('${comparisonSelector} summary')?.textContent||''`,value=>value.includes('MeteoSwiss ICON-CH1'),60000);
+  await cdp('Page.navigate',{url:`${baseUrl}/#mid-section-mountain`});
+  try{
+   await waitForValue('Schweizer MID-Oberfläche',`Boolean(document.querySelector('.dashboard-bottom-tabs'))`,Boolean);
+   await navigateToMountain();
+   await waitForValue('Schweizer Bergwetter',`document.querySelector('.mountain-hourly-heading>span>strong')?.textContent||''`,value=>value.includes('Zermatt'),60000);
+   await clickButtonContaining('.mountain-level-picker button','Bergstation');
+   await waitForValue('Aktives Schweizer Regionalmodell',`document.querySelector('${comparisonSelector} summary')?.textContent||''`,value=>value.includes('MeteoSwiss ICON-CH1'),60000);
+  }catch(error){
+   const diagnostic=await evaluate(`JSON.stringify({hash:location.hash,heading:document.querySelector('.mountain-hourly-heading')?.textContent,requests:window.__mountainFixtureRequests?.slice(-25),body:document.body.innerText.slice(0,1300),favorite:localStorage.getItem('mid:favorites'),lastLocation:localStorage.getItem('mid:lastLocation'),startup:localStorage.getItem('mid:runtime:last-start-error'),comparison:document.querySelector('.mountain-model-comparison')?.textContent})`);
+   throw new Error(`${error.message} | regional fixture: ${diagnostic} | browser errors: ${JSON.stringify(browserErrors.slice(-8))}`,{cause:error});
+  }
   assert.ok(await evaluate(`window.__mountainFixtureRequests.some(raw=>new URL(raw).searchParams.get('models')==='meteoswiss_icon_ch1')`),'The real regional fetch path must be exercised');
   const readComparison=()=>evaluate(`JSON.stringify({summary:document.querySelector('${comparisonSelector} summary')?.textContent||'',text:document.querySelector('${comparisonSelector}')?.textContent||'',current:document.querySelector('.mountain-current-source')?.textContent||'',gusts:[...document.querySelectorAll('.mountain-hourly-wind small')].map(e=>Number.parseInt(e.textContent,10)),width:document.documentElement.scrollWidth,viewport:innerWidth,open:!!document.querySelector('${comparisonSelector}[open]')})`).then(JSON.parse);
   const summit=await readComparison();
@@ -623,6 +637,7 @@ try{
    await clickAt(comparisonSelector+' > summary');
    await waitForValue('Modellvergleich geschlossen',`!document.querySelector('${comparisonSelector}[open]')`,Boolean);
   }
+  await cdp('Target.disposeBrowserContext',{browserContextId:isolated.result.browserContextId},null);
   console.log(`Alpine regional comparison: actual CH model path, partial precipitation intervals, both alternative gust directions, missing middle height, and disclosure ${viewports.length} × ${themes.length} themes verified.`);
  }
 
