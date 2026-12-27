@@ -1,4 +1,8 @@
 import {readFile} from 'node:fs/promises';
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 const [panel,app,nativeClient,widgetSettings,worker,styles,swift,readme]=await Promise.all([
  readFile(new URL('../src/ForecastVerificationPanel.tsx',import.meta.url),'utf8'),
  readFile(new URL('../src/App.tsx',import.meta.url),'utf8'),
@@ -66,6 +70,31 @@ for(const [input,available] of [[0,true],[12,true],[null,false],[false,false],[-
 const snapshot=await readFile(new URL('../ios/App/MIDWidgets/MIDWidgetSnapshot.swift',import.meta.url),'utf8');
 if(!snapshot.includes('available == true,')||snapshot.includes('available == true || value > 0'))failures.push('Maskless positive legacy gust can still be displayed as observed');
 if(!swift.includes('snapshot.units.windLabel')||!snapshot.includes('case "kn": return "kt"')||!snapshot.includes('case "kmh": return "km/h"')||!snapshot.includes('case "ms": return "m/s"'))failures.push('Widget wind unit must be formatted for users, not API spellings');
+
+
+const swiftTool=spawnSync('swift',['--version'],{encoding:'utf8',timeout:15000});
+if(swiftTool.error?.code==='ENOENT'){
+ if(process.env.GITHUB_ACTIONS==='true')failures.push('Native Swift Codable qualification requires the existing runner Swift compiler.');
+ else console.log('MID_SWIFT_WIND_CODABLE_PENDING: local Swift compiler absent; no native acceptance.');
+}else if(swiftTool.status!==0)failures.push('Swift toolchain failed: '+(swiftTool.stderr||swiftTool.error?.message||swiftTool.status));
+else{
+ const swiftDir=mkdtempSync(join(tmpdir(),'mid-widget-swift-'));
+ const driver="\nimport Foundation\nvar checks = 0\nvar failures = 0\n@MainActor func check(_ value: Bool, _ label: String) {\n    checks += 1\n    if !value { failures += 1; print(\"FAILED: \\(label)\") }\n}\nstruct LegacyWindDecoder: Decodable { let windGust: Double }\nlet flags: [Bool?] = [nil, false, true]\nlet values: [(Double, String)] = [(0, \"0\"), (12, \"12\"), (12.5, \"13\")]\nfor (value, label) in values {\n    for flag in flags {\n        var wire: [String: Any] = [\n            \"time\": \"2026-07-28T10:00\", \"temperature\": 0.0,\n            \"apparentTemperature\": 0.0, \"precipitation\": 0.0,\n            \"weatherCode\": 1, \"condition\": \"Klar\", \"symbolName\": \"sun.max.fill\",\n            \"windSpeed\": 12.0, \"windGust\": value, \"windDirection\": 0.0, \"isDay\": true\n        ]\n        if let flag { wire[\"windGustAvailable\"] = flag }\n        let data = try JSONSerialization.data(withJSONObject: wire)\n        let current = try JSONDecoder().decode(MIDWidgetSnapshot.Current.self, from: data)\n        check(current.windGustAvailable == flag, \"optional availability decode\")\n        check(current.windGustLabel == (flag == true ? label : \"–\"), \"known and legacy gust label\")\n        let encoded = try JSONEncoder().encode(current)\n        let roundtrip = try JSONDecoder().decode(MIDWidgetSnapshot.Current.self, from: encoded)\n        check(roundtrip.windGustAvailable == flag && roundtrip.windGustLabel == current.windGustLabel, \"Codable roundtrip\")\n        check(try JSONDecoder().decode(LegacyWindDecoder.self, from: encoded).windGust == value, \"legacy numeric decoder unchanged\")\n        wire[\"windGustAvailable\"] = NSNull()\n        let nullData = try JSONSerialization.data(withJSONObject: wire)\n        let unknown = try JSONDecoder().decode(MIDWidgetSnapshot.Current.self, from: nullData)\n        check(unknown.windGustAvailable == nil && unknown.windGustLabel == \"–\", \"explicit null marker remains unknown\")\n    }\n}\nfor value in [-1.0, Double.nan, Double.infinity, -Double.infinity, Double.greatestFiniteMagnitude] {\n    check(MIDWidgetSnapshot.windLabel(value, available: true) == \"–\", \"invalid/overflow cannot crash or display\")\n}\nfor (wire, label) in [(\"kn\", \"kt\"), (\"kmh\", \"km/h\"), (\"ms\", \"m/s\"), (\"mph\", \"mph\"), (\"unknown\", \"–\")] {\n    let units = MIDWidgetSnapshot.Units(temperature: \"°C\", precipitation: \"mm\", wind: wire, sunshineDuration: \"s\")\n    check(units.windLabel == label, \"display wind unit\")\n    let decoded = try JSONDecoder().decode(MIDWidgetSnapshot.Units.self, from: JSONEncoder().encode(units))\n    check(decoded.wind == wire && decoded.windLabel == label, \"transport unit unchanged\")\n}\nprint(failures == 0 ? \"MID_SWIFT_WIND_CODABLE_PASS checks=\\(checks)\" : \"MID_SWIFT_WIND_CODABLE_FAIL checks=\\(checks) failures=\\(failures)\")\nif failures > 0 { exit(1) }\n";
+ try{
+  console.log(swiftTool.stdout.trim());
+  const currentPath=join(swiftDir,'Current.swift'),legacyPath=join(swiftDir,'Legacy.swift');
+  const currentSource=snapshot+'\n'+driver;
+  const legacySource=snapshot.replace('guard value.isFinite, value >= 0, available == true,','guard value.isFinite, value >= 0, available != false, available == true || value > 0,')+'\n'+driver;
+  if(legacySource===currentSource)throw Error('Legacy negative control preimage drift');
+  writeFileSync(legacyPath,legacySource);
+  const red=spawnSync('swift',[legacyPath],{encoding:'utf8',timeout:120000,maxBuffer:1024*1024});
+  if(red.status!==1||!red.stdout.includes('MID_SWIFT_WIND_CODABLE_FAIL'))failures.push('Swift legacy negative control must fail on assertions, not compiler/setup: '+red.stdout+red.stderr);
+  writeFileSync(currentPath,currentSource);
+  const green=spawnSync('swift',[currentPath],{encoding:'utf8',timeout:120000,maxBuffer:1024*1024});
+  if(green.status!==0||!green.stdout.includes('MID_SWIFT_WIND_CODABLE_PASS'))failures.push('Actual Swift Codable/formatter checks failed: '+green.stdout+green.stderr);
+  else console.log('MID Swift legacy RED -> current GREEN: '+green.stdout.trim());
+ }finally{rmSync(swiftDir,{recursive:true,force:true})}
+}
 
 const originalFetch=globalThis.fetch;
 let temperatureFixture=0,windFixture=null;
