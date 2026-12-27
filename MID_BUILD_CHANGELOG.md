@@ -1,3 +1,8 @@
+## MID v2026.12.27.4 · 2026-12-27 · Verlässliche Sonnenscheindauer in der Prognose
+
+- Zentrale Sonnenschein-Zulassung akzeptiert endliche Zahlen und bestehendes dezimales/exponentielles NUM-Altformat, keine implizite JavaScript-Konvertierung von Booleans, Arrays, Objekten, leeren oder ungeeigneten Strings. Bestehende physikalische Grenzen bleiben unverändert.
+- Drei SHA-identische fachliche Blobs aus Vorbereitung #374; bestehende Helper- und Original-Mapper-Regressionsprüfungen erweitert. Keine neuen Tests, Netzabrufe, Quell- oder Science-Pins; separat vorab konvertierender Current-Mapper und Zeitachsen-/Live-Restumfang nicht Bestandteil.
+
 ## MID v2026.12.27.3 · 2026-12-27 · Verlässliche Warnlage für alle Favoriten
 
 - Vorhandene 6-Minuten-Empfangsalter-Validierung wird gemeinsam verwendet. Ein einziger Timer aktualisiert den sichtbaren Warnstatus bei Ablauf; Offline-/Resume-Prüfung macht keine neuen periodischen Warnrequests.

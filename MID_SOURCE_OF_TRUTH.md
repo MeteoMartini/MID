@@ -1,3 +1,8 @@
+# MID v2026.12.27.4 · Verlässliche Sonnenscheindauer in der Prognose
+
+- Promovierte 2026.12.27.3: Main=mid-stable=Tag=Katalog c14df23e5a3957700dea6b6191db423d0f38e9b2 / Tree d13a4515291dca7992d4869d507ad51e61b5a2e5, Installer 52092401940/1 SUCCESS.
+- P0-A #374: https://github.com/MeteoMartini/MID/issues/374#issuecomment-8117749798; Vorbereitungscommit 8e4736ace704f5b1f4731f3337e393456da36824 / Tree 32e0368e25a149ee3cb2094f4d5ded18926c2742.
+
 # MID v2026.12.27.3 · Verlässliche Warnlage für alle Favoriten
 
 - Promovierte 2026.12.27.2: Main=mid-stable=Tag=Katalog 2ffd212bd0f7fcd0be9282d8684e8ec88cbb0288 / Tree ae655e6705985e346c09769991d63a0537d0c5ca.

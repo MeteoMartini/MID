@@ -1,3 +1,8 @@
+# MID v2026.12.27.4
+
+- Die zeitlich aufgelöste Sonnenscheinprognose unterscheidet echte Nullwerte von ungültigen Mess- oder Modelldaten.
+- Viertelstunden ersetzen einen Stundenwert nur bei exakt vier vollständig gültigen Intervallen. Andernfalls bleibt der vorhandene Stundenwert erhalten oder die Angabe fehlt.
+
 # MID v2026.12.27.3
 
 - Die Ortsübersicht und der Wettervergleich zeigen, wann amtliche Warninformationen für jeden gespeicherten Ort zuletzt empfangen und bestätigt wurden.
