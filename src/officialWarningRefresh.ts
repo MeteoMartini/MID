@@ -1,11 +1,12 @@
 import {createForecastFusionRefresh} from './forecastFusionRefresh';
 
-const REFRESH_MS=300_000,FIRST_RETRY_MS=5_000,MAX_CONFIRMED_AGE_MS=360_000;
+const REFRESH_MS=300_000,FIRST_RETRY_MS=5_000;
+export const OFFICIAL_WARNING_MAX_CONFIRMED_AGE_MS=360_000;
 export const OFFICIAL_WARNING_EXPIRED='Amtliche Warnlage nicht mehr aktuell bestätigt.';
 
 /** Only the local transport receipt establishes freshness, never cache access or UI mount time. */
 export function officialWarningReceiptCurrent(receivedAt:number|undefined,now:number):receivedAt is number{
- return typeof receivedAt==='number'&&Number.isFinite(receivedAt)&&receivedAt>=0&&Number.isFinite(now)&&now>=receivedAt&&now-receivedAt<MAX_CONFIRMED_AGE_MS;
+ return typeof receivedAt==='number'&&Number.isFinite(receivedAt)&&receivedAt>=0&&Number.isFinite(now)&&now>=receivedAt&&now-receivedAt<OFFICIAL_WARNING_MAX_CONFIRMED_AGE_MS;
 }
 
 /** Keep the last confirmed state while the source is temporarily unavailable; expire independently of network. */
@@ -32,7 +33,7 @@ export function createOfficialWarningRefresh<T extends {receivedAt:number}>(opti
    options.fail(lastFailure??OFFICIAL_WARNING_EXPIRED);
    return;
   }
-  expiryTimer=options.setTimer(checkExpiry,MAX_CONFIRMED_AGE_MS-(now-confirmedAt));
+  expiryTimer=options.setTimer(checkExpiry,OFFICIAL_WARNING_MAX_CONFIRMED_AGE_MS-(now-confirmedAt));
  };
  const loop=createForecastFusionRefresh<T>({
   load:async signal=>{
