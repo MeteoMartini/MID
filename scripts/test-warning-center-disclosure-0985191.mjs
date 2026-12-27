@@ -25,6 +25,11 @@ try{
  assert.ok(official.includes(alert.description)&&official.includes(alert.instruction),'Official detail and instructions start visible');
  const error=renderToStaticMarkup(createElement(module.OfficialWarnings,{alerts:[],loading:false,error:'offline',provider:'DWD',unit:'kn'}));
  assert.ok(error.includes('Warnstatus nicht bestimmbar'),'Source failure remains distinct from all-clear');
+ const lastKnown=renderToStaticMarkup(createElement(module.OfficialWarnings,{alerts:[alert],loading:false,error:'offline',provider:'DWD',receivedAt:now-360000,timezone:'Europe/Berlin',unit:'kn'}));
+ assert.ok(lastKnown.includes(alert.description)&&lastKnown.includes(alert.instruction)&&lastKnown.includes('zuletzt gemeldet')&&lastKnown.includes('Zuletzt empfangen:'),'Previously issued warnings remain readable and marked as not re-confirmed');
+ const partial=renderToStaticMarkup(createElement(module.OfficialWarnings,{alerts:[],loading:false,error:'',provider:'DWD · Abruf unvollständig',unit:'kn'}));
+ assert.ok(partial.includes('Warnstatus nicht bestimmbar')&&!partial.includes('Keine amtlichen Wetterwarnungen'),'Incomplete source is not an all-clear');
+
  assert.ok(app.includes(".detail?.id==='warnings')setDisclosureRevision(value=>value+1)"),'Reopening resets disclosures');
  assert.ok(app.includes('key={`official:${disclosureRevision}`}')&&app.includes('key={`mid:${disclosureRevision}`}'));
  console.log('Warning center: current/future counts, default-open details, official instructions, source failure and reopen reset verified.');

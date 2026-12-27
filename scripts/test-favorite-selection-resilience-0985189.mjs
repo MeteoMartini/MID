@@ -14,7 +14,7 @@ let clock=1000,selectCalls=0,selected=null,aborts=0,writes=[];
 const DateAt=class extends Date{static now(){return clock;}};
 const scope={Date:DateAt,LOCATION_STORAGE_KEY:'mid:lastLocation',LOCATION_UPDATED_AT_KEY:'mid:lastLocation:updated-at',
  quickTap:{current:null},suppressClick:{current:null},item:{id:'a',location:{id:1,latitude:50,longitude:7}},
- loc:{id:0,latitude:49,longitude:6},seq:{current:0},pendingViewRestore:{current:null},selectedDateRef:{current:''},
+ loc:{id:0,latitude:49,longitude:6},seq:{current:0},pendingViewRestore:{current:null},selectedDateRef:{current:''},officialReceiptRef:{current:undefined},
  normalizeLocation:value=>value,locationsNearlyEquivalent:()=>false,locationsShallowEqual:()=>false,
  instantCachedCoreForecast:()=>null,
  captureCurrentView:()=>null,abortAllRequests:()=>{aborts++;},
@@ -30,13 +30,17 @@ for(const name of ['QuotaExceededError','SecurityError']){
  scope.writeDurableStorageValue=()=>{throw Object.assign(new Error('storage unavailable'),{name});};
  assert.equal(scope.persist(scope.item.location),false,'Persistence failure stays local to persistence');
  assert.equal(scope.stored().id,1,'Readable saved location is retained even if repairing its timestamp cannot be persisted');
+ scope.officialReceiptRef.current=clock;
  scope.select(scope.item.location);assert.equal(selected.id,1,'The current location changes despite storage failure');
+ assert.equal(scope.officialReceiptRef.current,undefined,'An old point-bound warning receipt is cleared despite storage failure');
 }
 scope.onSelect=location=>{selectCalls++;scope.select(location);};
 selectCalls=0;
 for(let index=0;index<100;index++){
  scope.item={id:String(index%2),location:{id:index+10,latitude:50+index/1000,longitude:7}};
+ scope.officialReceiptRef.current=clock;
  scope.start(event(),scope.item.id);scope.end(event(),scope.item);scope.click(event());
+ assert.equal(scope.officialReceiptRef.current,undefined,'Each true point switch clears the preceding warning receipt');
  assert.equal(selectCalls,index+1,'A touch tap and compatibility click select exactly once');
  assert.equal(selected.id,index+10,'Every repeated tap updates the actual location');clock+=20;
 }
@@ -54,4 +58,8 @@ scope.start(event(),scope.item.id);scope.cancel(event());scope.end(event(),scope
 scope.start(event(),scope.item.id);scope.move(event('touch',1,60,20));scope.end(event(),scope.item);scope.click(event());assert.equal(selectCalls,afterFailure+1,'Horizontal movement and its compatibility click are not a tap');
 scope.onSelect=()=>{throw new Error('immediate callback failure');};scope.start(event(),scope.item.id);assert.throws(()=>scope.end(event(),scope.item),/immediate/);
 scope.onSelect=()=>{selectCalls++;};const immediateBefore=selectCalls;scope.click(event());assert.equal(selectCalls,immediateBefore+1,'A failed callback clears its click token without any wall-clock expiry');
+scope.locationsNearlyEquivalent=()=>true;scope.locationsShallowEqual=()=>true;scope.officialReceiptRef.current=clock;
+const beforeEquivalent=aborts;scope.select(scope.loc);
+assert.equal(scope.officialReceiptRef.current,clock,'Keeping the same point must not discard its original receipt');
+assert.equal(aborts,beforeEquivalent,'Equivalent location must not abort requests');
 console.log('Favorite selection resilience: 100 rapid selections, quota/security errors, real state/request invalidation, compatibility clicks, keyboard, mouse, cancellation and callback recovery passed.');

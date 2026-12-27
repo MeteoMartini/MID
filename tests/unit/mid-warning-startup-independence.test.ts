@@ -4,6 +4,7 @@ import ts from 'typescript-strada';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {chronologicalOfficialAlerts} from '../../src/officialWarningOrder';
+import {officialWarningReceiptCurrent,OFFICIAL_WARNING_EXPIRED} from '../../src/officialWarningRefresh';
 import {describe,expect,it,vi} from 'vitest';
 
 // Execute the actual App closure with deterministic transports. No copied state
@@ -33,7 +34,7 @@ function harness(cached?:{alerts:any[];provider?:string;coverage?:string},actual
  const loc={id:1,name:'Testort',latitude:48,longitude:11,country_code:'DE',timezone:'Europe/Berlin'};
  const context:Record<string,any>={
   ...Object.fromEntries([...setters].map(name=>[name,(value:any)=>{const key=name.slice(3,4).toLowerCase()+name.slice(4);state[key]=typeof value==='function'?value(state[key]):value}])),
-  Error,loc,w:null,seq:{current:0},favoriteKey:(place:typeof loc)=>`${place.latitude},${place.longitude}`,
+  Error,Date,officialWarningReceiptCurrent,OFFICIAL_WARNING_EXPIRED,officialReceiptRef:{current:undefined},loc,w:null,seq:{current:0},favoriteKey:(place:typeof loc)=>`${place.latitude},${place.longitude}`,
   stationCacheEntryForLocation:()=>null,readAnalysisCache:actualCache?.readAnalysisCache??((kind:string)=>kind==='official-warnings'?cached??null:null),
   abortAllRequests:()=>{for(const controller of controllers)controller.abort()},
   beginRequest:()=>{const controller=new AbortController();controllers.push(controller);return controller},finishRequest:()=>{},
@@ -59,7 +60,7 @@ describe('official warning startup, independent of forecast availability',()=>{
   const h=harness(undefined,cache);h.context.loc={...h.context.loc,id:2,name:'Andere Gemeinde',latitude:48.004};void h.load();await flush();
   expect(h.warningFetch).toHaveBeenCalledTimes(1);expect(h.state.officialLoading).toBe(true);
   const alert={id:'other-municipality',headline:'Amtliche Warnung am neuen Ort'};
-  h.warningRequests[0].resolve({alerts:[alert],provider:'DWD'});await flush();expect(h.state.official).toEqual([alert]);
+  h.warningRequests[0].resolve({alerts:[alert],provider:'DWD',receivedAt:Date.now()});await flush();expect(h.state.official).toEqual([alert]);
  });
  it('does not claim a checked clear warning situation before the first request',()=>{
   const h=harness();expect(h.status().tone).not.toBe('clear');expect(h.status().detail).not.toContain('MID-Hinweise geprüft');
@@ -67,7 +68,7 @@ describe('official warning startup, independent of forecast availability',()=>{
  it('starts the single warning request while the forecast is still unresolved',async()=>{
   const h=harness();void h.load();await flush();
   expect(h.forecastRequests).toHaveLength(1);expect(h.warningFetch).toHaveBeenCalledTimes(1);expect(h.state.officialLoading).toBe(true);
-  h.warningRequests[0].resolve({alerts:[],provider:'DWD'});await flush();
+  h.warningRequests[0].resolve({alerts:[],provider:'DWD',receivedAt:Date.now()});await flush();
   expect(h.state.officialProvider).toBe('DWD');expect(h.state.officialLoading).toBe(false);
   expect(h.status().tone).not.toBe('clear');expect(h.status([{}]).tone).toBe('clear');
  });
@@ -76,18 +77,30 @@ describe('official warning startup, independent of forecast availability',()=>{
   expect(h.warningRequests).toHaveLength(1);
   h.forecastRequests[0].reject(new Error('Forecast unavailable'));await loading;
   const alert={id:'official-1',headline:'Amtliche Warnung'};
-  h.warningRequests[0].resolve({alerts:[alert],provider:'DWD'});await flush();
+  h.warningRequests[0].resolve({alerts:[alert],provider:'DWD',receivedAt:Date.now()});await flush();
   expect(h.state.official).toEqual([alert]);expect(h.status().tone).toBe('official');expect(h.state.error).toBe('Forecast unavailable');
  });
  it('does not let the former analysis-cache layer bypass the shared point-bound warning adapter',async()=>{
   const h=harness({alerts:[],provider:'DWD'});void h.load();await flush();
   expect(h.warningFetch).toHaveBeenCalledTimes(1);expect(h.state.officialProvider).toBe('');expect(h.state.officialLoading).toBe(true);
-  h.warningRequests[0].resolve({alerts:[],provider:'DWD'});await flush();
+  h.warningRequests[0].resolve({alerts:[],provider:'DWD',receivedAt:Date.now()});await flush();
   expect(h.status().tone).not.toBe('clear');expect(h.status([{}]).tone).toBe('clear');expect(h.writes).not.toHaveBeenCalled();
  });
  it('checks warnings on forceFresh without consulting the former analysis-cache layer',async()=>{
   const h=harness({alerts:[],provider:'old source'});void h.load({forceFresh:true});await flush();
   expect(h.warningFetch).toHaveBeenCalledTimes(1);expect(h.state.officialLoading).toBe(true);
+ });
+ it('keeps transport receipt instead of re-dating a cached answer and rejects an expired one',async()=>{
+  const h=harness();void h.load();await flush();
+  const receipt=Date.now()-179_999;h.warningRequests[0].resolve({alerts:[],provider:'DWD',receivedAt:receipt});await flush();
+  expect(h.context.officialReceiptRef.current).toBe(receipt);expect(h.status([{}]).tone).toBe('clear');
+  void h.load();await flush();h.warningRequests[1].resolve({alerts:[],provider:'DWD',receivedAt:Date.now()-360_001});await flush();
+  expect(h.status([{}]).tone).toBe('unavailable');expect(h.state.officialError).toBe(OFFICIAL_WARNING_EXPIRED);
+ });
+ it('distinguishes a partial clear result from a complete all-clear',async()=>{
+  const h=harness();void h.load();await flush();
+  h.warningRequests[0].resolve({alerts:[],provider:'DWD · Abruf unvollständig',receivedAt:Date.now()});await flush();
+  expect(h.status([{}]).tone).toBe('unavailable');
  });
  it('reports a warning-source failure without clearing it because forecast is still pending',async()=>{
   const h=harness();void h.load();await flush();expect(h.warningRequests).toHaveLength(1);
@@ -96,7 +109,7 @@ describe('official warning startup, independent of forecast availability',()=>{
  });
  it.each([undefined,'', '   ','CAP','cap'])('never fabricates source coverage for provider %j',async provider=>{
   const h=harness();void h.load();await flush();expect(h.warningRequests).toHaveLength(1);
-  h.warningRequests[0].resolve({alerts:[],provider});await flush();
+  h.warningRequests[0].resolve({alerts:[],provider,receivedAt:Date.now()});await flush();
   expect(h.state.officialError).not.toBe('');expect(h.state.officialProvider).not.toBe('CAP');expect(h.status([{}]).tone).toBe('unavailable');
  });
  it('ignores a providerless legacy analysis-cache result while checking the actual warning source',async()=>{
@@ -106,9 +119,9 @@ describe('official warning startup, independent of forecast availability',()=>{
  it('does not publish the previous location response or cache after switching places',async()=>{
   const h=harness();void h.load();await flush();
   h.context.loc={...h.context.loc,id:2,latitude:49};void h.load();await flush();expect(h.warningRequests).toHaveLength(2);
-  h.warningRequests[0].resolve({alerts:[{id:'wrong-place'}],provider:'old-place'});await flush();
+  h.warningRequests[0].resolve({alerts:[{id:'wrong-place'}],provider:'old-place',receivedAt:Date.now()});await flush();
   expect(h.state.officialProvider).not.toBe('old-place');expect(h.writes).not.toHaveBeenCalled();expect(h.state.officialLoading).toBe(true);
-  h.warningRequests[1].resolve({alerts:[],provider:'new-place'});await flush();
+  h.warningRequests[1].resolve({alerts:[],provider:'new-place',receivedAt:Date.now()});await flush();
   expect(h.state.officialProvider).toBe('new-place');expect(h.writes).not.toHaveBeenCalled();
  });
 });
@@ -122,6 +135,9 @@ describe('forecast-independent warning presentation',()=>{
  });
  it('identifies missing MID forecast evidence after the official query completed',()=>{
   const html=timeline({forecastReady:false});expect(html).toContain('MID-Prognosehinweise sind ohne Wetterprognose nicht bestimmbar.');expect(html).not.toContain('Keine laufenden oder erwarteten');
+ });
+ it('does not present an incompletely queried empty source as no warning events',()=>{
+  const html=timeline({provider:'DWD · Abruf unvollständig'});expect(html).toContain('Warnstatus nicht bestimmbar');expect(html).not.toContain('Keine laufenden oder erwarteten');
  });
  it('retains the qualified empty-event message when both sources are available',()=>{
   expect(timeline({forecastReady:true})).toContain('Keine laufenden oder erwarteten warnwürdigen Ereignisse.');
