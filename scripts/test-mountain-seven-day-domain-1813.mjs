@@ -108,3 +108,55 @@ assert.equal(study([d2,{...ch1,windKt:0},{...ch1,windKt:1}]).wind,null);
 assert.equal(study([d2,ch1],{validAt:'2026-12-29T15:00:00Z'}).thermodynamic,null);
 assert.equal(study([d2,{...ch1,temperatureC:-55,dewPointC:-60}]).thermodynamic.relativeHumidityPct,null);
 console.log('Offline equal-family study: per-height/run/time identity, deduplication, separate bundles, missing data, vector direction and gust envelope passed; no skill claim.');
+
+// Original paired station/archive sample (nominal day-1) and a real 3-height
+// stitched API subset. Recalculate rather than trusting the study narrative.
+const {evaluateAlpineDay1Pairs,mountainStitchedModelScenarios}=await import('./lib/mountainHeightConsensusStudy.mjs');
+const {createHash}=await import('node:crypto');
+const evidence=path=>readFile(new URL('../docs/meteorology/evidence/'+path,import.meta.url),'utf8');
+const paired=await evidence('alpine-day1-20261212-25.csv');
+assert.equal(createHash('sha256').update(paired).digest('hex'),'066d4221953039431f5e1947b46e0efcfaeb6771ceb3522d76f3f12cb3e14642');
+const evaluated=evaluateAlpineDay1Pairs(paired),round3=x=>Number(x.toFixed(3));
+assert.equal(evaluated.bestMatchEqualsD2,true);
+assert.equal(evaluated.operationallyQualified,false);
+assert.equal(evaluated.metrics.tl.bestMatch.n,1008);
+assert.equal(evaluated.metrics.ffx.bestMatch.n,1008);
+assert.deepEqual(['bestMatch','mean2','mean3','mean4'].map(id=>round3(evaluated.metrics.tl[id].mae)),[1.250,1.378,1.357,1.275]);
+assert.deepEqual(['bestMatch','mean2','mean3','mean4'].map(id=>round3(evaluated.metrics.ffx[id].mae)),[3.167,3.557,3.030,2.963]);
+assert.equal(round3(evaluated.metrics.ffx.mean4.stations[213].mae),4.723);
+assert.equal(round3(evaluated.metrics.ffx.bestMatch.stations[213].mae),3.960);
+assert.deepEqual(evaluated.metrics.ffx.bestMatch.extremes.map(e=>e.miss),[37,54]);
+assert.deepEqual(evaluated.metrics.ffx.mean4.extremes.map(e=>e.miss),[73,108]);
+assert.deepEqual(evaluated.metrics.ffx.upper4.extremes.map(e=>[e.miss,e.falseAlarm]),[[15,44],[27,44]]);
+for(const entry of Object.values(evaluated.screen))assert.equal(entry.passesScreen,false);
+assert.throws(()=>evaluateAlpineDay1Pairs(paired.split('\n').slice(1).join('\n')),/Incomplete/);
+assert.throws(()=>evaluateAlpineDay1Pairs(paired+paired.split('\n')[0]+'\n'),/Duplicate/);
+assert.throws(()=>evaluateAlpineDay1Pairs(paired.replace(/,10,/,',null,')),/Invalid/);
+assert.throws(()=>evaluateAlpineDay1Pairs(paired.replace(/,10,1\.0,/,',10,,') ),/Invalid/);
+const subset=await evidence('alpine-live-20261227-subset.json');
+assert.equal(createHash('sha256').update(subset).digest('hex'),'5b851c5933aeadc95d52393295823fdee19cc524622cafe25e185c707a37895d');
+const canary=JSON.parse(subset),points=canary.points.map(p=>p.point);
+const payload=canary.points.map(({point,grid,values})=>{
+ const hourly={time:canary.time},hourly_units={time:'iso8601'};
+ canary.models.forEach((id,m)=>canary.fields.forEach((k,f)=>{
+  const key=k+'_'+id;
+  hourly[key]=values[m].map(hour=>hour[f]);hourly_units[key]=canary.units[f];
+ }));
+ return {...grid,elevation:point.elevation,utc_offset_seconds:0,hourly,hourly_units};
+});
+const scenarios=mountainStitchedModelScenarios({payload,points});
+assert.deepEqual(scenarios.map(s=>s.point.elevation),[1360,2100,2900]);
+assert.deepEqual(scenarios.map(s=>s.operationallyQualified),[false,false,false]);
+assert.deepEqual(scenarios[0].hours[0].thermal.rangeC,[.6,2.5]);
+assert.deepEqual(scenarios[1].hours[0].thermal.rangeC,[-3.8,-1.7]);
+assert.equal(scenarios[2].hours[0].thermal.sources.length,2);
+assert.equal(scenarios[2].hours[1].thermal,null);
+assert.deepEqual(scenarios.map(s=>s.hours[0].wind.gustUpperKt),[19.2,20.8,20.8]);
+assert.equal(scenarios[2].hours[1].wind.gustUpperKt,24.7);
+const corrupt=structuredClone(payload);
+corrupt[0].hourly.temperature_2m_icon_d2=[null,null];
+corrupt[0].hourly_units.temperature_2m_meteoswiss_icon_ch2='K';
+assert.equal(mountainStitchedModelScenarios({payload:corrupt,points})[0].hours[0].thermal,null);
+assert.throws(()=>mountainStitchedModelScenarios({payload:payload.slice().reverse(),points}),/identity/);
+assert.throws(()=>mountainStitchedModelScenarios({payload:[{...payload[0],hourly:{...payload[0].hourly,time:[canary.time[0],canary.time[0]]}},...payload.slice(1)],points}),/UTC axis/);
+console.log('Alpine archive screen: 2016 SHA-bound pairs; all point means fail, gust upper scenario separately scored; stitched 3-height adapter admits only coherent bundles and is not qualified.');

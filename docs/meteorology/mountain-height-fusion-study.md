@@ -73,3 +73,60 @@ C-LAEF kann thermisch ergänzen, aber ein pauschaler zusätzlicher Beitrag ist f
 Bestehende Shared-Worker-Modellselektion: Auf einem 0,25°-Raster von 42–59°N, -7–27°E (9.453 Punkte, 7.869 in D2-Registry-BBox) fehlte ICON-D2 an 153 Punkten hinter dem regionalen Cap. Vorziehen vor das Cap verdrängt ICON-2I (144 Punkte) oder CH2 (9). Daher einen deduplizierten D2-Fallback *nach* der Regionalwahl einfügen, nur innerhalb des bereits bestehenden Anwendungsgebiets. Kein eigener Requestpfad, kein neues Modell und keine doppelte Unabhängigkeitsstimme. Raster: 153 Ergänzungen, keine Verdrängung, außerhalb kein D2, maximal 19 Modelle statt 18 unter bestehendem Gesamt-Cap 20. Regional maximal 8 statt 7 in diesem Raster. BBox ist nur bestehende grobe Auswahl, kein Nachweis des exakten Provider-Rasters. Zusätzliche Modellarbeit im bestehenden Batch an den betroffenen Punkten (kein Beleg konstanter Provider-Quota); vor Release Nutzungs-/Latenzbudget am tatsächlichen Adapter belegen. Keine neuen Kosten genehmigt; keine neue geschützte Datenautorität. D2-Änderung wirkt im gemeinsamen Forecast-Worker, nicht automatisch als echte höhenspezifische Bergwetterfusion.
 
 **Evidenzstatus:** ursprüngliche technische Draft-QA plus zwei direkt ausgewertete Original-Archiv-/Stationsfälle; keine allgemeine Modellzulassung, keine bisher aktivierte höhenspezifische Fusion, keine qualifizierte Veröffentlichung.
+
+## 27.12.2026 – unabhängiger zweiter Screening-Zeitraum, Drei-Höhen-Adapter und reproduzierbare Regression
+
+Die **neue** Stichprobe 12.–25.12.2026 (14 UTC-Tage, nicht überlappend mit den obigen zwei Ereignistests) umfasst Innsbruck 578 m, Obergurgl 1941 m und Sonnblick 3109 m. Je Station 336 stündliche Temperatur- und Böenpaare; 1008 je Parameter, 2016 insgesamt. Die GeoSphere-Stationsbeobachtungen sind eine unabhängige Referenz zur Modellprognose, sämtliche QC-Flags = 10. Das sind zeitlich korrelierte Stunden, keine 2016 unabhängigen Ereignisse. Offen: exakte Modellorographie, Exposition, Messhöhen- und Böenintervallvergleich, weitere Länder/Höhen/Wetterlagen sowie echte issue-time-Läufe. Der nominelle Day-1-Offset ist ein 24-h-Lead-Archivproxy; die historischen tatsächlich verfügbaren Best-Match-Ausgaben sind dadurch **nicht** bewiesen.
+
+### Originalquellen & aufbewahrte Stichprobe
+
+- [Open-Meteo Previous Runs](https://open-meteo.com/en/docs/previous-runs-api): `https://previous-runs-api.open-meteo.com/v1/forecast?latitude=47.25986,46.86694,47.05417&longitude=11.38425,11.02444,12.9575&elevation=578,1941,3109&models=best_match,icon_d2,meteoswiss_icon_ch1,geosphere_claef_austria&hourly=temperature_2m_previous_day1,wind_gusts_10m_previous_day1&wind_speed_unit=ms&timezone=GMT&start_date=2026-12-12&end_date=2026-12-25&cell_selection=nearest` (zweiter Abruf mit `models=meteoswiss_icon_ch2,italia_meteo_arpae_icon_2i`). CH1 war über diesen Offset an allen drei Punkten vollständig null, daher **kein** Ersatzwert und nicht in der paarweisen Stichprobe. D2, CH2, ICON-2I, C-LAEF und Best Match waren vollständig. Best Match = ICON-D2 bei jeder der 2016 Einzelpaarungen, nur für genau diese Probe.
+- [GeoSphere Austria Stationsdaten klima-v2-1h](https://data.hub.geosphere.at/en/dataset/klima-v2-1h): `https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1h?parameters=tl,tl_flag,ffx,ffx_flag&station_ids=39,66,213&start=2026-12-12T00:00:00Z&end=2026-12-25T23:00:00Z`. Original-Zielhöhen 578/1941/3109 m. Modell-Responsekoordinaten höchstens .04° je Koordinate vom Ziel entfernt; gemeinsame Responsekoordinate ist kein Einzelmodell-Gitterpunkt. Datenquellen: GeoSphere Austria, Open-Meteo und die über Open-Meteo genannten Modellanbieter; ausschließlich öffentliche meteorologische Daten.
+- Sichtbarer JSON-Text (UTF-8, nicht HTTP-Wirebytes) SHA256: Forecast 1 `e1b2fc814bc00ac8f4038b6dac1c613ff7d0f94b9cd8d090e65733263b7dbde2`, Forecast 2 `bd35e7429a4c65498353c3832d76ed7a4a4120b915aa8d41f52700c037c33d76`, Stationsantwort `d2a2f1d625814f8d16c8b1ef32b4439054688327d34d7c4682bd025e029c3007`. Originalantworten live direkt gelesen, nicht unveränderte Vollantworten archiviert.
+- Normalisierte, tatsächlich gepaarte Daten [alpine-day1-20261212-25.csv](evidence/alpine-day1-20261212-25.csv), SHA256 `066d4221953039431f5e1947b46e0efcfaeb6771ceb3522d76f3f12cb3e14642`. Headerlos, Spalten `station_id,valid_utc,parameter,qc,observed,best_match,icon_d2,meteoswiss_icon_ch2,italia_meteo_arpae_icon_2i,geosphere_claef_austria`, tl °C, ffx m/s; Reihenfolge Station 39,66,213, Stunde, tl/ffx; eine Dezimalstelle aus Originaldaten; abschließendes LF pro Zeile. Die drei stationsweisen UTF8-SHA256 wurden vor dem lokalen Transport berechnet und danach exakt rückgeprüft: 39 `fd40b1d8eccd0313f7295bf98e68ab836c4eec8a3848818185c8b4a38e45768b`, 66 `ca06583ce4226eabe9bda10995ee3683142056da0fbd2281d423906629ceb8d6`, 213 `63fd99bdc4003a1705527d47b8d73adbcca42b515990f9a926c4dae9b9813053`. Kein nachträgliches Glätten oder Imputieren.
+
+### Resultate: identische vollständige Paare, ungefitte Kandidaten
+
+| Parameter/Metrik | Best Match/D2 | CH2 | ICON-2I | C-LAEF | Mittel D2/CH2 | Mittel +2I | Mittel +C-LAEF |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Temperatur MAE °C | 1.250 | 1.611 | 1.479 | 1.469 | 1.378 | 1.357 | 1.275 |
+| Temperatur Bias °C | -.112 | -.100 | .248 | -.436 | -.106 | .012 | -.100 |
+| Temperatur RMSE °C | 1.599 | 2.147 | 2.106 | 1.881 | 1.775 | 1.800 | 1.675 |
+| Böe MAE m/s | 3.167 | 4.886 | 3.017 | 3.427 | 3.557 | 3.030 | 2.963 |
+| Böe Bias m/s | -1.523 | -3.111 | .222 | -1.705 | -2.317 | -1.470 | -1.529 |
+| Böe RMSE m/s | 4.190 | 7.652 | 4.304 | 4.785 | 5.083 | 4.271 | 4.154 |
+
+| Station/Zeitraum | Temperatur MAE Best Match → Mittel4 °C | Böe MAE Best Match → Mittel4 m/s |
+|---|---:|---:|
+| Innsbruck | 1.411 → 1.635 | 2.937 → 2.103 |
+| Obergurgl | 1.410 → 1.203 | 2.602 → 2.063 |
+| Sonnblick | .929 → .988 | 3.960 → 4.723 |
+| 12.–18.12. | 1.278 → 1.353 | 3.157 → 3.010 |
+| 19.–25.12. | 1.223 → 1.197 | 3.177 → 2.916 |
+
+CH2 am Sonnblick: Böen-MAE 9.992 m/s, Bias -9.714 m/s. Gesamt-MAE allein verbirgt insbesondere dieses Gipfelrisiko.
+
+| Beobachtete Böe | Anzahl Stunden >= Schwelle | Best Match Treffer / verpasst / Fehlalarm | Mittel4 Treffer / verpasst / Fehlalarm | Maximum der vier Einzelmodelle Treffer / verpasst / Fehlalarm |
+|---|---:|---:|---:|---:|
+| >=15 m/s | 244 | 207 / 37 / 17 | 171 / 73 / 11 | 229 / 15 / 44 |
+| >=20 m/s | 171 | 117 / 54 / 30 | 63 / 108 / 15 | 144 / 27 / 44 |
+
+MAE bei beobachteter Böe >=15 m/s: 4.730 → 5.597 m/s (Mittel4); >=20 m/s: 4.361 → 6.150 m/s. Exploratives Maximum über die vier Modellwerte: 4.430 / 4.396 m/s. Die beiden Schwellen sind Studienscreening, keine amtlichen Warnschwellen. Die erhöhte Trefferquote des Maximums kostet Fehlalarme; keine Wahrscheinlichkeit daraus ableiten. Kein *zentraler* Punktwert aus dem Maximum, kein operativer Extrem-Skillnachweis.
+
+**Erstes Screening nicht bestanden:** alle drei Mittelvarianten verschlechtern einzelne kritische Stationen bzw. Extreme. `evaluateAlpineDay1Pairs` berechnet die Kennzahlen und protokolliert Gründe (aggregierte/Stations-MAE, verpasste Stunden, Extrem-MAE); konservatives Screeninginstrument, nicht statistisch inferenzielle Nichtunterlegenheit, bei fehlenden Extremfällen ebenfalls kein positives Screening. Es liefert stets `operationallyQualified:false`. Kein selektives Nachjustieren der Gewichte auf dieser Stichprobe; erst neue unabhängige Validierung. Die CH2-/D2-/2I-Liefergruppen sind keine nachgewiesen statistisch unabhängigen Mitglieder.
+
+### Tatsächlicher Drei-Höhen-Adapter-Canary
+
+Abruf am 27.12.: `https://api.open-meteo.com/v1/forecast?latitude=46.97,46.945,46.92&longitude=11.0,10.96,10.92&elevation=1360,2100,2900&models=icon_d2,meteoswiss_icon_ch2,italia_meteo_arpae_icon_2i&hourly=temperature_2m,dew_point_2m,relative_humidity_2m,wet_bulb_temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,rain,showers,snowfall&forecast_hours=48&timezone=GMT&wind_speed_unit=kn&cell_selection=nearest`. Drei getrennte Zielhöhen, 48 h ab 27.12. 12 UTC; D2 46/48, CH2 und ICON-2I 48/48 finite Werte je angefragtem Feld. Null nie als 0. Tatsächlicher sichtbarer Antworttext SHA256 `00f63b137fbed905cacf93590793b11ca66089957a33c505a6ba0f4bf2300dea`; Browsernavigation + Lesen 3548 ms, 33169 Zeichen, kein Produktionslatenz-/Kostenbudgetnachweis.
+
+| Zielhöhe | D2 thermisch / Wind kohärent | CH2 thermisch / Wind kohärent | ICON-2I thermisch / Wind kohärent |
+|---|---:|---:|---:|
+| 1360 m | 46 / 45 | 48 / 48 | 48 / 48 |
+| 2100 m | 40 / 46 | 48 / 48 | 43 / 48 |
+| 2900 m | 29 / 46 | 17 / 48 | 34 / 48 |
+
+Strenge Studienprüfung: Td <= Tw <= T, RH 0–100 %, Wind >=0, Böe >= Wind, Richtung 0–360°; kleinere Abweichungen können Rundung/Eis-/Wasserphase oder Modellsemantik sein. Keine künstliche Korrektur oder generelle Verwerfung einer Quelle aufgrund dieser Stichprobe; Ursachen separat qualifizieren. Keine Passaussage über Niederschlagsphase/Schneewasseräquivalent.
+
+`mountainStitchedModelScenarios` verarbeitet tatsächlich vorhandene modell-suffigierte Reihen aus diesem Adapter, validiert Höhe, UTC-Achse, Einheiten, numerische und physikalische Bündel separat. Liefert je Höhe und Stunde nur bei >=2 vollständigen Liefermodellen eine Temperaturspannweite bzw. ein maximales Böenszenario samt Beitrags-IDs; keine Punktmittelung, keine P10/P90, keine Warnung, keine operative Einstufung. Tatsächliche 2-h-Teilmenge: [alpine-live-20261227-subset.json](evidence/alpine-live-20261227-subset.json), SHA256 `5b851c5933aeadc95d52393295823fdee19cc524622cafe25e185c707a37895d`. Reproduzierbar mit bestehendem `node scripts/test-mountain-seven-day-domain-1813.mjs`: inklusive falscher Höhe, UTC-Duplikaten, fehlendem Wert/falscher Einheit, separaten thermischen/Windbündeln, vollständigem 2016-Paar-Screening. Beispiel realer Gipfel 2900 m 13 UTC: keine qualifizierte Temperaturspannweite nach strenger Bündelregel, eigenständige Wind-Szenarioobergrenze 24.7 kn. Kein Hochrechnen aus dem Tal. Der Kandidat hat **keine Live-Integration**: Ausgabe explizit `unbound-stitched-model-scenarios`, `operationallyQualified:false`, kein zusätzlicher produktiver Request.
+
+**Nächste Abnahme:** echte issue-time-Läufe und belastbare mehrregionale Vergleichsdaten, Wärme-/Windregime getrennt, beobachtete Schneehöhe/SWE und Phasenvalidierung, Korrelation und Terrainrepräsentanz, abgestimmte unabhängige Quellen-/Budgetqualifikation. Erst danach operative Auswahl/kalibrierte Fusion; Szenarioanzeige benötigt eigene Abnahme (Quellen/zeitliche Gültigkeit, Verständlichkeit, keine amtliche Warnwirkung). D2-Selektionsfix und korrekte Regionalbeitragsdeklaration dürfen allein nicht als Abschluss der Alpenfusion gelten.

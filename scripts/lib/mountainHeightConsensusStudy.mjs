@@ -82,3 +82,113 @@ export function mountainHeightConsensusStudy({plans,rows,point,issuedAt,validAt}
  }
  return {method:'experimental_equal_independence_group',point,issuedAt,validAt,thermodynamic,wind:windConsensus};
 }
+
+// Verification-only input: paired nominal day-1 archive, not exact historical
+// issue-time runs. Strict completeness prevents a favourable subset from
+// silently becoming the benchmark.
+const benchmarkSites=[39,66,213],benchmarkStart=Date.parse('2026-12-12T00:00:00Z');
+const benchmarkHours=336;
+export function parseAlpineDay1Pairs(csv){
+ const rows=[],seen=new Set();
+ for(const line of csv.trimEnd().split('\n')){
+  const c=line.split(','),[site,time,parameter,qc,...values]=c;
+  const station=Number(site),epoch=utc(time?.replace(/Z$/,':00Z'));
+  if(c.length!==10||!benchmarkSites.map(String).includes(site)||!['tl','ffx'].includes(parameter)||qc!=='10'||
+    !num(epoch)||epoch<benchmarkStart||epoch>=benchmarkStart+benchmarkHours*HOUR||(epoch-benchmarkStart)%HOUR!==0||
+    values.some(v=>! /^-?\d+\.\d$/.test(v)||!num(Number(v)))||
+    (parameter==='ffx'&&values.some(v=>Number(v)<0)))throw Error('Invalid alpine day-1 pair');
+  const key=[site,time,parameter].join('/');
+  if(seen.has(key))throw Error('Duplicate alpine day-1 pair');
+  seen.add(key);
+  rows.push({station,epoch,parameter,observed:Number(values[0]),models:values.slice(1).map(Number)});
+ }
+ if(rows.length!==benchmarkSites.length*benchmarkHours*2)throw Error('Incomplete alpine day-1 benchmark');
+ return rows;
+}
+const studyCandidates={
+ bestMatch:values=>values[0],d2:values=>values[1],ch2:values=>values[2],icon2i:values=>values[3],claef:values=>values[4],
+ mean2:values=>mean(values.slice(1,3)),mean3:values=>mean(values.slice(1,4)),mean4:values=>mean(values.slice(1)),
+ upper4:values=>Math.max(...values.slice(1))
+};
+function scorePairs(rows,predict){
+ if(!rows.length)return {n:0,mae:null,bias:null,rmse:null};
+ const errors=rows.map(row=>predict(row.models)-row.observed);
+ return {n:rows.length,mae:mean(errors.map(Math.abs)),bias:mean(errors),rmse:Math.sqrt(mean(errors.map(e=>e*e)))};
+}
+function thresholdScores(rows,predict,threshold){
+ let hit=0,miss=0,falseAlarm=0;
+ for(const row of rows){
+  const observed=row.observed>=threshold,forecast=predict(row.models)>=threshold;
+  if(observed){if(forecast)hit++;else miss++}else if(forecast)falseAlarm++;
+ }
+ return {threshold,hit,miss,falseAlarm,...scorePairs(rows.filter(r=>r.observed>=threshold),predict)};
+}
+/** Recalculate the fixed prospective screening comparison without fitting
+ * any weights. Passing this screen would NOT qualify a production model:
+ * exact issue-time runs, region/lead/season coverage and uncertainty are
+ * independent compulsory evidence. upper4 is an exploratory wind scenario,
+ * never a central forecast or a calibrated probabilistic product. */
+export function evaluateAlpineDay1Pairs(csv){
+ const rows=parseAlpineDay1Pairs(csv),result={};
+ for(const parameter of ['tl','ffx']){
+  const paired=rows.filter(row=>row.parameter===parameter);
+  result[parameter]=Object.fromEntries(Object.entries(studyCandidates)
+   .filter(([id])=>parameter==='ffx'||id!=='upper4')
+   .map(([id,predict])=>[id,{...scorePairs(paired,predict),
+    stations:Object.fromEntries(benchmarkSites.map(site=>[site,scorePairs(paired.filter(row=>row.station===site),predict)])),
+    weeks:[0,1].map(week=>scorePairs(paired.filter(r=>Math.floor((r.epoch-benchmarkStart)/(168*HOUR))===week),predict)),
+    ...(parameter==='ffx'?{extremes:[15,20].map(t=>thresholdScores(paired,predict,t))}:{})
+   }]));
+ }
+ const screen=Object.fromEntries(['mean2','mean3','mean4'].map(id=>{
+  const reasons=[];
+  for(const parameter of ['tl','ffx']){
+   const base=result[parameter].bestMatch,candidate=result[parameter][id];
+   if(candidate.mae>base.mae)reasons.push(parameter+':aggregate-mae');
+   for(const station of benchmarkSites)if(candidate.stations[station].mae>base.stations[station].mae)reasons.push(parameter+':station-'+station+'-mae');
+   if(parameter==='ffx')for(let i=0;i<base.extremes.length;i++){
+    if(!base.extremes[i].n)reasons.push('ffx:no-extreme-samples-'+base.extremes[i].threshold);
+    if(candidate.extremes[i].miss>base.extremes[i].miss)reasons.push('ffx:miss-'+base.extremes[i].threshold);
+    if(candidate.extremes[i].mae>base.extremes[i].mae)reasons.push('ffx:extreme-mae-'+base.extremes[i].threshold);
+   }
+  }
+  return [id,{passesScreen:reasons.length===0,reasons}];
+ }));
+ return {kind:'nominal-day1-retrospective',operationallyQualified:false,
+  bestMatchEqualsD2:rows.every(r=>r.models[0]===r.models[1]),metrics:result,screen};
+}
+
+// Public Forecast API multi-model responses are stitched and give a single
+// response-grid coordinate, not per-model raster/run metadata. Explicitly
+// separate this exploratory adapter from independentRows (exact-run path).
+const scenarioModels=['icon_d2','meteoswiss_icon_ch2','italia_meteo_arpae_icon_2i'];
+const scenarioUnits={temperature_2m:'°C',dew_point_2m:'°C',relative_humidity_2m:'%',wet_bulb_temperature_2m:'°C',wind_speed_10m:'kn',wind_gusts_10m:'kn',wind_direction_10m:'°'};
+export function mountainStitchedModelScenarios({payload,points}){
+ if(!Array.isArray(payload)||!Array.isArray(points)||!points.length||payload.length!==points.length||
+    points.some(p=>!eligiblePoint(p))||new Set(points.map(p=>[p.latitude,p.longitude,p.elevation].join('/'))).size!==points.length)throw Error('Invalid mountain scenario points');
+ return payload.map((row,i)=>{
+  const point=points[i],axis=row?.hourly?.time;
+  if(!eligiblePoint(row)||row.elevation!==point.elevation||Math.abs(row.latitude-point.latitude)>.04||
+     Math.abs(row.longitude-point.longitude)>.04||row.utc_offset_seconds!==0||row.hourly_units?.time!=='iso8601'||!Array.isArray(axis)||!axis.length)throw Error('Invalid mountain scenario response identity');
+  const epochs=axis.map(t=>utc(typeof t==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(t)?t+':00Z':null));
+  if(epochs.some((t,j)=>!num(t)||t%HOUR!==0||(j>0&&t!==epochs[j-1]+HOUR)))throw Error('Invalid mountain scenario UTC axis');
+  const series=id=>Object.fromEntries(Object.entries(scenarioUnits).map(([field,unit])=>{
+   const key=field+'_'+id,values=row.hourly[key];
+   return [field,row.hourly_units[key]===unit&&Array.isArray(values)&&values.length===axis.length?values:null];
+  }));
+  const byModel=scenarioModels.map(id=>({id,fields:series(id)}));
+  return {point,responseGrid:{latitude:row.latitude,longitude:row.longitude},kind:'unbound-stitched-model-scenarios',operationallyQualified:false,
+   hours:axis.map((t,j)=>{
+    const thermal=[],wind=[];
+    for(const {id,fields} of byModel){
+     const at=key=>fields[key]?.[j],temperatureC=at('temperature_2m'),dewPointC=at('dew_point_2m'),humidity=at('relative_humidity_2m'),wetBulb=at('wet_bulb_temperature_2m'),
+      windKt=at('wind_speed_10m'),gustKt=at('wind_gusts_10m'),direction=at('wind_direction_10m');
+     if([temperatureC,dewPointC,humidity,wetBulb].every(num)&&humidity>=0&&humidity<=100&&dewPointC<=wetBulb&&wetBulb<=temperatureC)thermal.push({id,temperatureC});
+     if([windKt,gustKt,direction].every(num)&&windKt>=0&&gustKt>=windKt&&direction>=0&&direction<=360)wind.push({id,gustKt});
+    }
+    return {validAt:t+':00Z',
+     thermal:thermal.length>=2?{rangeC:[Math.min(...thermal.map(v=>v.temperatureC)),Math.max(...thermal.map(v=>v.temperatureC))],sources:thermal.map(v=>v.id)}:null,
+     wind:wind.length>=2?{gustUpperKt:Math.max(...wind.map(v=>v.gustKt)),sources:wind.map(v=>v.id)}:null};
+   })};
+ });
+}
