@@ -247,3 +247,82 @@ export function mountainStitchedModelScenarios({payload,points}){
    })};
  });
 }
+
+// GeoSphere's native C-LAEF AlpeAdria v2 timeseries (not the Open-Meteo alias).
+// Source-specific, offline admission evidence: no operational requests, no new
+// authority, no terrain adjustment and no invented independence between control/EPS.
+const claefFamily='geosphere-claef-alpeadria';
+const claefGrid={south:43.002,west:5.0317,north:51.498000000000324,east:22.56819999999951,latStep:.009,lonStep:.0135};
+const claefControlUnits={'2t':'degree Celsius','2r':'%','10u':'m s-1','10v':'m s-1','10fg':'m s-1',tp:'kg m-2',rain:'kg m-2',sf:'kg m-2',snowlmt:'m'};
+const claefPercentileFields={'2t':'degree Celsius','10fg':'m s-1',tp:'kg m-2',sf:'kg m-2'};
+const claefPercentiles=[10,50,90];
+const claefEpsUnits=Object.fromEntries(Object.entries(claefPercentileFields).flatMap(([key,unit])=>claefPercentiles.map(p=>[key+'_p'+p,unit])));
+const nativeUtc=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\dT\d\d:00\+00:00$/.test(value)?utc(value.slice(0,16)+':00Z'):NaN;
+const validNonnegative=value=>num(value)&&value>=0;
+const nativeGridCoordinate=(value,origin,step)=>origin+Math.round((value-origin)/step)*step;
+function nativeClaefSeries(payload,points,units){
+ const referenceEpoch=nativeUtc(payload?.reference_time),times=payload?.timestamps,features=payload?.features;
+ if(payload?.type!=='FeatureCollection'||payload.version!=='v1'||payload.media_type!=='application/json'||!num(referenceEpoch)||referenceEpoch%(3*HOUR)!==0||
+  !Array.isArray(times)||!times.length||times.length>61||!Array.isArray(features)||features.length!==points.length||
+  payload.datapoints!==times.length*points.length*Object.keys(units).length)throw Error('Invalid C-LAEF run/response shape');
+ const epochs=times.map(nativeUtc);
+ if(epochs.some((t,j)=>!num(t)||t<referenceEpoch||t>referenceEpoch+60*HOUR||(j>0&&t!==epochs[j-1]+HOUR)))throw Error('Invalid C-LAEF UTC axis/horizon');
+ const used=new Set();
+ const rows=features.map((feature,i)=>{
+  const point=points[i],coords=feature?.geometry?.coordinates,expectedLon=nativeGridCoordinate(point.longitude,claefGrid.west,claefGrid.lonStep),expectedLat=nativeGridCoordinate(point.latitude,claefGrid.south,claefGrid.latStep);
+  if(feature?.type!=='Feature'||feature.geometry?.type!=='Point'||!Array.isArray(coords)||coords.length!==2||
+   !coords.every(num)||Math.abs(coords[0]-expectedLon)>1e-6||Math.abs(coords[1]-expectedLat)>1e-6||
+   coords[0]<claefGrid.west-1e-6||coords[0]>claefGrid.east+1e-6||coords[1]<claefGrid.south-1e-6||coords[1]>claefGrid.north+1e-6)throw Error('Invalid C-LAEF grid/point identity');
+  const gridKey=expectedLon.toFixed(7)+'/'+expectedLat.toFixed(7);
+  if(used.has(gridKey))throw Error('Duplicate C-LAEF grid cell cannot represent separate heights');
+  used.add(gridKey);
+  const fields=feature.properties?.parameters;
+  if(!fields||!Object.entries(units).every(([key,unit])=>fields[key]?.unit===unit&&Array.isArray(fields[key].data)&&fields[key].data.length===epochs.length&&fields[key].data.every(v=>v===null||num(v))))throw Error('Invalid C-LAEF units/data shape');
+  return {point:{...point},grid:{longitude:coords[0],latitude:coords[1]},gridKey,fields};
+ });
+ return {referenceEpoch,epochs,rows};
+}
+function nativeControlHour(row,epoch,index,referenceEpoch){
+ const at=key=>row.fields[key].data[index],temperatureC=at('2t'),humidityPct=at('2r'),u=at('10u'),v=at('10v'),gustMs=at('10fg');
+ const windMs=num(u)&&num(v)?Math.hypot(u,v):null,interval=epoch>referenceEpoch?{startEpoch:epoch-HOUR,endEpoch:epoch}:null;
+ const amount=key=>interval&&validNonnegative(at(key))?at(key):null;
+ return {validEpoch:epoch,interval,temperatureC,
+  humidityPct:num(humidityPct)&&humidityPct>=0&&humidityPct<=100?humidityPct:null,
+  // Endpoint wind and preceding-hour gust are distinct; no synthetic clamp.
+  windMs,windDirectionDeg:windMs>0?(Math.atan2(-u,-v)*180/Math.PI+360)%360:null,
+  gustMs:interval&&validNonnegative(gustMs)?gustMs:null,
+  windBundleCoherent:Boolean(interval&&num(windMs)&&validNonnegative(gustMs)&&gustMs>=windMs),
+  precipitationWaterMm:amount('tp'),rainWaterMm:amount('rain'),snowWaterMm:amount('sf'),
+  // Datum/density are not established: no snowline or snowfall-depth conversion.
+  snowLimitRawM:at('snowlmt')};
+}
+function nativeEpsHour(row,epoch,index,referenceEpoch){
+ const interval=epoch>referenceEpoch?{startEpoch:epoch-HOUR,endEpoch:epoch}:null;
+ const quantiles=(key,nonnegative)=>{
+  const values=claefPercentiles.map(p=>row.fields[key+'_p'+p].data[index]);
+  if((nonnegative&&!interval)||!values.every(nonnegative?validNonnegative:num)||values[0]>values[1]||values[1]>values[2])return null;
+  return {p10:values[0],p50:values[1],p90:values[2]};
+ };
+ // These are provider marginal percentiles, not a calibrated MID distribution;
+ // never add quantiles or derive speed from marginal U/V percentiles.
+ return {validEpoch:epoch,interval,temperatureC:quantiles('2t',false),gustMs:quantiles('10fg',true),precipitationWaterMm:quantiles('tp',true),snowWaterMm:quantiles('sf',true)};
+}
+export function mountainNativeClaefEvidence({control,ensemble,points}){
+ if(!Array.isArray(points)||!points.length||points.some(p=>!eligiblePoint(p)||p.latitude<claefGrid.south-claefGrid.latStep/2||p.latitude>claefGrid.north+claefGrid.latStep/2||p.longitude<claefGrid.west-claefGrid.lonStep/2||p.longitude>claefGrid.east+claefGrid.lonStep/2))throw Error('Invalid C-LAEF requested points');
+ const det=nativeClaefSeries(control,points,claefControlUnits),eps=nativeClaefSeries(ensemble,points,claefEpsUnits);
+ const sameRun=det.referenceEpoch===eps.referenceEpoch;
+ const equalAxis=det.epochs.length===eps.epochs.length&&det.epochs.every((epoch,j)=>epoch===eps.epochs[j]);
+ const sameGrid=det.rows.every((row,i)=>row.gridKey===eps.rows[i].gridKey);
+ // A same-run/same-grid pair is one provider family, not two independent votes.
+ // Even with a matched run, neither provider grid orography nor historical
+ // availability nor calibrated altitude-specific skill is proved here.
+ const paired=sameRun&&equalAxis&&sameGrid;
+ return {kind:'native-claef-grid-evidence',family:claefFamily,independentGroups:1,sameRun,equalAxis,sameGrid,
+  controlReferenceEpoch:det.referenceEpoch,ensembleReferenceEpoch:eps.referenceEpoch,paired,operationallyQualified:false,
+  holdReasons:[...(!sameRun?['run-mismatch']:[]),...(!equalAxis?['axis-mismatch']:[]),...(!sameGrid?['grid-mismatch']:[]),
+   'grid-orography-not-qualified','run-availability-not-archived','height-specific-skill-not-qualified','provider-forecast-api-prerelease'],
+  points:det.rows.map((row,i)=>({requestedPoint:row.point,grid:row.grid,heightQualified:false,
+   controlHours:det.epochs.map((epoch,j)=>nativeControlHour(row,epoch,j,det.referenceEpoch)),
+   ensembleHours:eps.epochs.map((epoch,j)=>nativeEpsHour(eps.rows[i],epoch,j,eps.referenceEpoch)),
+   matchedHours:paired?det.epochs.length:0}))};
+}

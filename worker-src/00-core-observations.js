@@ -518,10 +518,6 @@ function forecastFusionSelection(lat,lon,country){
  for(const model of applicable.filter(model=>model.rapidUpdate&&!model.anchor).sort((a,b)=>(a.latencyHours||0)-(b.latencyHours||0)||(a.resolutionKm||99)-(b.resolutionKm||99)))if(chosen.filter(item=>item.rapidUpdate).length<3)add(model);
  const locals=applicable.filter(model=>!model.anchor&&(model.countries?.length||model.bbox)).sort((a,b)=>a.tier-b.tier||(a.resolutionKm||99)-(b.resolutionKm||99)||(b.maxDays||0)-(a.maxDays||0));
  const localGroups=new Set();for(const model of locals){const group=model.independenceGroup||model.family,already=localGroups.has(group);if(!already||['dwd-icon','noaa-nwp','cmc-gem','meteofrance','meteoswiss-icon'].includes(group)){add(model);localGroups.add(group)}if(chosen.filter(item=>!item.anchor&&(item.countries?.length||item.bbox)).length>=7)break}
- // D2 bleibt im geprüften Registry-Gebiet als nachgelagerter Fallback zum kurzreichweitigen
- // D2-RUC enthalten; niemals dafür CH2 oder ICON-2I verdrängen. add() dedupliziert,
- // die bestehende Gesamtobergrenze (20) bleibt maßgeblich; keine neue Quellenautorität.
- add(applicable.find(model=>model.id==='icon_d2'));
  // Globale Familien ergänzen Regionalmodelle für die mittlere/lange Reichweite.
  // Zuerst wird genau ein Vertreter jeder bislang fehlenden Unabhängigkeitsgruppe
  // ergänzt. Varianten derselben Familie (z. B. IFS/AIFS oder ICON-Auflösungen)

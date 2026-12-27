@@ -213,3 +213,70 @@ assert.throws(()=>evaluateAlpineAnchoredHoldout(badHold),/incomplete/);
 const badHeldHeight=structuredClone(heldInput);badHeldHeight.forecasts[0].elevation=1500;
 assert.throws(()=>evaluateAlpineAnchoredHoldout(badHeldHeight),/site/);
 console.log('Independent alpine holdout: 1296 reconstructed pairs, anchored gust improves MAE but fails prior false-alarm screen; temperature fails, no operational approval.');
+
+// Native 1 km control/EPS admission: actual provider display JSON, not an
+// Open-Meteo alias, and not a production authority or calibrated distribution.
+const {mountainNativeClaefEvidence}=await import('./lib/mountainHeightConsensusStudy.mjs');
+const nativeFiles=[
+ ['control-latest','05c8de0a04450a5d4f2861dddf757e8bbbd5fe84ad0ce04c7ce7e173f64a4510'],
+ ['control-matched','2c2a7df33d765b4a09fdb6706df3a8362a262eec3d70f99275ada7594f309a02'],
+ ['ensemble','8c7370b068c7347c398df559c9afe67e05dc716bc0f9d667b4313e0cca9cce1b']
+];
+const [latestNative,matchedNative,nativeEnsemble]=await Promise.all(nativeFiles.map(async ([name,digest])=>{
+ const raw=await evidence('alpine-claef-'+name+'-20261227.json');
+ assert.equal(createHash('sha256').update(raw).digest('hex'),digest);return JSON.parse(raw);
+}));
+const nativePoints=[{latitude:46.97,longitude:11,elevation:1360},{latitude:46.945,longitude:10.96,elevation:2100},{latitude:46.92,longitude:10.92,elevation:2900}];
+const nativeInput={control:matchedNative,ensemble:nativeEnsemble,points:nativePoints};
+const native=mountainNativeClaefEvidence(nativeInput);
+assert.equal(native.paired,true);assert.equal(native.independentGroups,1);assert.equal(native.operationallyQualified,false);
+assert.equal(native.controlReferenceEpoch,Date.parse('2026-12-27T09:00:00Z'));
+assert.deepEqual(native.points.map(p=>p.matchedHours),[53,53,53]);
+assert.deepEqual(native.points.map(p=>p.heightQualified),[false,false,false]);
+assert.deepEqual(native.points.map(p=>[round3(p.grid.latitude),round3(p.grid.longitude)]),[[46.971,10.999],[46.944,10.958],[46.917,10.918]]);
+assert.deepEqual(native.holdReasons,['grid-orography-not-qualified','run-availability-not-archived','height-specific-skill-not-qualified','provider-forecast-api-prerelease']);
+const mismatchNative=mountainNativeClaefEvidence({...nativeInput,control:latestNative});
+assert.equal(mismatchNative.paired,false);assert.equal(mismatchNative.controlReferenceEpoch,Date.parse('2026-12-27T12:00:00Z'));
+assert.deepEqual(mismatchNative.points.map(p=>p.matchedHours),[0,0,0]);
+assert.deepEqual(mismatchNative.points.map(p=>p.controlHours.length),[56,56,56]);
+assert.ok(mismatchNative.holdReasons.includes('run-mismatch'));assert.ok(mismatchNative.holdReasons.includes('axis-mismatch'));
+const nativeSample=native.points[0].controlHours[14],nativeQuantiles=native.points[0].ensembleHours[14];
+assert.equal(nativeSample.temperatureC,-2.1);assert.equal(nativeSample.snowWaterMm,.343);
+assert.equal(nativeSample.precipitationWaterMm,.37);assert.equal(nativeSample.rainWaterMm,0);
+assert.deepEqual(nativeSample.interval,{startEpoch:Date.parse('2026-12-28T06:00:00Z'),endEpoch:Date.parse('2026-12-28T07:00:00Z')});
+assert.deepEqual(nativeQuantiles.temperatureC,{p10:-2.6,p50:-2,p90:-.6});
+assert.deepEqual(nativeQuantiles.gustMs,{p10:.8,p50:2.5,p90:5.4});
+assert.deepEqual(nativeQuantiles.snowWaterMm,{p10:.112,p50:.25,p90:.491});
+assert.equal(native.points[2].controlHours[0].humidityPct,null);
+assert.equal(native.points[2].controlHours[0].temperatureC,-14.4);
+assert.equal(native.points[0].controlHours[0].snowWaterMm,0);
+assert.equal('snowfallCm' in nativeSample,false);assert.equal('snowlineMsl' in nativeSample,false);
+assert.deepEqual(native.points.map(p=>p.controlHours.filter(h=>h.windBundleCoherent).length),[51,53,53]);
+const nativeMissing=structuredClone(nativeInput);
+nativeMissing.control.features[0].properties.parameters.sf.data[14]=null;
+nativeMissing.ensemble.features[0].properties.parameters.sf_p50.data[14]=null;
+nativeMissing.ensemble.features[0].properties.parameters['2t_p50'].data[14]=50;
+const missingDecoded=mountainNativeClaefEvidence(nativeMissing);
+assert.equal(missingDecoded.points[0].controlHours[14].snowWaterMm,null);
+assert.equal(missingDecoded.points[0].ensembleHours[14].snowWaterMm,null);
+assert.equal(missingDecoded.points[0].ensembleHours[14].temperatureC,null);
+assert.deepEqual(missingDecoded.points[0].ensembleHours[14].gustMs,nativeQuantiles.gustMs);
+const nativeBadUnit=structuredClone(nativeInput);nativeBadUnit.control.features[0].properties.parameters.sf.unit='cm';
+assert.throws(()=>mountainNativeClaefEvidence(nativeBadUnit),/units/);
+const nativeBadOrder=structuredClone(nativeInput);nativeBadOrder.control.features.reverse();
+assert.throws(()=>mountainNativeClaefEvidence(nativeBadOrder),/grid\/point identity/);
+const nativeDuplicate=structuredClone(nativeInput);nativeDuplicate.points[1]={...nativeDuplicate.points[0],elevation:2100};nativeDuplicate.control.features[1]=nativeDuplicate.control.features[0];nativeDuplicate.ensemble.features[1]=nativeDuplicate.ensemble.features[0];
+assert.throws(()=>mountainNativeClaefEvidence(nativeDuplicate),/Duplicate C-LAEF grid/);
+const nativeGap=structuredClone(nativeInput);nativeGap.control.timestamps[1]=nativeGap.control.timestamps[2];
+assert.throws(()=>mountainNativeClaefEvidence(nativeGap),/UTC axis/);
+const nativeBeyond=structuredClone(nativeInput);nativeBeyond.control.timestamps[52]='2026-12-30T00:00:00+00:00';
+assert.throws(()=>mountainNativeClaefEvidence(nativeBeyond),/horizon/);
+const nativeOut=structuredClone(nativeInput);nativeOut.points[0].latitude=0;
+assert.throws(()=>mountainNativeClaefEvidence(nativeOut),/requested points/);
+const nativeInitial=structuredClone(nativeInput);
+for(const data of [nativeInitial.control,nativeInitial.ensemble])data.timestamps=data.timestamps.map((_,j)=>new Date(native.controlReferenceEpoch+j*3600000).toISOString().slice(0,16)+'+00:00');
+const initialDecoded=mountainNativeClaefEvidence(nativeInitial);
+assert.equal(initialDecoded.points[0].controlHours[0].interval,null);assert.equal(initialDecoded.points[0].controlHours[0].gustMs,null);
+assert.equal(initialDecoded.points[0].controlHours[0].snowWaterMm,null);assert.equal(initialDecoded.points[0].ensembleHours[0].snowWaterMm,null);
+assert.equal(initialDecoded.points[0].controlHours[0].temperatureC,native.points[0].controlHours[0].temperatureC);
+console.log('Native GeoSphere C-LAEF admission: 3 distinct 1 km grid cells, 159 same-run cell-hours; real percentiles, explicit water equivalents/intervals, fail-closed height and provider authority.');
