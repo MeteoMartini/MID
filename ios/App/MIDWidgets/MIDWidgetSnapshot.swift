@@ -21,6 +21,15 @@ struct MIDWidgetSnapshot: Codable, Sendable {
         return "\(rounded)°"
     }
 
+    // Optional additive mask keeps cached v1 snapshots decodable.
+    // Unmarked zero is ambiguous; positive finite legacy values remain usable.
+    static func windLabel(_ value: Double, available: Bool?) -> String {
+        guard value.isFinite, value >= 0, available != false,
+              available == true || value > 0,
+              let rounded = Int(exactly: value.rounded()) else { return "–" }
+        return "\(rounded)"
+    }
+
     struct Location: Codable, Sendable {
         let name: String
         let latitude: Double
@@ -50,8 +59,14 @@ struct MIDWidgetSnapshot: Codable, Sendable {
         let condition: String
         let symbolName: String
         let windSpeed: Double
+        let windSpeedAvailable: Bool?
         let windGust: Double
+        let windGustAvailable: Bool?
+        var windGustLabel: String {
+            MIDWidgetSnapshot.windLabel(windGust, available: windGustAvailable)
+        }
         let windDirection: Double
+        let windDirectionAvailable: Bool?
         let sunshineDurationSeconds: Double?
         let isDay: Bool
     }
@@ -73,8 +88,14 @@ struct MIDWidgetSnapshot: Codable, Sendable {
         let condition: String
         let symbolName: String
         let windSpeed: Double
+        let windSpeedAvailable: Bool?
         let windGust: Double
+        let windGustAvailable: Bool?
+        var windGustLabel: String {
+            MIDWidgetSnapshot.windLabel(windGust, available: windGustAvailable)
+        }
         let windDirection: Double
+        let windDirectionAvailable: Bool?
         let sunshineDurationSeconds: Double?
         let isDay: Bool
     }
@@ -103,6 +124,7 @@ struct MIDWidgetSnapshot: Codable, Sendable {
         let condition: String
         let symbolName: String
         let windGustMax: Double
+        let windGustMaxAvailable: Bool?
         let sunshineDurationSeconds: Double?
         let sunrise: String?
         let sunset: String?

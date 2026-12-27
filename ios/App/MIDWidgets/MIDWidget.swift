@@ -82,7 +82,7 @@ struct MIDWidgetEntryView: View {
                 VStack(alignment: .leading) {
                     Text(snapshot.location.name).font(.caption).bold()
                     Text("\(snapshot.current.temperatureLabel) · Regen \(snapshot.hourly.first?.precipitationProbabilityLabel ?? "–")")
-                    Text("Böen \(Int(snapshot.current.windGust.rounded())) \(snapshot.units.wind) · ☀ \(sunshineMinutes(snapshot.hourly.first?.sunshineDurationSeconds))").font(.caption2)
+                    Text("Böen \(snapshot.current.windGustLabel) \(snapshot.units.wind) · ☀ \(sunshineMinutes(snapshot.hourly.first?.sunshineDurationSeconds))").font(.caption2)
                 }
             }
         case .systemSmall, .systemMedium:

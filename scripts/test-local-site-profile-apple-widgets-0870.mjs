@@ -41,8 +41,16 @@ need(styles,'.weather-twin-site-summary-values','CSS für die Profilzusammenfass
 for(const family of ['.systemSmall','.systemMedium','.systemLarge','.accessoryInline','.accessoryCircular','.accessoryRectangular','.accessoryCorner'])need(swift,family,`Swift-Widgetfamilie ${family} fehlt.`);
 need(readme,'App Group','Native App-Group-Vorbereitung fehlt in der Dokumentation.');
 
+if(!swift.includes('snapshot.current.windGustLabel')||swift.includes('Int(snapshot.current.windGust.rounded())'))failures.push('Native current gust must use the availability-aware overflow-safe label.');
+const helperSource=worker.slice(worker.indexOf('function nativeWidgetTemperatureValue('),worker.indexOf('function widgetWindUnit('));
+const helpers=new Function(helperSource+';return {value:nativeWidgetWindValue,direction:nativeWidgetWindDirection,fields:nativeWidgetWindFields};')();
+for(const invalid of [null,undefined,false,true,'',' ',[],[0],{},-1,NaN,Infinity,-Infinity,'0x10']){
+ if(helpers.value(invalid)!==null||helpers.fields(invalid,invalid,invalid).windGustAvailable!==false)failures.push('Malformed wind accepted: '+String(invalid));
+}
+for(const [input,expected]of [[0,0],['0',0],[' 12.5 ',12.5],['1e2',100]])if(helpers.value(input)!==expected)failures.push('Valid numeric wind rejected');
+if(helpers.direction(361,90)!==90||helpers.direction(-1,180)!==180||helpers.direction(360)!==0||helpers.value(null,8)!==8)failures.push('Qualified raw fallback or north direction lost');
 const originalFetch=globalThis.fetch;
-let temperatureFixture=0;
+let temperatureFixture=0,windFixture=null;
 globalThis.fetch=async input=>{
  const url=new URL(typeof input==='string'?input:input.url);
  if(url.hostname==='api.open-meteo.com'&&String(url.searchParams.get('models')||'').includes(','))return new Response(JSON.stringify({error:true,reason:'fusion fixture unavailable'}),{status:500,headers:{'content-type':'application/json'}});
@@ -61,6 +69,11 @@ globalThis.fetch=async input=>{
    payload.current.temperature_2m=0;payload.current.apparent_temperature=-3.5;
   }else if(temperatureFixture===3){
    payload.current.temperature_2m=2;payload.current.apparent_temperature=0;
+  }
+  if(windFixture!==null){
+   payload.current.wind_speed_10m=windFixture.speed;payload.current.wind_gusts_10m=windFixture.gust;payload.current.wind_direction_10m=windFixture.direction;
+   payload.hourly.wind_speed_10m=Array(4).fill(windFixture.speed);payload.hourly.wind_gusts_10m=Array(4).fill(windFixture.gust);payload.hourly.wind_direction_10m=Array(4).fill(windFixture.direction);
+   payload.daily.wind_gusts_10m_max=[windFixture.gust];
   }
   return new Response(JSON.stringify(payload),{status:200,headers:{'content-type':'application/json'}});
  }
@@ -87,6 +100,23 @@ try{
  temperatureFixture=3;
  const apparentZeroResponse=await module.default.fetch(new Request('https://mid.test/?mode=native-widget-feed&lat=50.83&lon=7.0&name=Niederkassel&unit=kn'),{}),apparentZeroData=await apparentZeroResponse.json();
  if(!apparentZeroResponse.ok||apparentZeroData.current?.temperature!==2||apparentZeroData.current?.temperatureAvailable!==true||apparentZeroData.current?.apparentTemperature!==0||apparentZeroData.current?.apparentTemperatureAvailable!==true)failures.push('Known zero apparent temperature lost: '+JSON.stringify(apparentZeroData.current));
+
+ for(const input of [
+  {speed:null,gust:null,direction:null,available:[false,false,false],expected:[0,0,0]},
+  {speed:0,gust:0,direction:0,available:[true,true,true],expected:[0,0,0]},
+  {speed:8,gust:null,direction:null,available:[true,false,false],expected:[8,0,0]},
+  {speed:null,gust:12,direction:360,available:[false,true,true],expected:[0,12,0]},
+  ...[false,true,' ',[],{},-1,Infinity].map(value=>({speed:value,gust:value,direction:value,available:[false,false,false],expected:[0,0,0]}))
+ ]){
+  windFixture=input;
+  const response=await module.default.fetch(new Request('https://mid.test/?mode=native-widget-feed&lat=51.1&lon=7&unit=kn'),{}),wire=await response.json();
+  if(!response.ok)failures.push('Wind fixture request failed');
+  for(const row of [wire.current,...wire.hourly]){
+   if(JSON.stringify([row.windSpeedAvailable,row.windGustAvailable,row.windDirectionAvailable])!==JSON.stringify(input.available))failures.push('Independent wind availability lost: '+JSON.stringify(input));
+   if(JSON.stringify([row.windSpeed,row.windGust,row.windDirection])!==JSON.stringify(input.expected))failures.push('Wind values or missing placeholders differ: '+JSON.stringify(input));
+  }
+  if(wire.daily[0].windGustMaxAvailable!==input.available[1]||wire.daily[0].windGustMax!==input.expected[1])failures.push('Daily independent gust missing/zero lost');
+ }
 }finally{globalThis.fetch=originalFetch}
 
 if(failures.length){console.error('Standortprofil-/Apple-Widget-Prüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
