@@ -1,3 +1,8 @@
+# MID v2026.12.27.1 · Bergwetter passend zum gewählten Skigebiet
+
+- Promovierte 2026.12.26.7: Main = mid-stable = Tag 342c96cff23610a8efcf8b2a5f2f8d440ec23085.
+- Donor #1474: d93beece6a51d182f04661a97843325f743fd793, Tree 5c794cdc44155ac289504576e317f0e418a74288.
+
 # MID v2026.12.26.7 · App-Bauumgebung: Node-24-Sicherheitsstand
 
 - Promovierte 2026.12.26.6: Main = mid-stable = Tag c1b080ef4e29c970b8f2c5ad367f7c4f52c87412.

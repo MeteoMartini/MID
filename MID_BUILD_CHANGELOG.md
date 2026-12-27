@@ -1,3 +1,8 @@
+## MID v2026.12.27.1 · 2026-12-27 · Bergwetter passend zum gewählten Skigebiet
+
+- #1474: 2,0-km-Liftabstand und Vorrang für die Talstation am Ort (3 km), einmalige Profilrevision. Vorhandene Stationsauswahl und Meteorologielogik unverändert.
+- 7 originalgetreue Donor-Blobs, gezielte Sölden/Mandarfen- und Persistenztests. Die räumliche Gebietsabgrenzung bleibt heuristisch; bestehende Pflichtgates unverändert.
+
 ## MID v2026.12.26.7 · 2026-12-26 · App-Bauumgebung: Node-24-Sicherheitsstand
 
 - Teilpaket #1065 / #1460 / #1475: 16 allgemeine Workflow-Paare, Installer-/Deploy-Spiegel und exakte Runtime-Verträge mit Node 24.24.0. Das signierte Browserabbild bleibt vorerst Node 22.

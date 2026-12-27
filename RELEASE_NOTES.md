@@ -1,3 +1,8 @@
+# MID v2026.12.27.1
+
+- Bergwetter bezieht sich bevorzugt auf das Skigebiet am gewählten Ort: Sölden wird nicht mehr mit einer entfernten Pitztaler Bergstation vermischt.
+- Bereits gespeicherte automatische Höhenprofile werden beim Öffnen neu bestimmt. Eigene Höhen- und Stationsangaben werden nicht verändert.
+
 # MID v2026.12.26.7
 
 - Die App-Bau- und Releaseumgebung wird aktualisiert. Bedienung und Wetterlogik bleiben unverändert.
