@@ -1,4 +1,4 @@
-import {storageFallbackEntries,FAVORITE_STORAGE_KEYS,readDurableStorageValue,writeFavoriteStorageSnapshot} from './storageSafety';
+import {storageFallbackEntries,FAVORITE_STORAGE_KEYS,readDurableStorageValue,writeFavoriteStorageSnapshot,favoriteStorageCanMutate} from './storageSafety';
 export type PortableUserState={values:Record<string,string>};
 
 const ROOT_KEYS=new Set(['theme','windUnit']);
@@ -65,6 +65,7 @@ export function collectPortableUserData(storage:Storage=localStorage):PortableUs
 }
 
 export function replacePortableUserData(values:Record<string,string>,storage:Storage=localStorage,removeMissing=true){
+ if(storage===localStorage&&!favoriteStorageCanMutate()&&(removeMissing||FAVORITE_STORAGE_KEYS.some(key=>key in values)))throw new Error('Favoritenspeicher konnte nicht sicher gelesen werden. MID bitte neu laden.');
  let changed=false;
  const completeFavorites=storage===localStorage&&FAVORITE_STORAGE_KEYS.every(key=>typeof values[key]==='string')&&values['mid:favorites']===values['mid:favorites:shadow:v1'];
  if(completeFavorites&&FAVORITE_STORAGE_KEYS.some(key=>readDurableStorageValue(key)!==values[key])){writeFavoriteStorageSnapshot({serialized:values['mid:favorites'],tombstones:values['mid:favorites:tombstones:v1'],order:values['mid:favorites:order:v1'],revision:values['mid:favorites:updated-at']});changed=true}

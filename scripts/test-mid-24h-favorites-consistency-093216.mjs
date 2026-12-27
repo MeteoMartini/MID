@@ -25,7 +25,7 @@ need(app,'Math.max(Date.now(),Number.isFinite(previous)?previous+1:0)','Favorite
 need(app,'writeFavoriteStorageSnapshot({serialized,order,revision,tombstones:JSON.stringify(readFavoriteTombstones())})','Favoritenrevision wird mit vollständigem Snapshot persistiert');
 need(storageSafety,'[FAVORITES_UPDATED_AT_KEY,values.revision]','Favoritenrevision Teil der Spiegelgruppe');
 need(storageSafety,'(key!==FAVORITES_UPDATED_AT_KEY||nativeCommitted)','Native Favoritenrevision erst nach vollständigen vorherigen Writes');
-need(storageSafety,'then(()=>putRecords(records))','Vollständige Favoritengruppe wird in einem IDB-Write persistiert');
+need(storageSafety,'then(()=>favoriteMirrorReadVerified===false?false:putRecords(records))','Vollständige Favoritengruppe wird in einem IDB-Write persistiert; nicht qualifizierter Mirror bleibt unberührt');
 need(sync,"const FAVORITES_UPDATED_AT_KEY='mid:favorites:updated-at'",'Sync kennt Favoritenrevision');
 need(sync,'function prepareSnapshotForApply(snapshot:SyncSnapshot)','favoritensicheres Snapshot-Merge');
 need(sync,'function mergeFavoriteSnapshots(','verlustfreier Favoriten-Snapshot-Merge');
