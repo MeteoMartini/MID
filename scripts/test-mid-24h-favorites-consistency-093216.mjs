@@ -1,10 +1,11 @@
 import {readFile} from 'node:fs/promises';
-const [cockpit,app,sync,pkg,baseline]=await Promise.all([
+const [cockpit,app,sync,pkg,baseline,storageSafety]=await Promise.all([
  readFile(new URL('../src/ForecastCockpit.tsx',import.meta.url),'utf8'),
  readFile(new URL('../src/App.tsx',import.meta.url),'utf8'),
  readFile(new URL('../src/deviceSync.ts',import.meta.url),'utf8'),
  readFile(new URL('../package.json',import.meta.url),'utf8'),
- readFile(new URL('../MID_BASELINE.json',import.meta.url),'utf8')
+ readFile(new URL('../MID_BASELINE.json',import.meta.url),'utf8'),
+ readFile(new URL('../src/storageSafety.ts',import.meta.url),'utf8')
 ]);
 const failures=[];
 const need=(source,token,label=token)=>{if(!source.includes(token))failures.push(`${label} fehlt`)};
@@ -19,7 +20,12 @@ need(cockpit,'isAvailableProbability(probability)?`${Math.round(probability)} %`
 if(cockpit.includes('Math.max(...points.map(item=>item.probability))'))failures.push('Niederschlagskarte verwendet weiterhin den Gesamtdatensatz statt des 24-h-Zeitpunkts.');
 need(app,"const FAVORITES_UPDATED_AT_KEY='mid:favorites:updated-at'",'Favoriten-Revision');
 need(app,'function favoriteIdentityNamesEquivalent(a:Location|undefined|null,b:Location|undefined|null)','POI-Namensvarianten');
-need(app,'if(changed||!localStorage.getItem(FAVORITES_UPDATED_AT_KEY))localStorage.setItem(FAVORITES_UPDATED_AT_KEY,new Date().toISOString())','Favoritenrevision wird persistiert');
+need(app,'if(changed||!oldRevision)','Favoritenrevision bei Änderung oder fehlender Revision');
+need(app,'Math.max(Date.now(),Number.isFinite(previous)?previous+1:0)','Favoritenrevision steigt monoton');
+need(app,'writeFavoriteStorageSnapshot({serialized,order,revision,tombstones:JSON.stringify(readFavoriteTombstones())})','Favoritenrevision wird mit vollständigem Snapshot persistiert');
+need(storageSafety,'[FAVORITES_UPDATED_AT_KEY,values.revision]','Favoritenrevision Teil der Spiegelgruppe');
+need(storageSafety,'(key!==FAVORITES_UPDATED_AT_KEY||nativeCommitted)','Native Favoritenrevision erst nach vollständigen vorherigen Writes');
+need(storageSafety,'then(()=>favoriteMirrorReadVerified===false?false:putRecords(records))','Vollständige Favoritengruppe wird in einem IDB-Write persistiert; nicht qualifizierter Mirror bleibt unberührt');
 need(sync,"const FAVORITES_UPDATED_AT_KEY='mid:favorites:updated-at'",'Sync kennt Favoritenrevision');
 need(sync,'function prepareSnapshotForApply(snapshot:SyncSnapshot)','favoritensicheres Snapshot-Merge');
 need(sync,'function mergeFavoriteSnapshots(','verlustfreier Favoriten-Snapshot-Merge');

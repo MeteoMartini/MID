@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "2026.12.27.6",
+  "date": "2026-12-27",
+  "title": "Ortsfavoriten zuverlässig speichern",
+  "external": [
+    "Neue Ortsfavoriten werden auch bei unterbrochenen Speichervorgängen und beim Wiederöffnen der App besser geschützt.",
+    "Wenn der Speicherzustand nicht sicher ermittelt werden kann, weist MID darauf hin, statt Änderungen stillschweigend zu verlieren."
+  ],
+  "internal": [
+    "Favoritenpersistenz mit transaktionaler Spiegelgruppe, Revisions- und Tombstone-Abgleich, Hydration-Barriere und konfliktfesten Mutationen; keine neue Datenautorität oder Abhängigkeit.",
+    "Bestehende Regressionen und reale Favoriten-Browserprüfungen erweitert; keine physische iPhone-/iPad-Abnahme."
+  ],
+  "sourceOfTruth": [
+    "Promovierte 2026.12.27.5: Main=mid-stable=Tag=Katalog b8e659425cc330a57db8a230f9f09fecc660deb4 / Tree 1df32b1cb549745d23ecf9f6966161895a9657d4.",
+    "P0 #422/#1495; übergebener Head 33fed6a59983edf9fff26ae018a476a5263910c4 / Tree 1353b5a4bc57580e67dbb06c1b358d69ab4096d3; Ingress 52160086044/1, Draft 52160085943/1 und Vollrevision 52160087182/1 SUCCESS. QA-only #1496 ungemergt geschlossen. Neue vollständige Qualifikation auf kanonischem Zielhead erforderlich."
+  ]
+}
