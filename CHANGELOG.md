@@ -1,3 +1,8 @@
+# MID v2026.12.27.2
+
+- Bei unterbrochener oder veralteter amtlicher Warnquelle zeigt MID keine Entwarnung mehr. Die Warnlage wird als nicht aktuell bestätigt gekennzeichnet.
+- Zuletzt gemeldete relevante amtliche Warnungen bleiben mit dem unveränderten Originaltext, Handlungsempfehlungen und Empfangszeit sichtbar; MID-Hinweise bleiben von amtlichen Warnungen getrennt.
+
 # MID v2026.12.27.1
 
 - Bergwetter bezieht sich bevorzugt auf das Skigebiet am gewählten Ort: Sölden wird nicht mehr mit einer entfernten Pitztaler Bergstation vermischt.

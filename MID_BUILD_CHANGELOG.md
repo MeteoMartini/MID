@@ -1,3 +1,8 @@
+## MID v2026.12.27.2 · 2026-12-27 · Verlässlicher amtlicher Warnstatus
+
+- #1481 + ec326ae288f65318cf07bcc9941d318b17f1fb75: Transport-Receipt bis App und Refresh; Ablauf sechs Minuten, Wiederabruf fünf Minuten ab Empfang; bestehender Drei-Minuten-Cache und Retry-Kadenz bleiben.
+- Acht fachliche Pfade plus Erweiterung der vorhandenen Browserprüfung und Anpassung der veralteten Ortskopf-Textassertion sowie des Favoriten-VM-Scopes an die verifizierte Receipt-Semantik. App-Warnhunks auf .1 übertragen, Bergwetter und C-LAEF-Scope unverändert. Kein Eingriff in amtliche Warnschwellen, neue Datenautoritäten oder API-Last.
+
 ## MID v2026.12.27.1 · 2026-12-27 · Bergwetter passend zum gewählten Skigebiet
 
 - #1474: 2,0-km-Liftabstand und Vorrang für die Talstation am Ort (3 km), einmalige Profilrevision. Vorhandene Stationsauswahl und Meteorologielogik unverändert.

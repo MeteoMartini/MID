@@ -1,3 +1,8 @@
+# MID v2026.12.27.2 · Verlässlicher amtlicher Warnstatus
+
+- Promovierte 2026.12.27.1: Main=mid-stable=Tag=Katalog 9bc84b52fcf14c887acbfff36433288c208f3476 / Tree 74cb74190652f9c81dbef4ea00ce1a54213f4ab1.
+- Audit #1481 Head 36fe3a58627286de555dca1973d8a926cefae4c2; SHA-gebundener Folgebeitrag ec326ae288f65318cf07bcc9941d318b17f1fb75 / 832b9802393f8811ed1511c29fd832347568ef48.
+
 # MID v2026.12.27.1 · Bergwetter passend zum gewählten Skigebiet
 
 - Promovierte 2026.12.26.7: Main = mid-stable = Tag 342c96cff23610a8efcf8b2a5f2f8d440ec23085.
