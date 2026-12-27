@@ -1,3 +1,8 @@
+# MID v2026.12.27.6 · Ortsfavoriten zuverlässig speichern
+
+- Promovierte 2026.12.27.5: Main=mid-stable=Tag=Katalog b8e659425cc330a57db8a230f9f09fecc660deb4 / Tree 1df32b1cb549745d23ecf9f6966161895a9657d4.
+- P0 #422/#1495; übergebener Head 33fed6a59983edf9fff26ae018a476a5263910c4 / Tree 1353b5a4bc57580e67dbb06c1b358d69ab4096d3; Ingress 52160086044/1, Draft 52160085943/1 und Vollrevision 52160087182/1 SUCCESS. QA-only #1496 ungemergt geschlossen. Neue vollständige Qualifikation auf kanonischem Zielhead erforderlich.
+
 # MID v2026.12.27.5 · Amtliche Warnungen im Ortsvergleich zur richtigen Zeit
 
 - Promovierte 2026.12.27.4: Main=mid-stable=Tag=Katalog d15016ebf39ff2409c912d689b2488e4c6f62213 / Tree bb133da82f2f5b3ae04be9771732b89930831843; Installer 52097938088/1 SUCCESS.

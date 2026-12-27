@@ -1,3 +1,8 @@
+# MID v2026.12.27.6
+
+- Neue Ortsfavoriten werden auch bei unterbrochenen Speichervorgängen und beim Wiederöffnen der App besser geschützt.
+- Wenn der Speicherzustand nicht sicher ermittelt werden kann, weist MID darauf hin, statt Änderungen stillschweigend zu verlieren.
+
 # MID v2026.12.27.5
 
 - Die Warnlage der Favoriten berücksichtigt jetzt auch die Zeit bis zur nächsten vollen Prognosestunde.
