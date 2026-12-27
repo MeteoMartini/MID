@@ -158,6 +158,61 @@ export function evaluateAlpineDay1Pairs(csv){
   bestMatchEqualsD2:rows.every(r=>r.models[0]===r.models[1]),metrics:result,screen};
 }
 
+// Fixed anchored variant, declared before viewing the spatial/temporal holdout.
+// Neither a selected weight nor a passing screen qualifies an operational model.
+const anchoredPredictors={tl:v=>.8*v[1]+.2*v[3],ffx:v=>Math.max(v[1],.6*v[1]+.4*v[3])};
+function scoreAnchored(rows,sites){
+ const result={};
+ for(const parameter of ['tl','ffx']){
+  const predict=anchoredPredictors[parameter],paired=rows.filter(r=>r.parameter===parameter),base=studyCandidates.bestMatch,errors=[];
+  const measure=rs=>({baseline:scorePairs(rs,base),candidate:scorePairs(rs,predict)});
+  const aggregate=measure(paired),stations=Object.fromEntries(sites.map(site=>[site,measure(paired.filter(r=>r.station===site))]));
+  if(aggregate.candidate.mae>aggregate.baseline.mae)errors.push('aggregate-mae');
+  for(const [site,values] of Object.entries(stations))if(values.candidate.mae>values.baseline.mae)errors.push('station-'+site+'-mae');
+  const extremes=parameter==='ffx'?{baseline:thresholdScores(paired,base,20),candidate:thresholdScores(paired,predict,20)}:null;
+  if(extremes){
+   if(!extremes.baseline.n)errors.push('no-extreme-samples');
+   if(extremes.candidate.miss>extremes.baseline.miss)errors.push('miss-20');
+   if(extremes.candidate.falseAlarm>extremes.baseline.falseAlarm)errors.push('false-alarm-20');
+  }
+  result[parameter]={aggregate,stations,extremes,passesScreen:errors.length===0,reasons:errors};
+ }
+ return {operationallyQualified:false,bestMatchEqualsD2:rows.every(r=>r.models[0]===r.models[1]),metrics:result};
+}
+export function evaluateAlpineAnchoredPrior(csv){return scoreAnchored(parseAlpineDay1Pairs(csv),benchmarkSites)}
+const holdoutSites=[
+ {station:17901,latitude:46.82555,longitude:12.80639,elevation:661},
+ {station:14812,latitude:47.20889,longitude:11.46222,elevation:2251},
+ {station:17320,latitude:46.91278,longitude:10.86167,elevation:3437}
+],holdoutStart=Date.parse('2026-12-01T00:00:00Z'),holdoutHours=216;
+export function evaluateAlpineAnchoredHoldout({observations,forecasts}){
+ const rowModels=['best_match','icon_d2','meteoswiss_icon_ch2','italia_meteo_arpae_icon_2i'],rows=[];
+ if(!Array.isArray(forecasts)||forecasts.length!==holdoutSites.length||observations?.features?.length!==holdoutSites.length||
+ !Array.isArray(observations.timestamps)||observations.timestamps.length!==holdoutHours||
+ !observations.timestamps.every((time,j)=>typeof time==='string'&&Date.parse(time)===holdoutStart+j*HOUR))throw Error('Invalid alpine holdout observation axis');
+ for(const [i,site] of holdoutSites.entries()){
+  const f=forecasts[i],matches=observations.features.filter(o=>o.properties?.station===site.station),o=matches[0];
+  if(matches.length!==1||o.geometry?.coordinates?.[0]!==site.latitude||o.geometry?.coordinates?.[1]!==site.longitude||
+   !eligiblePoint(f)||f.elevation!==site.elevation||Math.abs(f.latitude-site.latitude)>.04||Math.abs(f.longitude-site.longitude)>.04||
+   f.utc_offset_seconds!==0||f.hourly_units?.time!=='iso8601'||f.hourly?.time?.length!==holdoutHours||
+   !f.hourly.time.every((t,j)=>typeof t==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(t)&&Date.parse(t+'Z')===holdoutStart+j*HOUR))throw Error('Invalid alpine holdout site/axis');
+  const inputs=o.properties.parameters;
+  for(const [parameter,prefix,unit] of [['tl','temperature_2m_previous_day1_','°C'],['ffx','wind_gusts_10m_previous_day1_','m/s']]){
+   const measured=inputs[parameter],flags=inputs[parameter+'_flag'],arrays=rowModels.map(id=>f.hourly[prefix+id]);
+   if(measured?.unit!==unit||flags?.unit!=='code'||!Array.isArray(measured.data)||measured.data.length!==holdoutHours||
+    !Array.isArray(flags.data)||flags.data.length!==holdoutHours||!rowModels.every((id,j)=>f.hourly_units[prefix+id]===unit&&Array.isArray(arrays[j])&&arrays[j].length===holdoutHours))throw Error('Invalid alpine holdout units/shape');
+   for(let j=0;j<holdoutHours;j++){
+    const observed=measured.data[j],models=arrays.map(a=>a[j]);
+    // Fail closed on completeness for this fixed benchmark; never select a favorable subset.
+    if(flags.data[j]!==10||![observed,...models].every(num)||(parameter==='ffx'&&[observed,...models].some(v=>v<0)))throw Error('Invalid or incomplete alpine holdout pair');
+    rows.push({station:site.station,epoch:holdoutStart+j*HOUR,parameter,observed,models});
+   }
+  }
+ }
+ const pairedCsv=rows.map(r=>[r.station,r.parameter,(r.epoch-holdoutStart)/HOUR,r.observed,...r.models].join(',')).join('\n')+'\n';
+ return {...scoreAnchored(rows,holdoutSites.map(s=>s.station)),pairedCsv};
+}
+
 // Public Forecast API multi-model responses are stitched and give a single
 // response-grid coordinate, not per-model raster/run metadata. Explicitly
 // separate this exploratory adapter from independentRows (exact-run path).

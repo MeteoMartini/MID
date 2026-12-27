@@ -49,7 +49,7 @@ const fixedNow=Date.parse('2026-12-27T09:00:00Z');
 class FixedDate extends Date {static now(){return fixedNow}}
 const mergeContext={Date:FixedDate,Number,Math,Map,Set};
 vm.createContext(mergeContext);
-vm.runInContext(stripTypeScriptTypes(source.slice(a,b).replace('export function','function')+'\n'+source.slice(mergeStart,mergeEnd)),mergeContext);
+vm.runInContext(stripTypeScriptTypes(source.slice(a,b).replace('export function','function')+'\n'+source.slice(mergeStart,mergeEnd).replace('export function','function')),mergeContext);
 const axis=['2026-12-27T08:00','2026-12-27T09:00','2026-12-27T10:00','2026-12-27T11:00'];
 const units={temperature_2m:'°C',dew_point_2m:'°C',relative_humidity_2m:'%',wet_bulb_temperature_2m:'°C',wind_speed_10m:'kn',wind_gusts_10m:'kn',wind_direction_10m:'°',precipitation:'mm',rain:'mm',showers:'mm',snowfall:'cm',weather_code:'wmo code',cloud_cover:'%',cloud_cover_low:'%',sunshine_duration:'s',snow_depth:'m'};
 const make=(values={})=>({latitude:46.92,longitude:10.92,elevation:2900,timezone:'Europe/Vienna',utc_offset_seconds:3600,hourly_units:units,current_units:{},current:{time:'2026-12-27T10:00'},hourly:{time:axis.slice(),...Object.fromEntries(Object.entries({temperature_2m:-5,dew_point_2m:-8,relative_humidity_2m:70,wet_bulb_temperature_2m:-6,wind_speed_10m:15,wind_gusts_10m:30,wind_direction_10m:359,precipitation:0,rain:0,showers:0,snowfall:0,weather_code:0,cloud_cover:0,cloud_cover_low:0,sunshine_duration:3600,snow_depth:1,...values}).map(([k,v])=>[k,Array(axis.length).fill(v)]))}});
@@ -74,6 +74,31 @@ const gappy=merge(baseline,{...regional,hourly:{...regional.hourly,time:[axis[0]
 assert.equal(gappy.weather.hourly.precipitation[3],0,'A missing preceding hour cannot stand in for one-hour amount');
 const current=merge({...baseline,current:{time:'2026-12-27T10:00',interval:900,temperature_2m:-5}},{...regional,current:{time:'2026-12-27T10:15',interval:900,temperature_2m:-15}});
 assert.equal(current.weather.current.time,'2026-12-27T10:00');assert.equal(current.weather.current.temperature_2m,-5);
+// A selected regional source must not hide a stronger alternative model scenario.
+const retained=merge(make({wind_speed_10m:50,wind_gusts_10m:90}),regional);
+assert.equal(retained.weather.hourly.wind_gusts_10m[3],70);
+assert.equal(retained.coverage.windPairs.at(-1).bestMatchGustKt,90);
+assert.equal(retained.coverage.windPairs.at(-1).regionalGustKt,70);
+const windowFor=(outcome,epochs)=>{mergeContext.level={regionalContribution:{coverage:outcome.coverage}};mergeContext.displayEpochs=epochs;return vm.runInContext('mountainRegionalWindow(level,displayEpochs)',mergeContext)};
+const displayed=[fixedNow,fixedNow+H,fixedNow+2*H];
+const window=windowFor(retained,displayed);
+assert.equal(window.hours,3);assert.equal(window.counts.wind_speed_10m,2);
+assert.equal(window.wind.hours,2);assert.equal(window.wind.bestMatchMaxKt,90);assert.equal(window.wind.regionalMaxKt,70);
+assert.equal(windowFor(retained,[fixedNow+2*H]).wind,null,'Unmatched visible hour is not a zero gust');
+assert.equal(windowFor(wrongUnit,displayed).wind,null);
+assert.equal(windowFor(merge(make({wind_gusts_10m:null}),regional),displayed).wind,null);
+assert.equal(windowFor(gappy,[fixedNow+H]).wind,null,'Different previous-hour interval is not comparable');
+assert.equal(windowFor(merge(make({wind_speed_10m:0,wind_gusts_10m:0}),make({wind_speed_10m:0,wind_gusts_10m:0})),displayed).wind.bestMatchMaxKt,0);
+assert.equal(windowFor(current,displayed).currentFields.length,0);
+const compatibleCurrent=merge({...baseline,current_units:units,current:{time:'2026-12-27T10:00',interval:900,temperature_2m:-5,dew_point_2m:-8,relative_humidity_2m:70,wet_bulb_temperature_2m:-6}},{...regional,current_units:units,current:{time:'2026-12-27T10:00',interval:900,temperature_2m:-15,dew_point_2m:-18,relative_humidity_2m:70,wet_bulb_temperature_2m:-16}});
+assert.equal(windowFor(compatibleCurrent,displayed).currentFields.length,4);
+assert.ok(windowFor(compatibleCurrent,displayed).currentFields.includes('temperature_2m'));
+assert.equal(windowFor(retained,[]),null);
+const ui=await readFile(new URL('../src/MountainWeather.tsx',import.meta.url),'utf8');
+assert.match(ui,/mountainRegionalWindow\(level,rows\.map\(row=>row\.epoch\)\)/,'Comparison must use the exact displayed height and timestamps');
+assert.match(ui,/Best Match kann dasselbe Modell enthalten/,'No false independent-vote claim');
+console.log('Mountain model comparison: exact selected-hour coverage, stronger alternative, interval/units, NoData, zero and current-source attribution passed.');
+
 assert.match(source,/if\(!merged\.some\(result=>result\.usedHours>0\)\)/,'Ready requires an admitted contribution');
 console.log('Mountain regional admission: absolute clock, full source units, coherent thermal/wind/weather bundles, NoData, original interval, no mutation and actual contribution state passed.');
 
@@ -160,3 +185,26 @@ assert.equal(mountainStitchedModelScenarios({payload:corrupt,points})[0].hours[0
 assert.throws(()=>mountainStitchedModelScenarios({payload:payload.slice().reverse(),points}),/identity/);
 assert.throws(()=>mountainStitchedModelScenarios({payload:[{...payload[0],hourly:{...payload[0].hourly,time:[canary.time[0],canary.time[0]]}},...payload.slice(1)],points}),/UTC axis/);
 console.log('Alpine archive screen: 2016 SHA-bound pairs; all point means fail, gust upper scenario separately scored; stitched 3-height adapter admits only coherent bundles and is not qualified.');
+
+// A predeclared anchored candidate on a fresh period AND different stations.
+// Original display-JSON bytes are retained; regenerate all paired observations.
+const {evaluateAlpineAnchoredPrior,evaluateAlpineAnchoredHoldout}=await import('./lib/mountainHeightConsensusStudy.mjs');
+const heldObs=await evidence('alpine-holdout-20261201-09-observations.json'),heldForecast=await evidence('alpine-holdout-20261201-09-forecast.json');
+assert.equal(createHash('sha256').update(heldObs).digest('hex'),'be4e7ccc0b9020121dd114ffa730551d0b758849a500b25be53b579aeefcbe17');
+assert.equal(createHash('sha256').update(heldForecast).digest('hex'),'915f4fd196474784bbfb7e7e5ed15de4da5da6a09c658564e4ed9ced5eb7bc0c');
+const heldInput={observations:JSON.parse(heldObs),forecasts:JSON.parse(heldForecast)},held=evaluateAlpineAnchoredHoldout(heldInput),prior=evaluateAlpineAnchoredPrior(paired);
+assert.equal(createHash('sha256').update(held.pairedCsv).digest('hex'),'20b7148935146da6f9778f71a5a84746d5633b52c70e255f03abf34760d62728');
+assert.equal(held.bestMatchEqualsD2,true);assert.equal(held.operationallyQualified,false);
+assert.equal(held.metrics.tl.aggregate.baseline.n,648);assert.equal(held.metrics.ffx.aggregate.baseline.n,648);
+assert.deepEqual([round3(held.metrics.tl.aggregate.baseline.mae),round3(held.metrics.tl.aggregate.candidate.mae)],[3.295,3.606]);
+assert.deepEqual([round3(held.metrics.ffx.aggregate.baseline.mae),round3(held.metrics.ffx.aggregate.candidate.mae)],[1.689,1.467]);
+assert.equal(held.metrics.tl.passesScreen,false);assert.equal(held.metrics.ffx.passesScreen,true);
+assert.equal(held.metrics.ffx.extremes.candidate.miss,3);assert.equal(held.metrics.ffx.extremes.candidate.falseAlarm,0);
+assert.deepEqual([round3(prior.metrics.ffx.aggregate.baseline.mae),round3(prior.metrics.ffx.aggregate.candidate.mae)],[3.167,2.816]);
+assert.equal(prior.metrics.ffx.passesScreen,false);assert.ok(prior.metrics.ffx.reasons.includes('false-alarm-20'));assert.equal(prior.metrics.ffx.extremes.candidate.falseAlarm,31);
+assert.equal(prior.metrics.tl.passesScreen,false);assert.equal(prior.operationallyQualified,false);
+const badHold=structuredClone(heldInput);badHold.observations.features[0].properties.parameters.ffx_flag.data[0]=0;
+assert.throws(()=>evaluateAlpineAnchoredHoldout(badHold),/incomplete/);
+const badHeldHeight=structuredClone(heldInput);badHeldHeight.forecasts[0].elevation=1500;
+assert.throws(()=>evaluateAlpineAnchoredHoldout(badHeldHeight),/site/);
+console.log('Independent alpine holdout: 1296 reconstructed pairs, anchored gust improves MAE but fails prior false-alarm screen; temperature fails, no operational approval.');
