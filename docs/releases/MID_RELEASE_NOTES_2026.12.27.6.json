@@ -2,17 +2,17 @@
   "schema": 1,
   "version": "2026.12.27.6",
   "date": "2026-12-27",
-  "title": "Sonnenscheindauer mit verlässlichem Zeitraum",
+  "title": "Ortsfavoriten zuverlässig speichern",
   "external": [
-    "Die aktuelle Sonnenscheindauer unterscheidet echte null Minuten von fehlenden oder ungültigen Werten.",
-    "Die Detailkarte kennzeichnet, ob der Wert aus den letzten 45/60 Minuten, einem Modellintervall oder einer verfügbaren Modellstunde stammt."
+    "Neue Ortsfavoriten werden auch bei unterbrochenen Speichervorgängen und beim Wiederöffnen der App besser geschützt.",
+    "Wenn der Speicherzustand nicht sicher ermittelt werden kann, weist MID darauf hin, statt Änderungen stillschweigend zu verlieren."
   ],
   "internal": [
-    "Nur tatsächlich zusammenhängende gültige native Viertelstunden desselben Zeitgitters bilden eine 45- oder 60-Minuten-Summe. Doppelte/versetzte Zeitstempel, Zahlensurrogate und fehlende Werte bleiben ausgeschlossen; Stundenfallback mit validem Zeitbezug. Bestehende physikalische Tageslichtbegrenzung und Sonnenstand-Reconciliation bleiben erhalten.",
-    "Bestehenden Regressionstest erweitert und generierten weather.ts deterministisch aus Fragmenten zusammengesetzt; keine zusätzlichen Netzabrufe, keine neuen Abhängigkeiten, keine Datenautoritätsänderung."
+    "Favoritenpersistenz mit transaktionaler Spiegelgruppe, Revisions- und Tombstone-Abgleich, Hydration-Barriere und konfliktfesten Mutationen; keine neue Datenautorität oder Abhängigkeit.",
+    "Bestehende Regressionen und reale Favoriten-Browserprüfungen erweitert; keine physische iPhone-/iPad-Abnahme."
   ],
   "sourceOfTruth": [
-    "Promovierte 2026.12.27.5: Main=mid-stable=Tag=Katalog b8e659425cc330a57db8a230f9f09fecc660deb4 / Tree 1df32b1cb549745d23ecf9f6966161895a9657d4; Installer 52149093850/1 SUCCESS.",
-    "LC P0 #374, Claim 8126961453. Ursprünglicher Prep-Commit 66ccb926d2daf7d448466aabfece5e46957d9324 / Tree 324b87af0a6e17b81daad993acd5b759b4871455; alle vier Preimages nach Promotion identisch. 23 isolierte Node-Gegenfälle bestanden; native Vollqualifikation am tatsächlichen Kandidaten ausstehend."
+    "Promovierte 2026.12.27.5: Main=mid-stable=Tag=Katalog b8e659425cc330a57db8a230f9f09fecc660deb4 / Tree 1df32b1cb549745d23ecf9f6966161895a9657d4.",
+    "P0 #422/#1495; übergebener Head 33fed6a59983edf9fff26ae018a476a5263910c4 / Tree 1353b5a4bc57580e67dbb06c1b358d69ab4096d3; Ingress 52160086044/1, Draft 52160085943/1 und Vollrevision 52160087182/1 SUCCESS. QA-only #1496 ungemergt geschlossen. Neue vollständige Qualifikation auf kanonischem Zielhead erforderlich."
   ]
 }
