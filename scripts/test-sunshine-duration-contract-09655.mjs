@@ -24,6 +24,19 @@ try{
  assert.equal(sunshine.canonicalSunshineHourSeconds(2400,[900,null,900,900]),2400,'unvollständige Viertelstunden müssen auf den Stundenwert zurückfallen');
  assert.equal(sunshine.canonicalSunshineHourSeconds(0,[1200,-60,600,900]),2400,'Viertelstunden müssen einzeln auf 0 bis 900 s begrenzt werden');
 
+ // JSON type integrity: false/true, blank, arrays and objects are not measurements.
+ for(const invalid of [undefined,null,'','  ','\t',false,true,[],[0],{}, {valueOf:()=>0},Symbol('invalid'),NaN,Infinity,-Infinity,'NaN','0x10','0b10']){
+  assert.equal(sunshine.finiteSunshineSeconds(invalid),null,'Malformed sunshine value remains missing');
+  assert.equal(sunshine.canonicalSunshineHourSeconds(1234,[100,200,invalid,400]),1234,'Malformed quarter retains qualified hourly fallback');
+ }
+ for(const [input,expected] of [[0,0],['0',0],[' 0 ',0],[900,900],[' 12.5 ',12.5],['.5',.5],['1e2',100],['-2',-2]])assert.equal(sunshine.finiteSunshineSeconds(input),expected,'Numeric legacy formats remain valid');
+ assert.equal(sunshine.canonicalSunshineHourSeconds(1234,[0,0,0,0]),0,'Exactly four observed zeros are a true zero');
+ assert.equal(sunshine.canonicalSunshineHourSeconds(1234,[100,200,300,400,500]),1234,'Five quarters must not be silently truncated');
+ assert.equal(sunshine.canonicalSunshineHourSeconds(null,[100,200,300,400,500]),null,'Extra intervals cannot invent a complete hour');
+ const malformedDay=sunshine.canonicalSunshineDaySeconds({hourValues:[...Array(23).fill(0),false],dailyValue:null,daylightSeconds:43200});
+ assert.equal(malformedDay.valueSeconds,null,'Malformed hourly value cannot establish a full zero-sunshine day');
+ assert.equal(malformedDay.hourlySamples,23);
+
  const capped=sunshine.canonicalSunshineDaySeconds({hourValues:Array(24).fill(3600),dailyValue:46800,daylightSeconds:43200});
  assert.equal(capped.valueSeconds,43200,'Tagessumme darf die astronomische Tageslänge nicht überschreiten');
  assert.equal(capped.source,'hourly','vollständige lokale Stunden sind die kanonische Tagesquelle');

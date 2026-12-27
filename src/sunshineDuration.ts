@@ -41,7 +41,9 @@ const sunshineHoursFormatter=new Intl.NumberFormat('de-DE',{minimumFractionDigit
 
 /** Anders als Number(null) behandelt der Sunshine-Contract fehlende Providerwerte nie als meteorologische Null. */
 export function finiteSunshineSeconds(value:unknown):number|null{
- if(value===null||value===undefined||value==='')return null;
+ if(typeof value==='number')return Number.isFinite(value)?value:null;
+ // Allow existing decimal/exponent provider strings, never JS coercion of nonnumeric values.
+ if(typeof value!=='string'||!/^(?:[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)$/.test(value.trim()))return null;
  const number=Number(value);return Number.isFinite(number)?number:null;
 }
 
@@ -100,8 +102,10 @@ export function sunshineQuarterValuesForHour(hourEnd:number,samples:readonly {ep
 
 /** Vier vollständige 15-Minuten-Werte haben Vorrang vor dem Stundenfeld; jeder Einzelwert bleibt auf 900 s begrenzt. */
 export function canonicalSunshineHourSeconds(hourValue:unknown,quarterValues:unknown[]=[]):number|null{
- const quarters=quarterValues.map(value=>boundedSunshineSeconds(value,SUNSHINE_QUARTER_HOUR_SECONDS)).filter((value):value is number=>value!==null);
- if(quarterValues.length>=4&&quarters.length===quarterValues.length)return Math.min(SUNSHINE_HOUR_SECONDS,quarters.slice(0,4).reduce((sum,value)=>sum+value,0));
+ if(quarterValues.length===4){
+  const quarters=quarterValues.map(value=>boundedSunshineSeconds(value,SUNSHINE_QUARTER_HOUR_SECONDS)).filter((value):value is number=>value!==null);
+  if(quarters.length===4)return Math.min(SUNSHINE_HOUR_SECONDS,quarters.reduce((sum,value)=>sum+value,0));
+ }
  return boundedSunshineSeconds(hourValue,SUNSHINE_HOUR_SECONDS);
 }
 
