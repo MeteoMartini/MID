@@ -39,8 +39,8 @@ assert.match(mountain,/regionalPlan&&entry\.regionalStatus==='loading'\)void fet
 assert.match(mountain,/enrichment:'regional-forecast',status:'ready',forecast:forSeason\(target\.forecast\)/);
 assert.match(mountain,/const forSeason=\(forecast:MountainSportsForecast\):MountainSportsForecast=>/);
 assert.doesNotMatch(mountain,/enrichment:'regional-forecast',status:'ready',forecast:target\.forecast/);
-assert.match(mountain,/mergeMountainRegionalForecast\(row,regionalRows!\[index\]\)/);
-assert.match(mountain,/mountainWeatherWithUtci\(mergedWeather\[index\]\)/);
+assert.match(mountain,/mergeMountainRegionalForecast\(row,regionalRows\[index\]\)/);
+assert.match(mountain,/mountainWeatherWithUtci\(merged\[index\]\.weather\)/);
 assert.match(mountain,/depth=modelMountainSnowDepthCm\(weather,[^)]*\)/);
 assert.match(mountain,/modelSnowDepthCm:depth/);
 assert.match(mountain,/function modelMountainSnowDepthCm[\s\S]*?unit==='m'&&typeof raw==='number'&&Number\.isFinite\(raw\)&&raw>=0/);

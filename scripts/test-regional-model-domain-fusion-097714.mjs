@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
 
 const [weatherFragment,workerCore,composite,modelContract]=await Promise.all([
  readFile(new URL('../src/weather-src/00-types-models-search.tsfrag',import.meta.url),'utf8'),
@@ -42,6 +43,25 @@ assert.equal(fusionModelApplies(austria,48.14,11.58,'DE'),true,'Aktive Österrei
 assert.equal(fusionModelApplies({...austria,id:'geosphere_arome'},48.14,11.58,'DE'),false,'Das seit04.11. eingestellte AROME bleibt auch innerhalb seiner alten BBox gesperrt.');
 assert.equal(fusionModelApplies({...swiss,retired:true},48.58,7.75,'FR'),false,'Retired vor BBox und Länderfallback prüfen.');
 assert.equal(fusionModelApplies(hrrr,70,-100,'CA'),false,'HRRR darf nicht pauschal ganz Kanada nur wegen des Ländercodes abdecken.');
+
+// Execute the actual selection and registry, not a second selection implementation.
+const registry=workerCore.slice(workerCore.indexOf('const FORECAST_FUSION_EUROPE='),workerCore.indexOf('\nfunction berlinDateOffset'));
+const selection=workerCore.slice(workerCore.indexOf('function fusionModelApplies('),workerCore.indexOf('const forecastModelCapabilityCache='));
+const actual=runInNewContext(registry+'\n'+selection+'\n;({forecastFusionSelection,FORECAST_FUSION_MODELS})',{});
+const d2=actual.FORECAST_FUSION_MODELS.find(m=>m.id==='icon_d2');
+assert.ok(d2);
+for(const [lat,lon,country] of [[47,11,'AT'],[47.25,11,'DE'],[47.75,12,'AT'],[46.97,11,'AT']]){
+ const chosen=actual.forecastFusionSelection(lat,lon,country);
+ for(const id of ['icon_d2','icon_d2_ruc','italiameteo_icon2i','meteoswiss_icon_ch1','meteoswiss_icon_ch2'])assert.ok(chosen.some(m=>m.id===id),id+' missing at '+lat+','+lon);
+}
+for(let lat=42;lat<=59;lat+=.25)for(let lon=-7;lon<=27;lon+=.25){
+ const chosen=actual.forecastFusionSelection(lat,lon,'XX'),ids=chosen.map(m=>m.id);
+ assert.equal(ids.includes('icon_d2'),fusionModelApplies(d2,lat,lon,'XX'),'D2 registry coverage');
+ assert.ok(ids.length<=20,'existing total cap');
+ assert.equal(new Set(ids).size,ids.length,'no duplicate model IDs');
+ assert.ok(!ids.includes('geosphere_arome')&&!ids.includes('geosphere_claef'),'no retired or unqualified new model source');
+}
+assert.equal(actual.forecastFusionSelection(50,30,'DE').some(m=>m.id==='icon_d2'),false,'country cannot bypass bbox');
 
 assert.match(modelContract,/Reales Modellgebiet vor Ländergrenze/);
 assert.match(modelContract,/UWC-West/);
