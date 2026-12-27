@@ -231,3 +231,50 @@ Ungeprüfte Roh-Böen-MAE 2,717 m/s (96 Paare), kein Höhenkorrekturversuch. Rä
 Eine zeitgleiche [Original-API-Canary](evidence/alpine-precipitation-phase-canary-20261227.json), SHA256 `f71f0cb430b6072bc45255f7f2a09c69d73f0848b70ae1cd8232412d2fdff7d6`, 46.02/7.75, Zielhöhe 1500 m, 48 h, vier explizite Regionalmodelle, sechs Felder (precipitation/rain/showers/snowfall/cloud_cover/cloud_cover_low) in dokumentierten Einheiten: D2 46, CH1 31, ICON-2I 48 vollständige Stunden, AROME FR HD 0. Vollständige Stunden trocken, keine Flüssigkeitsüberschreitung und keine niedrige Wolkenbedeckung größer Gesamt. Kein Nachweis realer Häufigkeit des nassen Fehlerfalls; Präzisionsgrenze basiert auf upstream-Code, nicht auf den Nullwerten. Kein hartes `cloud_cover_low<=cloud_cover`-Gate: [GEM-Dokumentation](https://open-meteo.com/en/docs/gem-api) belegt, dass vertikale Schichtfelder aus Feuchte abgeleitet sein und vom nativen Gesamtwert abweichen können; keine neue pauschale Wolkenregel. Kein Worker-/Gewichts-/API-Abrufwechsel in der App.
 
 Gezielter bestehender Unit-Test: LC-Gegenfall, Basis 1/.8/.2 mm samt vollständigen übrigen Wetterfeldern, Abdeckung/Nichtmutation, gesunder 2/1.5/.5-Fall, 1/.51/.50 gültige Rundung, 1/.52/.50 zurückgewiesen, binäre Toleranz an mathematischer 0,015-Grenze, Nullschutz, fehlende Phase und cm-Schnee nicht in Wasserbilanz. CH-Browserfixture lässt drei vollständige Betragsintervalle entstehen: 4,3 mm gültig; 0,1/10/3 mm unzulässig; 1,0/.51/.50 mm gültig. Erwartet 2/12 Vergleichsabdeckung, beim unzulässigen Intervall Basis 2,3 mm mit unveränderter Rundung in der sichtbaren Tabelle; 6 Viewports × 2 Themes erneut prüfen. Keine Aussagen zu Skill oder produktiver Veröffentlichung vor Gates.
+
+## 27.12.2026: künstlichen 12h-Abbruch von ICON-CH2 EPS beheben
+
+`SNOWLINE_ENSEMBLE_MODELS` hatte für das bereits eingebundene CH2-Mittel
+`maxDays:.5` hinterlegt. Der produktive Request-Helfer erzeugte dadurch
+`forecast_hours=12`: Die MeteoSwiss-Familie fehlte nach Ende des CH1-Zeitraums,
+obwohl CH2 noch valide Grenzhöhen liefern konnte. Dies ist ein Abdeckungsfehler,
+kein Nachweis für eine neue adaptive Temperatur-/Böen-/Niederschlagsgewichtung.
+
+Die [amtliche MeteoSwiss-Spezifikation](https://opendatadocs.meteoswiss.ch/de/e-forecast-data/e2-e3-numerical-weather-forecasting-model)
+nennt 120h für CH2 EPS. Drei begrenzte HTTP200-Proben am27.12.2026 mit identischen
+öffentlichen Koordinaten46.97/11.01, `elevation=nan`, `timezone=GMT`, Unix-Zeit,
+`cell_selection=nearest` und explizitem `meteoswiss_icon_ch2_ensemble_mean`:
+
+| Anforderung | Grenzhöhe/Nullgradniveau finite | native Schneegrenzenstreuung finite | JSON Bytes | gzip Bytes |
+|---|---:|---:|---:|---:|
+| forecast_hours=12 | 12/12 | 12/12 | 1409 | 414 |
+| forecast_hours=120 | 118/120 | 113/120 | 7791 | 1258 |
+| forecast_days=5 | 120/120 | 120/120 | 7799 | 1268 |
+
+Variablen: temperature_850hPa,temperature_850hPa_spread,
+geopotential_height_850hPa,geopotential_height_850hPa_spread,snowfall_height,
+snowfall_height_spread,freezing_level_height,freezing_level_height_spread.
+Alle vier850hPa-Felder waren fehlend, die Grenzhöhenfelder dagegen nutzbar;
+fehlende Felder werden weiterhin nicht zu0. Alle96 gemeinsamen Feldzeitwerte
+der12h- und5Kalendertage-Antworten sind exakt gleich, einschließlich Nullwerten.
+Die5Kalendertage-Antwort reicht vom27.12.00Z bis31.12.23Z. Das ist ausdrücklich
+kein Nachweis von120 durchgehend verfügbaren zukünftigen Stunden ab Abrufzeit
+und kein historischer Publikations-/Runidentitäts- oder Prognosegütenachweis.
+
+Original [5Kalendertage-JSON](evidence/alpine-icon-ch2-horizon-20261227.json),
+SHA256 `ee0f7a04d98ede5ed7a1e3071bd9e5ca797b93797a4552eed2eeee651642c916`.
+Erfasst mit dem oben beschriebenen bestehenden Ensemble-Endpunkt, nicht einer
+neuen Datenautorität. Gzip-Größen deterministisch lokal mit mtime=0 berechnet,
+keine gemessenen Transfergrößen. Eine bestehende optionale Modellabfrage bleibt
+ eine Abfrage; in dieser Stichprobe +6390 JSON-/+854gzip-Bytes, kein Zusatzabruf.
+
+Minimaler Produktfix: CH2 maxDays5. CH1, Geobereich, Priorität, Rate-Limits,
+MeteoSwiss-Unabhängigkeitsgruppe, Gewichte und Missing-/Zeit-/Streuungsbehandlung
+bleiben unverändert. Bestehende Regression um den tatsächlichen produktiven
+Request mit registrierter CH2-Konfiguration und gespeicherter Originalantwort
+erweitert: Rot bei12h-Request, Grün bei5Kalendertagen; nachCH1 weiterhin reale
+CH2-Punkte, nur eine Familien-/Mitgliederstimme; absichtlich fehlender letzter
+Datensatz bleibt ausgeschlossen. Die178 Schneeintervall-Assertions bleiben grün.
+Die vorigen Software-QA-Runs gehören zum alten Head; neuer Head braucht neue
+Draft-/Vollrevision. Die experimentellen adaptiven Gewichte und nativeC-LAEF-
+Aktivierung bleiben bis zur gesonderten wissenschaftlichen Abnahme HOLD.

@@ -66,7 +66,7 @@ const FORECAST_ENDPOINT='https://api.open-meteo.com/v1/forecast';
 const ENSEMBLE_ENDPOINT='https://ensemble-api.open-meteo.com/v1/ensemble';
 const SNOWLINE_ENSEMBLE_MODELS=[
  {id:'meteoswiss_icon_ch1_ensemble_mean',label:'ICON-CH1 EPS',provider:'MeteoSwiss',independenceGroup:'meteoswiss',members:11,maxDays:1.4,bbox:[3,43,18,50] as const},
- {id:'meteoswiss_icon_ch2_ensemble_mean',label:'ICON-CH2 EPS',provider:'MeteoSwiss',independenceGroup:'meteoswiss',members:21,maxDays:.5,bbox:[3,43,18,50] as const},
+ {id:'meteoswiss_icon_ch2_ensemble_mean',label:'ICON-CH2 EPS',provider:'MeteoSwiss',independenceGroup:'meteoswiss',members:21,maxDays:5,bbox:[3,43,18,50] as const},
  {id:'dwd_icon_eps_ensemble_mean_seamless',label:'ICON-EPS',provider:'DWD',independenceGroup:'dwd',members:40,maxDays:7},
  {id:'ecmwf_ifs_europe_ensemble_mean',label:'IFS ENS',provider:'ECMWF',independenceGroup:'ecmwf',members:51,maxDays:15},
  {id:'ecmwf_aifs_europe_ensemble_mean',label:'AIFS ENS',provider:'ECMWF',independenceGroup:'ecmwf',members:51,maxDays:15},

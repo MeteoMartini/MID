@@ -159,3 +159,32 @@ const snowWindowCalc=(weather,now)=>{snowWindowContext.weather=weather;snowWindo
 assert.equal(runSnowWindowFixtures(snowWindowCalc,(actual,expected)=>assert.equal(actual,expected)),178);
 assert.ok(view.includes("mountainSnowWindowText(summit,'next24',true)"),'Visible/accessible interval provenance is required');
 console.log('Native snowfall interval windows: 178 assertions passed.');
+
+// A real CH2 response supplies usable snowline fields well beyond 12 hours.
+// Exercise the production request with its registered model definition: reverting
+// CH2 to a half-day horizon must fail at the emitted HTTP query, not a text match.
+const ch2Original=JSON.parse(await readFile('docs/meteorology/evidence/alpine-icon-ch2-horizon-20261227.json','utf8'));
+const registered=mountain.slice(mountain.indexOf('const SNOWLINE_ENSEMBLE_MODELS='),mountain.indexOf('\nconst LIFT_TYPES='));
+const physics=mountain.slice(mountain.indexOf('const clamp='),mountain.indexOf('/** Native model snow limit first;'));
+const fetchSource=mountain.slice(mountain.indexOf('async function fetchSnowLineMeanModel('),mountain.indexOf('/** The pseudo-triple quantiles'));
+const requests=[];
+const requestContext={Number,Math,Date,URLSearchParams,ENSEMBLE_ENDPOINT:'https://ensemble-api.open-meteo.com/v1/ensemble',
+ guardedOpenMeteoFetch:async url=>{requests.push(new URL(url));return{ok:true,json:async()=>structuredClone(ch2Original)}}};
+vm.createContext(requestContext);
+vm.runInContext(stripTypeScriptTypes((registered+'\n'+physics+'\n'+snippet+'\n'+fetchSource).replaceAll('export ','')),requestContext);
+const ch2=await vm.runInContext("fetchSnowLineMeanModel({latitude:46.97,longitude:11.01},SNOWLINE_ENSEMBLE_MODELS.find(model=>model.id==='meteoswiss_icon_ch2_ensemble_mean'))",requestContext);
+assert.equal(requests.length,1,'A valid CH2 mean response requires a single existing request');
+assert.equal(requests[0].searchParams.get('models'),'meteoswiss_icon_ch2_ensemble_mean');
+assert.equal(requests[0].searchParams.get('forecast_days'),'5','CH2 EPS must request its five-day mean horizon instead of silently stopping at twelve hours');
+assert.equal(requests[0].searchParams.has('forecast_hours'),false,'Do not send competing horizon parameters');
+assert.equal(ch2.points.length,120,'All 120 actually supplied CH2 snowline instants survive parsing');
+assert.ok(ch2.points.at(-1).epoch-ch2.points[0].epoch>96*3600000,'CH2 must remain available into the fifth requested calendar day');
+const ch1={...ch2,id:'meteoswiss_icon_ch1_ensemble_mean',members:11,points:ch2.points.slice(0,24)};
+const combined=aggregate([ch1,ch2]);
+assert.ok(combined.points.some(point=>point.epoch>ch2.points[0].epoch+48*3600000),'CH2 must extend actual combined-model coverage after CH1 ends');
+assert.ok(combined.points.every(point=>point.modelCount===1&&point.memberEquivalent===21),'CH1 and CH2 remain one MeteoSwiss family, with no doubled members');
+const missing=structuredClone(ch2Original);for(const field of Object.keys(missing.hourly))if(field!=='time')missing.hourly[field][119]=null;
+requestContext.guardedOpenMeteoFetch=async()=>({ok:true,json:async()=>missing});
+const partial=await vm.runInContext("fetchSnowLineMeanModel({latitude:46.97,longitude:11.01},SNOWLINE_ENSEMBLE_MODELS.find(model=>model.id==='meteoswiss_icon_ch2_ensemble_mean'))",requestContext);
+assert.equal(partial.points.length,119,'A missing tail remains missing and is never extrapolated to fill the model horizon');
+console.log('ICON-CH2: actual five-calendar-day request, late snowline coverage, one MeteoSwiss family and missing tail verified.');
