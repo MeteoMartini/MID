@@ -79,7 +79,7 @@
         },
         "windGustAvailable": {
           "type": "boolean",
-          "description": "Optional v1 marker. False or unmarked legacy zero means unknown; true confirms even real zero. Numeric zero with false is a decoder placeholder."
+          "description": "Optional v1 marker. Only true proves a known gust, including zero; absent legacy markers are ambiguous even for positive mean-wind fallback values."
         },
         "windDirection": {
           "type": "number",
@@ -152,7 +152,7 @@
           },
           "windGustAvailable": {
             "type": "boolean",
-            "description": "Optional v1 marker. False or unmarked legacy zero means unknown; true confirms even real zero. Numeric zero with false is a decoder placeholder."
+            "description": "Optional v1 marker. Only true proves a known gust, including zero; absent legacy markers are ambiguous even for positive mean-wind fallback values."
           },
           "windDirection": {
             "type": "number",
@@ -219,7 +219,7 @@
           },
           "windGustMaxAvailable": {
             "type": "boolean",
-            "description": "False means no known daily gust maximum. Numeric zero is only the v1 decoder placeholder."
+            "description": "Only true proves a known daily gust maximum. False or absent markers mean unknown, including positive legacy values."
           }
         }
       }

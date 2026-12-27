@@ -22,10 +22,10 @@ struct MIDWidgetSnapshot: Codable, Sendable {
     }
 
     // Optional additive mask keeps cached v1 snapshots decodable.
-    // Unmarked zero is ambiguous; positive finite legacy values remain usable.
+    // Old producers also copied mean wind into positive gust placeholders.
+    // No unmarked legacy gust proves availability, including positive values.
     static func windLabel(_ value: Double, available: Bool?) -> String {
-        guard value.isFinite, value >= 0, available != false,
-              available == true || value > 0,
+        guard value.isFinite, value >= 0, available == true,
               let rounded = Int(exactly: value.rounded()) else { return "–" }
         return "\(rounded)"
     }
@@ -42,6 +42,15 @@ struct MIDWidgetSnapshot: Codable, Sendable {
         let temperature: String
         let precipitation: String
         let wind: String
+        var windLabel: String {
+            switch wind {
+            case "kn": return "kt"
+            case "kmh": return "km/h"
+            case "ms": return "m/s"
+            case "mph": return "mph"
+            default: return "–"
+            }
+        }
         let sunshineDuration: String?
     }
 
