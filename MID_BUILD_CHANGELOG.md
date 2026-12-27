@@ -1,3 +1,8 @@
+## MID v2026.12.27.6 · 2026-12-27 · Ortsfavoriten zuverlässig speichern
+
+- Favoritenpersistenz mit transaktionaler Spiegelgruppe, Revisions- und Tombstone-Abgleich, Hydration-Barriere und konfliktfesten Mutationen; keine neue Datenautorität oder Abhängigkeit.
+- Bestehende Regressionen und reale Favoriten-Browserprüfungen erweitert; keine physische iPhone-/iPad-Abnahme.
+
 ## MID v2026.12.27.5 · 2026-12-27 · Amtliche Warnungen im Ortsvergleich zur richtigen Zeit
 
 - Zeitprojektion der amtlichen Warnungen von den stündlichen Wettermetriken getrennt; gemeinsamer Timer berücksichtigt Empfang, CAP-Beginn und CAP-Ablauf ohne zusätzliche Netzabrufe. Wetterfenster, Profilranking und amtliche Quellen bleiben erhalten.

@@ -35,8 +35,8 @@ assert.match(sync,/mergeFavoriteTombstones\(remoteTombstonesRaw,localTombstonesR
 assert.match(sync,/for\(const rows of\[primary,secondary\]\)/,'Remote und lokale Favoriten müssen vereinigt werden.');
 assert.match(sync,/function looksLikeEventFavoriteRecord\(value:unknown\)/,'Sync muss Eventdatensätze aus Ortsfavoriten zurückweisen.');
 assert.match(sync,/function favoriteSnapshotInput\(/,'Sync muss vor dem App-Start einen sicheren Primär-/Shadow-Favoritenstand herstellen.');
-assert.match(sync,/remoteFavorites=favoriteSnapshotInput\(values\[FAVORITES_KEY\],values\[FAVORITES_SHADOW_KEY\]\)/,'Remote-Shadow muss vor dem Snapshot-Merge berücksichtigt werden.');
-assert.match(sync,/localFavorites=favoriteSnapshotInput\(localStorage\.getItem\(FAVORITES_KEY\),localStorage\.getItem\(FAVORITES_SHADOW_KEY\)\)/,'Lokaler Shadow muss vor dem Snapshot-Merge berücksichtigt werden.');
+assert.match(sync,/remoteFavorites=favoriteSnapshotInput\(values\[FAVORITES_KEY\],values\[FAVORITES_SHADOW_KEY\],values\[FAVORITES_ORDER_KEY\]\)/,'Remote-Shadow muss vor dem Snapshot-Merge berücksichtigt werden.');
+assert.match(sync,/localFavorites=favoriteSnapshotInput\(readDurableStorageValue\(FAVORITES_KEY\),readDurableStorageValue\(FAVORITES_SHADOW_KEY\),readDurableStorageValue\(FAVORITES_ORDER_KEY\)\)/,'Lokaler Shadow muss vor dem Snapshot-Merge berücksichtigt werden.');
 assert.match(sync,/function mergeEventCenterSnapshots\(/,'Event-Favoriten benötigen weiterhin einen eigenen Mergepfad.');
 assert.match(sync,/values\[FAVORITES_SHADOW_KEY\]=mergedFavorites\.value/,'Gemergter Favoritenstand muss Shadow-Snapshot aktualisieren.');
 assert.ok(!eventCenter.includes("mid:favorites"),'Event-Center darf den Ortsfavoritenspeicher nicht verwenden.');

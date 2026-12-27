@@ -236,7 +236,7 @@ describe('read-only CSS CDP evidence integrity',()=>{
  it('runs the strict checkpoint before each controlled favorites reload',()=>{
   const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
   const source=readFileSync(resolve(root,'scripts/verify-favorites-app-browser-0985242.mjs'),'utf8');
-  expect(source.match(/await reloadWithCssCheckpoint\(cssSession,page\);/g)).toHaveLength(4);
+  expect(source.match(/await reloadWithCssCheckpoint\(cssSession,page\);/g)).toHaveLength(6);
   expect(source).not.toMatch(/page\.reload\(/);
  });
 
