@@ -1,5 +1,6 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import {loadCssCascade,consolidateCssCascade,renderConsolidatedCss} from './lib/cssCascade.mjs';
+import {buildEventWeatherProduct} from './lib/buildEventWeatherProduct.mjs';
 const root=new URL('../',import.meta.url);
 const concat=async(paths)=>{const parts=await Promise.all(paths.map(path=>readFile(new URL(path,root),'utf8')));return parts.join('')};
 const styles=await concat(['src/styles-src/00-foundation.css','src/styles-src/10-features.css','src/styles-src/20-ensemble-composite.css','src/styles-src/25-extreme-outlook.css','src/styles-src/30-modern.css']);
@@ -12,7 +13,8 @@ await writeFile(new URL('src/weather.ts',root),weather);
 const extremeOutlookSource=await readFile(new URL('worker-src/25-dach-extreme-outlook.js',root),'utf8');
 const codecParts=await concat(['tools/ruc/lossless_candidate_decoder.mjs','tools/ruc/lossless_canary_manifest.generated.mjs','tools/ruc/lossless_transport_canary.mjs','tools/ruc/lossless_dual_read.mjs','tools/ruc/compressed_record_reader.mjs']);
 await writeFile(new URL('worker-src/06-ruc-codec-canary.generated.js',root),'/* Generated RUC codec sources: isolated canary and bounded dual-read. */\n'+codecParts.replace(/^import .*;\n/gm,'').replace(/^export /gm,''));
-const worker=await concat(['worker-src/00-core-observations.js','worker-src/05-knmi-eps-cache.js','worker-src/06-ruc-codec-canary.generated.js','worker-src/07-ruc-dual-read-health.js','worker-src/10-radar-nowcast.js','worker-src/20-composite-models.js','worker-src/25-dach-extreme-outlook.js','worker-src/26-mountain-snow-stations.generated.js','worker-src/27-mountain-snow-report.js','worker-src/30-push-events.js','worker-src/40-aviation-router.js']);
+await writeFile(new URL('worker-src/28-event-weather.generated.js',root),await buildEventWeatherProduct());
+const worker=await concat(['worker-src/00-core-observations.js','worker-src/05-knmi-eps-cache.js','worker-src/06-ruc-codec-canary.generated.js','worker-src/07-ruc-dual-read-health.js','worker-src/10-radar-nowcast.js','worker-src/20-composite-models.js','worker-src/25-dach-extreme-outlook.js','worker-src/26-mountain-snow-stations.generated.js','worker-src/27-mountain-snow-report.js','worker-src/28-event-weather.generated.js','worker-src/28-event-weather.js','worker-src/30-push-events.js','worker-src/40-aviation-router.js']);
 await writeFile(new URL('worker/metar-proxy.js',root),worker);
 await writeFile(new URL('worker.js',root),worker);
 const directPrelude=`/* Generated from worker-src/25-dach-extreme-outlook.js. Do not edit directly. */
