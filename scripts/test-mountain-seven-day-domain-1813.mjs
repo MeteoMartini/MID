@@ -40,3 +40,71 @@ assert.match(source,/snowfallLimitMedianM:mountainMedian\(snowLines\)/,'Schneefa
 assert.match(source,/freezingLevelMedianM:mountainMedian\(freezingLevels\)/,'Nullgradgrenze muss als eigener Parameter erhalten bleiben.');
 
 console.log('MID 18.2.13 Bergwetter: 168-h-Höhenvertrag, Tages/Stunden-Kohärenz und Missing-Snow-Schutz geprüft.');
+
+// Execute the production regional-admission path with a fixed clock; malformed
+// optional data cannot change a qualified base or claim a regional contribution.
+const mergeStart=source.indexOf('function mergeMountainRegionalForecast('),mergeEnd=source.indexOf('\nasync function fetchMountainDiagnostics(',mergeStart);
+assert.ok(mergeStart>=0&&mergeEnd>mergeStart);
+const fixedNow=Date.parse('2026-12-27T09:00:00Z');
+class FixedDate extends Date {static now(){return fixedNow}}
+const mergeContext={Date:FixedDate,Number,Math,Map,Set};
+vm.createContext(mergeContext);
+vm.runInContext(stripTypeScriptTypes(source.slice(a,b).replace('export function','function')+'\n'+source.slice(mergeStart,mergeEnd)),mergeContext);
+const axis=['2026-12-27T08:00','2026-12-27T09:00','2026-12-27T10:00','2026-12-27T11:00'];
+const units={temperature_2m:'°C',dew_point_2m:'°C',relative_humidity_2m:'%',wet_bulb_temperature_2m:'°C',wind_speed_10m:'kn',wind_gusts_10m:'kn',wind_direction_10m:'°',precipitation:'mm',rain:'mm',showers:'mm',snowfall:'cm',weather_code:'wmo code',cloud_cover:'%',cloud_cover_low:'%',sunshine_duration:'s',snow_depth:'m'};
+const make=(values={})=>({latitude:46.92,longitude:10.92,elevation:2900,timezone:'Europe/Vienna',utc_offset_seconds:3600,hourly_units:units,current_units:{},current:{time:'2026-12-27T10:00'},hourly:{time:axis.slice(),...Object.fromEntries(Object.entries({temperature_2m:-5,dew_point_2m:-8,relative_humidity_2m:70,wet_bulb_temperature_2m:-6,wind_speed_10m:15,wind_gusts_10m:30,wind_direction_10m:359,precipitation:0,rain:0,showers:0,snowfall:0,weather_code:0,cloud_cover:0,cloud_cover_low:0,sunshine_duration:3600,snow_depth:1,...values}).map(([k,v])=>[k,Array(axis.length).fill(v)]))}});
+const baseline=make(),regional=make({temperature_2m:-15,dew_point_2m:-18,wet_bulb_temperature_2m:-16,wind_speed_10m:40,wind_gusts_10m:70,wind_direction_10m:1,precipitation:4,snowfall:4,weather_code:75,cloud_cover:100,cloud_cover_low:100,sunshine_duration:0,snow_depth:2});
+const merge=(base,row)=>{mergeContext.base=base;mergeContext.row=row;return vm.runInContext('mergeMountainRegionalForecast(base,row)',mergeContext)};
+const before=JSON.stringify(baseline),good=merge(baseline,regional);
+assert.equal(good.weather.hourly.temperature_2m[2],-15);assert.equal(good.weather.hourly.wind_gusts_10m[2],70);
+assert.equal(good.weather.hourly.precipitation[2],4);assert.equal(good.weather.hourly.snowfall[2],4);
+assert.ok(good.usedHours>0);assert.ok(good.fields.includes('temperature_2m'));assert.equal(JSON.stringify(baseline),before);
+const rejectAll=row=>{const outcome=merge(baseline,row);assert.equal(outcome.usedHours,0);assert.equal(outcome.weather,baseline)};
+rejectAll({...regional,timezone:'UTC',utc_offset_seconds:0});
+rejectAll({...regional,hourly:{...regional.hourly,time:[axis[0],axis[1],axis[1],axis[3]]}});
+const allNull=make(Object.fromEntries(Object.keys(units).map(k=>[k,null])));rejectAll(allNull);
+const incomplete=make({precipitation:4,rain:null,showers:null,snowfall:null,weather_code:75});
+const phase=merge(baseline,incomplete);for(const k of ['precipitation','rain','showers','snowfall','weather_code'])assert.equal(phase.weather.hourly[k][2],baseline.hourly[k][2]);
+const wrongUnit=merge(baseline,{...regional,hourly_units:{...units,wind_gusts_10m:'km/h'}});assert.equal(wrongUnit.weather.hourly.wind_gusts_10m[2],30);assert.equal(wrongUnit.weather.hourly.wind_direction_10m[2],359);
+const wrongWind=merge(baseline,make({wind_speed_10m:90,wind_gusts_10m:70}));assert.equal(wrongWind.weather.hourly.wind_speed_10m[2],15);assert.equal(wrongWind.weather.hourly.wind_gusts_10m[2],30);
+const wrongThermal=merge(baseline,make({temperature_2m:-15,dew_point_2m:-5}));assert.equal(wrongThermal.weather.hourly.temperature_2m[2],-5);
+const malformed=merge(baseline,{...regional,hourly:{...regional.hourly,snowfall:[4]}});
+assert.equal(malformed.weather.hourly.precipitation[2],0);
+const gappy=merge(baseline,{...regional,hourly:{...regional.hourly,time:[axis[0],axis[1],'2026-12-27T10:30',axis[3]]}});
+assert.equal(gappy.weather.hourly.precipitation[3],0,'A missing preceding hour cannot stand in for one-hour amount');
+const current=merge({...baseline,current:{time:'2026-12-27T10:00',interval:900,temperature_2m:-5}},{...regional,current:{time:'2026-12-27T10:15',interval:900,temperature_2m:-15}});
+assert.equal(current.weather.current.time,'2026-12-27T10:00');assert.equal(current.weather.current.temperature_2m,-5);
+assert.match(source,/if\(!merged\.some\(result=>result\.usedHours>0\)\)/,'Ready requires an admitted contribution');
+console.log('Mountain regional admission: absolute clock, full source units, coherent thermal/wind/weather bundles, NoData, original interval, no mutation and actual contribution state passed.');
+
+// Candidate only: exercise the offline multi-family baseline with synthetic
+// exact-run/height fixtures. These tests are not evidence of forecast skill.
+const {mountainHeightConsensusStudy}=await import('./lib/mountainHeightConsensusStudy.mjs');
+const studyPoint={latitude:46.92,longitude:10.92,elevation:2900};
+const digest='a'.repeat(64),makePlan=(id,family,group,resolutionKm)=>({id,family,independenceGroup:group,resolutionKm,horizonHours:48,maxRunAgeHours:12,consensusRole:'independent',adapterEvidenceSha256:digest});
+const plans=[makePlan('icon_d2','dwd-icon','dwd',2),makePlan('icon_eu','dwd-icon','dwd',7),makePlan('meteoswiss_icon_ch1','meteoswiss-icon','meteoswiss',1),makePlan('best_match','control','control',1)];
+const issuedAt='2026-12-27T09:00:00Z',validAt='2026-12-27T15:00:00Z';
+const vote=(sourceId,temperatureC,dewPointC,windKt,gustKt,directionDeg)=>({sourceId,point:studyPoint,validAt,runAt:'2026-12-27T06:00:00Z',availableAt:'2026-12-27T08:00:00Z',artifactSha256:digest,temperatureC,dewPointC,windKt,gustKt,directionDeg,units:{temperature:'°C',dewPoint:'°C',windSpeed:'kn',gust:'kn',direction:'°'}});
+const d2=vote('icon_d2',-8,-10,20,40,359),ch1=vote('meteoswiss_icon_ch1',-12,-14,20,80,1),eu=vote('icon_eu',7,5,50,100,180),control=vote('best_match',30,20,100,120,180);
+const study=(rows,overrides={})=>mountainHeightConsensusStudy({plans,rows,point:studyPoint,issuedAt,validAt,...overrides});
+const blended=study([d2,ch1,eu,control]);
+assert.equal(blended.thermodynamic.temperatureC,-10);assert.equal(blended.thermodynamic.dewPointC,-12);
+assert.ok(blended.thermodynamic.relativeHumidityPct>0&&blended.thermodynamic.relativeHumidityPct<=100);
+assert.deepEqual(blended.thermodynamic.temperatureRangeC,[-12,-8]);
+assert.equal(blended.thermodynamic.votes.length,2);assert.equal(blended.thermodynamic.votes[0].weight,.5);
+assert.equal(blended.wind.gustUpperKt,80);assert.equal(blended.wind.gustKt,60);assert.ok(blended.wind.directionDeg<.01||blended.wind.directionDeg>359.99);
+assert.equal(study([d2,eu,control]).thermodynamic,null,'One model family and Best Match is not fusion');
+assert.equal(study([d2,{...ch1,point:{...studyPoint,elevation:1500}}]).thermodynamic,null);
+assert.equal(study([d2,{...ch1,availableAt:'2026-12-27T09:01:00Z'}]).thermodynamic,null);
+assert.equal(study([d2,{...ch1,runAt:'2026-12-26T06:00:00Z'}]).thermodynamic,null);
+assert.equal(study([d2,{...ch1,validAt:'2026-12-27T16:00:00Z'}]).thermodynamic,null);
+assert.equal(study([d2,{...ch1,artifactSha256:undefined}]).thermodynamic,null);
+assert.equal(study([d2,{...ch1,temperatureC:null}]).thermodynamic,null);
+assert.equal(study([d2,{...ch1,dewPointC:5}]).thermodynamic,null);
+assert.equal(study([d2,{...ch1,units:{...ch1.units,temperature:'K'}}]).thermodynamic,null);
+assert.equal(study([d2,{...ch1,gustKt:1}]).wind,null);
+assert.equal(study([d2,{...ch1,directionDeg:179}]).wind.directionDeg,null);
+assert.equal(study([d2,{...ch1,windKt:0},{...ch1,windKt:1}]).wind,null);
+assert.equal(study([d2,ch1],{validAt:'2026-12-29T15:00:00Z'}).thermodynamic,null);
+assert.equal(study([d2,{...ch1,temperatureC:-55,dewPointC:-60}]).thermodynamic.relativeHumidityPct,null);
+console.log('Offline equal-family study: per-height/run/time identity, deduplication, separate bundles, missing data, vector direction and gust envelope passed; no skill claim.');
