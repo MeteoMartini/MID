@@ -37,6 +37,33 @@ export function nextPlaceWarningExpiry(places:PlaceForecast[],now:number):number
  }
  return delay;
 }
+// CAP validity is independent of the next full forecast hour.
+function warningTimes(a:OfficialAlert){
+ return {onset:Date.parse(a.onset||a.effective||''),expires:Date.parse(a.expires||'')};
+}
+export function placeWarningValidity(a:OfficialAlert,now:number):'active'|'upcoming'|'unknown'{
+ const {onset,expires}=warningTimes(a);
+ if(!Number.isFinite(onset)||!Number.isFinite(expires)||expires<=onset||expires<=now)return 'unknown';
+ return onset>now?'upcoming':'active';
+}
+export function nextPlaceWarningTransition(places:PlaceForecast[],now:number):number|undefined{
+ let delay=nextPlaceWarningExpiry(places,now);
+ for(const p of places)for(const a of p.alerts??[]){
+  const {onset,expires}=warningTimes(a);
+  for(const boundary of [onset,expires])if(Number.isFinite(boundary)&&boundary>now)
+   delay=delay===undefined?boundary-now:Math.min(delay,boundary-now);
+ }
+ return delay;
+}
+export function projectPlaceWarnings(row:ComparisonRow,now:number,windowEnd:number):ComparisonRow{
+ const end=Math.max(windowEnd,now+1);
+ const warnings=(row.place.alerts??[]).filter(a=>{
+  const {onset,expires}=warningTimes(a);
+  return (!Number.isFinite(expires)||expires>now)&&(!Number.isFinite(onset)||onset<end);
+ });
+ const priority=warnings.length?Math.max(...warnings.map(a=>({yellow:3,orange:4,red:5,purple:6,unknown:3}[a.level]))):!row.complete?2:row.spread!==null&&row.spread>=4||row.change?1:0;
+ return {...row,warnings,priority};
+}
 const finite=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v);
 export function distanceKm(a:Location,b:Location){const r=Math.PI/180,d=(b.latitude-a.latitude)*r,l=(b.longitude-a.longitude)*r,q=Math.sin(d/2)**2+Math.cos(a.latitude*r)*Math.cos(b.latitude*r)*Math.sin(l/2)**2;return 6371*2*Math.atan2(Math.sqrt(q),Math.sqrt(Math.max(0,1-q)))}
 export function comparisonHours(w:Weather){return mapHours(w).map((h,i)=>({...h,precipitation:finite(w.hourly.precipitation?.[i])?h.precipitation:NaN,probability:!w._mid_core_proxy?.fallback&&w._mid_core_proxy?.precipitationProbabilityAvailable!==false&&finite(w.hourly.precipitation_probability?.[i])?h.probability:NaN,temperature:finite(w.hourly.temperature_2m?.[i])?h.temperature:NaN,gust:finite(w.hourly.wind_gusts_10m?.[i])?h.gust:NaN}))}
@@ -49,10 +76,8 @@ export function comparePlace(place:PlaceForecast,origin:Location,start:number,co
  const rain=aggregate('precipitation','sum'),probability=aggregate('probability','max'),gust=aggregate('gust','max'),min=aggregate('temperature','min'),max=aggregate('temperature','max');
  const ensHours=place.ensemble?.flatMap(d=>d.temperatureHours??[]).filter(h=>h.epoch>=start&&h.epoch<start+count*3600000&&h.memberCount>=2&&finite(h.p25)&&finite(h.p75)&&h.p75>=h.p25)??[];
  const spread=ensHours.length===count&&new Set(ensHours.map(h=>h.epoch)).size===count?Math.max(...ensHours.map(h=>h.p75-h.p25)):null;
- const warnings=(place.alerts??[]).filter(a=>{const onset=Date.parse(a.onset||a.effective||''),expires=Date.parse(a.expires||'');return (!Number.isFinite(expires)||expires>start)&&(!Number.isFinite(onset)||onset<start+count*3600000)});
  const complete=valid===count&&!stale,change=hours.some((h,i)=>i>0&&finite(h.temperature)&&finite(hours[i-1].temperature)&&Math.abs(h.temperature-hours[i-1].temperature)>=3)||Boolean(probability!==null&&probability>=60);
- const priority=warnings.length?Math.max(...warnings.map(a=>({yellow:3,orange:4,red:5,purple:6,unknown:3}[a.level]))):!complete?2:spread!==null&&spread>=4||change?1:0;
- return {place,distance:distanceKm(origin,place.location),hours,coverage:valid,complete,stale,dryHours:longest,dryStart:bestStart,suitable:profile==='mild'?slots.filter(h=>h&&finite(h.temperature)&&h.temperature>=15&&h.temperature<=25&&finite(h.precipitation)&&h.precipitation<.1&&finite(h.probability)&&h.probability<=30).length:suitable,rain,probability,gust,min,max,spread,warnings,priority,change};
+ return projectPlaceWarnings({place,distance:distanceKm(origin,place.location),hours,coverage:valid,complete,stale,dryHours:longest,dryStart:bestStart,suitable:profile==='mild'?slots.filter(h=>h&&finite(h.temperature)&&h.temperature>=15&&h.temperature<=25&&finite(h.precipitation)&&h.precipitation<.1&&finite(h.probability)&&h.probability<=30).length:suitable,rain,probability,gust,min,max,spread,warnings:[],priority:0,change},start,start+count*3600000);
 }
 export function rankPlaces(rows:ComparisonRow[],profile:CompareProfile){return [...rows].sort((a,b)=>Number(b.complete)-Number(a.complete)||(a.complete&&b.complete?(profile==='dry'?b.dryHours-a.dryHours:b.suitable-a.suitable)||(a.rain??Infinity)-(b.rain??Infinity):0)||a.distance-b.distance||a.place.label.localeCompare(b.place.label,'de'))}
 

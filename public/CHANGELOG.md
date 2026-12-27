@@ -1,3 +1,8 @@
+# MID v2026.12.27.5
+
+- Die Warnlage der Favoriten berücksichtigt jetzt auch die Zeit bis zur nächsten vollen Prognosestunde.
+- Bestätigte Warnungen zeigen Beginn und Ende; unmittelbar abgelaufene Warnungen werden nicht länger als aktuell angezeigt. Nicht vollständig belegte Gültigkeit bleibt erkennbar.
+
 # MID v2026.12.27.4
 
 - Die zeitlich aufgelöste Sonnenscheinprognose unterscheidet echte Nullwerte von ungültigen Mess- oder Modelldaten.
