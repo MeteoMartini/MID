@@ -447,12 +447,12 @@ function mergeMountainRegionalForecast(base:MountainPointWeather,regional:Mounta
   const selected=new Map<number,number>();
   for(let i=0;i<baseEpochs.length;i++){
    const j=indexByEpoch.get(baseEpochs[i]);if(j===undefined||baseEpochs[i]<now-3600000||!complete(keys,key=>regional.hourly[key][j]))continue;
-   // For accumulated regional values verify both ends of the original previous-hour interval.
-   if(keys[0]==='precipitation'&&(i===0||j===0||baseEpochs[i]-baseEpochs[i-1]!==3600000||regionalEpochs[j]-regionalEpochs[j-1]!==3600000))continue;
+   // Accumulations and gusts refer to the preceding hour; keep their entire bundles aligned.
+   if((keys[0]==='precipitation'||keys[0]==='wind_speed_10m')&&(i===0||j===0||baseEpochs[i]-baseEpochs[i-1]!==3600000||regionalEpochs[j]-regionalEpochs[j-1]!==3600000))continue;
    selected.set(i,j);hours.add(i);
    // A gust comparison needs complete wind bundles and the same original full previous-hour interval.
    // Preserve the alternative even if the selected regional point estimate is lower.
-   if(keys[0]==='wind_speed_10m'&&i>0&&j>0&&baseEpochs[i]-baseEpochs[i-1]===3600000&&regionalEpochs[j]-regionalEpochs[j-1]===3600000&&complete(keys,key=>base.hourly[key][i])){
+   if(keys[0]==='wind_speed_10m'&&complete(keys,key=>base.hourly[key][i])){
     coverage.windPairs.push({epoch:baseEpochs[i],bestMatchGustKt:base.hourly.wind_gusts_10m[i] as number,regionalGustKt:regional.hourly.wind_gusts_10m[j] as number});
    }
   }
@@ -476,7 +476,10 @@ function mergeMountainRegionalForecast(base:MountainPointWeather,regional:Mounta
 export function mountainRegionalWindow(level:MountainLevelForecast,displayEpochs:number[]){
  const coverage=level.regionalContribution?.coverage,epochs=[...new Set(displayEpochs.filter(Number.isFinite))];
  if(!coverage||!epochs.length)return null;
- const visible=new Set(epochs),counts=Object.fromEntries(Object.entries(coverage.hourlyEpochs).map(([field,times])=>[field,new Set(times.filter(epoch=>visible.has(epoch))).size]));
+ const visible=new Set(epochs),intervalEnds=new Set<number>(),axis=(level.weather.hourly.time??[]).map(time=>mountainTimeEpoch(level.weather,time));
+ // The displayed amount belongs to [row, row+1h], but the provider stores it at the end.
+ for(let index=1;index<axis.length;index++)if(visible.has(axis[index-1])&&axis[index]-axis[index-1]===3600000)intervalEnds.add(axis[index]);
+ const counts=Object.fromEntries(Object.entries(coverage.hourlyEpochs).map(([field,times])=>[field,new Set(times.filter(epoch=>(field==='precipitation'?intervalEnds:visible).has(epoch))).size]));
  const pairs=coverage.windPairs.filter(pair=>visible.has(pair.epoch));
  return {hours:epochs.length,counts,currentFields:coverage.currentFields,wind:pairs.length?{
   hours:pairs.length,bestMatchMaxKt:Math.max(...pairs.map(pair=>pair.bestMatchGustKt)),

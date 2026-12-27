@@ -72,6 +72,7 @@ const malformed=merge(baseline,{...regional,hourly:{...regional.hourly,snowfall:
 assert.equal(malformed.weather.hourly.precipitation[2],0);
 const gappy=merge(baseline,{...regional,hourly:{...regional.hourly,time:[axis[0],axis[1],'2026-12-27T10:30',axis[3]]}});
 assert.equal(gappy.weather.hourly.precipitation[3],0,'A missing preceding hour cannot stand in for one-hour amount');
+assert.equal(gappy.weather.hourly.wind_gusts_10m[3],30,'A gust without a full preceding hour must retain the base wind bundle');
 const current=merge({...baseline,current:{time:'2026-12-27T10:00',interval:900,temperature_2m:-5}},{...regional,current:{time:'2026-12-27T10:15',interval:900,temperature_2m:-15}});
 assert.equal(current.weather.current.time,'2026-12-27T10:00');assert.equal(current.weather.current.temperature_2m,-5);
 // A selected regional source must not hide a stronger alternative model scenario.
@@ -79,10 +80,14 @@ const retained=merge(make({wind_speed_10m:50,wind_gusts_10m:90}),regional);
 assert.equal(retained.weather.hourly.wind_gusts_10m[3],70);
 assert.equal(retained.coverage.windPairs.at(-1).bestMatchGustKt,90);
 assert.equal(retained.coverage.windPairs.at(-1).regionalGustKt,70);
-const windowFor=(outcome,epochs)=>{mergeContext.level={regionalContribution:{coverage:outcome.coverage}};mergeContext.displayEpochs=epochs;return vm.runInContext('mountainRegionalWindow(level,displayEpochs)',mergeContext)};
+const windowFor=(outcome,epochs)=>{mergeContext.level={weather:outcome.weather,regionalContribution:{coverage:outcome.coverage}};mergeContext.displayEpochs=epochs;return vm.runInContext('mountainRegionalWindow(level,displayEpochs)',mergeContext)};
 const displayed=[fixedNow,fixedNow+H,fixedNow+2*H];
 const window=windowFor(retained,displayed);
 assert.equal(window.hours,3);assert.equal(window.counts.wind_speed_10m,2);
+assert.equal(window.counts.precipitation,1,'Only a full next interval is visible as an amount');
+assert.equal(windowFor(good,[fixedNow]).counts.precipitation,1,'The amount ending in the next hour belongs to this displayed slot');
+assert.equal(windowFor(good,[fixedNow+H]).counts.precipitation,0,'The final timestamp has no subsequent interval');
+assert.equal(windowFor(gappy,[fixedNow]).counts.precipitation,0,'A gap on the source axis cannot claim an accepted displayed amount');
 assert.equal(window.wind.hours,2);assert.equal(window.wind.bestMatchMaxKt,90);assert.equal(window.wind.regionalMaxKt,70);
 assert.equal(windowFor(retained,[fixedNow+2*H]).wind,null,'Unmatched visible hour is not a zero gust');
 assert.equal(windowFor(wrongUnit,displayed).wind,null);

@@ -328,7 +328,7 @@ try{
   profileSource:'manual',profileConfidence:'high',profileUpdatedAt:'2026-09-25T12:00:00.000Z',
  };
  const favorite={id:'mid-18-2-15-visual-fixture',location,alias:'MID 18.2.15 Sölden-Winterprofil',group:'Visualtests',isDefault:true,rules:{enabled:false},mountain,water:{enabled:false,waterType:'auto',activity:'general',maxWaveHeight:1.5,maxGustKt:28,minWaterTemperature:15}};
-  await cdp('Page.addScriptToEvaluateOnNewDocument',{source:browserPrelude(favorite,location,mountain,enrichmentMode)});
+  const fixtureScript=await cdp('Page.addScriptToEvaluateOnNewDocument',{source:browserPrelude(favorite,location,mountain,enrichmentMode)});
  await cdp('Page.navigate',{url:`${baseUrl}/#mid-section-mountain`});
  await waitForValue('MID-Oberfläche',`Boolean(document.querySelector('.dashboard-bottom-tabs'))`,Boolean);
   try{
@@ -339,6 +339,7 @@ try{
    console.error(`Bergwetter-Browserdiagnose: ${diagnostic}\nBrowserfehler: ${JSON.stringify(browserErrors.slice(-20))}`);
   throw error;
  }
+  assert.equal(await evaluate(`Boolean(document.querySelector('.mountain-model-comparison'))`),false,'Retired AT regional path must not display a comparison');
   const safetySurfaces=JSON.parse(await evaluate(`JSON.stringify({avalanche:!!document.querySelector('.mountain-avalanche-status'),methodology:!!document.querySelector('.mountain-methodology-grid'),obsolete:[...document.querySelectorAll('.mountain-ski *')].some(node=>node.textContent?.trim()==='Höhenwetter-Verlauf')})`));
   assert.ok(safetySurfaces.avalanche,'Amtlicher Lawinen-Statusblock fehlt.');
   assert.ok(safetySurfaces.methodology,'Gegliederte Methodik-/Sicherheitsfläche fehlt.');
@@ -581,6 +582,48 @@ try{
     results.push({viewport,theme,geometry,forecastControls:forecastControls.length,mountainControls:controls.length,minTouchTarget:Number.isFinite(minTouchEdge)?`${minTouchEdge.toFixed(1)} px Kantenlänge`:'–'});
     if(!mountainOnly)await navigateToForecast();
   }
+ }
+
+ // A second fixture in the SAME app/browser session exercises the active CH
+ // regional path, its partial coverage and the stronger alternative in both themes.
+ if(!twoStations&&!enrichmentMode){
+  const comparisonSelector='.mountain-model-comparison';
+  await evaluate('localStorage.clear();sessionStorage.clear();true');
+  await cdp('Page.removeScriptToEvaluateOnNewDocument',{identifier:fixtureScript.result.identifier});
+  const swissLocation={...location,id:'zermatt-regional-fixture',name:'Zermatt',latitude:46.0207,longitude:7.7491,elevation:1620,country:'Schweiz',country_code:'CH',timezone:'Europe/Zurich'};
+  const swissMountain={...mountain,valleyElevation:1620,middleElevation:2400,summitElevation:3300,valleyName:'Talstation Zermatt · Testprofil',middleName:'Mittelstation Zermatt · Testprofil',summitName:'Bergstation Zermatt · Testprofil',valleyLatitude:46.0207,valleyLongitude:7.7491,middleLatitude:46.008,middleLongitude:7.73,summitLatitude:45.995,summitLongitude:7.72};
+  await cdp('Page.addScriptToEvaluateOnNewDocument',{source:browserPrelude({...favorite,id:'mid-ch-regional-fixture',alias:'Zermatt · Regionalmodell',location:swissLocation,mountain:swissMountain},swissLocation,swissMountain,'',true)});
+  await cdp('Page.navigate',{url:`${baseUrl}/?mountain-regional-fixture=1#mid-section-mountain`});
+  await waitForValue('Schweizer Bergwetter',`document.querySelector('.mountain-hourly-heading>span>strong')?.textContent||''`,value=>value.includes('Zermatt'),60000);
+  await clickButtonContaining('.mountain-level-picker button','Bergstation');
+  await waitForValue('Aktives Schweizer Regionalmodell',`document.querySelector('${comparisonSelector} summary')?.textContent||''`,value=>value.includes('MeteoSwiss ICON-CH1'),60000);
+  assert.ok(await evaluate(`window.__mountainFixtureRequests.some(raw=>new URL(raw).searchParams.get('models')==='meteoswiss_icon_ch1')`),'The real regional fetch path must be exercised');
+  const readComparison=()=>evaluate(`JSON.stringify({summary:document.querySelector('${comparisonSelector} summary')?.textContent||'',text:document.querySelector('${comparisonSelector}')?.textContent||'',current:document.querySelector('.mountain-current-source')?.textContent||'',gusts:[...document.querySelectorAll('.mountain-hourly-wind small')].map(e=>Number.parseInt(e.textContent,10)),width:document.documentElement.scrollWidth,viewport:innerWidth,open:!!document.querySelector('${comparisonSelector}[open]')})`).then(JSON.parse);
+  const summit=await readComparison();
+  assert.ok(summit.gusts.includes(70)&&summit.gusts.every(gust=>gust===70||gust===90),'Regional wind and retained initial base must reach the actual table');
+  assert.match(summit.summary,/bis 90/);assert.match(summit.text,/Best Match 90/);assert.match(summit.text,/ICON-CH1 70/);
+  assert.match(summit.text,/Niederschlagsmenge 3\/12 Std\./);assert.match(summit.text,/keine kalibrierte Unsicherheit oder amtliche Warnung/);
+  assert.match(summit.current,/Basis: Open-Meteo Best Match/);
+  // One station with no usable regional group must not inherit another's source.
+  await clickButtonContaining('.mountain-level-picker button','Mittelstation');
+  await waitForValue('Mittelstation ohne Regionalwerte',`document.querySelector('.mountain-hourly-heading>span>strong')?.textContent||''`,value=>value.includes('Mittelstation'));
+  const middle=await readComparison();assert.equal(middle.summary,'');assert.ok(middle.gusts.length&&middle.gusts.every(gust=>gust===59));assert.match(middle.current,/Basis: Open-Meteo Best Match/);
+  await clickButtonContaining('.mountain-level-picker button','Talstation');
+  await waitForValue('Talstation mit Regionalmodell',`document.querySelector('${comparisonSelector} summary')?.textContent||''`,value=>value.includes('bis 50'));
+  const valley=await readComparison();assert.ok(valley.gusts.includes(50)&&valley.gusts.every(gust=>gust===40||gust===50));assert.match(valley.text,/Best Match 40/);assert.match(valley.text,/ICON-CH1 50/);
+  await clickButtonContaining('.mountain-level-picker button','Bergstation');
+  for(const viewport of viewports)for(const theme of themes){
+   await setViewport(viewport.width,viewport.height,theme);
+   const state=await readComparison();assert.match(state.summary,/MeteoSwiss ICON-CH1/);
+   if(!state.open)await clickAt(comparisonSelector+' > summary');
+   await waitForValue('Modellvergleich geöffnet',`Boolean(document.querySelector('${comparisonSelector}[open]'))`,Boolean);
+   const controls=await measureControls(comparisonSelector+' > summary');
+   assert.equal(controls.length,1);assert.ok(controls[0].hit&&controls[0].height>=44&&controls[0].width>=44,`Regional disclosure ${viewport.label} ${theme}: ${JSON.stringify(controls)}`);
+   const expanded=await readComparison();assert.ok(expanded.width<=expanded.viewport+1,`Regional comparison must not overflow ${viewport.label} ${theme}`);
+   await clickAt(comparisonSelector+' > summary');
+   await waitForValue('Modellvergleich geschlossen',`!document.querySelector('${comparisonSelector}[open]')`,Boolean);
+  }
+  console.log(`Alpine regional comparison: actual CH model path, partial precipitation intervals, both alternative gust directions, missing middle height, and disclosure ${viewports.length} × ${themes.length} themes verified.`);
  }
 
  if(screenshotDir){

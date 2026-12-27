@@ -311,6 +311,7 @@ function mountainForecastDateKeys(level:MountainLevelForecast,days:Day[]){const 
  }
  function MountainHourlyForecast({level,unit,season}:{level:MountainLevelForecast;unit:WindUnit;season:Exclude<MountainSeason,'auto'>}){
   const rows=useMemo(()=>mountainHourlyForecastHours(level),[level]),timezone=level.weather.timezone,regional=level.regionalContribution,comparison=mountainRegionalWindow(level,rows.map(row=>row.epoch));
+  const regionalAmounts=comparison?([['Temperatur','temperature_2m'],['Wind','wind_speed_10m'],['Niederschlagsmenge','precipitation']] as const).filter(([,key])=>comparison.counts[key]>0).map(([label,key])=>`${label} ${comparison.counts[key]}/${comparison.hours} Std.`):[];
   if(!rows.length)return <p className="mountain-day-no-data">Für diese Höhenstufe sind aktuell keine stündlichen Werte verfügbar.</p>;
   const renderValue=(value:number,format:(value:number)=>string)=>Number.isFinite(value)?format(value):'–';
   return <><div className="mountain-hourly-scroll" role="region" aria-label={`Stundenprognose für ${level.name||mountainLevelLabel(level.role)}, ${Math.round(level.elevation)} m ü. NHN`} tabIndex={0}>
@@ -331,9 +332,9 @@ function mountainForecastDateKeys(level:MountainLevelForecast,days:Day[]){const 
      <tr><th scope="row">Tiefe Wolken</th>{rows.map(row=><td key={row.time}>{renderValue(row.lowCloud,value=>`${Math.round(value)} %`)}</td>)}</tr>
     </tbody>
    </table>
-  </div>{regional&&comparison&&Object.values(comparison.counts).some(count=>count>0)&&<details className="mountain-seven-day-note">
-   <summary>Modellvergleich · {regional.label}{comparison.wind?` · Vergleichsböe bis ${wind(Math.max(comparison.wind.bestMatchMaxKt,comparison.wind.regionalMaxKt),unit)}`:''}</summary>
-   <p>Regionalwerte in {([['Temperatur/Feuchte','temperature_2m'],['Wind','wind_speed_10m'],['Niederschlag/Wetter','precipitation'],['Schneehöhe','snow_depth']] as const).filter(([,key])=>comparison.counts[key]>0).map(([label,key])=>`${label} ${comparison.counts[key]}/${comparison.hours} Std.`).join(' · ')}. Übrige Felder bzw. Stunden: Basisprognose.</p>
+  </div>{regional&&comparison&&regionalAmounts.length>0&&<details className="mountain-seven-day-note mountain-model-comparison">
+   <summary><span>Modellvergleich · {regional.label}</span>{comparison.wind&&<span>Böenvergleich · {comparison.wind.hours}/{comparison.hours} Std. · bis {wind(Math.max(comparison.wind.bestMatchMaxKt,comparison.wind.regionalMaxKt),unit)}</span>}</summary>
+   <p>Regionalwerte: {regionalAmounts.join(' · ')}. Sonstige Stunden dieser Felder: Basisprognose.</p>
    {comparison.wind&&<p>Höchste Böe in {comparison.wind.hours} gemeinsamen von {comparison.hours} angezeigten Modellstunden: Best Match <b>{wind(comparison.wind.bestMatchMaxKt,unit)}</b> · {regional.label} <b>{wind(comparison.wind.regionalMaxKt,unit)}</b>. Alternative Modellwerte, keine kalibrierte Unsicherheit oder amtliche Warnung; Best Match kann dasselbe Modell enthalten.</p>}
   </details>}</>;
  }

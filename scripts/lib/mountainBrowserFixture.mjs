@@ -1,9 +1,10 @@
 // Deterministic fetch/storage adapter shared by Mountain browser regressions.
-export function browserPrelude(favorite,location,mountain,diagnosticMode){
+export function browserPrelude(favorite,location,mountain,diagnosticMode,regionalScenario=false){
  return `(()=>{
-   const favorite=${JSON.stringify(favorite)},fixtureLocation=${JSON.stringify(location)},mountain=${JSON.stringify(mountain)},diagnosticMode=${JSON.stringify(diagnosticMode)};
+   const favorite=${JSON.stringify(favorite)},fixtureLocation=${JSON.stringify(location)},mountain=${JSON.stringify(mountain)},diagnosticMode=${JSON.stringify(diagnosticMode)},regionalScenario=${JSON.stringify(regionalScenario)};
   const favs=JSON.stringify([favorite]),hourMs=3600000,now=Date.now(),start=Math.floor(now/hourMs)*hourMs-24*hourMs;
-  const berlinParts=epoch=>Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Vienna',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(epoch)).map(part=>[part.type,part.value]));
+  const timezone=regionalScenario?fixtureLocation.timezone:'Europe/Vienna';
+  const berlinParts=epoch=>Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(epoch)).map(part=>[part.type,part.value]));
   const localIso=epoch=>{const p=berlinParts(epoch);return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute};
    const currentLocalHour=Number(localIso(now).slice(11,13));
    // The fixture spans the seasonal clock change. A hard-coded summer offset would
@@ -48,7 +49,7 @@ export function browserPrelude(favorite,location,mountain,diagnosticMode){
    const localHour=Number(localIso(now).slice(11,13)),isDay=localHour>=7&&localHour<19?1:0;
    const current={time:new Date(now).toISOString(),temperature_2m:point.temp,apparent_temperature:point.temp-5,relative_humidity_2m:82,dew_point_2m:point.temp-3,precipitation:1.4,rain:point.role===0?1.4:0,showers:0,snowfall:point.role===0?0:.6,snow_depth:point.role===0?.12:point.role===1?.34:.58,weather_code:point.role===0?61:71,cloud_cover:82,cloud_cover_low:72,visibility:5200,freezing_level_height:1200,wet_bulb_temperature_2m:point.temp-2,wind_speed_10m:point.wind,wind_gusts_10m:point.gust,wind_direction_10m:292,uv_index:isDay?2.4:0,cape:90,is_day:isDay,temperature_850hPa:-5,geopotential_height_850hPa:1500};
    const daily={time:dayKeys,temperature_2m_max:dayKeys.map((_,d)=>point.temp+3+d%2),temperature_2m_min:dayKeys.map((_,d)=>point.temp-4-d%2),precipitation_sum:dayKeys.map(()=>point.role===1?null:14),precipitation_probability_max:dayKeys.map(()=>91),rain_sum:dayKeys.map(()=>point.role===0?14:0),showers_sum:dayKeys.map(()=>0),snowfall_sum:dayKeys.map(()=>point.role===0?0:4.2),precipitation_hours:dayKeys.map(()=>6),weather_code:dayKeys.map(()=>point.role===0?61:71),wind_speed_10m_max:dayKeys.map(()=>point.wind),wind_gusts_10m_max:dayKeys.map(()=>point.gust),wind_direction_10m_dominant:dayKeys.map(()=>292),uv_index_max:dayKeys.map(()=>3.2),sunshine_duration:dayKeys.map(()=>point.role===0?18000:10800),sunrise:dayKeys.map(date=>date+'T06:20'),sunset:dayKeys.map(date=>date+'T18:35')};
-   return{latitude:point.latitude,longitude:point.longitude,elevation:point.elevation,timezone:'Europe/Vienna',timezone_abbreviation:utcOffsetSeconds===7200?'CEST':'CET',utc_offset_seconds:utcOffsetSeconds,current_units:{snow_depth:'m'},hourly_units:{snow_depth:'m',snowfall:'cm',precipitation:'mm',rain:'mm',showers:'mm',precipitation_probability:'%',sunshine_duration:'s'},current,hourly,daily};
+   return{latitude:point.latitude,longitude:point.longitude,elevation:point.elevation,timezone,timezone_abbreviation:utcOffsetSeconds===7200?'CEST':'CET',utc_offset_seconds:utcOffsetSeconds,current_units:{snow_depth:'m'},hourly_units:{snow_depth:'m',snowfall:'cm',precipitation:'mm',rain:'mm',showers:'mm',precipitation_probability:'%',sunshine_duration:'s'},current,hourly,daily};
   };
   const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json'}});
   window.__mountainFixtureRequests=[];
@@ -63,7 +64,24 @@ export function browserPrelude(favorite,location,mountain,diagnosticMode){
     const latitudes=(url.searchParams.get('latitude')||'47.2692').split(','),longitudes=(url.searchParams.get('longitude')||'11.4041').split(','),elevations=(url.searchParams.get('elevation')||'574').split(',');
      const requested=latitudes.map((latitude,index)=>{
       const elevation=Number(elevations[index]||elevations[0]),role=levels.reduce((best,point)=>Math.abs(point.elevation-elevation)<Math.abs(levels[best].elevation-elevation)?point.role:best,0);
-      return makePoint({latitude:Number(latitude),longitude:Number(longitudes[index]||longitudes[0]),elevation,role,temp:[-2,-7,-12][role],wind:[27,42,52][role],gust:[40,59,90][role]},index);
+      const row=makePoint({latitude:Number(latitude),longitude:Number(longitudes[index]||longitudes[0]),elevation,role,temp:[-2,-7,-12][role],wind:[27,42,52][role],gust:[40,59,90][role]},index);
+      if(regionalScenario){
+       Object.assign(row.hourly_units,{wind_speed_10m:'kn',wind_gusts_10m:'kn',wind_direction_10m:'°',weather_code:'wmo code',cloud_cover:'%',cloud_cover_low:'%'});
+       if(url.searchParams.get('models')==='meteoswiss_icon_ch1'){
+        const windKeys=['wind_speed_10m','wind_gusts_10m','wind_direction_10m'],amountKeys=['precipitation','rain','showers','snowfall','weather_code','cloud_cover','cloud_cover_low','sunshine_duration'];
+        // No preceding hour at model start, no regional middle-station values,
+        // and only three complete amount intervals at the other two heights.
+        for(const [key,values] of Object.entries(row.hourly)){
+         row.hourly[key]=values.slice(24,57).map((value,hour)=>{
+          if(key==='time')return value;
+          if(role===1)return null;
+          if(windKeys.includes(key))return key==='wind_gusts_10m'?(role===2?70:50):key==='wind_speed_10m'?(role===2?45:30):290;
+          return amountKeys.includes(key)&&hour>=2&&hour<=4?value:null;
+         });
+        }
+       }
+      }
+      return row;
      });
     return json(requested.length===1?requested[0]:requested);
    }
@@ -97,7 +115,7 @@ export function browserPrelude(favorite,location,mountain,diagnosticMode){
   localStorage.setItem('mid:favorites:shadow:v1',favs);
   localStorage.setItem('mid:favorites:updated-at',new Date().toISOString());
   localStorage.setItem('mid:favorites:order:v1',JSON.stringify({ids:[favorite.id],updatedAt:new Date().toISOString()}));
-  localStorage.setItem('mid:mountain:47.26920:11.40410',JSON.stringify(mountain));
+  localStorage.setItem(regionalScenario?'mid:mountain:'+fixtureLocation.latitude.toFixed(5)+':'+fixtureLocation.longitude.toFixed(5):'mid:mountain:47.26920:11.40410',JSON.stringify(mountain));
   localStorage.setItem('mid:lastLocation',JSON.stringify(fixtureLocation));
   localStorage.setItem('mid:last-dashboard-section:v1','mountain');
   localStorage.setItem('mid:module-open-contract:v6','1');
