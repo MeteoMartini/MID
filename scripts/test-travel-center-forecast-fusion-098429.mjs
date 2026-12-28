@@ -24,3 +24,7 @@ assert.ok(planner.includes("sourceMode='Nur Klimatologie'")&&planner.includes('A
 assert.equal(pkg.scripts?.['test:travel-center-fusion'],`node ${test}`,'package.json: Reise-Center-/Fusionstest fehlt.');
 assert.ok(baseline.requiredRegressionTests?.includes(test)&&baseline.regressionTests?.includes(test),'Baseline: Reise-Center-/Fusionstest fehlt.');
 console.log(`MID v${pkg.version}: Reise-Center, angeheftete Reisen und horizontabhängige Prognose-/Klimafusion statisch geschützt.`);
+
+// The consumer product reuses this canonical fusion; run both provider and full-Worker contracts in the existing mandatory shard.
+await import('./verify-event-weather-product.mjs');
+await import('./verify-event-weather-worker.mjs');
