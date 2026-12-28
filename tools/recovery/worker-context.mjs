@@ -12,6 +12,8 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 const REPO='MeteoMartini/MID';
 const workerIncidents=[
+ // Exact exhausted native CLI capture incident; no workflow or controller change.
+ {"pr":1523,"base":"e043507bd23d406e434c60f9132b6800a0d70e0a","stable":"8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385","version":"2026.12.28.2","baseVersion":"2026.12.28.1","publisher":52290237972,"publisherHead":"8b6da63bbb547a4660e4fd741428545db850cc17","publisherPath":".github/workflows/release-train-preflight.yml","publisherEvent":"workflow_dispatch","publisherBranch":"chatgpt/v0.9.85.562-protected-recovery","installer":52292225980,"source":52288494522,"branch":"codex/v2026.12.28.2-pages-log-capture-recovery","workflow":"802c19a720785739e823c875705d2c55d6280572","fileCount":11},
  // Exact three-attempt Pages baseline stop, published Stable distinct from failed Main.
  {"pr":1517,"base":"ee8209f4f20d2f431ba4f0dc1e77dc2504a55540","stable":"8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385","version":"2026.12.28.2","baseVersion":"2026.12.28.1","publisher":52263692366,"publisherHead":"a025cdcaf4714387b7d8217137fdb4c1dc24a948","publisherPath":".github/workflows/release-train-preflight.yml","publisherEvent":"workflow_dispatch","publisherBranch":"chatgpt/v0.9.85.562-protected-recovery","installer":52273261914,"source":52261075768,"branch":"codex/v2026.12.28.2-pages-provenance-recovery","workflow":"802c19a720785739e823c875705d2c55d6280572","fileCount":16},
  // Exact post-install Finalizer stop: current Stable is installed, not the failed Installer event.
@@ -126,7 +128,7 @@ function browserRecoveryRead(api,m,incident,synthetic){
 }
 function pins(m){
  const record=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url),'utf8'));
- return m.pr===1517?record.pagesFinalizerBaseline:m.pr===1513?record.finalizerReadback:m.pr===1456?record.claimName2:m.pr===1428?record.pagesBaseline694:m.pr===1344?record.cssCheckpoint666:m.pr===1332?record.runStatus663:m.pr===1323?record.dispatchHold662:m.pr===1308?record.mapBudget656:m.pr===1286?record.inventory649:m.pr===1258?record.inventory634:m.pr===1231?record.inventory623:m.pr===1223?record.targetCapture622:signerQualificationScope(m)?record.signerPredeploy:m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
+ return m.pr===1523?record.pagesLogCapture:m.pr===1517?record.pagesFinalizerBaseline:m.pr===1513?record.finalizerReadback:m.pr===1456?record.claimName2:m.pr===1428?record.pagesBaseline694:m.pr===1344?record.cssCheckpoint666:m.pr===1332?record.runStatus663:m.pr===1323?record.dispatchHold662:m.pr===1308?record.mapBudget656:m.pr===1286?record.inventory649:m.pr===1258?record.inventory634:m.pr===1231?record.inventory623:m.pr===1223?record.targetCapture622:signerQualificationScope(m)?record.signerPredeploy:m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
 }
 // Preserve the runner's existing HTTPS transport, never production identity,
 // credentials, Git injection or certificate-verification bypass settings.
@@ -303,8 +305,18 @@ export function verifyPagesFinalizerBaselineLogs(first,second,third){
  return {originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false};
 }
 
+export function verifyPagesLogCaptureLogs(first,second,third){
+ const lines=["2026-12-28T12:12:23.7859099Z subprocess.CalledProcessError: Command '['gh', 'api', '--method', 'GET', 'repos/MeteoMartini/MID/actions/jobs/161544222258/logs']' returned non-zero exit status 1.","2026-12-28T12:13:15.3687905Z subprocess.CalledProcessError: Command '['gh', 'api', '--method', 'GET', 'repos/MeteoMartini/MID/actions/jobs/161544222258/logs']' returned non-zero exit status 1.","2026-12-28T12:14:05.2037170Z subprocess.CalledProcessError: Command '['gh', 'api', '--method', 'GET', 'repos/MeteoMartini/MID/actions/jobs/161544222258/logs']' returned non-zero exit status 1."];
+ for(const [n,log] of [first,second,third].entries())if(typeof log!=='string'||Buffer.byteLength(log)>4*1024*1024||log.split(/\r?\n/).filter(l=>l===lines[n]).length!==1)fail('PAGES_LOG_CAPTURE_LOG');
+ return {originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false};
+}
+
 export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate,pinned=pins(m),collect=collectOwnerPremergeABAdmission,signerExpected}={}){
  const incident=workerContext(m);if(!incident)fail('CONTEXT');
+ if(incident.pr===1523){
+  if(typeof api.readBotLog!=='function')fail('PAGES_LOG_CAPTURE_LOG');
+  verifyPagesLogCaptureLogs(...await Promise.all([161718546102,161719017244,161719506194].map(id=>api.readBotLog(id))));
+ }
  if(incident.pr===1517){
   if(typeof api.readBotLog!=='function')fail('PAGES_FINALIZER_BASELINE_LOG');
   verifyPagesFinalizerBaselineLogs(...await Promise.all([161655350174,161655956230,161656335403].map(id=>api.readBotLog(id))));
@@ -435,4 +447,3 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  if(process.argv[2]!=='qa-admission')throw Error('MID_RECOVERY_WORKER_QA_MODE');
  qualificationCli().catch(e=>{console.error(/^MID_RECOVERY_WORKER_[A-Z_]+$/.test(e?.message??'')?e.message:'MID_RECOVERY_WORKER_QA_UNVERIFIED');process.exitCode=1;});
 }
-
