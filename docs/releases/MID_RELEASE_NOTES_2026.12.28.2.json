@@ -9,6 +9,7 @@
   "internal": [
     "Vorfallsgebundene Gegenrelease für Installer52237425263/1; strikte Identitäts- und Main-Drift-Prüfung, keine zusätzliche Schreibwiederholung.",
     "Fünf identische Workflowspiegel und exakte native/Pages-Profilregistrierungen; vollständige Pflichtgates unverändert.",
+    "Exakte A/B-Containertrennung der Widgetprüfung; native Swift-RED/GREEN-Ausführung auf dem Host bleibt zwingend, sämtliche JS-/Wire-Prüfungen in beiden Armen bleiben erhalten.",
     "Rootpin und persönliche native Freigabe bleiben zwingend; dieses Target allein ist keine Aktivierung."
   ],
   "sourceOfTruth": [

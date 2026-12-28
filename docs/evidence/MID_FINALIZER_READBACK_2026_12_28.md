@@ -158,7 +158,7 @@ admission. The owner's root and personal environment remain unchanged.
 
 ## Exact post-install incident admission and owner-root preparation
 
-Current source scope is exactly22 paths, including the previous fourteen and
+The first owner-pinned source scope contained exactly22 paths, including the previous fourteen and
 five existing native admission/authority implementation/test paths, the target,
 notes and operating-policy update. New exact PR1513 profile separates current
 Installed/Main/Stable8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385, original
@@ -209,3 +209,51 @@ Fresh complete combined-head checks remain required. Copilot review quota is
 exhausted; the independently executed review above is not a Copilot approval.
 
 Additional root-controller regression:142 original controller/request-budget/reservation tests plus108 root-context tests completed successfully in the verified partial root snapshot; controller source remains byte-identical to protected root. This is local execution, not a native privileged Root run.
+
+## A/B Swift runtime boundary correction (24-path successor)
+
+The user merged root PR1515 at2026-12-28T07:57:27Z. Actual root
+2c9a4b570be3a80d620abacce285381d47389f18 / tree
+f472453a05bb325edf9697efd70ac1a836949f25 exactly matched the reviewed
+22-path candidate. Source59ea4fdec15cfcc10c786a7d24948cd2c620635d passed
+full revision52249734333/1 (ten shards, CodeQL, CI) and Unit52249731048/1.
+It did not pass A/B52249730960/1: both Core4 jobs161579576302 and161579576318
+failed only scripts/test-local-site-profile-apple-widgets-0870.mjs with
+`Native Swift Codable qualification requires the existing runner Swift compiler.`
+Eighteen other regression jobs and independent build/input/byte parity passed;
+the acceptance job was skipped. No retry or release approval follows.
+
+Both A/B arms use the same immutable system-image digest
+1a95f0b6386920ce7704484cfc7e4cebd311cd05856091821f51208bf2127fe3,
+which has no Swift executable. The existing widget test recognized separation
+only for the immutable browser profile, causing this deterministic environment
+contract mismatch. The current Draft's focused selection had not compiled
+Swift, so its successful summary is expressly not native Widget acceptance.
+
+The correction adds only scripts/lib/native-widget-swift-runtime.mjs and
+changes the existing widget regression, making the final source scope24 paths.
+It separates Swift only on ENOENT and the exact MID pull-request A/B workflow,
+job ab_regression, arm a/b, core-4/4 and immutable image digest. It does not
+pretend this is the browser profile. Unknown/missing context, mutable images,
+wrong digest, other jobs/arms/shards and compiler setup failures remain red.
+The positive and adversarial runtime boundary cases execute inside the
+existing widget regression; no additional test registration or shard is added.
+All existing JavaScript/wire/parser/fusion assertions, the actual Swift driver,
+legacy negative control, current positive control and timeouts remain unchanged.
+A/B workflows, their mirrors and all five protected planners stay byte-identical.
+
+Required before Ready: original logs from the new exact head's mandatory host
+Draft execution showing Swift version, legacy RED and current
+MID_SWIFT_WIND_CODABLE_PASS. Source/Installer Core4 must still execute those
+same native checks. Container separation is not native acceptance; no earlier
+head's compiler result is transferred. A missing host proof stays HOLD.
+
+Local complete widget execution reproduced the old runtime classification RED;
+both exact new A/B contexts passed all JavaScript/wire/fusion assertions.
+A real executable returning compiler setup failure remained RED. All421
+source admission/authority cases passed with the exact24-path profile.
+This local environment has no Swift compiler and is not full build, physical
+device, WidgetKit or VoiceOver acceptance. Fresh combined native gates remain
+required. The previous Root pin is obsolete for any changed source head;
+new exact source Head/Tree/24 blobs and user Root merge are required. No manual
+Finalizer/Installer/Publisher replay, status/tag backfill or new authority.

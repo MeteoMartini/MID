@@ -3,6 +3,7 @@ import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {separateSwiftHost} from './lib/native-widget-swift-runtime.mjs';
 const [panel,app,nativeClient,widgetSettings,worker,styles,swift,readme]=await Promise.all([
  readFile(new URL('../src/ForecastVerificationPanel.tsx',import.meta.url),'utf8'),
  readFile(new URL('../src/App.tsx',import.meta.url),'utf8'),
@@ -14,6 +15,20 @@ const [panel,app,nativeClient,widgetSettings,worker,styles,swift,readme]=await P
  readFile(new URL('../native/apple/README.md',import.meta.url),'utf8')
 ]);
 const failures=[];
+// Test the runtime boundary here so every complete widget regression keeps
+// these negative controls; no additional shard, workflow or test registration.
+const abSwiftHost={GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:'MeteoMartini/MID',GITHUB_EVENT_NAME:'pull_request',GITHUB_JOB:'ab_regression',GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/build-parity-qualification.yml@refs/pull/1513/merge',MID_BUILD_CONTAINER_IMAGE:'ghcr.io/meteomartini/mid-ab-system@sha256:1a95f0b6386920ce7704484cfc7e4cebd311cd05856091821f51208bf2127fe3',MID_REGRESSION_SHARD:'core-4/4',MID_AB_ARM:'a'};
+for(const arm of ['a','b'])if(separateSwiftHost({...abSwiftHost,MID_AB_ARM:arm})!=='immutable-ab')failures.push('Exact A/B runtime lost its mandatory separate Swift host: '+arm);
+for(const [key,value]of [
+ ['GITHUB_ACTIONS','false'],['GITHUB_REPOSITORY','other/MID'],['GITHUB_EVENT_NAME','workflow_dispatch'],['GITHUB_JOB','verify_core_shards'],
+ ['GITHUB_WORKFLOW_REF','MeteoMartini/MID/.github/workflows/other.yml@refs/pull/1513/merge'],
+ ['GITHUB_WORKFLOW_REF','MeteoMartini/MID/.github/workflows/build-parity-qualification.yml@refs/heads/main'],
+ ['GITHUB_WORKFLOW_REF',abSwiftHost.GITHUB_WORKFLOW_REF+'\n'],['GITHUB_WORKFLOW_REF',abSwiftHost.GITHUB_WORKFLOW_REF.replace('/1513/','/0/')],
+ ['MID_BUILD_CONTAINER_IMAGE',abSwiftHost.MID_BUILD_CONTAINER_IMAGE.replace(/.$/,'0')],['MID_BUILD_CONTAINER_IMAGE','ghcr.io/meteomartini/mid-ab-system:latest'],
+ ['MID_AB_ARM','c'],['MID_REGRESSION_SHARD','core-3/4'],['MID_REGRESSION_SHARD','heavy-browser-state']
+])if(separateSwiftHost({...abSwiftHost,[key]:value})!==null)failures.push('Unknown A/B context can defer Swift: '+key);
+for(const key of Object.keys(abSwiftHost)){const env={...abSwiftHost};delete env[key];if(separateSwiftHost(env)!==null)failures.push('Missing A/B binding can defer Swift: '+key);}
+if(separateSwiftHost({})!==null)failures.push('Unidentified runtime can defer Swift.');
 // Contract regression: required numeric PoP matches Swift Hour decoding;
 // optional availability preserves legacy v1 compatibility. Static layout
 // checks are structural, not a physical WidgetKit rendering claim.
@@ -74,10 +89,11 @@ if(!swift.includes('snapshot.units.windLabel')||!snapshot.includes('case "kn": r
 
 const swiftTool=spawnSync('swift',['--version'],{encoding:'utf8',timeout:15000});
 if(swiftTool.error?.code==='ENOENT'){
- // The mandatory host Draft preflight compiles Swift; the immutable browser
- // regression image has no Swift toolchain and retains all JS/wire assertions.
- const browserShard=process.env.MID_BROWSER_RUNTIME_PROFILE==='qualified-immutable-v1'&&/^(?:core-[1-4]\/4|heavy-[a-z-]+)$/.test(process.env.MID_REGRESSION_SHARD||'');
- if(browserShard)console.log('MID_SWIFT_WIND_CODABLE_SEPARATE: immutable browser shard; mandatory host Draft preflight owns Swift compilation.');
+ // The mandatory native Source/Installer Core4 host compiles Swift; both
+ // immutable container lanes retain every JS/wire assertion. Draft is only
+ // prequalification: exact-head host RED/GREEN evidence is required for Ready.
+ const separateHost=separateSwiftHost(process.env);
+ if(separateHost)console.log('MID_SWIFT_WIND_CODABLE_SEPARATE: '+separateHost+'; mandatory native host owns Swift compilation; this is not native acceptance.');
  else if(process.env.GITHUB_ACTIONS==='true'||/^\d+$/.test(process.env.GITHUB_RUN_ID||''))failures.push('Native Swift Codable qualification requires the existing runner Swift compiler.');
  else console.log('MID_SWIFT_WIND_CODABLE_PENDING: local Swift compiler absent; no native acceptance.');
 }else if(swiftTool.status!==0)failures.push('Swift toolchain failed: '+(swiftTool.stderr||swiftTool.error?.message||swiftTool.status));
