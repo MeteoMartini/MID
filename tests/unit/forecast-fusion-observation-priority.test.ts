@@ -1,5 +1,7 @@
 import {afterEach,describe,expect,it,vi} from 'vitest';
-import {applyForecastFusionHours,blendRadarAtTarget,finalizeForecastMinute15,type ForecastFusionResult,type ForecastLocalAnchor} from '../../src/forecastFusion';
+import {applyForecastFusionDays,applyForecastFusionHours,reconcileForecastDaysWithHours,blendRadarAtTarget,finalizeForecastMinute15,type ForecastFusionResult,type ForecastLocalAnchor} from '../../src/forecastFusion';
+import {dwdHumidityFromDewPoint} from '../../src/currentMoistureConsistency';
+import {utciFromOutdoorState} from '../../src/utci';
 import type {Day,Hour,Minute15,RadarNowcast} from '../../src/weather';
 
 const now=Date.UTC(2026,11,20,6),minute=60_000;
@@ -28,6 +30,121 @@ function radar(rate=0):RadarNowcast{
 }
 const final=(row:Minute15,source?:RadarNowcast,anchor?:ForecastLocalAnchor)=>finalizeForecastMinute15([row],[],[],{now,radar:source,localAnchor:anchor})[0];
 afterEach(()=>vi.useRealTimers());
+
+// Catch repeated MOSMIX influence, discarded fallback or stale thermal state in
+// the actual day -> hour -> displayed-day chain, without a second test engine.
+describe('central MOSMIX uses one correction route per hourly parameter',()=>{
+ const date='2026-12-21',epoch=Date.UTC(2026,11,21,6);
+ const base={...day,date,max:10,min:2,precipitation:0,rain:0,showers:0,snowfall:0,probability:0,code:2} as Day;
+ const model={...base,applied:true,confidence:80,mosmixApplied:false};
+ const packet=(target:Record<string,unknown>={},overrides:Record<string,unknown>={})=>({
+  active:true,modelDays:[model],days:[{...model,max:10.52,min:2.52,wind:11.24,gust:22.48,mosmixApplied:true}],
+  hours:[{time:iso(epoch),epoch,temperature:7,wind:12,gust:24,...target}],
+  mosmix:{available:true,applied:true,quality:1},...overrides,
+ } as unknown as ForecastFusionResult);
+ const run=(fusion=packet(),input=hour({time:iso(epoch),epoch,temperature:6}))=>{
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const days=applyForecastFusionDays([base],fusion,[input]);
+  return applyForecastFusionHours([input],[base],days,fusion)[0];
+ };
+ it('does not reapply MOSMIX already present in daily extrema or wind',()=>{
+  const output=run();
+  expect(output.temperature).toBeCloseTo(6.38,10);
+  expect(output.wind).toBeCloseTo(10.4408,10);
+  expect(output.gust).toBeCloseTo(20.8816,10);
+ });
+ it('does not modify an inactive forecast or allocate an unchanged hour array',()=>{
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const input=[hour({time:iso(epoch),epoch,temperature:6})];
+  expect(applyForecastFusionHours(input,[base],[base])).toBe(input);
+ });
+ it('does not treat an entirely missing MOSMIX hour as a correction',()=>{
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const input=[hour({time:iso(epoch),epoch,temperature:6})];
+  const f=packet({temperature:NaN,wind:NaN,gust:NaN});
+  expect(applyForecastFusionHours(input,[base],[base],f)).toBe(input);
+ });
+ it('retains the independent model-day consensus before a single hourly correction',()=>{
+  const f=packet({}, {modelDays:[{...model,max:11,min:3}],days:[{...model,max:11.52,min:3.52,mosmixApplied:true}]});
+  expect(run(f).temperature).toBeCloseTo(7,10);
+ });
+ it.each([
+  [{temperature:NaN},6.52,10.4408,20.8816],
+  [{wind:NaN},6.38,11.24,20.8816],
+  [{gust:NaN},6.38,10.4408,22.48],
+  [{temperature:null,wind:'12',gust:-1},6.52,11.24,22.48],
+ ])('keeps daily fallback independently for unavailable targets %j',(target,t,w,g)=>{
+  const output=run(packet(target));
+  expect(output.temperature).toBeCloseTo(t as number,10);
+  expect(output.wind).toBeCloseTo(w as number,10);
+  expect(output.gust).toBeCloseTo(g as number,10);
+ });
+ it('does not infer a MOSMIX-free daily correction when modelDays are absent',()=>{
+  expect(run(packet({}, {modelDays:undefined})).temperature).toBeCloseTo(6.38,10);
+ });
+ it('rejects low-confidence or malformed model days instead of feeding their extrema into hours',()=>{
+  for(const row of [{...model,confidence:47,max:15,min:7},{...model,max:NaN},{...model,applied:false,max:15,min:7}]){
+   expect(run(packet({}, {modelDays:[row]})).temperature).toBeCloseTo(6.38,10);
+  }
+ });
+ it('keeps the qualified daily fallback below hourly quality and beyond its horizon',()=>{
+  expect(run(packet({}, {mosmix:{available:true,applied:true,quality:.41}})).temperature).toBeCloseTo(6.52,10);
+  const late=Date.UTC(2026,11,28,8),input=hour({time:iso(late),epoch:late,temperature:6});
+  const f=packet({time:iso(late),epoch:late},{modelDays:[{...model,date:'2026-12-28'}],days:[{...model,date:'2026-12-28',max:10.52,min:2.52,mosmixApplied:true}]});
+  const b={...base,date:'2026-12-28'};vi.useFakeTimers();vi.setSystemTime(now);
+  expect(applyForecastFusionHours([input],[b],applyForecastFusionDays([b],f),f)[0].temperature).toBeCloseTo(6.52,10);
+ });
+ it('keeps adjacent-day model interpolation free of neighboring daily MOSMIX',()=>{
+  const at=Date.UTC(2026,11,21,0),input=hour({time:iso(at),epoch:at,temperature:6});
+  const b=[{...base,date:'2026-12-20'},base],m=[{...model,date:'2026-12-20',max:11,min:3},{...model,max:11,min:3}];
+  const f=packet({time:iso(at),epoch:at,temperature:8},{modelDays:m,days:m.map(d=>({...d,max:d.max+.52,min:d.min+.52,mosmixApplied:true}))});
+  vi.useFakeTimers();vi.setSystemTime(now);
+  expect(applyForecastFusionHours([input],b,applyForecastFusionDays(b,f),f)[0].temperature).toBeCloseTo(7.38,10);
+ });
+ it('interpolates continuously into a producer day without qualified model correction',()=>{
+  const at=Date.UTC(2026,11,21),inputs=[hour({time:iso(at-60000),epoch:at-60000,temperature:6}),hour({time:iso(at),epoch:at,temperature:6})];
+  const b=[{...base,date:'2026-12-20'},base],m=[{...model,date:'2026-12-20',max:11,min:3},{...model,applied:false,confidence:60}];
+  const f=packet({time:iso(at),epoch:at,temperature:6},{modelDays:m,days:m.map(d=>({...d,applied:true,max:d.max+.52,min:d.min+.52,mosmixApplied:true}))});
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const result=applyForecastFusionHours(inputs,b,applyForecastFusionDays(b,f),f);
+  expect(result[0].temperature).toBeCloseTo(6.310430555555555,10);
+  expect(result[1].temperature).toBeCloseTo(6.31,10);
+ });
+ it.each([4,8,-2])('keeps vapor pressure and UTCI coherent after daily correction to %s C',temperature=>{
+  const input=hour({time:iso(epoch),epoch,temperature:6,dewPoint:5.5,humidity:dwdHumidityFromDewPoint(6,5.5)!});
+  const output=run(packet({}, {hours:[],days:[{...model,max:temperature+4,min:temperature-4}]}),input);
+  expect(output.temperature).toBeCloseTo(temperature,10);
+  expect(output.dewPoint).toBeCloseTo(Math.min(temperature,5.5),10);
+  expect(output.humidity).toBeCloseTo(dwdHumidityFromDewPoint(temperature,Math.min(temperature,5.5))!,8);
+  expect(output.apparent).toBeCloseTo(utciFromOutdoorState({temperatureC:temperature,humidityPercent:output.humidity,windKnots:output.wind,cloudPercent:output.cloud,uvIndex:output.uvIndex,isDay:output.isDay,elevationM:0})!.utci,8);
+ });
+ it('preserves missing moisture, independent gusts and original input',()=>{
+  const input=hour({time:iso(epoch),epoch,temperature:6,dewPoint:NaN,humidity:NaN,wind:NaN,gust:25});
+  const before=structuredClone(input),output=run(packet({}, {hours:[]}),input);
+  expect(output.dewPoint).toBeNaN();expect(output.humidity).toBeNaN();expect(output.wind).toBeNaN();expect(output.gust).toBeGreaterThan(0);
+  expect(input).toEqual(before);
+ });
+ it('retains independently known dew point when a wind correction has no temperature evidence',()=>{
+  const output=run(packet({}, {hours:[]}),hour({time:iso(epoch),epoch,temperature:NaN,dewPoint:5,humidity:NaN}));
+  expect(output.temperature).toBeNaN();expect(output.dewPoint).toBe(5);expect(output.humidity).toBeNaN();
+  expect(output.wind).toBeCloseTo(11.24,10);
+ });
+ it('aggregates final hourly extrema and leaves the weather bundle unchanged',()=>{
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const f=packet(),input=hour({time:iso(epoch),epoch,temperature:6,precipitation:.3,rain:.3,probability:40,code:61});
+  const days=applyForecastFusionDays([base],f),hours=applyForecastFusionHours([input],[base],days,f);
+  const displayed=reconcileForecastDaysWithHours(days,hours)[0];
+  expect(hours[0].precipitation).toBe(.3);expect(hours[0].rain).toBe(.3);expect(hours[0].probability).toBe(40);expect(hours[0].code).toBe(61);
+  expect(displayed.max).toBeGreaterThanOrEqual(hours[0].temperature);expect(displayed.min).toBeLessThanOrEqual(hours[0].temperature);
+ });
+ it('derives full-day extrema from the final once-corrected hours including the end stamp',()=>{
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const start=Date.UTC(2026,11,21),inputs=Array.from({length:25},(_,i)=>hour({time:iso(start+i*3600000),epoch:start+i*3600000,temperature:6,timezone:'UTC'}));
+  const f=packet({}, {hours:inputs.map(h=>({time:h.time,epoch:h.epoch,temperature:7,wind:12,gust:24}))});
+  const days=applyForecastFusionDays([base],f,inputs),outputs=applyForecastFusionHours(inputs,[base],days,f),displayed=reconcileForecastDaysWithHours(days,outputs)[0];
+  expect(displayed.max).toBeCloseTo(6.38,10);expect(displayed.min).toBeCloseTo(6.38,10);expect(displayed.precipitation).toBe(0);
+ });
+});
 
 describe('canonical hourly fusion preserves independent known gusts (#1045)',()=>{
  it.each([0,20,155])('retains a known gust %s with missing mean wind through MOSMIX',gust=>{

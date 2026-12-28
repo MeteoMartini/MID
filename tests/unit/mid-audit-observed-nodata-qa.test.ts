@@ -1,3 +1,4 @@
+import {weatherTwinLocationKey} from '../../src/weatherTwinLocationIdentity';
 import {afterEach,describe,expect,it,vi} from 'vitest';
 import {isTwinVerifiedNonnegative,isTwinVerifiedTemperaturePair} from '../../src/twinObservationEvidence';
 import {buildForecastVerificationReport,inferRegime,twinBiasEvidenceText,weightedPrediction,referenceRows,type BiasCorrection,type ModelWeight,type ForecastPrediction} from '../../src/forecastVerification';
@@ -39,7 +40,7 @@ describe('MID Audit 1.0 · unabhängige Messwerte bleiben NoData statt falscher 
    get length(){return store.size;},
   });
   const location={id:99,name:'Synthetische Messreferenz',latitude:50.82,longitude:7.14,timezone:'Europe/Berlin'};
-  const key='qa-no-data-independent-reference';
+  const key=weatherTwinLocationKey(location);
   const precipitation:[unknown,number][]=[[0,0],[2,100],[null,100],[-4,100],['0',100],[NaN,100],['missing',100]];
   const maxValues:[unknown,unknown][]= [[10,2],[10,2],[10,2],[null,2],[2,10],['10',2],[10,null]];
   const references=precipitation.map(([amount],i)=>{
@@ -52,7 +53,7 @@ describe('MID Audit 1.0 · unabhängige Messwerte bleiben NoData statt falscher 
   const captures=references.map((ref,i)=>{
    // Exactly 48h before target local noon (CET). Also valid under #890/#892.
    const issuedAt=new Date(Date.parse(ref.date+'T11:00:00Z')-48*3600000).toISOString();
-   return {id:'qa-'+i,targetDate:ref.date,issuedAt,leadHours:48,timezone:'Europe/Berlin',
+   return {siteKey:key,id:'qa-'+i,targetDate:ref.date,issuedAt,leadHours:48,timezone:'Europe/Berlin',
     predictedRegime:'wechselhaft',predictions:[{id:'best_match',label:'Best Match',max:10,min:2,
      precipitation:0,probability:precipitation[i][1],gust:18,probabilityKind:'daily-wet-native'},
      {id:'ecmwf_ifs',label:'ECMWF IFS',max:10,min:2,precipitation:0,probability:precipitation[i][1],gust:18,probabilityKind:'daily-wet-native'}]};

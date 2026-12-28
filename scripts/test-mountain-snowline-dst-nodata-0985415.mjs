@@ -35,6 +35,8 @@ assert.equal(usable({time:observedTime,temperature_850hPa:[1],geopotential_heigh
 assert.equal(usable({time:observedTime,temperature_850hPa:[1],geopotential_height_850hPa:[null]}),false,'Incomplete 850hPa pair does not suppress fallback tiers');
 assert.equal(usable({time:observedTime,temperature_850hPa:[1],geopotential_height_850hPa:[8500]}),false,'Physically implausible pressure-level height cannot trigger usable field');
 assert.equal(usable({time:observedTime,snowfall_height:[null]}),false,'NoData must not be treated as numeric 0');
+for(const bad of [false,true,'0','300',[],{}])assert.equal(usable({time:observedTime,snowfall_height:[bad]}),false,'Only finite provider numbers establish a native snowline');
+for(const bad of [-1,8001])assert.equal(usable({time:observedTime,snowfall_height:[bad]}),false,'Out-of-range native-only payload must not suppress a narrower variable tier');
 assert.ok(mountain.includes('if(!snowLineHasUsableMean(candidate.hourly))'),'HTTP-200 all-null provider must continue fallback tiers');
 const spread=(t,z,s,f,g=.0065)=>vm.runInContext('snowLinePhysicalSpread('+[t,z,s,f,g].map(x=>x===undefined?'undefined':JSON.stringify(x)).join(',')+')',context);
 assert.equal(spread(0,0,null,null),0,'Genuine zero spread must remain zero');
@@ -43,6 +45,7 @@ assert.equal(spread(0,null,null,110),110,'Native freezing spread is a valid fall
 assert.ok(Number.isNaN(spread(null,0,null,null)),'Missing spread must never be zero');
 assert.ok(Number.isNaN(spread(0,null,null,null)),'Partially missing spread must remain missing');
 assert.ok(Number.isNaN(spread(-1,0,null,null)),'Negative raw spreads must not be invented');
+for(const bad of [false,true,'0','40',[],{}])assert.ok(Number.isNaN(spread(null,null,bad,null)),'Malformed uncertainty must not become physical certainty');
 assert.ok(mountain.includes("timezone:'auto',timeformat:'unixtime'"),'Snowline ensemble must request absolute Unix seconds');
 assert.ok(mountain.includes('time:new Date(epoch).toISOString()'),'Public point time must be an unambiguous UTC timestamp');
 assert.ok(!mountain.includes('snowLineTimeEpoch('),'Fixed-offset DST parser may not be used for this ensemble');
@@ -159,3 +162,61 @@ const snowWindowCalc=(weather,now)=>{snowWindowContext.weather=weather;snowWindo
 assert.equal(runSnowWindowFixtures(snowWindowCalc,(actual,expected)=>assert.equal(actual,expected)),178);
 assert.ok(view.includes("mountainSnowWindowText(summit,'next24',true)"),'Visible/accessible interval provenance is required');
 console.log('Native snowfall interval windows: 178 assertions passed.');
+
+// A real CH2 response supplies usable snowline fields well beyond 12 hours.
+// Exercise the production request with its registered model definition: reverting
+// CH2 to a half-day horizon must fail at the emitted HTTP query, not a text match.
+const ch2Original=JSON.parse(await readFile('docs/meteorology/evidence/alpine-icon-ch2-horizon-20261227.json','utf8'));
+const registered=mountain.slice(mountain.indexOf('const SNOWLINE_ENSEMBLE_MODELS='),mountain.indexOf('\nconst LIFT_TYPES='));
+const physics=mountain.slice(mountain.indexOf('const clamp='),mountain.indexOf('\nfunction distanceMeters('));
+const fetchSource=mountain.slice(mountain.indexOf('async function fetchSnowLineMeanModel('),mountain.indexOf('/** The pseudo-triple quantiles'));
+const requests=[];
+const requestContext={Number,Math,Date,URLSearchParams,ENSEMBLE_ENDPOINT:'https://ensemble-api.open-meteo.com/v1/ensemble',
+ guardedOpenMeteoFetch:async url=>{requests.push(new URL(url));return{ok:true,json:async()=>structuredClone(ch2Original)}}};
+vm.createContext(requestContext);
+vm.runInContext(stripTypeScriptTypes((registered+'\n'+physics+'\n'+snippet+'\n'+fetchSource).replaceAll('export ','')),requestContext);
+const ch2=await vm.runInContext("fetchSnowLineMeanModel({latitude:46.97,longitude:11.01},SNOWLINE_ENSEMBLE_MODELS.find(model=>model.id==='meteoswiss_icon_ch2_ensemble_mean'))",requestContext);
+assert.equal(requests.length,1,'A valid CH2 mean response requires a single existing request');
+assert.equal(requests[0].searchParams.get('models'),'meteoswiss_icon_ch2_ensemble_mean');
+assert.equal(requests[0].searchParams.get('forecast_days'),'5','CH2 EPS must request its five-day mean horizon instead of silently stopping at twelve hours');
+assert.equal(requests[0].searchParams.has('forecast_hours'),false,'Do not send competing horizon parameters');
+assert.equal(ch2.points.length,120,'All 120 actually supplied CH2 snowline instants survive parsing');
+assert.ok(ch2.points.at(-1).epoch-ch2.points[0].epoch>96*3600000,'CH2 must remain available into the fifth requested calendar day');
+const ch1={...ch2,id:'meteoswiss_icon_ch1_ensemble_mean',members:11,points:ch2.points.slice(0,24)};
+const combined=aggregate([ch1,ch2]);
+assert.ok(combined.points.some(point=>point.epoch>ch2.points[0].epoch+48*3600000),'CH2 must extend actual combined-model coverage after CH1 ends');
+assert.ok(combined.points.every(point=>point.modelCount===1&&point.memberEquivalent===21),'CH1 and CH2 remain one MeteoSwiss family, with no doubled members');
+const missing=structuredClone(ch2Original);for(const field of Object.keys(missing.hourly))if(field!=='time')missing.hourly[field][119]=null;
+requestContext.guardedOpenMeteoFetch=async()=>({ok:true,json:async()=>missing});
+const partial=await vm.runInContext("fetchSnowLineMeanModel({latitude:46.97,longitude:11.01},SNOWLINE_ENSEMBLE_MODELS.find(model=>model.id==='meteoswiss_icon_ch2_ensemble_mean'))",requestContext);
+assert.equal(partial.points.length,119,'A missing tail remains missing and is never extrapolated to fill the model horizon');
+console.log('ICON-CH2: actual five-calendar-day request, late snowline coverage, one MeteoSwiss family and missing tail verified.');
+
+// Controlled source-selection counterexamples, NOT independent weather verification.
+// A model may resolve low valley snow while a coarse 850-hPa estimate is higher.
+const selectionFixture=()=>({hourly:{time:[1794153600],temperature_850hPa:[4],geopotential_height_850hPa:[1500],temperature_850hPa_spread:[2],geopotential_height_850hPa_spread:[80],snowfall_height:[300],snowfall_height_spread:[40],freezing_level_height:[1800],freezing_level_height_spread:[95]}});
+async function selectedPoint(change){const payload=selectionFixture();change?.(payload.hourly);requestContext.guardedOpenMeteoFetch=async()=>({ok:true,json:async()=>structuredClone(payload)});const result=await vm.runInContext("fetchSnowLineMeanModel({latitude:46.97,longitude:11.01},SNOWLINE_ENSEMBLE_MODELS.find(model=>model.id==='meteoswiss_icon_ch2_ensemble_mean'))",requestContext);return result.points[0]}
+let chosen=await selectedPoint();
+assert.equal(chosen.mean,300,'Explicit low model snowline must not be overwritten by a warmer coarse pressure-level estimate');
+assert.equal(chosen.spread,40,'Native snowline uses its own spread, not pressure-level uncertainty');
+chosen=await selectedPoint(h=>{h.snowfall_height[0]=0;h.snowfall_height_spread[0]=0});
+assert.equal(chosen.mean,0,'A genuine model snowline at sea level remains zero');assert.equal(chosen.spread,0,'Genuine native zero spread stays zero');
+chosen=await selectedPoint(h=>{h.snowfall_height_spread[0]=null});
+assert.equal(chosen.mean,300);assert.ok(Number.isNaN(chosen.spread),'Missing native spread cannot borrow 850-hPa/freezing spread');assert.ok(Number.isNaN(chosen.low)&&Number.isNaN(chosen.high),'Missing uncertainty remains a visible interval gap');
+chosen=await selectedPoint(h=>{h.snowfall_height[0]=null;h.temperature_850hPa_spread[0]=null});
+assert.equal(chosen.mean,1500+2/.0065,'Pressure-level fallback remains available');assert.ok(Number.isNaN(chosen.spread),'Pressure-level mean cannot borrow native snow/freezing spread');
+chosen=await selectedPoint(h=>{h.snowfall_height[0]=null});
+assert.equal(chosen.spread,Math.sqrt((2/.0065)**2+80**2),'Pressure-level fallback uses only its paired thermal/geopotential spread');
+chosen=await selectedPoint(h=>{h.snowfall_height[0]=null;h.temperature_850hPa[0]=null});
+assert.equal(chosen.mean,1800-2/.0065);assert.equal(chosen.spread,95,'Freezing-height fallback uses freezing-height spread only');
+chosen=await selectedPoint(h=>{h.snowfall_height[0]=null;h.temperature_850hPa[0]=null;h.freezing_level_height_spread[0]=null});
+assert.ok(Number.isNaN(chosen.spread),'Freezing-level fallback cannot borrow native snow spread');
+for(const bad of [-1,8001]){chosen=await selectedPoint(h=>{h.snowfall_height[0]=bad});assert.equal(chosen.mean,1500+2/.0065,'Out-of-range native snowline falls back without clamping the raw native value')}
+console.log('Native low snowline priority and method-matched/missing uncertainty verified through production fetch.');
+for(const bad of [-1,8001]){
+ let tierRequests=0;
+ requestContext.guardedOpenMeteoFetch=async()=>{tierRequests++;return{ok:true,json:async()=>tierRequests===1?{hourly:{time:[1794153600],snowfall_height:[bad]}}:{hourly:{time:[1794153600],snowfall_height:[300],snowfall_height_spread:[40]}}}};
+ const nextTier=await vm.runInContext("fetchSnowLineMeanModel({latitude:46.97,longitude:11.01},SNOWLINE_ENSEMBLE_MODELS.find(model=>model.id==='meteoswiss_icon_ch2_ensemble_mean'))",requestContext);
+ assert.equal(tierRequests,2,'Invalid native-only height must continue the existing narrower request tier');assert.equal(nextTier.points[0].mean,300);assert.equal(nextTier.points[0].spread,40);
+}
+console.log('Out-of-range native-only responses retain existing variable-tier recovery.');

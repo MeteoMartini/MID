@@ -45,7 +45,7 @@ for(const token of ['Lokaler Wetterzwilling','Was wurde vorhergesagt – was zei
 need('Modellsummaries-Typ',weather,'modelSummaries?:EnsembleModelDay[]');
 need('Modellsummaries-Aufbau',weather,'modelSummaries.push');
 need('Erweiterter Modus',app,'title="Prognosegüte und Rückblick"');
-if(!app.includes('recordForecastCapture(favoriteKey(loc),days,ens'))failures.push('Prognosearchiv: recordForecastCapture für den aktiven Favoriten fehlt');
+if(!app.includes('recordForecastCapture(twinLocationKey,days,ens'))failures.push('Prognosearchiv: recordForecastCapture für den aktiven Standort einschließlich Zielhöhe fehlt');
 
 for(const token of ['LazyRouteWeather','title="Routenwetter"','ROUTE_WEATHER_SETTINGS_KEY'])reject('Routenwetter',app,token);
 need('Dormantes Routenwetter-Panel',routePanel,'RouteWeatherPanel');

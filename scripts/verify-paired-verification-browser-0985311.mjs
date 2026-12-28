@@ -14,9 +14,9 @@ const cli=realpathSync(execFileSync('npm',['exec','--yes','--package=playwright@
 if(process.env.GITHUB_ACTIONS==='true')execFileSync(process.execPath,[cli,'install','chromium'],{stdio:'inherit',timeout:240000});
 const {chromium}=await import(pathToFileURL(join(dirname(dirname(cli)),'playwright','index.mjs'))).catch(()=>import(pathToFileURL(join(dirname(cli),'index.mjs'))));
 const entry=`import React from 'react';import{createRoot}from'react-dom/client';
-import Panel from './src/ForecastVerificationPanel';import{buildForecastVerificationReport}from'./src/forecastVerification';import{verifyTwinDailyAccumulation}from'./src/twinPrecipitationPeriodEvidence';
+import{weatherTwinLocationKey}from'./src/weatherTwinLocationIdentity';import Panel from './src/ForecastVerificationPanel';import{buildForecastVerificationReport}from'./src/forecastVerification';import{verifyTwinDailyAccumulation}from'./src/twinPrecipitationPeriodEvidence';
 localStorage.setItem('mid:weather-twin:settings:v1',JSON.stringify({enabled:false,personalRecommendations:false}));
-const location={id:1,name:'Niederkassel-Rheidt · synthetischer Kontrollvergleich',latitude:50.82,longitude:7.14,timezone:'Europe/Berlin'},key='paired-qa';
+const location={id:1,name:'Niederkassel-Rheidt · synthetischer Kontrollvergleich',latitude:50.82,longitude:7.14,timezone:'Europe/Berlin',elevation:55},key=weatherTwinLocationKey(location);
 const captures=[],references=[];
 for(let i=1;i<=7;i++){
  const date='2026-10-'+String(i).padStart(2,'0'),source={id:'qa-measured',label:'Synthetische Messreferenz',kind:'measured',quality:.9};
@@ -30,7 +30,7 @@ for(let i=1;i<=7;i++){
  const prediction=(id,max,min)=>({id,label:id,max,min,precipitation:0,probability:0,probabilityKind:'daily-wet-native'});
  const predictions=[prediction('best_match',i===7?99:22,i===7?90:12)];
  if(i<=6)predictions.push({...prediction('mid_local_weighted',21,11),gust:30});
- captures.push({id:'qa-'+i,targetDate:date,issuedAt:new Date(Date.parse(date+'T10:00:00Z')-86400000).toISOString(),leadHours:24,timezone:location.timezone,predictedRegime:'wechselhaft',predictions});
+ captures.push({siteKey:key,id:'qa-'+i,targetDate:date,issuedAt:new Date(Date.parse(date+'T10:00:00Z')-86400000).toISOString(),leadHours:24,timezone:location.timezone,predictedRegime:'wechselhaft',predictions});
 }
 localStorage.setItem('mid:forecast-verification:v3:'+key,JSON.stringify({version:3,updatedAt:'2026-10-22T00:00:00Z',captures,references,observations:[]}));
 window.__qaReport=buildForecastVerificationReport(key,[],[],location);
@@ -43,10 +43,10 @@ const negativeCases=[
  ['wrong-zone',p=>({...p,timezone:'UTC'})],
  ['zero-intervals',p=>({...p,intervals:0})]
 ];
-window.__negativeReports=negativeCases.map(([name,mutate])=>{
- const testKey=key+'-'+name;
- localStorage.setItem('mid:forecast-verification:v3:'+testKey,JSON.stringify({version:3,updatedAt:'2026-10-22T00:00:00Z',captures,references:references.map(r=>({...r,precipitationEvidence:mutate(r.precipitationEvidence)})),observations:[]}));
- const report=buildForecastVerificationReport(testKey,[],[],location),best=report.models.find(m=>m.id==='best_match');
+window.__negativeReports=negativeCases.map(([name,mutate],index)=>{
+ const testLocation={...location,latitude:location.latitude+(index+1)*.001},testKey=weatherTwinLocationKey(testLocation);
+ localStorage.setItem('mid:forecast-verification:v3:'+testKey,JSON.stringify({version:3,updatedAt:'2026-10-22T00:00:00Z',captures:captures.map(c=>({...c,siteKey:testKey})),references:references.map(r=>({...r,precipitationEvidence:mutate(r.precipitationEvidence)})),observations:[]}));
+ const report=buildForecastVerificationReport(testKey,[],[],testLocation),best=report.models.find(m=>m.id==='best_match');
  return {name,rainScorable:Number.isFinite(report.rainBrier),temperatureScorable:Number.isFinite(report.temperatureMae),probabilitySamples:best?.parameterMetrics.probability?.samples??0,pairedDays:report.weightedValidationDays,pairedCases:report.weightedValidationCases};
 });
 createRoot(document.getElementById('root')).render(<main className="app"><Panel locationKey={key} location={location} days={[]} ensemble={[]} hours={[]}/></main>);`;

@@ -28,7 +28,8 @@ const equal=(name,got,want)=>{if(!Object.is(got,want))failures.push(name+': '+St
 const absent=[null,undefined,'',' ','0','12',false,true,[],[0],{},NaN,Infinity,-Infinity];
 for(const value of absent)for(const base of [10,-5,0,1013,7])equal('MOSMIX missing target',blend(base,value,.38,3),base);
 for(const [base,target,strength,cap,want] of [[10,0,.5,20,5],[0,0,.38,3,0],[-5,0,.5,3,-3.5],[10,20,.5,3,11.5],[10,-20,.5,3,8.5],[10,20,0,3,10],[10,20,NaN,3,10],[10,20,1.1,3,10],[10,20,.5,-1,10],[10,20,.5,Infinity,10],[NaN,20,.5,3,NaN]])equal('MOSMIX valid/guarded blend',blend(base,target,strength,cap),want);
-need('MOSMIX empty bundle',fusion,"const mosmix=nearestFusionHour(mosmixHours,hour.epoch);if(!mosmix||(!Number.isFinite(mosmix.temperature)&&!Number.isFinite(mosmix.dewPoint)&&!Number.isFinite(mosmix.humidity)&&!Number.isFinite(mosmix.pressure)&&!Number.isFinite(mosmix.wind)&&!Number.isFinite(mosmix.gust)))return next;");
+// Empty/missing hourly targets and the per-parameter daily fallback are executed
+// in forecast-fusion-observation-priority.test.ts; no private-control-flow marker.
 
 if(failures.length){console.error('MID MOSMIX-/Modellbündel-Fusion fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('MOSMIX bleibt korreliertes DWD-Postprocessing: Temperatur/Wind werden lokal nachkorrigiert; die stündliche Niederschlagsmenge dient ausschließlich als RR1c-Konsensanker gegen RUC-Ausreißer.');
