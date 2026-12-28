@@ -14,7 +14,9 @@ need(engine,'normalizedTrustFactor','Stationsvertrauen wird nicht zwischen Proze
 need(engine,"kind:'analysed'",'Hyperlokale/zusammengeführte Stationsanalyse ist nicht als Analyse gekennzeichnet.');
 need(engine,"id:`radar:${radar.source}`",'Radar und Stationsmessung werden nicht als getrennte Quellen archiviert.');
 need(engine,'uniqueDays<5','Lokale Modellgewichtung wird nicht anhand eindeutiger Vergleichstage freigegeben.');
-need(engine,'capPercentages(normalized','Modellgewichte werden nicht gegen Dominanz begrenzt.');
+// Dominance/group-cap behavior is executed by the required
+// test-model-skill-twin-consistency-09600.mjs, including sparse predictions.
+// A removed implementation symbol is not evidence that the cap is missing.
 need(engine,'profile?:TwinSiteProfile,timeZone?:string','Standortprofil und Zeitzone fehlen in der aktuellen lokalen Gewichtung.');
 need(engine,'settings.nowcastAssimilation&&radar','Radarbeobachtungen werden nicht über den Wetterzwilling-Schalter in den Lernkreis aufgenommen.');
 need(app,'finalizeForecastHours(twinHours,baseDisplayDays','Wetterzwilling verwendet nicht die gemeinsame zentrale Radar-/Modell-Endstufe.');
