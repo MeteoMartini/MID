@@ -100,6 +100,10 @@ export function assertBudgetBuildIdentity(identity,head,version){
 }
 export function planDraftRegression(paths, directMatches=[],{rechartsChanged=false,dependenciesChanged=false,toolchainChanged=false}={}){
  const tests=new Set(directMatches);
+ // Admission/runtime changes must execute the existing mandatory Swift host
+ // driver in Draft, before an immutable A/B container can qualify for Ready.
+ if(paths.some(path=>['tools/ci/native-inventory-recovery.mjs','tools/ci/native-recovery-authority.mjs','tools/ci/native-repair-admission.mjs','scripts/lib/native-widget-swift-runtime.mjs','scripts/test-local-site-profile-apple-widgets-0870.mjs'].includes(path)))
+  tests.add('scripts/test-local-site-profile-apple-widgets-0870.mjs');
  // Shared amount precision reaches the rendered mountain rows indirectly.
  // Textual source references alone missed this consumer before .645 Source QA.
  if(paths.some(path=>['src/MountainWeather.tsx','src/mountainDisplay.ts','src/weatherValueFormat.ts','src/precipitation.ts'].includes(path)))

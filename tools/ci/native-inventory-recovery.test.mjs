@@ -42,10 +42,43 @@ for(const [name,mutate] of [
 ])test('post-installed finalizer rejects '+name,async()=>{const f=fixture28();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
 
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {qualifyNativeRepair} from './native-repair-admission.mjs';
 import {createHash} from 'node:crypto';
 import {inventoryIncident as i,inventoryRecoveryPaths as paths,inventoryOriginalJobs,readInventoryRecoveryPin,qualifyInventoryRecovery} from './native-inventory-recovery.mjs';
 const repo={id:1305110795,full_name:'MeteoMartini/MID'},head='a'.repeat(40),tree='b'.repeat(40),synthetic='c'.repeat(40),rootSha='d'.repeat(40),blob='e'.repeat(40);
 const legacyIncident=i,legacyPaths=paths,legacyJobs=inventoryOriginalJobs;
+const pages1517Original=JSON.parse(readFileSync(new URL('./fixtures/mid-pages-1513-prebuild-original.json',import.meta.url),'utf8'));
+function fixture1517(){
+ const {incident,paths,claims,attempts}=pages1517Original;
+ const f=fixture(incident,paths,attempts[2].jobs,claims);
+ f.data['actions/runs/'+incident.installer]=structuredClone(pages1517Original.run);
+ f.data['actions/runs/'+incident.publisher]={id:incident.publisher,path:incident.publisherPath,head_sha:incident.publisherHead,event:incident.publisherEvent,conclusion:'success',status:'completed',run_attempt:1,repository:repo,head_repository:repo};
+ for(const [n,inventory] of attempts.entries())f.data['actions/runs/'+incident.installer+'/attempts/'+(n+1)+'/jobs?per_page=100']=structuredClone(inventory);
+ f.setPin=p=>f.data['contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha]=content({pagesFinalizerBaseline:p},'tools/recovery/worker-candidate-pins.json');f.setPin(f.pin);
+ return f;
+}
+test('1517 exact native git-tree prebuild incident observes all three original failed attempts without release authority',async()=>{
+ const r=await qualifyInventoryRecovery(fixture1517().options);
+ assert.equal(r.main,pages1517Original.incident.main);assert.equal(r.stable,pages1517Original.incident.stable);
+ assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);
+});
+test('1517 enters through the existing native repair dispatch only',async()=>{
+ const r=await qualifyNativeRepair(fixture1517().options);assert.equal(r.qualificationOnly,true);assert.equal(r.releaseAuthorized,false);
+});
+for(const attempt of [1,2,3])for(const field of ['missing','id','run_attempt','head_sha','conclusion','failure-phase','extra-failure','deployed','drift'])test('1517 denies attempt '+attempt+' '+field,async()=>{
+ const f=fixture1517(),key='actions/runs/52273261914/attempts/'+attempt+'/jobs?per_page=100',inventory=f.data[key],failed=inventory.jobs.find(j=>j.conclusion==='failure');
+ if(field==='missing'){inventory.jobs.pop();inventory.total_count--;}
+ if(field==='id')inventory.jobs[0].id++;
+ if(field==='run_attempt')inventory.jobs[0].run_attempt++;
+ if(field==='head_sha')inventory.jobs[0].head_sha=head;
+ if(field==='conclusion')failed.conclusion='success';
+ if(field==='failure-phase')failed.steps.find(s=>s.conclusion==='failure').name='different';
+ if(field==='extra-failure')failed.steps[0].conclusion='failure';
+ if(field==='deployed')inventory.jobs.find(j=>j.name==='Geprüften MID-Worker sicher automatisch veröffentlichen').conclusion='success';
+ if(field==='drift'){const get=f.options.get;let reads=0;f.options.get=async p=>{const value=await get(p);if(p===key&&++reads===2)value.jobs[0].id++;return value;};}
+ await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);
+});
 function content(value,path){const b=Buffer.from(JSON.stringify(value));return{type:'file',path,size:b.length,encoding:'base64',sha:createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),content:b.toString('base64')};}
 function fixture(i=legacyIncident,paths=legacyPaths,inventoryOriginalJobs=legacyJobs,profileClaims){
  const pin={schema:'mid.worker-recovery-candidate.v1',pr:i.pr,baseSha:i.main,stableSha:i.stable,headSha:head,treeSha:tree,files:paths.map(path=>({path,sha:blob}))};
@@ -356,3 +389,21 @@ for(const [name,mutate] of [
  ['failed Source',f=>f.data['actions/runs/'+c2.source].conclusion='failure'],['foreign publisher job',f=>f.data[jobsC2].jobs[0].id++],
  ['merge step success',f=>f.data[jobsC2].jobs[0].steps[1].conclusion='success'],['later failure',f=>f.data[jobsC2].jobs[0].steps[5].conclusion='failure'],['executed dispatch',f=>f.data[jobsC2].jobs[0].steps[5].conclusion='success']
 ])test('2026.12.26.2 claim-name incident rejects '+name,async()=>{const f=fixtureC2();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
+
+
+for(const attempt of [1,2,3])test('1517 binds every original ordered producer/core step for attempt '+attempt,async()=>{
+ for(const field of ['producer-empty','core-seal-success','core-receipt-success','number','name','status','removed','reordered','extra']){
+  const f=fixture1517(),inventory=f.data['actions/runs/52273261914/attempts/'+attempt+'/jobs?per_page=100'];
+  const core=inventory.jobs.find(j=>j.conclusion==='failure'),producer=inventory.jobs.find(j=>j.conclusion==='success');
+  if(field==='producer-empty')producer.steps=[];
+  if(field==='core-seal-success')core.steps.find(s=>s.name==='Echte Installer-Buildbytes versiegeln').conclusion='success';
+  if(field==='core-receipt-success')core.steps.find(s=>s.name==='Unveränderlichen Buildbeleg übertragen').conclusion='success';
+  if(field==='number')producer.steps[0].number++;
+  if(field==='name')producer.steps[0].name='other';
+  if(field==='status')producer.steps[0].status='in_progress';
+  if(field==='removed')producer.steps.pop();
+  if(field==='reordered')producer.steps.reverse();
+  if(field==='extra')producer.steps.push({...producer.steps[0],number:999});
+  await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_ORIGINAL_STEPS/,field);
+ }
+});

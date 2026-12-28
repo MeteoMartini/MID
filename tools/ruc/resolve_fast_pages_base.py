@@ -2,6 +2,7 @@
 """Resolve the immutable site artifact of the currently deployed Stable site."""
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -331,6 +332,93 @@ def verified_catalog_only_installer(api, run, job, stable_sha, source_sha, insta
     return path, inventory
 
 
+# One published, promoted baseline whose finalizer read back the preceding ref.
+# This is archive provenance only. It never grants release/retry/write authority.
+FINALIZER_BASELINE = '8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385'
+FINALIZER_SOURCE = '1312e2ab79352195700b28b01fcc636b00f60f2b'
+FINALIZER_ARCHIVE = (18026404521, 'github-pages-52237425263-2',
+                    'sha256:c4a435923355ab578ef7fceaf4abb7ff86214c4b73caecb18f8351a1ab0b4e09')
+
+
+def gh_job_log(run_id, job_id):
+    require((run_id, job_id) == (52237425263, 161544222258), 'untrusted finalizer log request')
+    # gh run view --log caches run archives locally; a second invocation would
+    # not independently observe the remote original. Job-log GET is uncached.
+    result = subprocess.run(['gh', 'api', '--method', 'GET',
+                             f'repos/{REPOSITORY}/actions/jobs/{job_id}/logs'],
+                            check=True, capture_output=True, timeout=30)
+    require(len(result.stdout) <= 8_000_000, 'finalizer log exceeds proof limit')
+    return result.stdout.decode('utf-8', errors='strict')
+
+
+def verified_finalizer_baseline(api, run, job, stable_sha, source_sha, installed):
+    if not (installed and stable_sha == FINALIZER_BASELINE and source_sha == FINALIZER_SOURCE
+            and run.get('id') == 52237425263 and job.get('id') == 161544013214):
+        return None
+    observed = []
+
+    def read(path):
+        value = api(path)
+        observed.append((path, value))
+        return value
+
+    actor = 'mid-release-bot-meteomartini[bot]'
+    require(run.get('workflow_id') == 315863138 and run.get('run_attempt') == 1
+            and run.get('path') == INSTALLER_WORKFLOW and run.get('event') == 'workflow_dispatch'
+            and run.get('status') == 'completed' and run.get('conclusion') == 'failure'
+            and run.get('head_branch') == 'main' and run.get('head_sha') == source_sha
+            and all((run.get(k) or {}).get('full_name') == REPOSITORY for k in ('repository', 'head_repository'))
+            and all((run.get(k) or {}).get('login') == actor for k in ('actor', 'triggering_actor')),
+            'untrusted published finalizer run')
+    commit = read('commits/' + stable_sha)
+    require(commit.get('sha') == stable_sha and [p.get('sha') for p in commit.get('parents', [])] == [source_sha]
+            and all((commit.get(k) or {}).get('login') == actor for k in ('author', 'committer'))
+            and (commit.get('commit') or {}).get('message', '').strip() == 'Install MID v2026.12.28.1'
+            and read(f'contents/{INSTALLER_WORKFLOW}?ref={source_sha}').get('sha') == '6f77e77abc21cdae52cba4e5836bb6e524c80a02',
+            'published finalizer lineage changed')
+    inventory = read('actions/runs/52237425263/attempts/1/jobs?per_page=100')
+    jobs = inventory.get('jobs')
+    require(isinstance(jobs, list) and inventory.get('total_count') == len(jobs) == 23,
+            'published finalizer inventory incomplete')
+    try:
+        fields = ('id', 'run_id', 'run_attempt', 'head_sha', 'status', 'name', 'conclusion')
+        projection = [[*[j[k] for k in fields], [[s['number'], s['name'], s['status'], s['conclusion']]
+                       for s in j['steps']]] for j in sorted(jobs, key=lambda j: j['id'])]
+    except (KeyError, TypeError):
+        raise ValueError('published finalizer inventory malformed') from None
+    # Hash pins ALL 23 job identities and every ordered step outcome, including
+    # successful signer/ten consumers/promotion and the sole failed readback.
+    digest = hashlib.sha256(json.dumps(projection, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
+    require(digest == '4d552031abd26c66e7961128c7ec58786c30e11990ecb6ef23f679ca2e22f1b2'
+            and sum(j == job for j in jobs) == 1, 'published finalizer job evidence changed')
+    claims = (
+        ('tags/mid-cd-claims/v2026.12.27.8/f9f2ac8ad1a5af60e3106cb67323923242559e9f731634d9bf55af1ec54fd39c',
+         '5e2370730fb2e69faab3d01583fb35c963800a95', 'ee4f96f7bc670527192136fffd8174615533ed6d', 'b93c8bede603dd7b1dbe83524f34c90db3503efe'),
+        ('tags/mid-cd-claims/installer-dispatch/48e080fe13981264d42f5b1e4bab0787ed574973c2fbfa0b542e3b524cfd4fcb',
+         '4e560b71809b8811c60b1414d1f1903076f22dee', source_sha, 'bbd3f0263c3a4345b4993df82879464c15e5a75a'),
+    )
+    for ref, sha, parent, blob in claims:
+        r, c = read('git/ref/' + ref), read('commits/' + sha)
+        verification = (c.get('commit') or {}).get('verification') or {}
+        require(r.get('ref') == 'refs/' + ref and r.get('object') == {
+                    'type': 'commit', 'sha': sha, 'url': f'https://api.github.com/repos/{REPOSITORY}/git/commits/{sha}'}
+                and c.get('sha') == sha and [p.get('sha') for p in c.get('parents', [])] == [parent]
+                and (c.get('author') or {}).get('login') == actor
+                and (c.get('author') or {}).get('id') == 333327823
+                and (c.get('author') or {}).get('type') == 'Bot'
+                and verification.get('verified') is True and verification.get('reason') == 'valid'
+                and len(c.get('files', [])) == 1 and c['files'][0].get('filename') == '.mid/cd-claim.json'
+                and c['files'][0].get('sha') == blob, 'published finalizer signed claim changed')
+    log = gh_job_log(52237425263, 161544222258)
+    lines = (
+        '2026-12-28T06:24:38.6148469Z mid-stable wurde ohne Force auf ' + stable_sha + ' fast-forward-promoviert.',
+        '2026-12-28T06:24:38.8275230Z ##[error]mid-stable zeigt auf ee4f96f7bc670527192136fffd8174615533ed6d statt auf den geprüften Release ' + stable_sha + '.',
+    )
+    require(isinstance(log, str) and len(log) <= 8_000_000 and all(log.count(line) == 1 for line in lines)
+            and log.index(lines[0]) < log.index(lines[1]), 'published finalizer original log changed')
+    return observed, log
+
+
 def resolve_installer_pages(expected_stable, api=gh_api, *, pending_release=None, environment=None,
                             verify_inactive=None, verify_historical=None):
     """Accept only the verified installer, Fast deployment, or verified Fast rollback."""
@@ -540,13 +628,14 @@ def resolve_installer_pages(expected_stable, api=gh_api, *, pending_release=None
                 'historical Pages job missing or ambiguous')
 
     passed = {step['name'] for step in job['steps'] if step['conclusion'] == 'success'}
-    catalog_receipt = mid693_receipt = None
+    catalog_receipt = mid693_receipt = finalizer_receipt = None
     if run['path'] == '.github/workflows/install-mid.yml':
+        finalizer_receipt = verified_finalizer_baseline(api, run, job, expected_stable, source, installed)
         if run['conclusion'] == 'failure' and pinned_receipts is None:
             mid693_receipt = verified_mid693_baseline(api, run, job, expected_stable, source, installed)
             catalog_receipt = mid693_receipt or verified_catalog_only_installer(
                 api, run, job, expected_stable, source, installed)
-        require(run['head_sha'] == source and (run['conclusion'] == 'success' or catalog_receipt is not None or pinned_receipts is not None)
+        require(run['head_sha'] == source and (run['conclusion'] == 'success' or catalog_receipt is not None or pinned_receipts is not None or finalizer_receipt is not None)
                 and job['conclusion'] == 'success'
                 and any(re.fullmatch(r'GitHub-Pages-Deployment · Versuch [1-3]', step) for step in passed),
                 'Pages deployment job or installer attempt does not match')
@@ -592,6 +681,8 @@ def resolve_installer_pages(expected_stable, api=gh_api, *, pending_release=None
     require(not archive['expired'] and DIGEST.fullmatch(archive.get('digest') or ''),
             'Stable Pages artifact is expired or has no immutable digest')
     require(mid693_receipt is None or is_mid693_archive(archive), 'pinned published baseline archive changed')
+    require(finalizer_receipt is None or (archive.get('id'), archive.get('name'), archive.get('digest')) == FINALIZER_ARCHIVE,
+            'published finalizer archive changed')
     identity = {
         'deployment_id': deployment['id'],
         'run_id': run_id,
@@ -600,11 +691,11 @@ def resolve_installer_pages(expected_stable, api=gh_api, *, pending_release=None
         'source_sha': run['head_sha'],
         'stable_sha': expected_stable,
     }
-    if inactive_candidate or historical_job:
+    if inactive_candidate or historical_job or finalizer_receipt is not None:
         # A historical-only RUC proof must not admit an inactive deployment.
         proof = (verify_inactive if inactive_candidate or verify_historical is None
                  else verify_historical)
-        require(proof(identity) is True,
+        require(callable(proof) and proof(identity) is True,
                 'Pages archive does not match the public site')
     for path, expected in reversed(observed_statuses):
         require(api(path) == expected, 'Pages deployment status changed during scan')
@@ -631,6 +722,16 @@ def resolve_installer_pages(expected_stable, api=gh_api, *, pending_release=None
         require(api('git/ref/heads/mid-stable')['object']['sha'] == expected_stable
                 and api('git/ref/heads/main')['object']['sha'] == expected_main,
                 'main/Stable lineage changed during catalog-only proof')
+    if finalizer_receipt is not None:
+        observed, log = finalizer_receipt
+        require(all(api(path) == value for path, value in reversed(observed))
+                and api(f'actions/runs/{run_id}') == run and api(f'actions/jobs/{job_id}') == job
+                and api(f'actions/runs/{run_id}/artifacts?per_page=100') == inventory
+                and gh_job_log(52237425263, 161544222258) == log,
+                'published finalizer evidence changed during public proof')
+        require(api('git/ref/heads/mid-stable')['object']['sha'] == expected_stable
+                and api('git/ref/heads/main')['object']['sha'] == expected_main,
+                'main/Stable lineage changed during finalizer public proof')
     return identity
 
 
