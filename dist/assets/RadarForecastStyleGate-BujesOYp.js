@@ -1,1 +1,0 @@
-/* empty css                                 */import{r as e}from"./ReactVendor-kYvn4DVZ.js";var t=e();function n({children:e}){return t.jsx(t.Fragment,{children:e})}export{n as default};

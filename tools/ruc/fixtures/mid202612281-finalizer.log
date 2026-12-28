@@ -1,2 +1,0 @@
-2026-12-28T06:24:38.6148469Z mid-stable wurde ohne Force auf 8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385 fast-forward-promoviert.
-2026-12-28T06:24:38.8275230Z ##[error]mid-stable zeigt auf ee4f96f7bc670527192136fffd8174615533ed6d statt auf den geprüften Release 8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385.
