@@ -56,3 +56,44 @@ Stable und Katalog bleiben vor Veröffentlichung erforderlich. Ein echter
 nativer Nachtlauf bei Main/Stable-Divergenz ist noch nicht beobachtet;
 lokale Fixtures sind keine solche Betriebsabnahme. Physische Geräte,
 WidgetKit und VoiceOver sind durch diese CI-Korrektur nicht abgenommen.
+
+## Vor-Merge-Stopp durch Metadatenänderung während der Abnahme
+
+Der erste Source-Head `c9fa65afefb85ee03911216829ac7a5ec7e71d5d` /
+Tree `c411992a71fa3337d33763a788b246862d8edca2` bestand die vollständige
+Browserrevision `52379670817/1`, Unit/Draft `52379668627/1`, alle 25 Jobs der
+vollständigen A/B-Qualifikation `52379668780/1` und das formale Source-Gate
+`52384308631/1`. Der Bot `52385515410/1`, Originaljob `162036610279`,
+stoppte am 28.12.2026 um 21:07:41Z mit `MID_PREMERGE_AB_FINAL_DRIFT`.
+Der unveränderte Guard hat vor der Source-Reservierung korrekt angehalten.
+
+Das erste originale Fan-in-Inventar um 21:06:21Z enthält elf Läufe. Zwischen
+initialer A/B-Inventarprüfung (21:06:42Z) und abschließender Prüfung
+(21:07:41Z) korrigierte LC2.56 den PR-Text, um ein vorzeitiges automatisches
+Schließen des Issues beim Merge zu verhindern. Daraus entstand der neue
+headgebundene Intake-Lauf `52385763543` um 21:07:20Z. Der bestehende
+`runInventory` bindet auch IDs solcher geskippten Intake-Läufe; das zusätzliche
+Original erklärt damit die Inventarabweichung. Die vollständigen privaten
+ersten/letzten Rohantworten des Validators wurden im Originaljob nicht
+gespeichert; es wird kein davon unabhängiger zusätzlicher Payloadvergleich
+behauptet. Die ursprünglichen Zeitmarken und der rote Lauf bleiben erhalten.
+
+Die PR-Textänderung während der laufenden Abnahme war vermeidbar. Die
+Auto-Close-Formulierung ist bereits entfernt. Die ergänzte Bedienregel im
+bestehenden Release-Runbook verlangt, PR-Metadaten vor der abschließenden
+Qualifikation fertigzustellen und während der Merge-Abnahme einzufrieren.
+Der Guard, seine vollständige Inventarbindung, fünf geschützte Planner und
+alle Sicherheits-/Test-/Zeitbudgets bleiben unverändert.
+
+Bei der unabhängigen Nachlese: Main und Stable unverändert `57bc54…`, PR
+offen/ungemergt; der aus promoviertem `claimIdentity` exakt berechnete
+Source-Claim `refs/tags/mid-cd-claims/v2026.12.28.4/`
+`e9c5881f79b0dc2ab76f8cc695de4beaad18a77f48cfde5cc21d9b32adbac70a`
+liefert tatsächlich HTTP404. Der frühere Ready-Claim bleibt verbraucht.
+Kein Installer wurde aus diesem fehlgeschlagenen Botlauf gestartet.
+
+Fortsetzung ausschließlich im selben bereits Ready gesetzten PR mit einem
+Fast-forward, der diese konkrete operative Korrektur enthält, und frischen
+vollständigen Source-/A/B-/Signer-/Consumer-/Produktionsgates. Keine neue
+Queue-/Ready-/Produceraktion, kein Retry des alten Source-/Publisherlaufs,
+keine Claim-Erstattung, kein Recovery-Root und keine Freigabeübertragung.

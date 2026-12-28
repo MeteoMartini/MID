@@ -9,7 +9,8 @@
   "internal": [
     "Der ShortTerm-Browserprüfer unterscheidet im bestehenden lesenden Revisionsjob den aufgelösten Stable-Checkout vom auslösenden Main-Event (#1522).",
     "Repository, Event, Workflow, Run/Attempt, qualifizierte Laufzeit und exakter Checkout bleiben gebunden; Source-, Installer-, Signatur-, Wiederverwendungs- und Releaseautorität werden nicht erweitert.",
-    "Zwei Produktions-/Testpfade, ein Belegdokument und Target/Notes; keine Änderung an Workflows, fünf geschützten Planern, Wetterlogik oder Datenautoritäten."
+    "Zwei Prüfpfade, Beleg und bestehendes Release-Runbook sowie Target/Notes; keine Änderung an Workflows, fünf geschützten Planern, Wetterlogik oder Datenautoritäten.",
+    "Vor-Merge-Inventardrift durch eine nachträgliche PR-Textkorrektur dokumentiert; Metadaten vor kombinierter Qualifikation abschließen, vollständige Drift-Sperre erhalten."
   ],
   "sourceOfTruth": [
     "Stable 57bc54abe0d80b55c4af5c1caf6a80b52061a14a / d34da5b1c11bed19ce1648fa60fae03523939b1f, 2026.12.28.4.",
