@@ -63,15 +63,38 @@ export async function readShortTermBrowserIdentity({root=fileURLToPath(new URL('
   assert.deepEqual(parents,[pr.base.sha,sourceHead],'Synthetic merge must bind exactly the event base and source head');
   return observed(sourceHead,eventSha,'github-pr-synthetic-merge','pull_request');
  }
- assert.equal(head,eventSha,'Non-PR browser checkout must equal the event commit');
+ const revision=env.GITHUB_JOB==='revision_regressions'&&['schedule','workflow_dispatch'].includes(env.GITHUB_EVENT_NAME);
+ const revisionObservation=()=>{
+  // This read-only workflow resolves released Stable independently before
+  // checkout. Preserve the triggering Main identity rather than relabelling it
+  // or accepting arbitrary HEAD_SHA overrides. This is local consistency only;
+  // signatures and independent consumers still decide evidence authority.
+  assert.match(env.MID_EXPECTED_SOURCE_SHA??'',sha,'Revision requires the resolved source SHA');
+  assert.equal(head,env.MID_EXPECTED_SOURCE_SHA,'Revision checkout must equal the resolved source SHA');
+  assert.equal(env.MID_BROWSER_RUNTIME_PROFILE,'qualified-immutable-v1','Revision requires the qualified browser runtime');
+  assert.match(env.GITHUB_RUN_ID??'',/^[1-9][0-9]*$/,'Revision requires a native run ID');
+  assert.match(env.GITHUB_RUN_ATTEMPT??'',/^[1-9][0-9]*$/,'Revision requires a native attempt');
+  assert.equal(env.GITHUB_WORKFLOW_REF,`MeteoMartini/MID/.github/workflows/mid-code-revision.yml@${env.GITHUB_REF}`,'Revision requires its exact native workflow ref');
+  assert.equal(env.GITHUB_WORKFLOW_SHA,eventSha,'Revision workflow must equal its event commit');
+  const result=observed(head,eventSha,'github-revision-stable-checkout',env.GITHUB_EVENT_NAME);
+  result.provenance.revision={expectedSourceSha:head,runId:env.GITHUB_RUN_ID,runAttempt:env.GITHUB_RUN_ATTEMPT,job:env.GITHUB_JOB,workflowRef:env.GITHUB_WORKFLOW_REF,workflowSha:env.GITHUB_WORKFLOW_SHA};
+  return result;
+ };
+ if(!revision)assert.equal(head,eventSha,'Non-PR browser checkout must equal the event commit');
  if(env.GITHUB_EVENT_NAME==='schedule'){
   assert.equal(env.GITHUB_REF,'refs/heads/main','Scheduled browser evidence requires the native main ref');
   assert.ok(typeof event.schedule==='string'&&event.schedule.trim().length>0&&Buffer.byteLength(event.schedule)<=256,'Scheduled browser evidence requires a nonempty bounded cron payload');
+  if(revision)return revisionObservation();
   return observed(head,eventSha,'github-scheduled-checkout','schedule');
  }
  if(env.GITHUB_EVENT_NAME==='workflow_dispatch'){
   assert.match(env.GITHUB_REF??'',/^refs\/(?:heads|tags)\/.+/,'Dispatch requires its native Git ref');
   assert.ok(event.ref===env.GITHUB_REF||event.ref===env.GITHUB_REF.replace(/^refs\/(?:heads|tags)\//,''),'Dispatch payload and native ref must agree');
+  if(revision){
+   assert.ok(['ci','nightly','all'].includes(event.inputs?.task),'Revision requires a regression task');
+   assert.deepEqual(Object.keys(event.inputs).sort(),['task'],'Revision inputs must not alias installer identities');
+   return revisionObservation();
+  }
   for(const key of ['expected_event_sha','expected_package_sha'])if(event.inputs?.[key])assert.equal(event.inputs[key],head,'Installer input must bind the checked-out event commit');
   return observed(head,eventSha,'github-dispatch-checkout','workflow_dispatch');
  }

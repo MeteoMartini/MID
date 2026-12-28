@@ -1,3 +1,9 @@
+# MID v2026.12.28.5 · Nächtliche Prüfung des veröffentlichten Stands
+
+- Stable 57bc54abe0d80b55c4af5c1caf6a80b52061a14a / d34da5b1c11bed19ce1648fa60fae03523939b1f, 2026.12.28.4.
+- Original-Nachtlauf 52287223859/1, Resolverjob 161701628848, fehlgeschlagener Corejob 161701720491.
+- docs/evidence/MID_REVISION_STABLE_IDENTITY_2026_12_28.md
+
 # MID v2026.12.28.4 · Amtliche Warnungen passend zum Standort
 
 - Donor #1531 f03040e909bd31bbe89350d121b49503d5fb9d19 / ca8e176bb70c1573dc4f6e97659c0c5b4e13a1b1.

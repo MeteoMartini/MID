@@ -1,3 +1,7 @@
+# MID v2026.12.28.5
+
+- Die nächtliche Qualitätsprüfung kann den veröffentlichten MID-Stand auch prüfen, während die nächste Version noch vorbereitet wird.
+
 # MID v2026.12.28.4
 
 - DWD-Warnungen werden anhand des tatsächlichen amtlichen Warngebiets dem Standort zugeordnet. Benachbarte Warngebiete werden nicht allein wegen ihres umschließenden Rechtecks angezeigt.

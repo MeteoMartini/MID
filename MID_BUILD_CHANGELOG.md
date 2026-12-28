@@ -1,3 +1,10 @@
+## MID v2026.12.28.5 · 2026-12-28 · Nächtliche Prüfung des veröffentlichten Stands
+
+- Der ShortTerm-Browserprüfer unterscheidet im bestehenden lesenden Revisionsjob den aufgelösten Stable-Checkout vom auslösenden Main-Event (#1522).
+- Repository, Event, Workflow, Run/Attempt, qualifizierte Laufzeit und exakter Checkout bleiben gebunden; Source-, Installer-, Signatur-, Wiederverwendungs- und Releaseautorität werden nicht erweitert.
+- Zwei Prüfpfade, Beleg und bestehendes Release-Runbook sowie Target/Notes; keine Änderung an Workflows, fünf geschützten Planern, Wetterlogik oder Datenautoritäten.
+- Vor-Merge-Inventardrift durch eine nachträgliche PR-Textkorrektur dokumentiert; Metadaten vor kombinierter Qualifikation abschließen, vollständige Drift-Sperre erhalten.
+
 ## MID v2026.12.28.4 · 2026-12-28 · Amtliche Warnungen passend zum Standort
 
 - Vier geprüfte DWD-Diffs #1531, WORKER_VERSION .3 erhalten; gemeinsame CAP-, MeteoAlarm- und Luftfahrthelferschnittstellen unverändert.
