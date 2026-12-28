@@ -660,3 +660,32 @@ test('Pages finalizer baseline requires each of three exact original prebuild fa
  await assert.rejects(nativeRecoveryPlan(api,f.m,{},f.pr,{},{pinned:f.p,load:async()=>{loads++;}}),/PAGES_FINALIZER_BASELINE_LOG/);
  assert.deepEqual(ids,[161655350174,161655956230,161656335403]);assert.equal(reads,0);assert.equal(loads,0);
 });
+
+
+const logCaptureManifest={operation:'recover',pr:1523,baseSha:'e043507bd23d406e434c60f9132b6800a0d70e0a',headSha:head,sourceRunId:999,failedBotRunId:52290237972};
+const logCaptureLogs=["2026-12-28T12:12:23.7859099Z subprocess.CalledProcessError: Command '['gh', 'api', '--method', 'GET', 'repos/MeteoMartini/MID/actions/jobs/161544222258/logs']' returned non-zero exit status 1.\n", "2026-12-28T12:13:15.3687905Z subprocess.CalledProcessError: Command '['gh', 'api', '--method', 'GET', 'repos/MeteoMartini/MID/actions/jobs/161544222258/logs']' returned non-zero exit status 1.\n", "2026-12-28T12:14:05.2037170Z subprocess.CalledProcessError: Command '['gh', 'api', '--method', 'GET', 'repos/MeteoMartini/MID/actions/jobs/161544222258/logs']' returned non-zero exit status 1.\n"];
+function logCaptureRootFixture(){
+ const m=logCaptureManifest,files=Array.from({length:11},(_,n)=>({path:'tools/log-capture'+n+'.mjs',sha:String(n%10).repeat(40)}));
+ const p={schema:'mid.worker-recovery-candidate.v1',pr:1523,baseSha:m.baseSha,stableSha:'8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385',headSha:m.headSha,treeSha:tree,files};
+ const pr={number:1523,state:'open',merged:false,draft:false,changed_files:11,head:{sha:m.headSha,ref:'codex/v2026.12.28.2-pages-log-capture-recovery',repo:own},base:{sha:m.baseSha,ref:'main',repo:own}};
+ return {m,p,pr,rows:files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}))};
+}
+test('1523 log capture recovery requires exactly11 owner-pinned paths at the second unpromoted Main',()=>{
+ const {m,p,pr,rows}=logCaptureRootFixture();assert.equal(nativeIncident(m,p.stableSha),true);assert.equal(nativeIncident(m,m.baseSha),false);assert.equal(validateNativeCandidatePins(m,pr,rows,p),p);
+ for(const patch of [{headSha:stable},{stableSha:m.baseSha},{baseSha:p.stableSha},{files:p.files.slice(1)},{treeSha:'bad'}])assert.throws(()=>validateNativeCandidatePins(m,pr,rows,{...p,...patch}));
+ for(const patch of [{draft:true},{changed_files:12},{base:{...pr.base,sha:p.stableSha}},{head:{...pr.head,ref:'codex/other'}}])assert.throws(()=>validateNativeCandidatePins(m,{...pr,...patch},rows,p));
+ assert.throws(()=>validateNativeCandidatePins(m,pr,[{...rows[0],sha:stable},...rows.slice(1)],p));assert.equal(rootContext.workerSourceWorkflowBlob(m,m.headSha),'802c19a720785739e823c875705d2c55d6280572');
+});
+test('1523 requires the consumed original Root publisher and a fresh Source proof',()=>{
+ const m=logCaptureManifest,run={id:52290237972,run_attempt:1,path:'.github/workflows/release-train-preflight.yml',head_sha:'8b6da63bbb547a4660e4fd741428545db850cc17',head_branch:'chatgpt/v0.9.85.562-protected-recovery',event:'workflow_dispatch',status:'completed',conclusion:'success',repository:own,head_repository:own};
+ assert.equal(verifyWorkerIncidentPublisher(m,run).failedInstallerRunId,52292225980);
+ for(const patch of [{run_attempt:2},{conclusion:'failure'},{head_sha:m.baseSha},{head_branch:'main'},{event:'workflow_run'},{path:'.github/workflows/agent-source-release.yml'}])assert.throws(()=>verifyWorkerIncidentPublisher(m,{...run,...patch}));
+ assert.throws(()=>verifyWorkerIncidentPublisher({...m,sourceRunId:52288494522},run));
+});
+test('1523 requires three exact original capture failures before candidate import',async()=>{
+ const verify=(...logs)=>rootContext.verifyPagesLogCaptureLogs(...logs);
+ assert.deepEqual(verify(...logCaptureLogs),{originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false});
+ for(const logs of [[...logCaptureLogs].reverse(),logCaptureLogs.slice(0,2),[logCaptureLogs[0],logCaptureLogs[0],logCaptureLogs[2]],['',...logCaptureLogs.slice(1)],[logCaptureLogs[0]+logCaptureLogs[0],...logCaptureLogs.slice(1)],[logCaptureLogs[0],null,logCaptureLogs[2]],[logCaptureLogs[0],logCaptureLogs[1].replace('exit status 1','exit status 2'),logCaptureLogs[2]],['x'.repeat(4*1024*1024)+logCaptureLogs[0],...logCaptureLogs.slice(1)]])assert.throws(()=>verify(...logs),/PAGES_LOG_CAPTURE_LOG/);
+ const f=logCaptureRootFixture();let reads=0,loads=0;const ids=[],api=async()=>{reads++;throw Error('must not read');};api.readBotLog=async id=>{ids.push(id);return 'other';};
+ await assert.rejects(nativeRecoveryPlan(api,f.m,{},f.pr,{},{pinned:f.p,load:async()=>{loads++;}}),/PAGES_LOG_CAPTURE_LOG/);assert.deepEqual(ids,[161718546102,161719017244,161719506194]);assert.equal(reads,0);assert.equal(loads,0);
+});
