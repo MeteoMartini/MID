@@ -542,15 +542,32 @@ test('1523 real client rejects excess first-phase cost before the first POST or 
  assert.equal(calls.length,94);assert.ok(calls.every(m=>m==='GET'));
 });
 
-test('1523 forwards the same first-observed AB inventory into every actual native re-inspection',async()=>{
- const m={operation:'recover',pr:1523,headSha:sha('a'),baseSha:'e043507bd23d406e434c60f9132b6800a0d70e0a',sourceRunId:100,failedBotRunId:52290237972};
+for(const [pr,baseSha,failedBotRunId,branch,publisherHead] of [
+ [1523,'e043507bd23d406e434c60f9132b6800a0d70e0a',52290237972,'codex/v2026.12.28.2-pages-log-capture-recovery','8b6da63bbb547a4660e4fd741428545db850cc17'],
+ [1526,'a9a198a92b26805a2a0a9db2a6ba6a344ee03097',52314472699,'codex/v2026.12.28.2-pages-web-proof-recovery','31e084e20891530c8802b0a55bb00f2a57334185']
+])test(pr+' forwards the same first-observed AB inventory into every actual native re-inspection',async()=>{
+ const m={operation:'recover',pr,headSha:sha('a'),baseSha,sourceRunId:100,failedBotRunId};
  const f=fixture((p,pr)=>{
-  pr.head.ref='codex/v2026.12.28.2-pages-log-capture-recovery';
+  pr.head.ref=branch;
   p['repos/'+REPO+'/branches/mid-stable'].commit.sha='8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385';
   p['repos/'+REPO+'/rulesets/28641040']={id:28641040,name:'MID Protected Recovery Root',source:REPO,source_type:'Repository',target:'branch',enforcement:'active',conditions:{ref_name:{exclude:[],include:['refs/heads/'+ROOT]}},rules:[{type:'update'},{type:'deletion'},{type:'non_fast_forward'}],bypass_actors:[{actor_id:75040651,actor_type:'User',bypass_mode:'always'}],created_at:'2026-12-03T08:36:14.553Z',updated_at:'2026-12-03T08:36:14.597Z'};
   for(const ref of [m.headSha,m.baseSha])p['repos/'+REPO+'/contents/.github/workflows/chatgpt-pr-gate.yml?ref='+ref].sha='802c19a720785739e823c875705d2c55d6280572';
-  p['repos/'+REPO+'/actions/runs/'+m.failedBotRunId]={id:m.failedBotRunId,run_attempt:1,path:'.github/workflows/release-train-preflight.yml',head_sha:'8b6da63bbb547a4660e4fd741428545db850cc17',head_branch:ROOT,event:'workflow_dispatch',status:'completed',conclusion:'success',repository:own,head_repository:own};
+  p['repos/'+REPO+'/actions/runs/'+m.failedBotRunId]={id:m.failedBotRunId,run_attempt:1,path:'.github/workflows/release-train-preflight.yml',head_sha:publisherHead,head_branch:ROOT,event:'workflow_dispatch',status:'completed',conclusion:'success',repository:own,head_repository:own};
  },'success',m);
  const expected={abRunId:200,abAttempt:2,supersededRuns:[[190,1]]};let calls=0;
  await preflight(f.api,m,h,{signerExpected:expected,workerPlan:async(...args)=>{calls++;assert.deepEqual(args[5],{signerExpected:expected});return {sourceAttempt:1}}});assert.equal(calls,1);
+});
+
+function pagesWebBudgetPlan(n=0){const p=logCaptureBudgetPlan(n),old=p.native.logCaptureProof;delete p.native.logCaptureProof;p.native.pagesWebProof={...old,schema:'mid.pages-web-proof-paired-boundary.v1',readCount:50};return p;}
+test('1526 admits complete25-read pairs within the same475 whole-path budget',()=>{
+ const b=captureBudget.PAGES_WEB_PROOF_RECOVERY_REQUEST_BUDGET;assert.equal(b.limit,475);assert.equal(captureBudget.pagesWebProofPreflightBound(pagesWebBudgetPlan()),95);assert.equal(captureBudget.pagesWebProofPreflightBound(pagesWebBudgetPlan(7)),123);assert.equal(3*123+b.between+b.afterMergeBoundary,445);
+ let needed=0;const api={requestCount:()=>123,requireRemaining:n=>{needed=n;assert.ok(123+n<=475)}};
+ const r=captureBudget.assertPagesWebProofPreflightBudget(api,pagesWebBudgetPlan(7));assert.equal(needed,322);assert.equal(r.writeAuthorized,false);assert.throws(()=>captureBudget.pagesWebProofPreflightBound(pagesWebBudgetPlan(8)),/PAGES_WEB_PROOF_AB_INVENTORY/);
+ assert.throws(()=>captureBudget.pagesWebProofPreflightBound(logCaptureBudgetPlan()),/PAGES_WEB_PROOF_AB_INVENTORY/);
+});
+test('1526 rejects exhausted budget before Sourceclaim, reservation or dispatch',async()=>{
+ const calls=[],api=client('fixture-token-only',async(url,o)=>{calls.push(o.method);const r=new Response('{}',{headers:{'content-type':'application/json'}});Object.defineProperty(r,'url',{value:url});return r},undefined,{nativeRecovery:true});
+ for(let k=0;k<96;k++)await api('GET','repos/MeteoMartini/MID');
+ const m={operation:'recover',pr:1526,baseSha:'a9a198a92b26805a2a0a9db2a6ba6a344ee03097',headSha:sha('a'),sourceRunId:999,failedBotRunId:52314472699};
+ await assert.rejects(recover(api,m,{},[],{inspect:async()=>pagesWebBudgetPlan(),reserveSource:()=>assert.fail('no Sourceclaim'),dispatchSource:()=>assert.fail('no dispatch')}),/REQUEST_BUDGET/);assert.equal(calls.length,96);assert.ok(calls.every(m=>m==='GET'));
 });

@@ -262,7 +262,7 @@ export async function preflight(api,m,host,{readOnlyObservation=false,signerExpe
  if(!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_HEAD_SHA: '+m.headSha+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*PR_NUMBER: '+m.pr+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_SOURCE_BASE_SHA: '+m.baseSha+'\\r?(?:\\n|$)').test(clean)||!clean.includes(consumed?'MID_MERGE_OUTCOME_UNVERIFIED':worker?'MID_REVIEW_INSTALLER_PROFILE_UNRECOGNIZED':native?'MID_REVIEW_SOURCE_DRIFT':predeploy?'MID_PREMERGE_AB_SNAPSHOT':'MID_SOURCE_CLAIM_MID_CLAIM_POLICY_UNVERIFIED'))fail('BOT_ASSOCIATION');
  }
  const consumedEvidence=consumed?await consumedSourcePlan(api,m,host,pr,synthetic):null;
- const nativeEvidence=native?{...await (worker?workerPlan:nativeRecoveryPlan)(api,m,host,pr,synthetic,...(signerQualificationScope(m)||m.pr===1523?[{signerExpected}]:[])),sourceAttempt:sourceRun.run_attempt}:null;
+ const nativeEvidence=native?{...await (worker?workerPlan:nativeRecoveryPlan)(api,m,host,pr,synthetic,...(signerQualificationScope(m)||[1523,1526].includes(m.pr)?[{signerExpected}]:[])),sourceAttempt:sourceRun.run_attempt}:null;
  return{treeSha:synthetic.tree.sha,syntheticSha:synthetic.sha,baseSha:m.baseSha,...(predeployEvidence?{predeploy:predeployEvidence}:{}),...(nativeEvidence?{native:nativeEvidence}:{}),...(consumedEvidence?{consumedSource:consumedEvidence}:{})};
 }
 // Reconcile only the PR summary after ONE merge PUT. Incomplete native
@@ -387,26 +387,46 @@ export async function guardSignerRecoveryClaims(api,m,host,plan){
 // Per inspection: 87 nominal + 6 existing PR settling reads + 4 per prior A/B.
 // Between inspections: 11; merge/dispatch/readback: at most65. No cap increase.
 export const LOG_CAPTURE_RECOVERY_REQUEST_BUDGET=Object.freeze({limit:475,basePreflight:93,maxSuperseded:7,perSuperseded:4,between:11,afterMergeBoundary:65});
+// #1526 has one additional authenticated ancestor in each boundary: +2 per preflight.
+export const PAGES_WEB_PROOF_RECOVERY_REQUEST_BUDGET=Object.freeze({...LOG_CAPTURE_RECOVERY_REQUEST_BUDGET,basePreflight:95});
 export function logCapturePreflightBound(plan){
- const b=LOG_CAPTURE_RECOVERY_REQUEST_BUDGET,p=plan?.native?.logCaptureProof,n=p?.supersededRuns;
- if(p?.schema!=='mid.pages-log-capture-paired-boundary.v1'||p.rootSha!==plan.native.rootSha||p.readCount!==48||typeof p.observationSha256!=='string'||!/^[a-f0-9]{64}$/.test(p.observationSha256)||p.releaseAuthorized!==false||p.writeAuthorized!==false||!Array.isArray(n)||n.length>b.maxSuperseded||new Set(n.map(x=>x?.[0])).size!==n.length||n.some(x=>!Array.isArray(x)||x.length!==2||!x.every(positive)||x[1]>20)||!positive(plan.native.abRunId)||!positive(plan.native.abAttempt)||n.some(x=>x[0]===plan.native.abRunId))fail('LOG_CAPTURE_AB_INVENTORY');
+ return pairedPagesPreflightBound(plan,LOG_CAPTURE_RECOVERY_REQUEST_BUDGET,plan?.native?.logCaptureProof,'mid.pages-log-capture-paired-boundary.v1',48,'LOG_CAPTURE');
+}
+export function pagesWebProofPreflightBound(plan){
+ return pairedPagesPreflightBound(plan,PAGES_WEB_PROOF_RECOVERY_REQUEST_BUDGET,plan?.native?.pagesWebProof,'mid.pages-web-proof-paired-boundary.v1',50,'PAGES_WEB_PROOF');
+}
+function pairedPagesPreflightBound(plan,b,p,schema,readCount,error){
+ const n=p?.supersededRuns;
+ if(p?.schema!==schema||p.rootSha!==plan.native.rootSha||p.readCount!==readCount||typeof p.observationSha256!=='string'||!/^[a-f0-9]{64}$/.test(p.observationSha256)||p.releaseAuthorized!==false||p.writeAuthorized!==false||!Array.isArray(n)||n.length>b.maxSuperseded||new Set(n.map(x=>x?.[0])).size!==n.length||n.some(x=>!Array.isArray(x)||x.length!==2||!x.every(positive)||x[1]>20)||!positive(plan.native.abRunId)||!positive(plan.native.abAttempt)||n.some(x=>x[0]===plan.native.abRunId))fail(error+'_AB_INVENTORY');
  return b.basePreflight+b.perSuperseded*n.length;
 }
 export function assertLogCapturePreflightBudget(api,plan,{approvalReadPending=false}={}){
- const b=LOG_CAPTURE_RECOVERY_REQUEST_BUDGET,bound=logCapturePreflightBound(plan),pending=approvalReadPending?1:0;
+ return assertPairedPagesBudget(api,LOG_CAPTURE_RECOVERY_REQUEST_BUDGET,logCapturePreflightBound(plan),approvalReadPending);
+}
+export function assertPagesWebProofPreflightBudget(api,plan,{approvalReadPending=false}={}){
+ return assertPairedPagesBudget(api,PAGES_WEB_PROOF_RECOVERY_REQUEST_BUDGET,pagesWebProofPreflightBound(plan),approvalReadPending);
+}
+function assertPairedPagesBudget(api,b,bound,approvalReadPending){
+ const pending=approvalReadPending?1:0;
  if(typeof api?.requestCount!=='function'||typeof api?.requireRemaining!=='function')fail('REQUEST_BUDGET_UNAVAILABLE');
  const count=api.requestCount();if(!Number.isSafeInteger(count)||count<0||count+pending>bound)fail('REQUEST_BUDGET');
  const needed=pending+2*bound+b.between+b.afterMergeBoundary;api.requireRemaining(needed);
  return {observedRequests:count,requiredRemaining:needed,writeAuthorized:false};
 }
+function pairedPagesGuard(m){
+ if(!workerIncident(m))return null;
+ if(m.pr===1523)return {budget:LOG_CAPTURE_RECOVERY_REQUEST_BUDGET,bound:logCapturePreflightBound,assert:assertLogCapturePreflightBudget,key:'logCaptureProof',diagnostic:'log-capture-root'};
+ if(m.pr===1526)return {budget:PAGES_WEB_PROOF_RECOVERY_REQUEST_BUDGET,bound:pagesWebProofPreflightBound,assert:assertPagesWebProofPreflightBudget,key:'pagesWebProof',diagnostic:'pages-web-proof-root'};
+ return null;
+}
 export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSource=(...args)=>(workerIncident(args[1])?reserveWorkerSource:reserveNativeSource)(...args),dispatchSource=(...args)=>(workerIncident(args[1])?dispatchWorkerRecovery:dispatchNativeRecovery)(...args),dispatchConsumed=dispatchConsumedSource}={}){
  requireSignerPinBeforeMutation(m);
  const plan=await inspect(api,m,host);if(m.operation!=='recover')fail('OPERATION');
  const browser=m.pr===1207&&workerIncident(m);
- const signer=signerQualificationScope(m),logCapture=m.pr===1523&&workerIncident(m);
- if(logCapture)assertLogCapturePreflightBudget(api,plan);
+ const signer=signerQualificationScope(m),pages=pairedPagesGuard(m);
+ if(pages)pages.assert(api,plan);
  if(signer)await guardSignerRecoveryClaims(api,m,host,plan);
- const signerExpected=signer||logCapture?{abRunId:plan.native.abRunId,abAttempt:plan.native.abAttempt,supersededRuns:(logCapture?plan.native.logCaptureProof:plan.native.signerProof).supersededRuns}:undefined;
+ const signerExpected=signer||pages?{abRunId:plan.native.abRunId,abAttempt:plan.native.abAttempt,supersededRuns:(pages?plan.native[pages.key]:plan.native.signerProof).supersededRuns}:undefined;
  if(browser){await guardBrowserRecoveryClaims(api,m);await verifyFailedBrowserRecovery(api,m);}
  const scope=await get(api,'installation/repositories?per_page=100');
  if(scope.total_count!==1||scope.repositories?.length!==1||scope.repositories[0].id!==RID||scope.repositories[0].full_name!==REPO)fail('APP_SCOPE');
@@ -427,19 +447,19 @@ export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSo
  if(claim.status!==201||claim.data.ref!==ref||claim.data.object?.sha!==record.data.sha||claim.data.object?.type!=='commit')fail('CLAIM_UNKNOWN');
  const observed=await get(api,repo('git/ref/'+ref.slice(5)));if(observed.ref!==ref||observed.object?.sha!==record.data.sha||observed.object?.type!=='commit')fail('CLAIM_READBACK');
  }
- const again=await inspect(api,m,host,...(signer||logCapture?[{signerExpected}]:[]));if(!same(plan,again))fail('FINAL_DRIFT');
+ const again=await inspect(api,m,host,...(signer||pages?[{signerExpected}]:[]));if(!same(plan,again))fail('FINAL_DRIFT');
  policies(await Promise.all([28565059,28564924].map(id=>get(api,repo('rulesets/'+id)))),pins);
  if(plan.native){
   if(continuation)await fenceReservationContinuation(api,m,host,plan);
   if(browser){api.requireRemaining(BROWSER_RECOVERY_REQUEST_BUDGET.warmPreflight+BROWSER_RECOVERY_REQUEST_BUDGET.afterMergeBoundary+4);await fenceFailedBrowserClaims(api);}
   if(signer){api.requireRemaining(signerPreflightBound(plan)+SIGNER_RECOVERY_REQUEST_BUDGET.afterMergeBoundary+10);await fenceSignerClaims(api);}
-  if(logCapture)api.requireRemaining(logCapturePreflightBound(plan)+LOG_CAPTURE_RECOVERY_REQUEST_BUDGET.afterMergeBoundary);
+  if(pages)api.requireRemaining(pages.bound(plan)+pages.budget.afterMergeBoundary);
   await reserveSource(api,m,host,token);
-  const final=await inspect(api,m,host,...(signer||logCapture?[{signerExpected}]:[]));if(!same(plan,final))fail('NATIVE_FINAL_DRIFT');
+  const final=await inspect(api,m,host,...(signer||pages?[{signerExpected}]:[]));if(!same(plan,final))fail('NATIVE_FINAL_DRIFT');
  }
  if(browser){api.requireRemaining(BROWSER_RECOVERY_REQUEST_BUDGET.afterMergeBoundary+2);await fenceFailedBrowserClaims(api);}
  if(signer){api.requireRemaining(SIGNER_RECOVERY_REQUEST_BUDGET.afterMergeBoundary+5);await fenceSignerClaims(api);}
- if(logCapture)api.requireRemaining(LOG_CAPTURE_RECOVERY_REQUEST_BUDGET.afterMergeBoundary);
+ if(pages)api.requireRemaining(pages.budget.afterMergeBoundary);
  // Exactly one merge PUT; after any uncertain result only GET reconciliation.
  let merge;try{merge=await api('PUT',repo('pulls/'+m.pr+'/merge'),{merge_method:'squash',sha:m.headSha,commit_title:'MID Agent-Release PR #'+m.pr})}catch{}
  const pr=await readConfirmedRecoveryMerge(api,m);
@@ -454,7 +474,7 @@ export async function recover(api,m,host,pins,{token,inspect=preflight,reserveSo
   return {schema:'mid.recovery-result.v2',nativeCounterrelease:true,consumedSourceRecovery:true,mergeSha:c.sha,treeSha:plan.treeSha,claimRef:ref,sourceClaim:preserved,installerRunId:receipt.runId,rootApiRequests:api.requestCount?.(),resumeRequested:false,releaseAuthorized:false,stablePromoted:false};
  }
  if(plan.native){
-  if(logCapture)api.requireRemaining(LOG_CAPTURE_RECOVERY_REQUEST_BUDGET.afterMergeBoundary-7);
+  if(pages)api.requireRemaining(pages.budget.afterMergeBoundary-7);
   const receipt=await dispatchSource(api,m,host,c.sha,token,{expectedSourceAttempt:plan.native.sourceAttempt});
   return {schema:'mid.recovery-result.v2',nativeCounterrelease:true,mergeSha:c.sha,treeSha:plan.treeSha,claimRef:ref,...(continuation?{continuation}:{}),installerRunId:receipt.runId,rootApiRequests:api.requestCount?.(),resumeRequested:false,releaseAuthorized:false,stablePromoted:false};
  }
@@ -473,9 +493,9 @@ export async function cli(env=process.env){
  const api=client(env.GH_TOKEN,fetch,execFileSync,{nativeRecovery:nativeIncident(m,'b8d6fc27364fdc86dbec6d560ab727e1ff4394f0')||workerIncident(m)||consumedSourceIncident(m),browserPredeployRecovery:m.pr===1207&&workerIncident(m)});
  if(env.MID_RECOVERY_PHASE==='observe'){
   if(m.operation!=='recover')fail('OPERATION');
-  const plan=await preflight(api,m,h,{readOnlyObservation:true});if(isReservationContinuation(m))await qualifyReservationContinuation(api,m,h,plan,{approve:approved});console.log('Complete read-only Source/PR/review/tree/bot-log preflight verified; no approval or write authority.');if(signerQualificationScope(m))console.log(JSON.stringify({diagnostic:'signer-root-read-only-budget',...assertSignerPreflightBudget(api,plan,{approvalReadPending:true})}));if(m.pr===1523&&workerIncident(m))console.log(JSON.stringify({diagnostic:'log-capture-root-read-only-budget',...assertLogCapturePreflightBudget(api,plan,{approvalReadPending:true})}));return;
+  const plan=await preflight(api,m,h,{readOnlyObservation:true});if(isReservationContinuation(m))await qualifyReservationContinuation(api,m,h,plan,{approve:approved});console.log('Complete read-only Source/PR/review/tree/bot-log preflight verified; no approval or write authority.');if(signerQualificationScope(m))console.log(JSON.stringify({diagnostic:'signer-root-read-only-budget',...assertSignerPreflightBudget(api,plan,{approvalReadPending:true})}));const pages=pairedPagesGuard(m);if(pages)console.log(JSON.stringify({diagnostic:pages.diagnostic+'-read-only-budget',...pages.assert(api,plan,{approvalReadPending:true})}));return;
  }
- if(env.MID_RECOVERY_PHASE==='preflight'){if(m.operation!=='recover')fail('OPERATION');const plan=await preflight(api,m,h);if(isReservationContinuation(m))await qualifyReservationContinuation(api,m,h,plan,{approve:approved});if(signerQualificationScope(m))console.log(JSON.stringify({diagnostic:'signer-root-approved-budget',...assertSignerPreflightBudget(api,plan)}));if(m.pr===1523&&workerIncident(m))console.log(JSON.stringify({diagnostic:'log-capture-root-approved-budget',...assertLogCapturePreflightBudget(api,plan)}));console.log('Native owner approval and pinned recovery preflight verified.');return}
+ if(env.MID_RECOVERY_PHASE==='preflight'){if(m.operation!=='recover')fail('OPERATION');const plan=await preflight(api,m,h);if(isReservationContinuation(m))await qualifyReservationContinuation(api,m,h,plan,{approve:approved});if(signerQualificationScope(m))console.log(JSON.stringify({diagnostic:'signer-root-approved-budget',...assertSignerPreflightBudget(api,plan)}));const pages=pairedPagesGuard(m);if(pages)console.log(JSON.stringify({diagnostic:pages.diagnostic+'-approved-budget',...pages.assert(api,plan)}));console.log('Native owner approval and pinned recovery preflight verified.');return}
  if(env.MID_RECOVERY_PHASE!=='execute')fail('PHASE');
  const pins=JSON.parse(await readFile(new URL('../../ci/github/rulesets/mid-cd-claim-observed.json',import.meta.url),'utf8')).rules;
  const result=await recover(api,m,h,pins,{token:env.GH_TOKEN});await writeFile(env.MID_RECOVERY_RESULT,JSON.stringify(result,null,2)+'\n',{flag:'wx',mode:0o600});if(result.nativeCounterrelease&&env.GITHUB_OUTPUT)await appendFile(env.GITHUB_OUTPUT,'native_dispatched=true\n');console.log(JSON.stringify(result));
