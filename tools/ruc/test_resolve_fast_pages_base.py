@@ -66,6 +66,74 @@ class PublishedFinalizerReadbackTest(unittest.TestCase):
             with self.subTest(callback=callback), self.assertRaisesRegex(ValueError, 'public site'):
                 self.resolve(public=callback)
 
+    def installer_public_archive(self, scratch, *, missing=None, ruc=False):
+        archive = scratch / 'artifact.tar'
+        with tarfile.open(archive, 'w') as tar:
+            for name in ('mid-build-identity.json', 'version.json', 'index.html'):
+                if name == missing:
+                    continue
+                member = tarfile.TarInfo('./' + name)
+                member.size = len(b'published')
+                tar.addfile(member, io.BytesIO(b'published'))
+            if ruc:
+                member = tarfile.TarInfo('./ruc/latest.json')
+                member.size = 4
+                tar.addfile(member, io.BytesIO(b'data'))
+        return archive
+
+    def installer_public_check(self, scratch, archive, *, authority=True, mismatch=None, status='200', supplied_scratch=True):
+        calls = []
+
+        def response(command, **kwargs):
+            if command[:4] == ['gh', 'api', '--method', 'GET']:
+                path = command[-1].removeprefix('repos/MeteoMartini/MID/')
+                return type('Response', (), {'stdout': json.dumps(self.data[path])})()
+            name = command[-1].removeprefix('https://www.midwx.app/').split('?', 1)[0]
+            calls.append(name)
+            if name not in ('mid-build-identity.json', 'version.json', 'index.html'):
+                raise AssertionError('independent data must use its own admission, not an app archive')
+            Path(command[command.index('--output') + 1]).write_bytes(
+                b'changed' if name == mismatch else b'published')
+            return type('Response', (), {'stdout': status if name == mismatch else '200'})()
+
+        with (patch.object(install_fast_pages, 'gh_api', side_effect=lambda path: deepcopy(self.data[path])),
+              patch('resolve_fast_pages_base.gh_job_log', return_value=self.log),
+              patch.object(install_fast_pages, 'independent_authority',
+                           return_value={'activationQualified': True} if authority else None),
+              patch.object(install_fast_pages, 'download_pages', return_value=archive),
+              patch.object(install_fast_pages.subprocess, 'run', side_effect=response)):
+            result = install_fast_pages.active_pages(self.pending, scratch if supplied_scratch else None)
+        return result, calls
+
+    def test_qualified_independent_installer_authenticates_web_only_original(self):
+        # A compulsory app ruc/latest.json rejects the real .1 web-only layout.
+        for supplied in (True, False):
+            with self.subTest(scratch=supplied), TemporaryDirectory() as directory:
+                scratch = Path(directory)
+                proof, calls = self.installer_public_check(
+                    scratch, self.installer_public_archive(scratch), supplied_scratch=supplied)
+                self.assertEqual(proof['artifact_id'], 18026404521)
+                self.assertEqual(calls, ['mid-build-identity.json', 'version.json', 'index.html'])
+
+    def test_independent_web_proof_still_rejects_missing_changed_or_forbidden_web(self):
+        for name in ('mid-build-identity.json', 'version.json', 'index.html'):
+            for variant in ('missing', 'changed', '403'):
+                with self.subTest(path=name, variant=variant), TemporaryDirectory() as directory:
+                    scratch = Path(directory)
+                    archive = self.installer_public_archive(scratch, missing=name if variant == 'missing' else None)
+                    with self.assertRaises(ValueError):
+                        self.installer_public_check(scratch, archive,
+                            mismatch=name if variant in ('changed', '403') else None,
+                            status='403' if variant == '403' else '200')
+
+    def test_web_only_admission_requires_qualified_authority_and_no_app_data(self):
+        for authority, ruc in ((False, False), (True, True)):
+            with self.subTest(authority=authority, ruc=ruc), TemporaryDirectory() as directory:
+                scratch = Path(directory)
+                with self.assertRaises(ValueError):
+                    self.installer_public_check(scratch,
+                        self.installer_public_archive(scratch, ruc=ruc), authority=authority)
+
     def test_published_finalizer_pins_every_job_and_ordered_step(self):
         original = deepcopy(self.data)
         for index, job in enumerate(original[self.jobs]['jobs']):
