@@ -1407,7 +1407,7 @@
       },
       {
         "path": "tools/ci/native-inventory-recovery.mjs",
-        "sha": "cd4841cfa194ee7acf1dc5c0533c793bdbb8d822"
+        "sha": "46955572b159d5338fb827a27cc47183b11408c5"
       },
       {
         "path": "tools/ci/native-inventory-recovery.test.mjs",
