@@ -41,7 +41,7 @@ for(const token of [
 assert.ok(app.includes('Best Match · geprüft und lokal nachkorrigiert'),'7-Tage-Ansicht muss Best Match als Primärprognose benennen');
 for(const token of [
  'applyLocalTwinForecastFromReport(fusedDays,twinForecastReport,radarAnalysis)',
- 'applyLocalTwinHours(favoriteKey(loc),fusionHours,fusedDays,localTwinDays,radarAnalysis)'
+ 'applyLocalTwinHours(twinLocationKey,fusionHours,fusedDays,localTwinDays,radarAnalysis)'
 ])assert.ok(app.includes(token),`Lokale Nachkorrektur muss auf der bereits geprüften Best-Match-Prognose aufsetzen: ${token}`);
 for(const token of [
  "case'current':return <><MemoCurrent w={w!} hours={displayHours} days={displayDays}",
