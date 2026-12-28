@@ -12,6 +12,8 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 const REPO='MeteoMartini/MID';
 const workerIncidents=[
+ // Exact post-install Finalizer stop: current Stable is installed, not the failed Installer event.
+ {"pr":1513,"base":"8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385","stable":"8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385","version":"2026.12.28.2","baseVersion":"2026.12.28.1","publisher":52237216707,"publisherHead":"ee4f96f7bc670527192136fffd8174615533ed6d","installer":52237425263,"source":52236120261,"branch":"codex/v2026.12.28.2-finalizer-readback-recovery","workflow":"802c19a720785739e823c875705d2c55d6280572","fileCount":22},
  // 2026.12.26.2: the publisher stopped before its claim POST. Main equals Stable; nothing was reserved or merged.
  {"pr":1456,"base":"249721c13c113e63e9e0df0f763f9e76e4237536","stable":"249721c13c113e63e9e0df0f763f9e76e4237536","version":"2026.12.26.2","baseVersion":"2026.12.26.1","publisher":51950062208,"publisherConclusion":"failure","installer":null,"predecessor":51949225702,"source":51949225702,"branch":"claude/v2026.12.26.2-claim-name-recovery","workflow":"dfdaccb80ced78e6c10deadedf9492e87be9102a","fileCount":14},
  // .694 failed twice (original and one qualified self-heal repetition) before the build.
@@ -122,7 +124,7 @@ function browserRecoveryRead(api,m,incident,synthetic){
 }
 function pins(m){
  const record=JSON.parse(readFileSync(new URL('./worker-candidate-pins.json',import.meta.url),'utf8'));
- return m.pr===1456?record.claimName2:m.pr===1428?record.pagesBaseline694:m.pr===1344?record.cssCheckpoint666:m.pr===1332?record.runStatus663:m.pr===1323?record.dispatchHold662:m.pr===1308?record.mapBudget656:m.pr===1286?record.inventory649:m.pr===1258?record.inventory634:m.pr===1231?record.inventory623:m.pr===1223?record.targetCapture622:signerQualificationScope(m)?record.signerPredeploy:m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
+ return m.pr===1513?record.finalizerReadback:m.pr===1456?record.claimName2:m.pr===1428?record.pagesBaseline694:m.pr===1344?record.cssCheckpoint666:m.pr===1332?record.runStatus663:m.pr===1323?record.dispatchHold662:m.pr===1308?record.mapBudget656:m.pr===1286?record.inventory649:m.pr===1258?record.inventory634:m.pr===1231?record.inventory623:m.pr===1223?record.targetCapture622:signerQualificationScope(m)?record.signerPredeploy:m.pr===1207?record.browserPredeploy:m.pr===1198?record.independentPages:m.pr===1196?record.independent:record;
 }
 // Preserve the runner's existing HTTPS transport, never production identity,
 // credentials, Git injection or certificate-verification bypass settings.
@@ -284,8 +286,21 @@ export function verifyCssCheckpoint666Log(log){
  if(typeof log!=='string'||Buffer.byteLength(log)>4*1024*1024||log.split(/\r?\n/).filter(l=>l===line).length!==1)fail('CSS_CHECKPOINT_LOG');
  return {originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false};
 }
+export function verifyFinalizerReadbackLog(log){
+ const lines=[
+  '2026-12-28T06:24:38.6148469Z mid-stable wurde ohne Force auf 8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385 fast-forward-promoviert.',
+  '2026-12-28T06:24:38.8275230Z ##[error]mid-stable zeigt auf ee4f96f7bc670527192136fffd8174615533ed6d statt auf den geprüften Release 8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385.'
+ ];
+ if(typeof log!=='string'||Buffer.byteLength(log)>4*1024*1024||lines.some(line=>log.split(/\r?\n/).filter(l=>l===line).length!==1))fail('FINALIZER_READBACK_LOG');
+ return {originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false};
+}
+
 export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate,pinned=pins(m),collect=collectOwnerPremergeABAdmission,signerExpected}={}){
  const incident=workerContext(m);if(!incident)fail('CONTEXT');
+ if(incident.pr===1513){
+  if(typeof api.readBotLog!=='function')fail('FINALIZER_READBACK_LOG');
+  verifyFinalizerReadbackLog(await api.readBotLog(161544222258));
+ }
  if(incident.pr===1456){
   if(typeof api.readBotLog!=='function')fail('CLAIM_NAME_LOG');
   verifyClaimName2Log(await api.readBotLog(160619757241));

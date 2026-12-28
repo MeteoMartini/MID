@@ -595,3 +595,24 @@ test('2026.12.26.2 original failure line is exact, unique and precedes every oth
  const f=claimName2Fixture();let reads=0;const ids=[],api=async()=>{reads++;throw Error('must not read');};api.readBotLog=async id=>{ids.push(id);return 'other';};
  await assert.rejects(nativeRecoveryPlan(api,f.m,{rootSha:head},f.pr,{sha:synthetic,tree:{sha:f.p.treeSha}},{load:async()=>{throw Error('must not load')}}),/CLAIM_NAME_LOG/);assert.deepEqual(ids,[160619757241]);assert.equal(reads,0);
 });
+
+
+const verifyFinalizerReadbackLog=(...args)=>rootContext.verifyFinalizerReadbackLog(...args);
+const finalizer28Manifest={operation:'recover',pr:1513,baseSha:'8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385',headSha:'a'.repeat(40),sourceRunId:999,failedBotRunId:52237216707};
+const finalizer28Log='2026-12-28T06:24:38.6148469Z mid-stable wurde ohne Force auf 8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385 fast-forward-promoviert.\n2026-12-28T06:24:38.8275230Z ##[error]mid-stable zeigt auf ee4f96f7bc670527192136fffd8174615533ed6d statt auf den geprüften Release 8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385.\n';
+test('post-installed finalizer root binds current Stable and exact successful original publisher independently',()=>{
+ const m=finalizer28Manifest,own={id:1305110795,full_name:'MeteoMartini/MID'};
+ const run={id:52237216707,run_attempt:1,path:'.github/workflows/agent-source-release.yml',head_sha:'ee4f96f7bc670527192136fffd8174615533ed6d',head_branch:'main',event:'workflow_run',status:'completed',conclusion:'success',repository:own,head_repository:own};
+ assert.equal(nativeIncident(m,m.baseSha),true);assert.equal(nativeIncident(m,'b'.repeat(40)),false);
+ assert.equal(verifyWorkerIncidentPublisher(m,run).failedInstallerRunId,52237425263);
+ for(const patch of [{run_attempt:2},{conclusion:'failure'},{head_sha:m.baseSha},{head_branch:'claude/other'}])assert.throws(()=>verifyWorkerIncidentPublisher(m,{...run,...patch}));
+ assert.throws(()=>verifyWorkerIncidentPublisher({...m,sourceRunId:52236120261},run));
+ assert.equal(rootContext.workerSourceWorkflowBlob(m,m.headSha),'802c19a720785739e823c875705d2c55d6280572');
+});
+test('post-installed finalizer log is exact, unique and checked before any API or candidate import',async()=>{
+ assert.deepEqual(verifyFinalizerReadbackLog(finalizer28Log),{originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false});
+ for(const log of [null,'',finalizer28Log+finalizer28Log,finalizer28Log.replace('fast-forward-promoviert.','other'),'x'.repeat(4*1024*1024)+finalizer28Log])assert.throws(()=>verifyFinalizerReadbackLog(log),/FINALIZER_READBACK_LOG/);
+ let reads=0,loads=0;const api=async()=>{reads++;throw Error('must not read');};const ids=[];api.readBotLog=async id=>{ids.push(id);return 'other';};
+ await assert.rejects(nativeRecoveryPlan(api,finalizer28Manifest,{}, {},{}, {load:async()=>{loads++;throw Error('must not import');},pinned:{}}),/FINALIZER_READBACK_LOG/);
+ assert.deepEqual(ids,[161544222258]);assert.equal(reads,0);assert.equal(loads,0);
+});
