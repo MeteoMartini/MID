@@ -1386,8 +1386,8 @@
     "pr": 1517,
     "baseSha": "ee8209f4f20d2f431ba4f0dc1e77dc2504a55540",
     "stableSha": "8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385",
-    "headSha": "d49480b620aabc1f5e761a23cc1acac9dd1001b5",
-    "treeSha": "22401a171bf0d22fd584fcf98279a1aa60456138",
+    "headSha": "fb150a466028c94cbfbd350d5d21d263c4f9f8fc",
+    "treeSha": "17ad2f6467ac3398491b873cd90d52aa7474500b",
     "files": [
       {
         "path": "docs/evidence/MID_PAGES_FINALIZER_BASELINE_2026_12_28.md",
@@ -1415,15 +1415,15 @@
       },
       {
         "path": "tools/ci/native-recovery-authority.mjs",
-        "sha": "df75beddd140e25906069768ff1669fc84a46203"
+        "sha": "795a0d64989c7ad8b764a064a774a917433d0c69"
       },
       {
         "path": "tools/ci/native-recovery-authority.test.mjs",
-        "sha": "bd8cd70f0e5a3ff1b483fbf121badc31b10851c1"
+        "sha": "d28d88331f68b9e13531f7da10fd0e9fca1f4c9e"
       },
       {
         "path": "tools/ci/native-repair-admission.mjs",
-        "sha": "358bfa97e8b6db4dc8077a179031baad3f4a3260"
+        "sha": "192627fbd7ef149b44350a9f1cd5738d3052cb67"
       },
       {
         "path": "tools/ruc/fixtures/mid202612281-finalizer.log",
@@ -1439,11 +1439,11 @@
       },
       {
         "path": "tools/ruc/resolve_fast_pages_base.py",
-        "sha": "2adcdee82b60e7f94431dc866291b1b897d677cf"
+        "sha": "3ac5545249670125bbec393a9dc3e36b292d66f7"
       },
       {
         "path": "tools/ruc/test_resolve_fast_pages_base.py",
-        "sha": "72de34940bbe65de3da935ab6a48435da04cf806"
+        "sha": "c8a371caea443ae030563b79469634fb83471fcf"
       }
     ]
   }
