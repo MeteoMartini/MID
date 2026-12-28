@@ -1,3 +1,16 @@
+## MID v2026.12.28.2 · 2026-12-28 · Verlässlicher Release-Abschluss und Pages-Provenienz
+
+- Vorfallsgebundene Gegenrelease für Installer52237425263/1; strikte Identitäts- und Main-Drift-Prüfung, keine zusätzliche Schreibwiederholung.
+- Fünf identische Workflowspiegel und exakte native/Pages-Profilregistrierungen; vollständige Pflichtgates unverändert.
+- Exakte A/B-Containertrennung der Widgetprüfung; native Swift-RED/GREEN-Ausführung auf dem Host bleibt zwingend, sämtliche JS-/Wire-Prüfungen in beiden Armen bleiben erhalten.
+- Rootpin und persönliche native Freigabe bleiben zwingend; dieses Target allein ist keine Aktivierung.
+- Exakte Pages-Provenienz der veröffentlichten Basis nach erfolgreicher Stable-Promotion und fehlgeschlagenem Finalizer; Originaljobs, signierte Claims, Archivdigest und öffentliche Bytes bleiben verpflichtend.
+- Neue vorfallsgebundene Gegenrelease #1517 nach drei vor Build/Deploy fehlgeschlagenen Versuchen von52273261914; alle45 Originaljobs, neuer Owner-Rootpin und persönliche native Freigabe bleiben zwingend.
+- Vorhandene Draft-Testzuordnung führt bei nativen Zulassungsänderungen den bestehenden Swift-Hosttreiber aus; echte Legacy-RED/Current-GREEN-Prüfung vor Ready, keine Container- oder frühere-Head-Anrechnung.
+- Gezielter Originaljob-Logabruf erfasst Kontrollbytes mit aktueller Runner-CLI ausschließlich im Speicherpuffer; keine Terminalausgabe, neue Rechte oder Wiederverwendung verbrauchter Freigaben.
+- Vorfallsgebundene äußere Start-/Finish-Paarung entfernt redundante verschachtelte Vorfallsabrufe:144 Rootrequests weniger; vollständige frische Grenzen, dreifacher Recheck und Restbudgetprüfung vor Mutation bei unveränderter475-Requestgrenze.
+- Qualifiziert unabhängige App-Archive prüfen ihre Webidentität/version/index bytegenau und dürfen keinen RUC-Namensraum tragen; Legacy-RUC-Belege und separate Daten-/Issuer-/Readergates bleiben vollständig.
+
 ## MID v2026.12.28.1 · 2026-12-28 · Verlässliche MOSMIX-Winddaten
 
 - #422: strenge MOSMIX-Windaufnahme, keine aus Mittelwind abgeleitete Böe, keine fiktive Windrichtung, Berliner Tagesgrenzen und lückenlose Parameterabdeckung.

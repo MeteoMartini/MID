@@ -1,3 +1,7 @@
+# MID v2026.12.28.2
+
+- Der Release-Abschluss prüft nach einer Stable-Aktualisierung begrenzt erneut, wenn GitHub noch den exakt bekannten Vorgänger liefert.
+
 # MID v2026.12.28.1
 
 - Fehlende MOSMIX-Wind- und Böenwerte werden nicht mehr als Windstille behandelt.

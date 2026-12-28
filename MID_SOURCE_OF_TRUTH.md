@@ -1,3 +1,11 @@
+# MID v2026.12.28.2 · Verlässlicher Release-Abschluss und Pages-Provenienz
+
+- #1513 und #1511: heutige Basis8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385; ursprünglicher Merge1312e2ab79352195700b28b01fcc636b00f60f2b; Publisherbasis ee4f96f7bc670527192136fffd8174615533ed6d.
+- Originale rote Läufe bleiben erhalten; genaue kombinierte Qualifikation am finalen Recoveryhead erforderlich.
+- #1517: fehlgeschlagenes Main ee8209f4f20d2f431ba4f0dc1e77dc2504a55540, veröffentlichte Stable8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385; verbrauchter Rootpublisher52263692366/1 bleibt historische Evidenz.
+- #1523: Main e043507bd23d406e434c60f9132b6800a0d70e0a nach drei vor Build/Deploy fehlgeschlagenen Versuchen des Installers52292225980; vorheriger Main ee8209f4f20d2f431ba4f0dc1e77dc2504a55540 und Stable8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385 bleiben eigenständige Identitäten.
+- #1526: Main a9a198a92b26805a2a0a9db2a6ba6a344ee03097 nach terminalem Installer52316322000/1–3; Root52314472699/1 und beide verbrauchten signierten Claims bleiben Originalbelege. Drei exakte Main-Abstammungen und alle45 Originaljobs werden gebunden, neuer Owner-Rootpin/neue native Freigabe erforderlich.
+
 # MID v2026.12.28.1 · Verlässliche MOSMIX-Winddaten
 
 - #1510 und #1511: Produkthead 60ea100347a55b32272b97c9c8b62b5ba98b3d1a / Tree 94783e2aabe4a7678f1b36c234a9d9c8d1aaa990; Stable ee4f96f7bc670527192136fffd8174615533ed6d / bc634d7488708ad2e9c05ad7cc574b565948c5c4.
