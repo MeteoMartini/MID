@@ -237,7 +237,7 @@ function inventoryAuthorityFixture(inventoryIncident=legacyInventoryIncident,inv
  const i=f.identity,r=i.transport.recovery;
  const pin={schema:'mid.worker-recovery-candidate.v1',pr:i.pr,baseSha:i.baseSha,stableSha:r.stableSha,headSha:i.headSha,treeSha:i.mergeTreeSha,files:inventoryRecoveryPaths.map(path=>({path,sha:'a'.repeat(40)}))};
  const key='contents/tools/recovery/worker-candidate-pins.json?ref='+r.rootSha;
- const setPin=value=>{const b=Buffer.from(JSON.stringify({[inventoryIncident.version==='2026.12.26.2'?'claimName2':inventoryIncident.version==='0.9.85.694'?'pagesBaseline694':inventoryIncident.version==='0.9.85.666'?'cssCheckpoint666':inventoryIncident.version==='0.9.85.663'?'runStatus663':inventoryIncident.version==='0.9.85.662'?'dispatchHold662':inventoryIncident.pr===1308?'mapBudget656':inventoryIncident.pr===1286?'inventory649':inventoryIncident.pr===1258?'inventory634':'inventory623']:value}));f.data[key]={type:'file',path:'tools/recovery/worker-candidate-pins.json',size:b.length,encoding:'base64',sha:createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),content:b.toString('base64')};};setPin(pin);
+ const setPin=value=>{const b=Buffer.from(JSON.stringify({[inventoryIncident.pr===1513?'finalizerReadback':inventoryIncident.version==='2026.12.26.2'?'claimName2':inventoryIncident.version==='0.9.85.694'?'pagesBaseline694':inventoryIncident.version==='0.9.85.666'?'cssCheckpoint666':inventoryIncident.version==='0.9.85.663'?'runStatus663':inventoryIncident.version==='0.9.85.662'?'dispatchHold662':inventoryIncident.pr===1308?'mapBudget656':inventoryIncident.pr===1286?'inventory649':inventoryIncident.pr===1258?'inventory634':'inventory623']:value}));f.data[key]={type:'file',path:'tools/recovery/worker-candidate-pins.json',size:b.length,encoding:'base64',sha:createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),content:b.toString('base64')};};setPin(pin);
  f.data['actions/runs/300/approvals'][0].environments[0].id=29405966480;
  return {...f,pin,setPin,key};
 }
@@ -379,3 +379,27 @@ for(const [name,mutate] of [
  ['foreign predecessor head',f=>f.data['actions/runs/'+claim2.predecessor].head_sha=claim2.main],['successful publisher',f=>f.data['actions/runs/'+claim2.publisher].conclusion='success'],
  ['different incident PR',f=>f.identity.pr++]
 ])test('2026.12.26.2 claim-name authority rejects '+name,async()=>{const f=claim2Fixture();mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_(?:NATIVE_RECOVERY|NATIVE_INVENTORY)_/);});
+
+
+import {finalizerReadbackIncident as f28,finalizerReadbackPaths as paths28} from './native-inventory-recovery.mjs';
+function authority28(){
+ const f=inventoryAuthorityFixture(f28,paths28);
+ f.data['actions/runs/'+f28.installer].head_sha=f28.installerHead;
+ f.data['actions/runs/'+f28.publisher].head_sha=f28.publisherHead;
+ return f;
+}
+test('post-installed finalizer authority keeps installer event and publisher base distinct from current Stable',async()=>{
+ const f=authority28();assert.equal(validateReleaseIdentity(f.identity),true);
+ const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(r.stableSha,f28.stable);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);
+});
+for(const [name,mutate] of [
+ ['old root',f=>f.identity.transport.recovery.rootSha=f28.previousRoot],['missing owner pin',f=>f.setPin(undefined)],
+ ['wrong owner head',f=>{f.pin.headSha='1'.repeat(40);f.setPin(f.pin);}],
+ ['extra scope',f=>{f.pin.files.push({path:'src/App.tsx',sha:'1'.repeat(40)});f.setPin(f.pin);}],
+ ['missing native owner approval',f=>f.data['actions/runs/300/approvals']=[]],
+ ['wrong native environment',f=>f.data['actions/runs/300/approvals'][0].environments[0].id=7],
+ ['installer uses installed SHA',f=>f.data['actions/runs/'+f28.installer].head_sha=f28.main],
+ ['publisher uses current Stable',f=>f.data['actions/runs/'+f28.publisher].head_sha=f28.stable],
+ ['replayed installer attempt',f=>f.data['actions/runs/'+f28.installer].run_attempt=2],
+ ['original source reused',f=>f.identity.sourceRunId=f28.source]
+])test('post-installed finalizer authority denies '+name,async()=>{const f=authority28();mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_(?:NATIVE_RECOVERY|NATIVE_INVENTORY)_/);});

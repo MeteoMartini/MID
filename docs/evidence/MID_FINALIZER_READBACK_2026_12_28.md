@@ -1,7 +1,9 @@
 # MID LC 2.55: Finalizer readback preparation
 
-Status: locally verified, ref-free candidate only. No target, queue, Ready,
-recovery-root activation, production write or publication authorization.
+Current status: exact incident-scoped source and root candidates prepared.
+Recovery target 2026.12.28.2 is proposed; no queue, Ready, recovery-root
+activation, production write or publication authorization. Earlier sections
+record their original intermediate qualification states.
 
 ## Verified incident
 
@@ -152,3 +154,58 @@ Fresh native combined-head qualification remains mandatory.
 This continuation has fourteen cumulative source paths; it is still the
 source fix and compatibility registration, not a new protected recovery-root
 admission. The owner's root and personal environment remain unchanged.
+
+
+## Exact post-install incident admission and owner-root preparation
+
+Current source scope is exactly22 paths, including the previous fourteen and
+five existing native admission/authority implementation/test paths, the target,
+notes and operating-policy update. New exact PR1513 profile separates current
+Installed/Main/Stable8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385, original
+Merge/Installer1312e2ab79352195700b28b01fcc636b00f60f2b, and original
+Base/Publisheree4f96f7bc670527192136fffd8174615533ed6d. Both parent chains and
+Trees, the complete23 original jobs, exactly one failed finalizer step after
+successful promotion, ten successful signed consumers and their receipts,
+original successful Source/Publisher and signed claims are checked twice.
+All prior incidents retain their original admission rules.
+
+Correct original source-merge claim (distinct from the successor activation
+claim mentioned in the earlier incident discussion):
+refs/tags/mid-cd-claims/v2026.12.27.8/f9f2ac8ad1a5af60e3106cb67323923242559e9f731634d9bf55af1ec54fd39c
+commit5e2370730fb2e69faab3d01583fb35c963800a95,
+parent ee4f96f7bc670527192136fffd8174615533ed6d,
+blob b93c8bede603dd7b1dbe83524f34c90db3503efe.
+Original dispatch claim:
+refs/tags/mid-cd-claims/installer-dispatch/48e080fe13981264d42f5b1e4bab0787ed574973c2fbfa0b542e3b524cfd4fcb
+commit4e560b71809b8811c60b1414d1f1903076f22dee,
+parent1312e2ab79352195700b28b01fcc636b00f60f2b,
+blob bbd3f0263c3a4345b4993df82879464c15e5a75a.
+Both original commit signatures and unchanged ref bindings were independently
+read from GitHub. No claim is replenished, replayed or repurposed.
+
+Local actual REDs: old qualifier rejects this incident with CONTEXT; old
+authority rejects its v2 identity with SHAPE; old root rejects its context.
+GREEN421 complete source-admission/authority tests plus108 root-context tests,
+including new adversarial cases. A separate reviewer repeated all529 cases
+and found no P0-P3 defect. Exact final pin metadata must still be independently
+read back after source Git-object creation.
+
+The shadow root adds only this incident to the existing worker context,
+a22-blob finalizerReadback pin record and existing root tests. It checks the
+two exact original finalizer log lines at original job161544222258 before all
+other reads/imports. Controller, app-token permissions, approvals, Source/
+review/A-B gates, create-only reservation and single native dispatch remain
+unchanged. The actual protected root remains untouched until the user merges
+the concrete root PR. A personal native approval is additionally required
+later, using the exact challenge emitted by the trusted root run.
+
+Native14-path source-only head6d983ef1e04d6fb423dcc090d9265f6b237c350f has
+full revision52247505504/1 SUCCESS (10/10 shards, CodeQL, CI), Unit52247506409/1
+SUCCESS, Ingress52247506350/1 SUCCESS, RUC52247505474/1 and52247506454/1 SUCCESS,
+P2345 shadow52247505805/1 and52247506293/1 SUCCESS. A/B52247506549/1 still
+running at this evidence checkpoint. These are historical source-fix results,
+not qualification of the new22-path recovery combination or release approval.
+Fresh complete combined-head checks remain required. Copilot review quota is
+exhausted; the independently executed review above is not a Copilot approval.
+
+Additional root-controller regression:142 original controller/request-budget/reservation tests plus108 root-context tests completed successfully in the verified partial root snapshot; controller source remains byte-identical to protected root. This is local execution, not a native privileged Root run.
