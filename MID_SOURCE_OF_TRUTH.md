@@ -1,3 +1,8 @@
+# MID v2026.12.28.1 · Verlässliche MOSMIX-Winddaten
+
+- #1510 und #1511: Produkthead 60ea100347a55b32272b97c9c8b62b5ba98b3d1a / Tree 94783e2aabe4a7678f1b36c234a9d9c8d1aaa990; Stable ee4f96f7bc670527192136fffd8174615533ed6d / bc634d7488708ad2e9c05ad7cc574b565948c5c4.
+- Unit/Draft 52219781148/1, Ingress 52219781085/1 und unveränderliche RUC-Kompatibilität 52219781099/1 SUCCESS; nur vorqualifizierter identischer Produktbaum.
+
 # MID v2026.12.27.8 · Verlässliche Winddaten für Wetter-Widgets
 
 - Donor #1503 eace232d05c03e49c8a324c4a0755c2cb32efd04 / 6f4e1207c2b6dd77ba15b4cd91d62d1a935e5d39; promovierte Stable f9019ad3bf98915ca41552cd6953d05facd3468c / 8f8f86dae71e12a5a64c2d714a64ea1216dd4969.

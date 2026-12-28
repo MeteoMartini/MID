@@ -1,3 +1,9 @@
+## MID v2026.12.28.1 · 2026-12-28 · Verlässliche MOSMIX-Winddaten
+
+- #422: strenge MOSMIX-Windaufnahme, keine aus Mittelwind abgeleitete Böe, keine fiktive Windrichtung, Berliner Tagesgrenzen und lückenlose Parameterabdeckung.
+- Native RED 52205664363/1 FAILURE; GREEN 52212467970/1 SUCCESS am vorqualifizierten Produktbaum. Kanonischer Target-Head benötigt erneut eigene vollständige Qualifikation.
+- Keine Änderung von Temperatur-/PoP-Fusion, Gewichten, Höhenlogik oder Requests; keine empirische Forecast-Skill- oder Gerätefreigabe.
+
 ## MID v2026.12.27.8 · 2026-12-27 · Verlässliche Winddaten für Wetter-Widgets
 
 - #422 / #1503: optionale v1-Verfügbarkeit, strenge Windaufnahme vor Fusion, numerische Rückwärtskompatibilität, sichere vorbereitete Swift-Böenanzeige und Anzeigeeinheiten.

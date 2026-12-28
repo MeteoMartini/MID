@@ -1,3 +1,8 @@
+# MID v2026.12.28.1
+
+- Fehlende MOSMIX-Wind- und Böenwerte werden nicht mehr als Windstille behandelt.
+- Wind und Böen werden unabhängig ausgewertet; Tagesmaxima berücksichtigen nur vollständige lokale Tagesreihen.
+
 # MID v2026.12.27.8
 
 - Daten für Wetter-Widgets unterscheiden fehlende Wind- und Böenwerte zuverlässig von echter Windstille.
