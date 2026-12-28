@@ -367,6 +367,40 @@ try{
   assert.deepEqual(scheduled,{head,sourceHead:head,eventSha:head,provenance:{kind:'github-scheduled-checkout',eventName:'schedule',signatureVerified:false,reuseAuthorized:false,releaseAuthorized:false}},'Existing nightly and weekly schedules retain exact Git/event binding without additional authority');
  }
  const scheduledEvent={repository:own,schedule:'17 3 * * *'};
+ // The revision resolver deliberately checks released Stable out while the
+ // schedule/dispatch event may still name an unpromoted Main commit (#1522).
+ // Exercise real Git objects; an arbitrary HEAD_SHA remains insufficient.
+ const revisionNative={...scheduledNative,GITHUB_JOB:'revision_regressions',GITHUB_RUN_ID:'52287223859',GITHUB_RUN_ATTEMPT:'1',
+  GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/mid-code-revision.yml@refs/heads/main',GITHUB_WORKFLOW_SHA:head,
+  MID_BROWSER_RUNTIME_PROFILE:'qualified-immutable-v1',MID_EXPECTED_SOURCE_SHA:base};
+ const revision=await observe(base,scheduledEvent,revisionNative);
+ assert.deepEqual([revision.head,revision.sourceHead,revision.eventSha],[base,base,head],'Released checkout and original Main event must remain distinct');
+ assert.equal(revision.provenance.kind,'github-revision-stable-checkout');
+ assert.deepEqual(revision.provenance.revision,{expectedSourceSha:base,runId:'52287223859',runAttempt:'1',job:'revision_regressions',workflowRef:revisionNative.GITHUB_WORKFLOW_REF,workflowSha:head});
+ assert.deepEqual([revision.provenance.signatureVerified,revision.provenance.reuseAuthorized,revision.provenance.releaseAuthorized],[false,false,false]);
+ const revisionDispatchEvent={repository:own,ref:'main',inputs:{task:'nightly'}};
+ const revisionDispatchNative={...revisionNative,GITHUB_EVENT_NAME:'workflow_dispatch'};
+ const revisionDispatch=await observe(base,revisionDispatchEvent,revisionDispatchNative);
+ assert.deepEqual([revisionDispatch.head,revisionDispatch.sourceHead,revisionDispatch.eventSha],[base,base,head]);
+ assert.equal(revisionDispatch.provenance.kind,'github-revision-stable-checkout');
+ const revisionNegatives=[
+  ['different checkout',head,scheduledEvent,revisionNative,/^Revision checkout must equal the resolved source SHA/],
+  ['missing source',base,scheduledEvent,{...revisionNative,MID_EXPECTED_SOURCE_SHA:''},/^Revision requires the resolved source SHA/],
+  ['wrong workflow',base,scheduledEvent,{...revisionNative,GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/install-mid.yml@refs/heads/main'},/^Revision requires its exact native workflow ref/],
+  ['wrong workflow commit',base,scheduledEvent,{...revisionNative,GITHUB_WORKFLOW_SHA:base},/^Revision workflow must equal its event commit/],
+  ['missing run',base,scheduledEvent,{...revisionNative,GITHUB_RUN_ID:''},/^Revision requires a native run ID/],
+  ['invalid attempt',base,scheduledEvent,{...revisionNative,GITHUB_RUN_ATTEMPT:'0'},/^Revision requires a native attempt/],
+  ['wrong runtime',base,scheduledEvent,{...revisionNative,MID_BROWSER_RUNTIME_PROFILE:'unknown'},/^Revision requires the qualified browser runtime/],
+  ['wrong job',base,scheduledEvent,{...revisionNative,GITHUB_JOB:'source_core'},/^Non-PR browser checkout must equal the event commit/],
+  ['unbound override',base,scheduledEvent,{...scheduledNative,HEAD_SHA:base,MID_EXPECTED_SOURCE_SHA:base},/^Non-PR browser checkout must equal the event commit/],
+  ['wrong schedule ref',base,scheduledEvent,{...revisionNative,GITHUB_REF:'refs/heads/mid-stable'},/^Scheduled browser evidence requires the native main ref/],
+  ['missing schedule',base,{repository:own},revisionNative,/^Scheduled browser evidence requires a nonempty bounded cron payload/],
+  ['wrong dispatch task',base,{...revisionDispatchEvent,inputs:{task:'health'}},revisionDispatchNative,/^Revision requires a regression task/],
+  ['installer inputs',base,{...revisionDispatchEvent,inputs:{task:'nightly',expected_event_sha:base}},revisionDispatchNative,/^Revision inputs must not alias installer identities/],
+  ['wrong dispatch ref',base,{...revisionDispatchEvent,ref:'other'},revisionDispatchNative,/^Dispatch payload and native ref must agree/],
+ ];
+ for(const [label,checkout,event,env,message] of revisionNegatives){await assert.rejects(()=>observe(checkout,event,env),expectAssertion(message),label);identityRejects++;}
+ console.log('ShortTerm Stable revision: scheduled and dispatched Main/Stable divergence accepted with 14 invalid contexts rejected; original event retained, no release authority.');
  const negatives=[
   ['forged event SHA',head,prEvent,{...native,GITHUB_SHA:'f'.repeat(40)},expectAssertion(/^Direct PR checkout requires an event-bound merge SHA/)],
   ['unrelated PR head',head,{...prEvent,pull_request:{...prEvent.pull_request,head:{sha:'f'.repeat(40),repo:own}}},native,expectAssertion(/^Synthetic PR checkout must equal the event SHA/)],
