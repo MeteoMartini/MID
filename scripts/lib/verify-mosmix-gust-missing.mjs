@@ -63,7 +63,11 @@ try {
  assert.ok(start>=0&&end>start,'MOSMIX parser section must exist');
  const numberLine=core.split('\n').find(line=>line.startsWith('function number('));
  assert.ok(numberLine,'actual numeric parser must exist');
- const parserSource=numberLine+'\n'+core.slice(start,end)+'\nfetchMosmixForecast;';
+ const safeFusionLine=core.split('\n').find(line=>line.startsWith('function safeFusionValue('));
+ assert.ok(safeFusionLine,'actual daily fusion helper must exist');
+ const parserSource=numberLine+'\n'+safeFusionLine+'\n'+core.slice(start,end)+'\n({fetchMosmixForecast,mosmixDailyWindCorrection,mosmixCompleteDay});';
+ let dailyCorrection,coverageCheck;
+ assert.ok(core.includes('mosmixApplied?mosmixDailyWindCorrection(initialWind,initialGust,mosmixDay,mosmixStrength)'), 'actual daily worker correction must use tested helper');
  const dayDate='2026-12-28',baseDaily={date:dayDate,max:20,min:10,wind:10,gust:14,precipitation:.75,probability:65,code:61};
  const missing=(value,label)=>assert.ok(value==null||Number.isNaN(value),label+': expected missing, got '+value);
  const same=(value,want,label)=>want===null?missing(value,label):eq(value,want,label);
@@ -72,8 +76,9 @@ try {
   const weather=Array.from({length:48},(_,i)=>({source_id:1,timestamp:new Date(begin+i*3600000).toISOString(),temperature:17,dew_point:10,relative_humidity:70,pressure_msl:1013,precipitation:.75,precipitation_probability:65,wind_speed:omitOne&&i===5?null:wind,wind_gust_speed:gust,wind_direction:direction}));
   const payload={sources:[{id:1,observation_type:'forecast',distance:0,height:50,station_name:'Fixture'}],weather};
   const context={Date,Intl,URLSearchParams,BRIGHTSKY_WEATHER:'https://fixture.invalid/weather',WORKER_VERSION:'fixture',DWD_MOSMIX_S_INDEX:'https://fixture.invalid/S',DWD_MOSMIX_L_INDEX:'https://fixture.invalid/L',directCountryCode:v=>v,inGermanyBounds:()=>true,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),fetchWithDeadline:async url=>{requests.push(url);return{ok:true,text:async()=>url.endsWith('/S')?'MOSMIX_S_2026122800_240.kmz 28-Dec-2026 00:00:00':url.endsWith('/L')?'MOSMIX_L_2026122800.kmz 28-Dec-2026 00:00:00':JSON.stringify(payload)}}};
-  const fn=runInNewContext(parserSource,context);
-  const data=await fn(50.98,7.05,50,'DE');
+  const production=runInNewContext(parserSource,context);
+  dailyCorrection=production.mosmixDailyWindCorrection;coverageCheck=production.mosmixCompleteDay;
+  const data=await production.fetchMosmixForecast(50.98,7.05,50,'DE');
   assert.equal(data.successful,true,data.reason);
   assert.equal(data.hours.length,48);assert.equal(data.days.length,2);
   assert.equal(requests.length,3,'no additional requests');
@@ -91,7 +96,7 @@ try {
  for(const [label,w,g,d,ew,eg,ed] of cases)await asyncRun(label,async()=>{
   const wire=await parse(w,g,d);
   for(const h of wire.hours){same(h.wind,ew,label+'/hour wind');same(h.gust,eg,label+'/hour gust');same(h.direction,ed,label+'/direction');eq(h.temperature,17,label+'/temperature');eq(h.precipitation,.75,label+'/precipitation')}
-  for(const day of wire.days){same(day.wind,ew,label+'/day wind');same(day.gust,eg,label+'/day gust')}
+  for(const day of wire.days){same(day.wind,ew,label+'/day wind');same(day.gust,eg,label+'/day gust');const corrected=dailyCorrection(10,14,day,.52),expectedWind=ew===null?10:10+Math.max(-6,Math.min(6,ew-10))*.52*.62,expectedGust=eg===null?14:14+Math.max(-9,Math.min(9,eg-14))*.52*.62;eq(corrected.wind,expectedWind,label+'/worker daily wind');eq(corrected.gust,Math.max(expectedWind,expectedGust),label+'/worker daily gust')}
   const input=fixture(12,14);input.hourly.time=['2026-12-28T00:00'];
   const hs=mapHours(input),before=structuredClone(hs[0]);
   assert.equal(hs[0].epoch,Date.now());
@@ -102,11 +107,12 @@ try {
   retain(result,before,label);assert.deepEqual(hs[0],before);
  });
  await asyncRun('partial wind day',async()=>{const wire=await parse(18.52,37.04,180,true);missing(wire.days[0].wind,'incomplete daily mean maximum');eq(wire.days[0].gust,20,'independent daily gust maximum');eq(wire.days[1].wind,10,'complete second day')});
- for(const [label,w,g,bw,bg,ew,eg] of [['wire null',null,null,10,14,10,14],['wire malformed',false,'12',10,14,10,14],['wire zero',0,0,10,14,0,0],['wire gust only',null,20,NaN,14,NaN,20]])await asyncRun(label,async()=>{
+ await asyncRun('Berlin day coverage and independent daily gust',async()=>{const epochs=(start,count)=>Array.from({length:count},(_,i)=>start+i*3600000);const spring=epochs(Date.UTC(2026,2,28,23),23),autumn=epochs(Date.UTC(2026,9,24,22),25);assert.equal(coverageCheck('2026-03-29',spring),true);assert.equal(coverageCheck('2026-10-25',autumn),true);assert.equal(coverageCheck('2026-10-25',autumn.slice(1)),false);assert.equal(coverageCheck('2026-10-25',autumn.slice(0,-1)),false);assert.equal(coverageCheck('2026-10-25',[...autumn.slice(0,2),autumn[1],...autumn.slice(2)]),false);assert.equal(coverageCheck('2026-10-25',autumn.filter((_,i)=>i!==5)),false);const wire=await parse(null,37.04,null);const corrected=dailyCorrection(NaN,14,wire.days[0],.52);eq(corrected.wind,NaN,'worker missing mean');eq(corrected.gust,14+6*.52*.62,'worker independently known gust');const absent=dailyCorrection(12,NaN,{},.52);eq(absent.gust,NaN,'worker missing gust stays missing')});
+ for(const [label,w,g,bw,bg,ew,eg] of [['wire null',null,null,10,14,10,14],['wire malformed',false,'12',10,14,10,14],['wire negative',-1,-1,10,14,10,14],['wire zero',0,0,10,14,0,0],['wire gust only',null,20,NaN,14,NaN,20]])await asyncRun(label,async()=>{
   const original={...baseDaily,wind:bw,gust:bg};
   const result=applyForecastFusionDays([original],{active:true,days:[{...baseDaily,max:21,min:11,confidence:75,applied:true,wind:w,gust:g}]})[0];
   eq(result.wind,ew,label+'/daily applied wind');eq(result.gust,eg,label+'/daily applied gust');eq(result.max,21,label+'/active day');eq(result.probability,65,label+'/preserved probability');
  });
  assert.equal(testFailures.length,0,testFailures.join('\n'));
- console.log('MID #422: MOSMIX actual provider parser -> JSON wire -> hourly/daily fusion contract PASS (12 groups).');
+ console.log('MID #422: MOSMIX actual provider parser -> JSON wire -> hourly/daily fusion contract PASS (14 groups).');
 } finally {Date.now=originalNow;rmSync(dir,{recursive:true,force:true})}
