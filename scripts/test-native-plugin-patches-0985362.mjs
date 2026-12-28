@@ -1,22 +1,28 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,realpath} from 'node:fs/promises';
 import {build} from 'esbuild';
 import {createRequire} from 'node:module';
 
 const read=path=>readFile(new URL(`../${path}`,import.meta.url),'utf8');
 const pkg=JSON.parse(await read('package.json')),lock=JSON.parse(await read('package-lock.json'));
-const versions={app:'8.1.2',browser:'8.0.5',filesystem:'8.1.6',geolocation:'8.2.6',share:'8.0.3','status-bar':'8.0.4'};
+const versions={app:'9.0.3',browser:'9.0.3',filesystem:'9.0.0',geolocation:'9.0.1',share:'9.0.3','status-bar':'9.0.3'};
 for(const [name,version] of Object.entries(versions)){
  const full=`@capacitor/${name}`,entry=lock.packages[`node_modules/${full}`];
  assert.equal(pkg.dependencies[full],version);assert.equal(entry.version,version);
  const installed=JSON.parse(await read(`node_modules/${full}/package.json`));
- assert.equal(installed.version,version);assert.equal(installed.peerDependencies['@capacitor/core'],'>=8.0.0');
+ assert.equal(installed.version,version);assert.equal(installed.peerDependencies['@capacitor/core'],'>=9.0.0');
  assert.match(entry.integrity,/^sha512-/);assert.ok(entry.resolved.endsWith(`-${version}.tgz`));
  const spm=await read(`node_modules/${full}/Package.swift`);
- assert.ok(spm.includes('capacitor-swift-pm.git'));assert.ok(spm.includes('8.0.0'));
+ const localCore=spm.match(/\.package\(name: "capacitor-ios", path: "([^"]+)"\)/);
+ if(localCore){
+  assert.equal(await realpath(new URL(`../node_modules/${full}/${localCore[1]}`,import.meta.url)),await realpath(new URL('../node_modules/@capacitor/ios',import.meta.url)),'Synced plugin must resolve the exact installed native core');
+  assert.ok(spm.includes('.product(name: "Capacitor", package: "capacitor-ios")'));
+ }else{
+  assert.match(spm,/\.package\(url: "https:\/\/github\.com\/ionic-team\/capacitor\.git", from: "9\.0\.0"\)/);
+ }
 }
-for(const name of ['core','ios'])assert.equal(pkg.dependencies[`@capacitor/${name}`],'8.6.3');
-assert.equal(pkg.devDependencies['@capacitor/cli'],'8.6.3');
+for(const name of ['core','ios'])assert.equal(pkg.dependencies[`@capacitor/${name}`],'9.2.1');
+assert.equal(pkg.devDependencies['@capacitor/cli'],'9.2.1');
 // Verify the actual installed CLI's native dependency generation, not a version string alone.
 const require=createRequire(import.meta.url);
 const {loadConfig}=require('../node_modules/@capacitor/cli/dist/config.js');
@@ -52,7 +58,7 @@ const mocks={
  './runtimePlatform':`export const isMidNativeRuntime=()=>globalThis.__midPluginPatchState.native;`,
  '@capacitor/filesystem':`const s=globalThis.__midPluginPatchState;export const Directory={Cache:'CACHE'};export const Filesystem={writeFile:async x=>s.calls.push(['write',x]),getUri:async x=>(s.calls.push(['uri',x]),{uri:'file:///cache/export'}),deleteFile:async x=>s.calls.push(['delete',x])};`,
  '@capacitor/share':`const s=globalThis.__midPluginPatchState;export const Share={share:async x=>{s.calls.push(['share',x]);if(s.shareError)throw s.shareError}};`,
- '@capacitor/geolocation':`const s=globalThis.__midPluginPatchState;export const Geolocation={checkPermissions:async()=>({location:s.permission}),requestPermissions:async x=>(s.calls.push(['permission',x]),{location:'granted'}),getCurrentPosition:async x=>{s.calls.push(['native-location',x]);if(s.geoError)throw s.geoError;return {coords:{latitude:50,longitude:8,accuracy:3},timestamp:123}}};`
+ '@capacitor/core':`const s=globalThis.__midPluginPatchState;const Geolocation={checkPermissions:async()=>({location:s.permission}),requestPermissions:async x=>(s.calls.push(['permission',x]),{location:'granted'}),getCurrentPosition:async x=>{s.calls.push(['native-location',x]);if(s.geoError)throw s.geoError;return {coords:{latitude:50,longitude:8,accuracy:3},timestamp:123}}};export const registerPlugin=name=>{if(name!=='Geolocation')throw Error(name);return Geolocation};`
 };
 async function adapter(path){
  const result=await build({entryPoints:[new URL(`../src/${path}.ts`,import.meta.url).pathname],bundle:true,format:'esm',platform:'node',write:false,plugins:[{name:'plugin-boundary',setup(b){b.onResolve({filter:/^(\.\/runtimePlatform|@capacitor\/)/},a=>({path:a.path,namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},a=>({contents:mocks[a.path],loader:'js'}));}}]});
@@ -82,5 +88,33 @@ state.permission='granted';state.geoError=Object.assign(new Error('denied'),{cod
 await assert.rejects(location.getMidCurrentPosition(),e=>e.code==='OS-PLUG-GLOC-0008');assert.equal(browserLocations,1);
 state.geoError=Object.assign(new Error('unavailable'),{code:'UNAVAILABLE'});
 assert.equal((await location.getMidCurrentPosition()).source,'browser');assert.equal(browserLocations,2);
+// Execute the real theme bridge: native non-overlay text and background must
+// follow the same theme, including both directions of an in-app change.
+const runtimeCalls=[],themeWindow=new EventTarget();
+const previousGlobals=Object.fromEntries(['window','document','getComputedStyle'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+let background='#f3f7fb',styleApplied=()=>{};
+globalThis.__midRuntimeThemeProbe={record:(name,value)=>{runtimeCalls.push([name,value]);if(name==='style')styleApplied();}};
+const runtimeMocks={
+ '@capacitor/core':`export const Capacitor={getPlatform:()=> 'ios',isNativePlatform:()=>true};`,
+ '@capacitor/app':`export const App={addListener:async()=>({remove:async()=>{}}),getLaunchUrl:async()=>undefined};`,
+ '@capacitor/status-bar':`const record=globalThis.__midRuntimeThemeProbe.record;export const Style={Dark:'DARK',Light:'LIGHT'};export const StatusBar={setOverlaysWebView:async value=>record('overlay',value),setBackgroundColor:async value=>record('background',value),setStyle:async value=>record('style',value)};`
+};
+try{
+ Object.defineProperty(globalThis,'window',{configurable:true,value:themeWindow});
+ Object.defineProperty(globalThis,'document',{configurable:true,value:{documentElement:{dataset:{theme:'light'}}}});
+ Object.defineProperty(globalThis,'getComputedStyle',{configurable:true,value:()=>({getPropertyValue:name=>name==='--bg'?background:''})});
+ const result=await build({entryPoints:[new URL('../src/runtimePlatform.ts',import.meta.url).pathname],bundle:true,format:'esm',platform:'node',write:false,plugins:[{name:'runtime-boundary',setup(b){b.onResolve({filter:/^@capacitor\//},a=>({path:a.path,namespace:'runtime-mock'}));b.onLoad({filter:/.*/,namespace:'runtime-mock'},a=>({contents:runtimeMocks[a.path]??'export const SplashScreen={hide:async()=>{}};',loader:'js'}));}}]});
+ const runtime=await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString('base64')}`);
+ await runtime.startMidNativeRuntimeBridge();
+ assert.deepEqual(runtimeCalls.slice(-2),[['background',{color:'#f3f7fb'}],['style',{style:'LIGHT'}]],'Light text contrast requires a light native background');
+ for(const [dark,color] of [[true,'#06101d'],[false,'#f3f7fb']]){
+  background=color;document.documentElement.dataset.theme=dark?'dark':'light';
+  await new Promise(resolve=>{styleApplied=resolve;themeWindow.dispatchEvent(new CustomEvent('mid:theme-change',{detail:{dark}}));});
+  assert.deepEqual(runtimeCalls.slice(-2),[['background',{color}],['style',{style:dark?'DARK':'LIGHT'}]]);
+ }
+}finally{
+ for(const [key,descriptor] of Object.entries(previousGlobals)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}
+ delete globalThis.__midRuntimeThemeProbe;
+}
 delete globalThis.__midPluginPatchState;
 console.log('Six exact native plugin patches: installed exports/SPM, byte-preserving share cleanup, browser fallback and permission denial contracts passed; no physical OS qualification implied.');

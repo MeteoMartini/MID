@@ -1,4 +1,9 @@
+import {registerPlugin} from '@capacitor/core';
+import type {GeolocationPlugin} from '@capacitor/geolocation';
 import {isMidNativeRuntime} from './runtimePlatform';
+
+// Native bridge only: the package entry also loads an unused 226 kB location button.
+const Geolocation=registerPlugin<GeolocationPlugin>('Geolocation');
 
 export type MidLocationPosition={
  coords:{
@@ -67,7 +72,6 @@ export async function getMidCurrentPosition(input:MidLocationOptions={}):Promise
  const options={...DEFAULT_OPTIONS,...input};
  if(!isMidNativeRuntime())return browserCurrentPosition(options);
  try{
-  const{Geolocation}=await import('@capacitor/geolocation');
   let permission=await Geolocation.checkPermissions();
   if(permission.location==='prompt'||permission.location==='prompt-with-rationale'){
    permission=await Geolocation.requestPermissions({permissions:['location']});

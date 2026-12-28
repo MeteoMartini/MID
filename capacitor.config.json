@@ -1,5 +1,11 @@
 {
   "appId": "app.midwx.weather",
   "appName": "MID Wetter",
-  "webDir": "dist"
+  "webDir": "dist",
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 4000,
+      "launchFadeOutDuration": 250
+    }
+  }
 }

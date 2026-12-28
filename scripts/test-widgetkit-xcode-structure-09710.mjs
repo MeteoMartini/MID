@@ -29,7 +29,7 @@ assert.match(project,/target = [A-F0-9]{24} \/\* MIDWidgets \*\//,'App besitzt k
 assert.match(project,/PRODUCT_BUNDLE_IDENTIFIER = app\.midwx\.weather\.MIDWidgets;/,'Widget-Bundle-ID fehlt');
 assert.match(project,/INFOPLIST_FILE = MIDWidgets\/Info\.plist;/,'Widget-Info.plist ist nicht am Target verdrahtet');
 assert.equal((project.match(/IPHONEOS_DEPLOYMENT_TARGET = 17\.0;/g)??[]).length,2,'Widget Debug/Release müssen iOS 17.0 verwenden');
-assert.ok((project.match(/IPHONEOS_DEPLOYMENT_TARGET = 15\.0;/g)??[]).length>=4,'Haupt-App/Projekt dürfen nicht auf iOS 17 hochgezogen werden');
+assert.ok((project.match(/IPHONEOS_DEPLOYMENT_TARGET = 16\.0;/g)??[]).length>=4,'Haupt-App/Projekt dürfen nicht auf iOS 17 hochgezogen werden');
 for(const source of ['MIDWidget.swift','MIDWidgetConfiguration.swift','MIDWidgetProvider.swift','MIDWidgetSnapshot.swift']){
  assert.ok(project.includes(`${source} in Sources`),`${source} fehlt in der Widget-Sources-Phase`);
 }

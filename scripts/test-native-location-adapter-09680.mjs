@@ -9,14 +9,14 @@ const [adapter,app,runtime,pkgRaw,baselineRaw,statusRaw,plist,roadmap,implementa
 const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw),status=JSON.parse(statusRaw),test='scripts/test-native-location-adapter-09680.mjs';
 
 assert.ok(versionAtLeast(pkg.version,'0.9.68.0'));
-assert.equal(pkg.dependencies?.['@capacitor/geolocation'],'8.2.6');
+assert.equal(pkg.dependencies?.['@capacitor/geolocation'],'9.0.1');
 assert.equal(pkg.scripts?.['test:native-location-adapter'],`node ${test}`);
 assert.equal(baseline.releaseVersion,pkg.version);
 for(const key of ['requiredRegressionTests','regressionTests','requiredFiles'])assert.ok(baseline[key]?.includes(test),`${test} fehlt in ${key}.`);
 for(const file of ['src/locationPlatform.ts','MID_IMPLEMENTATION_0.9.68.0.md'])assert.ok(baseline.requiredFiles?.includes(file),`${file} fehlt in requiredFiles.`);
 
 assert.ok(runtime.includes('Capacitor.isNativePlatform()'));
-assert.ok(adapter.includes("import('@capacitor/geolocation')"),'Native Geolocation muss lazy geladen werden.');
+assert.ok(adapter.includes("registerPlugin<GeolocationPlugin>('Geolocation')")&&!/import\(['\"]@capacitor\/geolocation|import \{[^}]*\} from '@capacitor\/geolocation'/.test(adapter),'Native Geolocation darf den ungenutzten Standort-Knopf des Pakets nicht laden.');
 assert.ok(adapter.includes('Geolocation.checkPermissions()'));
 assert.ok(adapter.includes("Geolocation.requestPermissions({permissions:['location']})"));
 assert.ok(adapter.includes('Geolocation.getCurrentPosition(options)'));

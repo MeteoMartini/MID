@@ -19,13 +19,13 @@ for(const [key,version,integrity] of [["node_modules/@mapbox/tiny-sdf","2.3.0","
  assert.equal(lock.packages?.[key]?.integrity,integrity,key+' integrity');
 }
 assert.equal(lock.packages?.['node_modules/resolve-protobuf-schema'],undefined);
-assert.equal(pkg.devDependencies?.['@capacitor/cli'],'8.6.3');
+assert.equal(pkg.devDependencies?.['@capacitor/cli'],'9.2.1');
 assert.equal(lock.packages?.['node_modules/@capacitor/cli']?.dependencies?.xcode,'^4.0.0');
 assert.equal(lock.packages?.['node_modules/xcode']?.version,'4.0.0');
 assert.equal(lock.packages?.['node_modules/xcode']?.dependencies?.uuid,undefined);
 assert.ok(!Object.keys(lock.packages??{}).some(path=>path.endsWith('/uuid')),'Retired vulnerable UUID dependency must not return');
 assert.equal(pkg.overrides?.uuid,undefined,'No incompatible UUID override');
-assert.ok(policy.includes('@capacitor/cli 8.6.3 -> xcode 4.0.0'));
+assert.ok(policy.includes('@capacitor/cli 9.2.1 -> xcode 4.0.0'));
 assert.ok(policy.includes('kein')&&policy.includes('inkompatibles UUID-Override'));
 assert.equal(branch.target,'mid-stable');
 if(versionAtLeast(pkg.version,'0.9.76.20')){

@@ -18,14 +18,14 @@ for(const [path,entry]of Object.entries(lock.packages??{})){
  if(path.endsWith('node_modules/@xmldom/xmldom')&&entry.version!=='0.9.12')failures.push(`${path}: qualifizierter XML-Patchstand0.9.12 erforderlich`);
 }
 const expected={
- '@capacitor/core':'8.6.3',
- '@capacitor/ios':'8.6.3',
- '@capacitor/app':'8.1.2',
- '@capacitor/browser':'8.0.5',
- '@capacitor/filesystem':'8.1.6',
- '@capacitor/geolocation':'8.2.6',
- '@capacitor/share':'8.0.3',
- '@capacitor/status-bar':'8.0.4',
+ '@capacitor/core':'9.2.1',
+ '@capacitor/ios':'9.2.1',
+ '@capacitor/app':'9.0.3',
+ '@capacitor/browser':'9.0.3',
+ '@capacitor/filesystem':'9.0.0',
+ '@capacitor/geolocation':'9.0.1',
+ '@capacitor/share':'9.0.3',
+ '@capacitor/status-bar':'9.0.3',
 
  react:'19.3.1',
  'react-dom':'19.3.1',
@@ -35,7 +35,7 @@ const expected={
  'maplibre-gl':'6.23.1',
 };
 const expectedDev={
- '@capacitor/cli':'8.6.3',
+ '@capacitor/cli':'9.2.1',
  '@types/react':'^19.3.3',
  '@types/react-dom':'^19.3.0',
  typescript:'7.1.2',
