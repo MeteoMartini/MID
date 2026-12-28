@@ -344,7 +344,9 @@ def gh_job_log(run_id, job_id):
     require((run_id, job_id) == (52237425263, 161544222258), 'untrusted finalizer log request')
     # gh run view --log caches run archives locally; a second invocation would
     # not independently observe the remote original. Job-log GET is uncached.
-    result = subprocess.run(['gh', 'api', '--method', 'GET',
+    # Preserve the original log's control bytes inside the captured proof only;
+    # gh 2.106 refuses non-JSON escape bytes even when stdout is a pipe.
+    result = subprocess.run(['gh', 'api', '--method', 'GET', '--allow-escape-sequences',
                              f'repos/{REPOSITORY}/actions/jobs/{job_id}/logs'],
                             check=True, capture_output=True, timeout=30)
     require(len(result.stdout) <= 8_000_000, 'finalizer log exceeds proof limit')
