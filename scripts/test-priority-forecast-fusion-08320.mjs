@@ -39,7 +39,7 @@ for(const token of [
  'Der Wetter-/Niederschlagszustand bleibt vollständig',
  'leadHours>168',
  'Best Match geprüft',
- '% Modellvergleich'
+ '/100'
 ])need('Frontend-Fusion',fusion,token);
 for(const token of [
  'requestIdleCallback',

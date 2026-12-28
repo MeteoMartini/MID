@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {applyHyperlocalForecastHours,hyperlocalTemperatureTrendValues,type ForecastLocalAnchor,type ForecastLocalAnchorField} from '../../src/forecastFusion';
+import {dwdHumidityFromDewPoint} from '../../src/currentMoistureConsistency';
 import type {Hour} from '../../src/weather';
 
 const now=Date.UTC(2026,10,28,12);
@@ -70,7 +71,7 @@ describe('hyperlocal field-specific forecast retention (#1045)',()=>{
   expect(applyHyperlocalForecastHours([later(0,layers)],anchor('humidity',70),now,[hour(layers)])[0].lowCloud).toBe(70);
  });
  it('never raises the dew point above the temperature',()=>{
-  expect(applyHyperlocalForecastHours([later(60,{temperature:8,dewPoint:7.5})],anchor('dewPoint',11),now,[hour()])[0].dewPoint).toBe(8);
+  expect(applyHyperlocalForecastHours([later(60,{temperature:8,dewPoint:7.5,humidity:dwdHumidityFromDewPoint(8,7.5)!})],anchor('dewPoint',11),now,[hour()])[0].dewPoint).toBe(8);
  });
  it('keeps a missing dew point missing',()=>{
   const base=hour({dewPoint:null as unknown as number});
