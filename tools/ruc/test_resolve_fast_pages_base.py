@@ -742,7 +742,8 @@ class InstallerPagesResolverTest(unittest.TestCase):
                             'a62623978b539c9ae1caf5cbb686459a0a1ce698',
                             'a241273f6ec08b3d69c0efcc4c74813ed4f87379',
                             'af9cd95a2f5129c87533405a05ff2f97777abeb6',
-                            '6f77e77abc21cdae52cba4e5836bb6e524c80a02'):
+                            '6f77e77abc21cdae52cba4e5836bb6e524c80a02',
+                            '7850a4e01dbdaf71fb20a779fa582e068285763b'):
             by_name[CATALOG_SIGNER_JOB] = {
                 **make_job(90, CATALOG_SIGNER_JOB), 'conclusion': 'success',
                 'steps': [{'name': name, 'conclusion': 'success'}
@@ -791,7 +792,8 @@ class InstallerPagesResolverTest(unittest.TestCase):
                             'a62623978b539c9ae1caf5cbb686459a0a1ce698',
                             'a241273f6ec08b3d69c0efcc4c74813ed4f87379',
                             'af9cd95a2f5129c87533405a05ff2f97777abeb6',
-                            '6f77e77abc21cdae52cba4e5836bb6e524c80a02')
+                            '6f77e77abc21cdae52cba4e5836bb6e524c80a02',
+                            '7850a4e01dbdaf71fb20a779fa582e068285763b')
         cases = ('valid_skipped_deploy', 'wrong_selected_job', 'missing_marker',
                  'double_winner', 'genuine_failed_earlier_job', 'later_execution',
                  'wrong_cooldown', 'foreign_profile', 'worker_failure')
@@ -891,7 +893,8 @@ class InstallerPagesResolverTest(unittest.TestCase):
                             'a62623978b539c9ae1caf5cbb686459a0a1ce698',
                             'a241273f6ec08b3d69c0efcc4c74813ed4f87379',
                             'af9cd95a2f5129c87533405a05ff2f97777abeb6',
-                            '6f77e77abc21cdae52cba4e5836bb6e524c80a02') else 22)
+                            '6f77e77abc21cdae52cba4e5836bb6e524c80a02',
+                            '7850a4e01dbdaf71fb20a779fa582e068285763b') else 22)
                 self.assertEqual(self.resolve()['artifact_id'], 4)
 
     def test_signed_catalog_profile_never_accepts_another_graph_or_unverified_signer(self):
@@ -910,7 +913,8 @@ class InstallerPagesResolverTest(unittest.TestCase):
                             'a62623978b539c9ae1caf5cbb686459a0a1ce698',
                             'a241273f6ec08b3d69c0efcc4c74813ed4f87379',
                             'af9cd95a2f5129c87533405a05ff2f97777abeb6',
-                            '6f77e77abc21cdae52cba4e5836bb6e524c80a02')
+                            '6f77e77abc21cdae52cba4e5836bb6e524c80a02',
+                            '7850a4e01dbdaf71fb20a779fa582e068285763b')
                 for case in cases):
             with self.subTest(workflow_sha=workflow_sha, case=case):
                 self.setUp()

@@ -1963,6 +1963,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.release_app_token.outputs.token }}
           STABLE_SHA: ${{ steps.stable_guard.outputs.release_sha }}
+          PREVIOUS_STABLE_SHA: ${{ steps.stable_guard.outputs.stable_before }}
         shell: bash
         run: |
           set -euo pipefail
@@ -1970,10 +1971,24 @@ jobs:
 
           remote_sha=''
           for attempt in 1 2 3 4; do
-            remote_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/mid-stable" --jq .object.sha 2>/tmp/mid-stable-ref.err)" && [ -n "$remote_sha" ] && break
-            echo "::warning::mid-stable konnte temporär nicht gelesen werden (Versuch ${attempt}/4)."
-            cat /tmp/mid-stable-ref.err || true
-            sleep $((attempt * 2))
+            current_main="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+            if [ "$current_main" != "$stable_sha" ]; then
+              echo "::error::main drifted after promotion; refuse stale Stable quality status."
+              exit 1
+            fi
+            if remote_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/mid-stable" --jq .object.sha 2>/tmp/mid-stable-ref.err)" && [ -n "$remote_sha" ]; then
+              [ "$remote_sha" = "$stable_sha" ] && break
+              if [ -z "$PREVIOUS_STABLE_SHA" ] || [ "$remote_sha" != "$PREVIOUS_STABLE_SHA" ]; then
+                echo "::error::mid-stable returned an unexpected SHA after promotion."
+                exit 1
+              fi
+              echo "::warning::mid-stable liefert noch den geprüften Vorgänger (Versuch ${attempt}/4)."
+            else
+              echo "::warning::mid-stable konnte temporär nicht gelesen werden (Versuch ${attempt}/4)."
+              cat /tmp/mid-stable-ref.err || true
+              remote_sha=''
+            fi
+            if [ "$attempt" -lt 4 ]; then sleep $((attempt * 2)); fi
           done
           if [ "$remote_sha" != "$stable_sha" ]; then
             echo "::error::mid-stable zeigt auf ${remote_sha:-<leer>} statt auf den geprüften Release ${stable_sha}."
