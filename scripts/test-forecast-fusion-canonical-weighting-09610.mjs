@@ -20,7 +20,7 @@ const order=['applyForecastFusionHours(','applyLocalTwinHours(','finalizeForecas
 assert.ok(order.every(index=>index>=0)&&order.every((index,i)=>i===0||index>order[i-1]),'Kanonische Fusions-/Nowcast-Reihenfolge wurde verändert.');
 for(const token of ['displayHours=finalizedHours.hours','displayMinutes15=useMemo(()=>finalizeForecastMinute15','canonicalHours={displayHours}','hours={displayHours}','minutes15={displayMinutes15}'])assert.ok(app.includes(token),`App-weiter Displayvertrag fehlt: ${token}`);
 assert.ok(eventEngine.includes('finalizeForecastHours')&&eventEngine.includes('applyHyperlocalForecastHours'),'Event-Prognosen müssen denselben Finalisierungspfad nutzen.');
-for(const token of ['Quellen &amp; Gewichtung','Kanonischer Ablauf','Varianten einer Familie teilen genau ein Budget','Lokale tatsächliche Prognosegüte'])assert.ok(diagnostics.includes(token),`Nutzerdiagnose fehlt: ${token}`);
+for(const token of ['Quellen &amp; Gewichtung','Kanonischer Ablauf','Varianten einer Familie teilen genau ein Budget','Lokaler Lernvergleich · Diagnosegewichte'])assert.ok(diagnostics.includes(token),`Nutzerdiagnose fehlt: ${token}`);
 console.log(`MID v${pkg.version}: kanonische P0/P1-Fusion mit Lage-, Horizont-, Regional-, Frische-, Unabhängigkeits- und lokaler Gütestufe geprüft.`);
 
 
