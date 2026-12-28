@@ -124,6 +124,11 @@ describe('central MOSMIX uses one correction route per hourly parameter',()=>{
   expect(output.dewPoint).toBeNaN();expect(output.humidity).toBeNaN();expect(output.wind).toBeNaN();expect(output.gust).toBeGreaterThan(0);
   expect(input).toEqual(before);
  });
+ it('retains independently known dew point when a wind correction has no temperature evidence',()=>{
+  const output=run(packet({}, {hours:[]}),hour({time:iso(epoch),epoch,temperature:NaN,dewPoint:5,humidity:NaN}));
+  expect(output.temperature).toBeNaN();expect(output.dewPoint).toBe(5);expect(output.humidity).toBeNaN();
+  expect(output.wind).toBeCloseTo(11.24,10);
+ });
  it('aggregates final hourly extrema and leaves the weather bundle unchanged',()=>{
   vi.useFakeTimers();vi.setSystemTime(now);
   const f=packet(),input=hour({time:iso(epoch),epoch,temperature:6,precipitation:.3,rain:.3,probability:40,code:61});
