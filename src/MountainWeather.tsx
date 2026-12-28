@@ -16,7 +16,7 @@ import {chronologicalOfficialAlerts} from './officialWarningOrder';
 import {precipitationParts,type PrecipitationParts} from './precipitation';
 import {type DwdWarningKind} from './dwdWarnings';
 import {astronomicalIsDayAt} from './astronomy';
-import {dwdSnowfallLimit,preferredSnowfallLimit,MOUNTAIN_CLOUD_PROFILE_LEVELS,mountainCurrentValue,mountainDayAccumulation,mountainLevelLabel,mountainSeasonLabel,mountainSportsForecast,mountainTimeEpoch,type MountainConfig,type MountainLevelForecast,type MountainLevelRole,type MountainSeason,type MountainSnowLineModel,type MountainSportsForecast} from './mountainSports';
+import {dwdSnowfallLimit,preferredSnowfallLimit,MOUNTAIN_CLOUD_PROFILE_LEVELS,mountainCurrentValue,mountainDayAccumulation,mountainLevelLabel,mountainSeasonLabel,mountainSportsForecast,mountainTimeEpoch,mountainRegionalWindow,type MountainConfig,type MountainLevelForecast,type MountainLevelRole,type MountainSeason,type MountainSnowLineModel,type MountainSportsForecast} from './mountainSports';
 import {mountainWindIntensityClass,mountainSnowIntensityClass} from './mountainDisplay';
 import {mountainUtciLabel} from './utci';
 import {mountainDaySegments,strictMountainNumber,mountainZoneInputComplete,qualifyMountainZoneSlots,comparableMountainZoneSlots,selectMountainScoreWindow,type MountainZoneEvidenceSlot} from './mountainZoneEvidence';
@@ -310,10 +310,11 @@ function mountainForecastDateKeys(level:MountainLevelForecast,days:Day[]){const 
   });
  }
  function MountainHourlyForecast({level,unit,season}:{level:MountainLevelForecast;unit:WindUnit;season:Exclude<MountainSeason,'auto'>}){
-  const rows=useMemo(()=>mountainHourlyForecastHours(level),[level]),timezone=level.weather.timezone;
+  const rows=useMemo(()=>mountainHourlyForecastHours(level),[level]),timezone=level.weather.timezone,regional=level.regionalContribution,comparison=mountainRegionalWindow(level,rows.map(row=>row.epoch));
+  const regionalAmounts=comparison?([['Temperatur','temperature_2m'],['Wind','wind_speed_10m'],['Niederschlagsmenge','precipitation']] as const).filter(([,key])=>comparison.counts[key]>0).map(([label,key])=>`${label} ${comparison.counts[key]}/${comparison.hours} Std.`):[];
   if(!rows.length)return <p className="mountain-day-no-data">Für diese Höhenstufe sind aktuell keine stündlichen Werte verfügbar.</p>;
   const renderValue=(value:number,format:(value:number)=>string)=>Number.isFinite(value)?format(value):'–';
-  return <div className="mountain-hourly-scroll" role="region" aria-label={`Stundenprognose für ${level.name||mountainLevelLabel(level.role)}, ${Math.round(level.elevation)} m ü. NHN`} tabIndex={0}>
+  return <><div className="mountain-hourly-scroll" role="region" aria-label={`Stundenprognose für ${level.name||mountainLevelLabel(level.role)}, ${Math.round(level.elevation)} m ü. NHN`} tabIndex={0}>
    <table className="mountain-hourly-grid">
     <caption className="sr-only">Stündliche Bergwetterprognose in Ortszeit für die ausgewählte Höhenstufe</caption>
     <thead><tr><th scope="col">Ortszeit</th>{rows.map(row=><th scope="col" key={row.time}><time dateTime={row.time}>{formatLocalIsoDisplayTime(row.time,timezone)}</time><small>{formatDateOnly(row.localDate,{weekday:'short'})}</small></th>)}</tr></thead>
@@ -331,7 +332,11 @@ function mountainForecastDateKeys(level:MountainLevelForecast,days:Day[]){const 
      <tr><th scope="row">Tiefe Wolken</th>{rows.map(row=><td key={row.time}>{renderValue(row.lowCloud,value=>`${Math.round(value)} %`)}</td>)}</tr>
     </tbody>
    </table>
-  </div>;
+  </div>{regional&&comparison&&regionalAmounts.length>0&&<details className="mountain-seven-day-note mountain-model-comparison">
+   <summary><span>Modellvergleich · {regional.label}</span>{comparison.wind&&<span>Böenvergleich · {comparison.wind.hours}/{comparison.hours} Std. · bis {wind(Math.max(comparison.wind.bestMatchMaxKt,comparison.wind.regionalMaxKt),unit)}</span>}</summary>
+   <p>Regionalwerte: {regionalAmounts.join(' · ')}. Sonstige Stunden dieser Felder: Basisprognose.</p>
+   {comparison.wind&&<p>Höchste Böe in {comparison.wind.hours} gemeinsamen von {comparison.hours} angezeigten Modellstunden: Best Match <b>{wind(comparison.wind.bestMatchMaxKt,unit)}</b> · {regional.label} <b>{wind(comparison.wind.regionalMaxKt,unit)}</b>. Alternative Modellwerte, keine kalibrierte Unsicherheit oder amtliche Warnung; Best Match kann dasselbe Modell enthalten.</p>}
+  </details>}</>;
  }
  function MountainForecastOverview({data,days,unit,rapidMinutes15}:{data:MountainSportsForecast;days:Day[];unit:WindUnit;rapidMinutes15?:ForecastFusionRapidMinute15[]}){
  const [selectedRole,setSelectedRole]=useDisplayPreference<MountainLevelRole>('MountainWeather.forecast.role','summit',displayChoice('valley','middle','summit')),[expandedDate,setExpandedDate]=useState<string|null>(null),levels=data.levels,level=levels.find(item=>item.role===selectedRole)??[...levels].sort((a,b)=>b.elevation-a.elevation)[0];
@@ -352,7 +357,7 @@ function mountainForecastDateKeys(level:MountainLevelForecast,days:Day[]){const 
       <small><MountainStationSource measurement={level.weatherMeasurement}/></small>
     </div>}
     <MountainHourlyForecast level={level} unit={unit} season={data.season}/>
-   <MidDataStatus className="mountain-current-source" label="Höhenprognose" tone={currentClock?'fresh':'limited'} detail={<span title={`${data.source}${rapidMinutes15?.length?' · DWD ICON-D2-RUC: standortbezogenes 15-Minuten-Kurzfristsignal, nicht als getrennte Höhenreihe':''}`}>{data.coreSources.find(source=>source.id!=='best_match'&&source.used)?.label??'Open-Meteo Best Match'}{data.coreSources.find(source=>source.id!=='best_match'&&source.used)?.horizonHours?` · bis +${data.coreSources.find(source=>source.id!=='best_match'&&source.used)!.horizonHours} h`:''}{rapidMinutes15?.length?' · RUC ergänzend':''}{currentClock?` · Datenzeit ${currentClock} Uhr`:' · Datenzeit nicht verfügbar'}</span>}/>
+   <MidDataStatus className="mountain-current-source" label="Höhenprognose" tone={currentClock?'fresh':'limited'} detail={<span title={`${data.source}${rapidMinutes15?.length?' · DWD ICON-D2-RUC: standortbezogenes 15-Minuten-Kurzfristsignal, nicht als getrennte Höhenreihe':''}`}>{level.regionalContribution?.coverage?.currentFields.length?`Best Match · ${level.regionalContribution.label} (aktuelle Teilfelder)`:'Basis: Open-Meteo Best Match'}{rapidMinutes15?.length?' · RUC ergänzend':''}{currentClock?` · Datenzeit ${currentClock} Uhr`:' · Datenzeit nicht verfügbar'}</span>}/>
   </MidSurface>
     <section className="mountain-seven-day" aria-label={`Sieben-Tage-Prognose für ${level.name||mountainLevelLabel(level.role)}, ${Math.round(level.elevation)} m ü. NHN`}><header className="mountain-seven-day-heading"><span><small>Vorhersage nach Höhenstufe</small><strong>7-Tage-Überblick · {level.name||mountainLevelLabel(level.role)} · {Math.round(level.elevation)} m ü. NHN</strong></span><small>Tag antippen für Stundenwerte</small></header>
     <div className="mountain-seven-day-list">{rows.map(row=><MountainForecastDayRow key={`${level.role}:${row.date}`} day={row} level={level} unit={unit} season={data.season} open={expandedDate===row.date} onToggle={()=>setExpandedDate(current=>current===row.date?null:row.date)}/>)}</div>

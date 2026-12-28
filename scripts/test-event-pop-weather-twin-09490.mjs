@@ -34,7 +34,7 @@ for(const token of [
  'precipitationProbabilityRelevant=eventProbability?.probability??fallbackProbability',
  "precipitationProbabilitySource=eventProbability?'ensemble-members-dwd-event':fallbackProbability!=null?'hourly-window-average-fallback':'unavailable'",
  'applyEnsembleDailyPrecipitationProbability(twinEligible?localTwinDays:fusedDays,ensembleDays)',
- 'buildForecastVerificationReport(locationKey,fusedDays,ensembleDays,location,baseHours)',
+ 'buildForecastVerificationReport(locationKey,fusedDays,ensembleDays,twinLocation,baseHours)',
  'applyLocalTwinHours(locationKey,finalHours,fusedDays,localTwinDays)',
  'finalizeForecastHours(finalHours,displayBaseDays',
  'Event-Niederschlagswahrscheinlichkeit ${eventStartTime}–${eventEndTime}',
@@ -47,7 +47,7 @@ assert.ok(eventCenter.includes('weatherTwinApplied?:boolean'),'EventSummary doku
 
 assert.ok(!twin.includes('applyOperationalNowcastHours(locallyAdjusted,radar)'),'Wetterzwilling darf Radar nicht separat und damit doppelt anwenden.');
 assert.ok(twin.includes('settings.nowcastAssimilation&&radar'),'Radar-Schalter steuert nicht mehr die Aufnahme in den Wetterzwilling-Lernkreis.');
-assert.ok(twin.includes('return locallyAdjusted;'),'Wetterzwilling-Stundenkorrektur endet nicht vor der gemeinsamen MID-Endstufe.');
+assert.ok(twin.includes('return changed?locallyAdjusted:hours;'),'Wetterzwilling-Stundenkorrektur endet nicht vor der gemeinsamen MID-Endstufe.');
 assert.ok(app.includes('finalizeForecastHours(twinHours,baseDisplayDays,{radar:radarAnalysis,thunder:thunderAnalysis,observedTemperature:finalizationObservedTemperature,observedAt:finalizationObservedAt})'),'Ortsprognose führt Wetterzwilling nicht durch dieselbe zentrale Endstufe einschließlich zeitgenauer Current-Beobachtung.');
 assert.ok(settings.includes('Radar-/Nowcast im Lernkreis'),'Wetterzwilling-Einstellung erklärt die neue zentrale Nowcast-Architektur nicht.');
 

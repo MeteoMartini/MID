@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import {transform} from 'esbuild';
 
 const app=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8');
+const identity=(await readFile(new URL('../src/weatherTwinLocationIdentity.ts',import.meta.url),'utf8')).replace(/^export /gm,'');
 const line=prefix=>{const value=app.split('\n').find(row=>row.trimStart().startsWith(prefix));assert.ok(value,`Missing ${prefix}`);return value;};
 const persistence=line('function persistSelectedLocation('),stored=line('function storedLocation('),selection=line('function setLoc(');
 const quick=app.slice(app.indexOf('function FavoriteQuickStrip('),app.indexOf('function HeightInput('));
@@ -14,14 +15,14 @@ let clock=1000,selectCalls=0,selected=null,aborts=0,writes=[];
 const DateAt=class extends Date{static now(){return clock;}};
 const scope={Date:DateAt,LOCATION_STORAGE_KEY:'mid:lastLocation',LOCATION_UPDATED_AT_KEY:'mid:lastLocation:updated-at',
  quickTap:{current:null},suppressClick:{current:null},item:{id:'a',location:{id:1,latitude:50,longitude:7}},
- loc:{id:0,latitude:49,longitude:6},seq:{current:0},pendingViewRestore:{current:null},selectedDateRef:{current:''},officialReceiptRef:{current:undefined},
+ loc:{id:0,latitude:49,longitude:6},loadedSurface:{current:{requestedKey:'',resolvedKey:''}},seq:{current:0},pendingViewRestore:{current:null},selectedDateRef:{current:''},officialReceiptRef:{current:undefined},
  normalizeLocation:value=>value,locationsNearlyEquivalent:()=>false,locationsShallowEqual:()=>false,
  instantCachedCoreForecast:()=>null,
  captureCurrentView:()=>null,abortAllRequests:()=>{aborts++;},
  writeDurableStorageValue:(key,value)=>{writes.push([key,value]);return true;},readDurableStorageValue:key=>key==='mid:lastLocation'?JSON.stringify(scope.item.location):null,
  onSelect:()=>{selectCalls++;},setLocState:value=>{selected=value;}};
 for(const name of [...selection.matchAll(/\b(set[A-Z]\w*)\(/g)].map(match=>match[1]))if(!scope[name])scope[name]=()=>{};
-const context=vm.createContext(scope),compiled=await transform(`${persistence}\n${stored}\n${selection}\n${handlers}\nglobalThis.click=${click};globalThis.start=quickTapStart;globalThis.move=quickTapMove;globalThis.end=quickTapEnd;globalThis.cancel=quickTapCancel;globalThis.select=setLoc;globalThis.persist=persistSelectedLocation;globalThis.stored=storedLocation;`,{loader:'ts',format:'iife',target:'es2022'});
+const context=vm.createContext(scope),compiled=await transform(`${identity}\n${persistence}\n${stored}\n${selection}\n${handlers}\nglobalThis.click=${click};globalThis.start=quickTapStart;globalThis.move=quickTapMove;globalThis.end=quickTapEnd;globalThis.cancel=quickTapCancel;globalThis.select=setLoc;globalThis.persist=persistSelectedLocation;globalThis.stored=storedLocation;`,{loader:'ts',format:'iife',target:'es2022'});
 vm.runInContext(compiled.code,context);
 const event=(type='touch',pointerId=1,x=20,y=20)=>({pointerType:type,pointerId,clientX:x,clientY:y,detail:1,preventDefault(){}});
 

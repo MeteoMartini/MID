@@ -79,8 +79,9 @@ describe('extreme outlook: DWD levels and long totals',()=>{
  it('rates light freezing rain as level 2 and never as level 4',async()=>{
   const cold={temperature_2m:flat(-3,45),wet_bulb_temperature_2m:flat(-4,45)},codes={elevation:100,hourly:{time,weather_code:flat(66),temperature_850hPa:flat(2),temperature_500hPa:flat(-20)}};
   const ice=async(mm:number)=>(await run(ensemble({...cold,rain:flat(mm,45),precipitation:flat(mm,45)}),codes)).cells[0].periods['0-6'].probabilityFields?.ice;
-  expect((await ice(.15))?.slice(2)).not.toEqual([100,100]);expect((await ice(.15))?.[1]).toBeGreaterThan(90);
-  expect((await ice(5))?.[2]).toBeGreaterThan(90);expect((await ice(5))?.[3]).toBe(0);
+  const light=await ice(.15),heavy=await ice(5);
+  expect(light?.slice(2)).not.toEqual([100,100]);expect(light?.[1]).toBeGreaterThan(90);
+  expect(heavy?.[2]).toBeGreaterThan(90);expect(heavy?.[3]).toBe(0);
  });
  it('raises a thunderstorm to the level of its gusts or rain, but not gusts without a thunderstorm',async()=>{
   const air={elevation:100,hourly:{time,temperature_850hPa:flat(12),temperature_500hPa:flat(-16),relative_humidity_700hPa:flat(80),wind_speed_850hPa:flat(30),wind_direction_850hPa:flat(200),wind_speed_500hPa:flat(90),wind_direction_500hPa:flat(250),lightning_potential:flat(180),updraft:flat(5),weather_code:flat(95)}};

@@ -37,7 +37,7 @@ describe('MID Audit 1.0 · archived probability remains NoData unless proven val
    get length(){return store.size;},
   });
   const location={id:123,name:'Auditort synthetisch',latitude:50.82,longitude:7.14,timezone:'Europe/Berlin'};
-  const key='mid-audit-invalid-prob-'+Math.random().toString(36).slice(2);
+  const key=weatherTwinLocationKey(location);
   const cases:[unknown,number][]=[[null,0],['unbekannt',0],[105,0],[-2,0],[Number.NaN,0],[0,0],[100,0]];
   const references=cases.map(([,rain],index)=>{
    const date='2024-01-'+String(index+1).padStart(2,'0'),source={id:'qa-station',label:'Synthetischer Messwert',kind:'measured',quality:.95};
@@ -47,7 +47,7 @@ describe('MID Audit 1.0 · archived probability remains NoData unless proven val
    const date=references[index].date;
    // A genuine 48-hour issue-to-target-noon archive, not arbitrary metadata.
    const issuedAt=new Date(Date.parse(date+'T11:00:00Z')-48*3600000).toISOString();
-   return {id:'qa-'+date,targetDate:date,issuedAt,leadHours:48,timezone:'Europe/Berlin',predictedRegime:'wechselhaft',
+   return {siteKey:key,id:'qa-'+date,targetDate:date,issuedAt,leadHours:48,timezone:'Europe/Berlin',predictedRegime:'wechselhaft',
     predictions:[{id:'best_match',label:'Best Match',max:10,min:2,precipitation:0,probability,probabilityKind:'daily-wet-native'}]};
   });
   store.set('mid:forecast-verification:v3:'+key,JSON.stringify({version:3,updatedAt:'2024-01-15T00:00:00Z',captures,references,observations:[]}));
@@ -61,10 +61,10 @@ describe('MID Audit 1.0 · archived probability remains NoData unless proven val
   expect(report.calibrations.every(row=>Number.isFinite(row.forecastMean)&&row.forecastMean>=0&&row.forecastMean<=100)).toBe(true);
   // The same legacy archive without interval proofs remains readable but earns no rain skill.
   const legacy=JSON.stringify({version:3,updatedAt:'2024-01-15T00:00:00Z',captures,references:references.map(({precipitationEvidence,...row})=>row),observations:[]});
-  const legacyKey=key+'-unproven'; // Separate archive identity; production readStore memoizes by location key.
+  const legacyKey='mid-audit-invalid-prob-unbound-legacy'; // Historical readout without a newly asserted XYZ context.
   const storageKey='mid:forecast-verification:v3:'+legacyKey;
   store.set(storageKey,legacy);
-  const legacyReport=buildForecastVerificationReport(legacyKey,[],[],location,[]);
+  const legacyReport=buildForecastVerificationReport(legacyKey);
   expect(legacyReport.days).toBe(7);
   expect(legacyReport.models.find(model=>model.id==='best_match')?.parameterMetrics.temperature?.samples).toBe(7);
   expect(legacyReport.models.find(model=>model.id==='best_match')?.parameterMetrics.probability?.samples??0).toBe(0);
@@ -76,3 +76,4 @@ describe('MID Audit 1.0 · archived probability remains NoData unless proven val
   expect(valid).toEqual([true,true,true]);
  });
 });
+import {weatherTwinLocationKey} from '../../src/weatherTwinLocationIdentity';
