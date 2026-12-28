@@ -1,3 +1,8 @@
+# MID v2026.12.28.4
+
+- DWD-Warnungen werden anhand des tatsächlichen amtlichen Warngebiets dem Standort zugeordnet. Benachbarte Warngebiete werden nicht allein wegen ihres umschließenden Rechtecks angezeigt.
+- Grenzpunkte und Aussparungen der Warngebiete werden berücksichtigt. Bei nicht auswertbarer Warngeometrie greift die vorhandene Ersatzquelle.
+
 # MID v2026.12.28.3
 
 - Wetterlernen unterscheidet Standorte mit gleichen Koordinaten, aber unterschiedlichen Höhen. Favoriten und bestehende Lernarchive bleiben erhalten.

@@ -1,3 +1,8 @@
+## MID v2026.12.28.4 · 2026-12-28 · Amtliche Warnungen passend zum Standort
+
+- Vier geprüfte DWD-Diffs #1531, WORKER_VERSION .3 erhalten; gemeinsame CAP-, MeteoAlarm- und Luftfahrthelferschnittstellen unverändert.
+- Strukturelle Ringprüfung, keine vollständige OGC-Topologievalidierung; offizielle DWD-GeoServer-Topologie vorausgesetzt.
+
 ## MID v2026.12.28.3 · 2026-12-28 · Wetterfusion und höhengerechtes Lernen
 
 - Exakte Übernahme des fachlich geprüften 72-Pfade-Pakets #1488; keine neuen globalen Gewichtungskoeffizienten, Anbieter oder dauerhaften Anfragen.

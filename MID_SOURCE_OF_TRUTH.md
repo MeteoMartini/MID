@@ -1,3 +1,8 @@
+# MID v2026.12.28.4 · Amtliche Warnungen passend zum Standort
+
+- Donor #1531 f03040e909bd31bbe89350d121b49503d5fb9d19 / ca8e176bb70c1573dc4f6e97659c0c5b4e13a1b1.
+- Stable97f75f52c855e833ca694771b7b1aa199287234d / 38cfa7cae85b02648a1e191c3f35b7b4d32ad98b, Installer52360382371/1.
+
 # MID v2026.12.28.3 · Wetterfusion und höhengerechtes Lernen
 
 - Fachdonor #1488 d47158378eed5077d3b9f844acfd1e4f551e911e / Tree307e90c3b152344cfee87113b99c2250d9b79870.
