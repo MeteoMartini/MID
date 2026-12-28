@@ -31,14 +31,15 @@ test('both Docker invocations have only explicit read-only metadata, no privileg
 });
 test('unknown mode, root, carriage-return and mount injection rejected',()=>{for(const bad of [{mode:'unknown'},{uid:0},{gid:0},{workspace:'/x,readonly'},{scratch:'/x/../y'},{event:'/x y'},{env:{...env,VITE_METAR_PROXY_URL:'x\nsecret'}}])assert.throws(()=>browserDockerArgs({...mount,mode:'test',...bad}))});
 const blob=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
-test('candidate workflow exactly limited to one Heavy job, source/consumer/signature/aggregate/run/attempt gates unmodified',()=>{
+test('reviewed finalizer successor retains exact isolated Heavy job and source/consumer/signature/aggregate/run/attempt gates',()=>{
  const active=read('ci/github/workflows/install-mid.yml'),staged=read('ci/github/staged/browser-isolated-install-mid.yml');
- assert.equal(blob(active),'6f77e77abc21cdae52cba4e5836bb6e524c80a02');
+ assert.equal(blob(active),'7850a4e01dbdaf71fb20a779fa582e068285763b');
  assert.deepEqual(active,staged);
  const next=staged.toString();const range=s=>[s.slice(0,s.indexOf('\n  verify_heavy:\n')),s.slice(s.indexOf('\n  verify_heavy:\n'),s.indexOf('\n  install_build:\n')),s.slice(s.indexOf('\n  install_build:\n'))];
  const [before,newHeavy,after]=range(next);
  const normalize=newHeavy.replace('      packages: read\n','').replace('        env:\n          GH_TOKEN: ${{ github.token }}\n          MID_REGRESSION_SHARD: ${{ matrix.shard }}\n          MID_MAP_QA_SHARD: ${{ matrix.map_group }}\n        run: node scripts/run-installer-browser-state.mjs prepare','        run: node scripts/prepare-browser-runtimes.mjs').replace('          if [ "$MID_REGRESSION_SHARD" = \'heavy-browser-state\' ]; then\n            node scripts/run-installer-browser-state.mjs test\n          else\n            npm run test:regressions\n          fi','          npm run test:regressions');
- assert.equal(blob(Buffer.from((before+normalize+after).replaceAll('node-version: 24.24.0','node-version: 22.23.5'))),'a241273f6ec08b3d69c0efcc4c74813ed4f87379');
+ // Exact former comparison profile plus the separately exercised finalizer readback.
+ assert.equal(blob(Buffer.from((before+normalize+after).replaceAll('node-version: 24.24.0','node-version: 22.23.5'))),'a322ca5b1e38812a28df92f4cab86187c860071b');
  assert.ok(newHeavy.indexOf('installer-reuse-native.mjs consume')<newHeavy.indexOf('run-installer-browser-state.mjs test'));
  assert.equal((newHeavy.match(/shard: heavy-browser-state/g)||[]).length,1);
  assert.match(newHeavy,/name: Verpflichtende Browserlaufzeiten separat vorbereiten\n        if: matrix.shard == 'heavy-browser-state'/);

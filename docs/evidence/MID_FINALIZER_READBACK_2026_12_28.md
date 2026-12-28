@@ -115,3 +115,40 @@ or forecast-skill qualification. No data pin, publisher or authority changed.
 Used: GitHub for originals, Git objects and handoff; Google Drive for register
 read; local shell and isolated independent reviewer for focused verification.
 No OpenRouter invocation, new cost, permission, monitor or publisher.
+
+
+## Native qualification continuation in #1513 / QA-only #1514
+
+Original source head aa6f78cdcdb80178e66f2c8a3294f1e45f47d6c0 is now a
+canonical Draft #1513; #1514 is read-only full revision of exactly the same
+sources. Neither is Ready/queued and neither has release authorization.
+The branch name remains a proposal, not a reserved version.
+
+Fresh original RUC QA52246247294/1 (job161566873976) correctly failed because
+workflow blob7850a4e01dbdaf71fb20a779fa582e068285763b was not registered.
+The original failure is preserved, not retried. Searching the entire live
+repository for the promoted predecessor blob identified three active exact
+registries: mid-installer-dispatch.mjs, resolve_fast_pages_base.py and
+install_fast_pages.py. This continuation adds only the exact reviewed
+successor SHA in those three places, retaining every historical profile.
+It does not change weather/science data, job graph or activation authority.
+
+The existing admission/Pages/Worker/isolation tests include the new exact
+profile. Pages positive and adversarial signer/graph cases now execute it.
+The browser-isolation test's normalized full-workflow digest is updated to
+a322ca5b1e38812a28df92f4cab86187c860071b, representing exactly the former
+normalized profile plus the bounded finalizer change, with no assertion
+removed. No fixture, job inventory, timeout or safety predicate is relaxed.
+
+Additional RED: actual profile observer rejected the new blob, and actual
+Pages resolver failed two cases before registration. Local GREEN: Pages57,
+endpoint8, Worker23, isolation44, focused profile admission19 and finalizer10.
+The independent read-only reviewer repeated the relevant checks and found no
+P0-P3 defect. Full local CLI and historical preflight subtests could not run
+in the partial snapshot (missing mid-review-premerge-guard and historical
+Pages test); this limitation is not a product failure or passing full suite.
+Fresh native combined-head qualification remains mandatory.
+
+This continuation has fourteen cumulative source paths; it is still the
+source fix and compatibility registration, not a new protected recovery-root
+admission. The owner's root and personal environment remain unchanged.
