@@ -1620,6 +1620,35 @@ function areaDescriptionMatches(value,terms){const area=normalize(value),tokens=
 function pointInRing(lat,lon,ring){let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const xi=Number(ring[i]?.[0]),yi=Number(ring[i]?.[1]),xj=Number(ring[j]?.[0]),yj=Number(ring[j]?.[1]);if(![xi,yi,xj,yj].every(Number.isFinite))continue;const hit=((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/((yj-yi)||1e-12)+xi);if(hit)inside=!inside}return inside}
 function pointInPolygonCoords(lat,lon,rings){if(!Array.isArray(rings)||!rings.length||!pointInRing(lat,lon,rings[0]))return false;return !rings.slice(1).some(r=>pointInRing(lat,lon,r))}
 function pointInGeometry(lat,lon,g){if(!g)return false;if(g.type==='Polygon')return pointInPolygonCoords(lat,lon,g.coordinates);if(g.type==='MultiPolygon')return(g.coordinates||[]).some(p=>pointInPolygonCoords(lat,lon,p));if(g.type==='GeometryCollection')return(g.geometries||[]).some(x=>pointInGeometry(lat,lon,x));return false}
+// DWD WFS serves official polygonal warning areas in CRS:84. A bounding box
+// is only a spatial query filter, never proof that the point is affected.
+// Require structurally evaluable rings; topology is supplied by the official
+// DWD GeoServer. This is not a general OGC topology validator.
+// Keep the shared CAP, MeteoAlarm and aviation geometry helpers unchanged.
+function dwdRingLocation(lat,lon,ring){
+ const valid=p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<=180&&Math.abs(p[1])<=90;
+ if(!Array.isArray(ring)||ring.length<4||!ring.every(valid)||ring[0][0]!==ring.at(-1)[0]||ring[0][1]!==ring.at(-1)[1])throw new Error('DWD-WFS ungültiger Polygonring');
+ const [ox,oy]=ring[0],epsilon=1e-10;let inside=false,boundary=false,area=0;
+ for(let i=1;i<ring.length;i++){const [x,y]=ring[i-1],[nx,ny]=ring[i],dx=nx-x,dy=ny-y;
+  area+=(x-ox)*(ny-oy)-(nx-ox)*(y-oy);
+  if((dx||dy)&&lon>=Math.min(x,nx)-epsilon&&lon<=Math.max(x,nx)+epsilon&&lat>=Math.min(y,ny)-epsilon&&lat<=Math.max(y,ny)+epsilon&&Math.abs((lon-x)*dy-(lat-y)*dx)<=epsilon*Math.hypot(dx,dy))boundary=true;
+  if((y>lat)!==(ny>lat)&&lon<(nx-x)*(lat-y)/(ny-y)+x)inside=!inside;
+ }
+ if(!Number.isFinite(area)||area===0)throw new Error('DWD-WFS flächenloser Polygonring');
+ return boundary?2:inside?1:0;
+}
+function dwdPointInPolygonCoords(lat,lon,rings){
+ if(!Array.isArray(rings)||!rings.length)throw new Error('DWD-WFS ohne Polygonringe');
+ const [outer,...holes]=rings.map(r=>dwdRingLocation(lat,lon,r));
+ return outer!==0&&(outer===2||holes.includes(2)||!holes.includes(1));
+}
+function dwdPointInGeometry(lat,lon,g){
+ if(g?.type==='Polygon')return dwdPointInPolygonCoords(lat,lon,g.coordinates);
+ // Validate every member, not only the first matching polygon.
+ if(g?.type==='MultiPolygon'&&Array.isArray(g.coordinates)&&g.coordinates.length)return g.coordinates.map(p=>dwdPointInPolygonCoords(lat,lon,p)).some(Boolean);
+ if(g?.type==='GeometryCollection'&&Array.isArray(g.geometries)&&g.geometries.length)return g.geometries.map(x=>dwdPointInGeometry(lat,lon,x)).some(Boolean);
+ throw new Error('DWD-WFS ohne auswertbare Warngeometrie');
+}
 function parseCapPolygon(value){return String(value).trim().split(/\s+/).map(pair=>pair.split(',').map(Number)).filter(x=>x.length>=2&&x.every(Number.isFinite)).map(([lat,lon])=>[lon,lat])}
 function parseCircle(value){const m=String(value).trim().match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)\s+([\d.]+)$/);return m?{lat:Number(m[1]),lon:Number(m[2]),radiusKm:Number(m[3])}:null}
 function officialWarningAreaNamesEquivalent(leftRaw,rightRaw){
@@ -1818,7 +1847,7 @@ function dwdFeatureAlert(feature){
 async function dwdWfsFrom(base,lat,lon,signal){
  const delta=.025,u=new URL(base);u.searchParams.set('service','WFS');u.searchParams.set('version','2.0.0');u.searchParams.set('request','GetFeature');u.searchParams.set('typeName','dwd:Warnungen_Gemeinden');u.searchParams.set('outputFormat','application/json');u.searchParams.set('CRS','CRS:84');u.searchParams.set('srsName','CRS:84');u.searchParams.set('bbox',`${(lon-delta).toFixed(5)},${(lat-delta).toFixed(5)},${(lon+delta).toFixed(5)},${(lat+delta).toFixed(5)},CRS:84`);
  const data=await fetchJson(u.toString(),{},signal);if(!Array.isArray(data?.features))throw new Error('DWD-WFS ohne Warnliste');const features=data.features;
- const exact=features.filter(f=>pointInGeometry(lat,lon,f.geometry));return dedupeAlerts((exact.length?exact:features.filter(f=>{const b=f?.bbox;return Array.isArray(b)&&b.length>=4&&lon>=Number(b[0])&&lon<=Number(b[2])&&lat>=Number(b[1])&&lat<=Number(b[3])})).map(dwdFeatureAlert).filter(Boolean));
+ const exact=[];for(const feature of features){const alert=dwdFeatureAlert(feature);if(alert&&dwdPointInGeometry(lat,lon,feature?.geometry))exact.push(alert)}return dedupeAlerts(exact);
 }
 // Both DWD servers publish the same warnings. A slow primary must not use up the app's 12 s limit:
 // the second server is asked after 1.5 s (or at once after an error) and the first valid answer wins.
