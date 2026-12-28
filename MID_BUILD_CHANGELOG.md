@@ -1,3 +1,9 @@
+## MID v2026.12.28.3 · 2026-12-28 · Wetterfusion und höhengerechtes Lernen
+
+- Exakte Übernahme des fachlich geprüften 72-Pfade-Pakets #1488; keine neuen globalen Gewichtungskoeffizienten, Anbieter oder dauerhaften Anfragen.
+- Gemeinsamer XYZ-Kontext für App, Ereignisplanung, Startvorladung und Wetterzwilling; bekannte, fehlende, echte Null- und negative Höhen werden unterschieden.
+- Erneute vollständige Qualifikation auf tatsächlich promovierter Stable erforderlich; globale empirische Kalibrierung bleibt offen.
+
 ## MID v2026.12.28.2 · 2026-12-28 · Verlässlicher Release-Abschluss und Pages-Provenienz
 
 - Vorfallsgebundene Gegenrelease für Installer52237425263/1; strikte Identitäts- und Main-Drift-Prüfung, keine zusätzliche Schreibwiederholung.

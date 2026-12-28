@@ -1,3 +1,8 @@
+# MID v2026.12.28.3 · Wetterfusion und höhengerechtes Lernen
+
+- Fachdonor #1488 d47158378eed5077d3b9f844acfd1e4f551e911e / Tree307e90c3b152344cfee87113b99c2250d9b79870.
+- Promovierte Stable 693b7eee89a480dcb2fab1c07802363c8fa408dc / c011725ac121b2fee5113848659f037251d4bde0; Installer52351769564/1, Katalog501267060. Fachblob forecastFusion entspricht verifiziertem Dreiwegemerge.
+
 # MID v2026.12.28.2 · Verlässlicher Release-Abschluss und Pages-Provenienz
 
 - #1513 und #1511: heutige Basis8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385; ursprünglicher Merge1312e2ab79352195700b28b01fcc636b00f60f2b; Publisherbasis ee4f96f7bc670527192136fffd8174615533ed6d.

@@ -1,3 +1,8 @@
+# MID v2026.12.28.3
+
+- Wetterlernen unterscheidet Standorte mit gleichen Koordinaten, aber unterschiedlichen Höhen. Favoriten und bestehende Lernarchive bleiben erhalten.
+- Die Zusammenführung der Wettermodelle berücksichtigt Höhen- und Temperaturkonsistenz sowie die einmalige Verwendung von MOSMIX-Daten. Fehlende Werte werden nicht als echte Messwerte ausgegeben.
+
 # MID v2026.12.28.2
 
 - Der Release-Abschluss prüft nach einer Stable-Aktualisierung begrenzt erneut, wenn GitHub noch den exakt bekannten Vorgänger liefert.
