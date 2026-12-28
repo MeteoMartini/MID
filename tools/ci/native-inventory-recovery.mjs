@@ -217,4 +217,3 @@ export async function qualifyInventoryRecovery({get,head,synthetic,prNumber,even
  const before=await observe(),after=await observe();if(!same(before,after))fail('DRIFT');
  return {schema:'mid.native-repair-admission.v1',main:i.main,stable:i.stable,head,synthetic,qualificationOnly:true,releaseAuthorized:false,writeAuthorized:false};
 }
-
