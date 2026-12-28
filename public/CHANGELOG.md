@@ -1,3 +1,8 @@
+# MID v2026.12.27.8
+
+- Daten für Wetter-Widgets unterscheiden fehlende Wind- und Böenwerte zuverlässig von echter Windstille.
+- Bekannte Böen bleiben auch bei fehlendem Mittelwind erhalten; unbekannte Böen werden nicht aus dem Mittelwind erfunden.
+
 # MID v2026.12.27.7
 
 - Die aktuelle Sonnenscheindauer berücksichtigt bis zu vier zusammenhängende Viertelstunden und zeigt den tatsächlichen Auswertungszeitraum.

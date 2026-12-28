@@ -1,3 +1,10 @@
+## MID v2026.12.27.8 · 2026-12-27 · Verlässliche Winddaten für Wetter-Widgets
+
+- #422 / #1503: optionale v1-Verfügbarkeit, strenge Windaufnahme vor Fusion, numerische Rückwärtskompatibilität, sichere vorbereitete Swift-Böenanzeige und Anzeigeeinheiten.
+- Tatsächliche Swift-Codable-/Formatter-Gegenprobe: ursprünglicher Legacyguard RED, korrigierter Snapshot GREEN mit 60 Assertions. Vollständige kombinierte kanonische Qualifikation erforderlich.
+- Unabhängiger Gesamtbranchreview: bekannte Böe bei unbekanntem Mean durch Math.max(NaN,gust) verworfen; finiteMeanGuard an beiden vorhandenen Gust-Transformationen, neun echte gewichtete Responsekontrollen RED→GREEN; Gewichte und Requests unverändert.
+- Web-/Worker-Veröffentlichung und native Quellvorbereitung; keine TestFlight-/AppStore-/WidgetKit-/Geräte-/VoiceOver-Freigabe. Alte Clients ohne Maskenauswertung werden nicht rückwirkend korrigiert.
+
 ## MID v2026.12.27.7 · 2026-12-27 · Verlässliche Sonnenscheindauer
 
 - #374 / #1493: sechs unverändert übernommene Produkt- und QA-Pfade; keine Favoriten-, Datenautoritäts- oder Modellgewichtungsänderung.

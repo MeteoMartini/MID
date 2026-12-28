@@ -1,3 +1,8 @@
+# MID v2026.12.27.8 · Verlässliche Winddaten für Wetter-Widgets
+
+- Donor #1503 eace232d05c03e49c8a324c4a0755c2cb32efd04 / 6f4e1207c2b6dd77ba15b4cd91d62d1a935e5d39; promovierte Stable f9019ad3bf98915ca41552cd6953d05facd3468c / 8f8f86dae71e12a5a64c2d714a64ea1216dd4969.
+- Native portableSwift-Originale 52188717104/1 Job161383199298; späterer enger Fusion-Fix verändert Swiftblobs nicht. Keine alte Gate-Abnahme auf neuen Head übertragen.
+
 # MID v2026.12.27.7 · Verlässliche Sonnenscheindauer
 
 - Donor #1493 f0abc49b190ece157a86665c9eb0f7865dea2405 / cf79506a3bb4fc92c6c0f19dc5885937524b845b; Stable ef6782f1feb5109717614118e90eb0002c027821 / 8b87d60b68d95025f3c81b4b01ef166946c20885.
