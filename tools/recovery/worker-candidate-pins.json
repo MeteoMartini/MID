@@ -1274,5 +1274,103 @@
         "sha": "6f5ec4f6ce7177c8becddbd81dae488472b54f56"
       }
     ]
+  },
+  "finalizerReadback": {
+    "schema": "mid.worker-recovery-candidate.v1",
+    "pr": 1513,
+    "baseSha": "8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385",
+    "stableSha": "8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385",
+    "headSha": "59ea4fdec15cfcc10c786a7d24948cd2c620635d",
+    "treeSha": "0e214c0234ab414ccb8f47e63418b4f2e8f14637",
+    "files": [
+      {
+        "path": ".github/workflows/install-mid.yml",
+        "sha": "7850a4e01dbdaf71fb20a779fa582e068285763b"
+      },
+      {
+        "path": "ci/github/staged/browser-isolated-install-mid.yml",
+        "sha": "7850a4e01dbdaf71fb20a779fa582e068285763b"
+      },
+      {
+        "path": "ci/github/staged/native-install-mid.yml",
+        "sha": "7850a4e01dbdaf71fb20a779fa582e068285763b"
+      },
+      {
+        "path": "ci/github/workflows/install-mid.yml",
+        "sha": "7850a4e01dbdaf71fb20a779fa582e068285763b"
+      },
+      {
+        "path": "docs/evidence/MID_FINALIZER_READBACK_2026_12_28.md",
+        "sha": "03ac8d913ec0f2ea140bbcb64511679401027946"
+      },
+      {
+        "path": "scripts/test-stable-quality-status-retry-095573.mjs",
+        "sha": "bcb9014c3d66d084d70ab0cc2f2c56c0f1e7a8a7"
+      },
+      {
+        "path": "tools/ci/installer-browser-isolation.test.mjs",
+        "sha": "6e15797c2d315b74a51fab21281a80737e420bfe"
+      },
+      {
+        "path": "tools/ci/installer-profile-preflight.test.mjs",
+        "sha": "d4e7305034cd63699bb31a21ca81f733131d89ef"
+      },
+      {
+        "path": "tools/ci/mid-installer-dispatch.mjs",
+        "sha": "4749fc7addc6d8fee92cfe61e90e85d94cca40bb"
+      },
+      {
+        "path": "tools/cloudflare/worker_version_readiness.test.mjs",
+        "sha": "63aa2fa58ecaa5b1df2d1ed3d7ee48001ae5efac"
+      },
+      {
+        "path": "tools/ruc/install_fast_pages.py",
+        "sha": "3acfea1f15f48808a60e7c771ea1ca6c1f1fa3a0"
+      },
+      {
+        "path": "tools/ruc/resolve_fast_pages_base.py",
+        "sha": "051292c66c7e2326d5961d84288703bc6100893f"
+      },
+      {
+        "path": "tools/ruc/test_resolve_fast_pages_base.py",
+        "sha": "41e768190f8aa2c8eb17edf291338a0c1dfe02c1"
+      },
+      {
+        "path": "workflow-patches/install-mid.yml",
+        "sha": "7850a4e01dbdaf71fb20a779fa582e068285763b"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.mjs",
+        "sha": "13398a99984114983018af8a6dc13e2c9a711745"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.test.mjs",
+        "sha": "ffaa1e431655a801e9f96eaff9cfd39cbad69479"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.mjs",
+        "sha": "a0f6997ca991742e48dcb6d203ac7cb57150ab23"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.mjs",
+        "sha": "c553b775fbeb215e06d2484f98b5c382aa1f3204"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.test.mjs",
+        "sha": "c6f33a77be2d29a9f556d2dd1295ce9eeadfa5ee"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
+        "sha": "0902922d5b546139bbf302aa86befeaf3e63f590"
+      },
+      {
+        "path": "MID_RELEASE_TARGET.json",
+        "sha": "7980f0aa800825baa7e905aee19b89e447e2ef1c"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_NOTES_2026.12.28.2.json",
+        "sha": "79d0d1682bc868d0791bd879ab81ded07f8ffa16"
+      }
+    ]
   }
 }
