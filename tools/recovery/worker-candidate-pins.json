@@ -1386,8 +1386,8 @@
     "pr": 1517,
     "baseSha": "ee8209f4f20d2f431ba4f0dc1e77dc2504a55540",
     "stableSha": "8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385",
-    "headSha": "0750cf1b648decab8ae6ea9b796008182b5846f3",
-    "treeSha": "43160f65352525f7c720b6f92d0e2adcb5bc3b4a",
+    "headSha": "d49480b620aabc1f5e761a23cc1acac9dd1001b5",
+    "treeSha": "22401a171bf0d22fd584fcf98279a1aa60456138",
     "files": [
       {
         "path": "docs/evidence/MID_PAGES_FINALIZER_BASELINE_2026_12_28.md",
