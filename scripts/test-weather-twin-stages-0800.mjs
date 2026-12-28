@@ -22,7 +22,7 @@ requireTokens('Stufe 4 · Entscheidungszwilling',engine,[
  'buildTwinRecommendations(','recordTwinRecommendationFeedback(','TwinActivity','bestActivityWindow(','Arbeitsweg','Berg-/Wintersport'
 ]);
 requireTokens('Wetterzwilling-Oberfläche',panel,[
- 'Unabhängige Referenzmessungen','Reanalyse und Modellrückblick sind keine unabhängigen Messungen.','Quellvertrauen (heuristisch)','Räumliche Umfeldanalyse','Lokales Standortprofil','Parametergetrennte Modellgüte','Kalibrierung der Regenwahrscheinlichkeit','Persönlicher Entscheidungszwilling','MID-Gewichtung gegen Best Match'
+ 'Unabhängige Referenzmessungen','Reanalyse und Modellrückblick sind keine unabhängigen Messungen.','Quellvertrauen (heuristisch)','Räumliche Umfeldanalyse','Lokales Standortprofil','Parametergetrennte Modellgüte','Regenwahrscheinlichkeit im Lernvergleich','Persönlicher Entscheidungszwilling','MID-Gewichtung gegen Best Match'
 ]);
 
 // Audit 1.5: readiness and source heuristics are not measured skill; preserve all four stages.

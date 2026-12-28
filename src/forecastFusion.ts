@@ -9,7 +9,7 @@ import type {Day,Hour,Minute15,RadarNowcast,RadarNowcastFrame,RadarNowcastInterv
 import {sunshineAfterSkyCorrection,boundedSunshineSeconds,canonicalSunshineDaySeconds,coherentSunshineDurationSeconds,daylightSecondsFromLocalTimes} from './sunshineDuration';
 import {utciFromOutdoorState} from './utci';
 import {forecastTemperatureMoisture} from './forecastThermalConsistency';
-import {dwdHumidityFromDewPoint} from './currentMoistureConsistency';
+import {dwdHumidityFromDewPoint,dwdDewPointFromHumidity} from './currentMoistureConsistency';
 
 export type ForecastFusionTier=1|2|3|4;
 
@@ -209,7 +209,7 @@ export type ForecastFusionResult={
  cached?:boolean;
 };
 
-const CACHE_PREFIX='mid:forecast-fusion:v10:';
+const CACHE_PREFIX='mid:forecast-fusion:v11:';
 const FRESH_MS=35*60*1000;
 const STALE_MS=8*60*60*1000;
 
@@ -561,7 +561,17 @@ export function applyHyperlocalForecastHours(hours:Hour[],anchor:ForecastLocalAn
  const result=hours.map((hour,index)=>{
   const offsetMinutes=(hour.epoch-now)/60000,stateWindow=offsetMinutes>=-30&&offsetMinutes<=180,lead=Math.max(0,offsetMinutes),stateWeight=offsetMinutes>=-30?localStateCorrectionWeight(lead):0,skyWeight=localAdjustmentWeight(lead,90),temperature=Number.isFinite(temperatureTrend[index])?temperatureTrend[index]:hour.temperature,temperatureShift=Number.isFinite(temperature)&&Number.isFinite(hour.temperature)?temperature-hour.temperature:0,temperatureLeadMinutes=(hour.epoch-temperatureObservedAt)/60000,temperatureAdjustment=Math.abs(temperatureShift)>=.01?Math.max(.01,hyperlocalTemperatureBiasWeight(temperatureLeadMinutes)):0;
   if(!stateWindow&&stateWeight<=0&&temperatureAdjustment<=0)return hour;
-  const apparent=hour.apparent+temperatureShift,humidity=stateWeight?localAssimilatedValue(anchorHumidity,modelNow.humidity,hour.humidity,stateWeight,0,100,45):hour.humidity,dewPointShifted=stateWeight?localAssimilatedValue(anchorDewPoint,modelNow.dewPoint,hour.dewPoint,stateWeight,-90,50,10):hour.dewPoint,/* The dew point never exceeds the air temperature. */dewPoint=Number.isFinite(dewPointShifted)&&Number.isFinite(temperature)?Math.min(dewPointShifted,temperature):dewPointShifted,pressure=stateWeight?localAssimilatedValue(anchorPressure,modelNow.pressure,hour.pressure,stateWeight,850,1100,15):hour.pressure,wind=stateWeight?localAssimilatedValue(anchorWind,modelNow.wind,hour.wind,stateWeight,0,180,35):hour.wind,gustRaw=stateWeight?localAssimilatedValue(anchorGust,modelNow.gust,hour.gust,stateWeight,0,220,45):hour.gust,gust=Number.isFinite(wind)&&Number.isFinite(gustRaw)?Math.max(wind,gustRaw):gustRaw,direction=stateWeight?localAssimilatedDirection(anchorDirection,modelNow.direction,hour.direction,stateWeight):hour.direction,cloud=stateWindow?localAssimilatedValue(anchorCloud,modelNow.cloud,hour.cloud,skyWeight,0,100,100):hour.cloud,/* A single layer never covers more sky than all clouds together. */withinCloud=<T extends number|undefined>(layer:T):T=>stateWindow&&skyWeight>0&&anchorCloud!==undefined&&Number.isFinite(layer)&&Number(layer)>cloud?cloud as T:layer,lowCloud=withinCloud(stateWindow?localAssimilatedValue(anchorLowCloud,modelNow.lowCloud,hour.lowCloud,skyWeight,0,100,100):hour.lowCloud),midCloud=withinCloud(hour.midCloud),highCloud=withinCloud(hour.highCloud),visibility=stateWindow?localAssimilatedValue(anchorVisibility,modelNow.visibility,hour.visibility,skyWeight,50,100000,80000):hour.visibility,observedRate=Number(anchorPrecipitation)*60/Math.max(1,Number(anchor.precipitationMinutes)||60),observedHourAmount=Number.isFinite(observedRate)?Math.max(0,observedRate):undefined,precipitation=stateWindow?localAssimilatedValue(observedHourAmount,modelNowPrecipitation?.precipitation,hour.precipitation,localAdjustmentWeight(lead,45),0,250,50):hour.precipitation,probability=stateWindow&&Number(anchorPrecipitation)>.01?Math.max(hour.probability,90*localAdjustmentWeight(lead,45)):hour.probability,stateAdjustment=Math.max(stateWeight*([anchorHumidity,anchorDewPoint,anchorPressure,anchorWind,anchorGust,anchorDirection].some(value=>value!==undefined)?1:0),stateWindow?Math.max(skyWeight*([anchorCloud,anchorLowCloud,anchorVisibility].some(value=>value!==undefined)?1:0),localAdjustmentWeight(lead,45)*(anchorPrecipitation!==undefined?1:0),localAdjustmentWeight(lead,30)*(anchor.precipitationPhenomenonObserved?1:0)):0),localAdjustment=Math.max(temperatureAdjustment,stateAdjustment);
+  const apparent=hour.apparent+temperatureShift,moisture=temperatureShift?forecastTemperatureMoisture(hour,temperature):hour;
+  const humidityAnchor=stateWeight>0&&anchorHumidity!==undefined,dewAnchor=stateWeight>0&&anchorDewPoint!==undefined,moistureChanged=temperatureShift!==0||humidityAnchor||dewAnchor;
+  const humidityCandidate=stateWeight?localAssimilatedValue(anchorHumidity,modelNow.humidity,humidityAnchor?hour.humidity:moisture.humidity,stateWeight,0,100,45):moisture.humidity;
+  const dewReference=dewAnchor&&Number.isFinite(modelNow.dewPoint)&&Number.isFinite(modelNow.temperature)?forecastTemperatureMoisture(modelNow,modelNow.temperature).dewPoint:modelNow.dewPoint;
+  const dewBase=dewAnchor&&Number.isFinite(hour.dewPoint)&&Number.isFinite(hour.temperature)?forecastTemperatureMoisture(hour,hour.temperature).dewPoint:hour.dewPoint;
+  const dewCandidate=dewAnchor?localAssimilatedValue(anchorDewPoint,dewReference,dewBase,stateWeight,-90,50,10):moisture.dewPoint;
+  // Transfer one moisture state: an RH-only anchor reconciles existing Td; otherwise retain
+  // qualified vapor pressure up to saturation and derive RH at the final T.
+  const dewPoint=!Number.isFinite(hour.dewPoint)?hour.dewPoint:humidityAnchor&&!dewAnchor&&Number.isFinite(temperature)?dwdDewPointFromHumidity(temperature,humidityCandidate)??Number.NaN:Number.isFinite(dewCandidate)&&Number.isFinite(temperature)?Math.min(dewCandidate,temperature):dewCandidate;
+  const humidity=moistureChanged&&(!humidityAnchor||dewAnchor)&&Number.isFinite(temperature)&&Number.isFinite(dewPoint)?dwdHumidityFromDewPoint(temperature,dewPoint)??Number.NaN:humidityCandidate;
+  const pressure=stateWeight?localAssimilatedValue(anchorPressure,modelNow.pressure,hour.pressure,stateWeight,850,1100,15):hour.pressure,wind=stateWeight?localAssimilatedValue(anchorWind,modelNow.wind,hour.wind,stateWeight,0,180,35):hour.wind,gustRaw=stateWeight?localAssimilatedValue(anchorGust,modelNow.gust,hour.gust,stateWeight,0,220,45):hour.gust,gust=Number.isFinite(wind)&&Number.isFinite(gustRaw)?Math.max(wind,gustRaw):gustRaw,direction=stateWeight?localAssimilatedDirection(anchorDirection,modelNow.direction,hour.direction,stateWeight):hour.direction,cloud=stateWindow?localAssimilatedValue(anchorCloud,modelNow.cloud,hour.cloud,skyWeight,0,100,100):hour.cloud,/* A single layer never covers more sky than all clouds together. */withinCloud=<T extends number|undefined>(layer:T):T=>stateWindow&&skyWeight>0&&anchorCloud!==undefined&&Number.isFinite(layer)&&Number(layer)>cloud?cloud as T:layer,lowCloud=withinCloud(stateWindow?localAssimilatedValue(anchorLowCloud,modelNow.lowCloud,hour.lowCloud,skyWeight,0,100,100):hour.lowCloud),midCloud=withinCloud(hour.midCloud),highCloud=withinCloud(hour.highCloud),visibility=stateWindow?localAssimilatedValue(anchorVisibility,modelNow.visibility,hour.visibility,skyWeight,50,100000,80000):hour.visibility,observedRate=Number(anchorPrecipitation)*60/Math.max(1,Number(anchor.precipitationMinutes)||60),observedHourAmount=Number.isFinite(observedRate)?Math.max(0,observedRate):undefined,precipitation=stateWindow?localAssimilatedValue(observedHourAmount,modelNowPrecipitation?.precipitation,hour.precipitation,localAdjustmentWeight(lead,45),0,250,50):hour.precipitation,probability=stateWindow&&Number(anchorPrecipitation)>.01?Math.max(hour.probability,90*localAdjustmentWeight(lead,45)):hour.probability,stateAdjustment=Math.max(stateWeight*([anchorHumidity,anchorDewPoint,anchorPressure,anchorWind,anchorGust,anchorDirection].some(value=>value!==undefined)?1:0),stateWindow?Math.max(skyWeight*([anchorCloud,anchorLowCloud,anchorVisibility].some(value=>value!==undefined)?1:0),localAdjustmentWeight(lead,45)*(anchorPrecipitation!==undefined?1:0),localAdjustmentWeight(lead,30)*(anchor.precipitationPhenomenonObserved?1:0)):0),localAdjustment=Math.max(temperatureAdjustment,stateAdjustment);
   if(localAdjustment<=0)return hour;
   const ratio=hour.precipitation>.001?precipitation/hour.precipitation:1,rawRain=Math.max(0,hour.rain)*ratio,rawShowers=Math.max(0,hour.showers)*ratio,rawSnowfall=Math.max(0,hour.snowfall)*ratio,observedPrecipitationCode=Boolean(stateWindow&&Math.max(0,offsetMinutes)<=30&&localPrecipitationCode(Number(anchorCode))&&(anchor.precipitationPhenomenonObserved||anchor.observed?.precipitation)),code=stateWindow?localReconciledWeatherCode(hour.code,anchorCode,cloud,lowCloud,visibility,humidity,temperature,precipitation,probability,Math.max(0,offsetMinutes),localAdjustment,observedPrecipitationCode):hour.code,signal=reconcileForecastPrecipitation({precipitation,rain:rawRain,showers:rawShowers,snowfall:rawSnowfall,probability,code,cloud,lowCloud,humidity,cape:hour.cape,liftedIndex:hour.liftedIndex,convectiveInhibition:hour.convectiveInhibition,sunshineDuration:hour.sunshineDuration,isDay:hour.isDay,leadHours:(hour.epoch-now)/3600000,observed:observedPrecipitationCode});
   const next=withCanonicalUtci({...hour,temperature,apparent,humidity,dewPoint,pressure,wind,gust,direction,cloud,lowCloud,midCloud,highCloud,visibility,sunshineDuration:sunshineAfterSkyCorrection(hour.sunshineDuration,hour.cloud,cloud),precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,probability:signal.probability,code:signal.code,precipitationPhenomenonObserved:observedPrecipitationCode,localAdjustment,localAdjustmentSourceLabel:sourceLabel});
@@ -694,7 +704,7 @@ export function finalizeForecastHours(hours:Hour[],days:Day[],options:ForecastHo
  return{hours:reconciledHours,radarApplied,thunderApplied,observationApplied,reconciled:reconciledHours!==observationHours};
 }
 function cacheElevationKey(elevation?:number){const value=Number(elevation);return Number.isFinite(value)?String(Math.max(-500,Math.min(9000,Math.round(value)))):'auto'}
-function cacheKey(lat:number,lon:number,elevation?:number){return`${CACHE_PREFIX}${(Math.round(lat*20)/20).toFixed(2)}:${(Math.round(lon*20)/20).toFixed(2)}:e${cacheElevationKey(elevation)}`}
+function cacheKey(lat:number,lon:number,elevation?:number,country?:string){return`${CACHE_PREFIX}${lat.toFixed(5)}:${lon.toFixed(5)}:e${cacheElevationKey(elevation)}:c${encodeURIComponent(String(country||'').trim().toUpperCase()||'AUTO')}`}
 /** Aggregate generation is distinct from the model runs retained in sources. */
 function fusionGenerationTime(value:ForecastFusionResult,maxAge:number,now=Date.now()){
  const raw=value.generatedAt,parts=typeof raw==='string'?raw.match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/):null;
@@ -704,23 +714,23 @@ function fusionGenerationTime(value:ForecastFusionResult,maxAge:number,now=Date.
  if(!Number.isFinite(civilTime)||new Date(civilTime).toISOString()!==civil)return null;
  return Number.isFinite(now)&&Number.isFinite(time)&&time>=0&&time<=now&&now-time<=maxAge?time:null;
 }
-function readCache(lat:number,lon:number,elevation:number|undefined,maxAge=STALE_MS){
- try{const value=readStoredJsonCache<ForecastFusionResult>(localStorage,cacheKey(lat,lon,elevation),maxAge);return value&&fusionGenerationTime(value,maxAge)!==null?{...value,cached:true} satisfies ForecastFusionResult:null}catch{return null}
+function readCache(lat:number,lon:number,elevation:number|undefined,maxAge=STALE_MS,country?:string){
+ try{const value=readStoredJsonCache<ForecastFusionResult>(localStorage,cacheKey(lat,lon,elevation,country),maxAge);return value&&fusionGenerationTime(value,maxAge)!==null?{...value,cached:true} satisfies ForecastFusionResult:null}catch{return null}
 }
-function writeCache(lat:number,lon:number,elevation:number|undefined,value:ForecastFusionResult,time:number){try{writeBoundedStorage(localStorage,cacheKey(lat,lon,elevation),{at:time,value},[CACHE_PREFIX,'mid:forecast-fusion:v9:'],12,STALE_MS)}catch{}}
+function writeCache(lat:number,lon:number,elevation:number|undefined,value:ForecastFusionResult,time:number,country?:string){try{writeBoundedStorage(localStorage,cacheKey(lat,lon,elevation,country),{at:time,value},[CACHE_PREFIX,'mid:forecast-fusion:v10:','mid:forecast-fusion:v9:'],12,STALE_MS)}catch{}}
 
 export async function loadForecastFusion(lat:number,lon:number,country:string|undefined,elevation:number|undefined,signal?:AbortSignal,forceRefresh=false):Promise<ForecastFusionResult|null>{
  if(signal?.aborted)throw signal.reason instanceof Error?signal.reason:new DOMException('Vorgang abgebrochen.','AbortError');
- const fresh=forceRefresh?null:readCache(lat,lon,elevation,FRESH_MS);if(fresh)return fresh;
+ const fresh=forceRefresh?null:readCache(lat,lon,elevation,FRESH_MS,country);if(fresh)return fresh;
  try{
-  const value=await fetchWorkerJson<ForecastFusionResult>('forecast-fusion',{lat,lon,country,elevation:Number.isFinite(elevation)?Math.round(Number(elevation)):undefined,refresh:forceRefresh?1:undefined},{purpose:'general',signal,timeoutMs:24000,cache:forceRefresh?'no-store':'default',maxAgeMs:forceRefresh?0:FRESH_MS,staleIfErrorMs:STALE_MS,cacheKey:`forecast-fusion:${cacheKey(lat,lon,elevation)}`});
+  const value=await fetchWorkerJson<ForecastFusionResult>('forecast-fusion',{lat,lon,country,elevation:Number.isFinite(elevation)?Math.round(Number(elevation)):undefined,refresh:forceRefresh?1:undefined},{purpose:'general',signal,timeoutMs:24000,cache:forceRefresh?'no-store':'default',maxAgeMs:forceRefresh?0:FRESH_MS,staleIfErrorMs:STALE_MS,cacheKey:`forecast-fusion:${cacheKey(lat,lon,elevation,country)}`});
   if(signal?.aborted)throw signal.reason instanceof Error?signal.reason:new DOMException('Vorgang abgebrochen.','AbortError');
   if(value.schema!=='mid.forecast-fusion.v1'||!Array.isArray(value.days)||Number(value.version)<1)throw new Error('Ungültige Mehrquellen-Prognose.');
   const time=fusionGenerationTime(value,STALE_MS);if(time===null)throw new Error('Zeitbezug der Mehrquellen-Prognose ist ungültig oder abgelaufen.');
-  writeCache(lat,lon,elevation,value,time);return value;
+  writeCache(lat,lon,elevation,value,time,country);return value;
  }catch(error){
   if(signal?.aborted)throw error;
-  return readCache(lat,lon,elevation,STALE_MS);
+  return readCache(lat,lon,elevation,STALE_MS,country);
  }
 }
 
@@ -728,7 +738,7 @@ function applyForecastFusionDayRows(baseDays:Day[],rows:ForecastFusionDay[]|unde
  if(!active||!rows?.length)return baseDays;
  const byDate=new Map(rows.map(day=>[day.date,day]));let changed=false;
  const result=baseDays.map(day=>{
-  const fused=byDate.get(day.date);if(!fused?.applied||fused.confidence<48)return day;
+  const fused=byDate.get(day.date);if(!fused?.applied||typeof fused.confidence!=='number'||!Number.isFinite(fused.confidence)||fused.confidence<48||fused.confidence>100)return day;
   const localReference=localForecastDayReferenceEpoch(hours.filter(hour=>hour.time.startsWith(day.date))),leadHours=Number.isFinite(localReference)?(localReference-Date.now())/3600000:undefined;
   const max=fused.max,min=fused.min,precipitation=Number(fused.precipitation);
   const wind=typeof fused.wind==='number'&&Number.isFinite(fused.wind)&&fused.wind>=0?fused.wind:day.wind,gust=typeof fused.gust==='number'&&Number.isFinite(fused.gust)&&fused.gust>=0?(Number.isFinite(wind)?Math.max(wind,fused.gust):fused.gust):day.gust;
@@ -844,7 +854,7 @@ function fusionWeatherBundleAdmissible(weather:ForecastWeatherBundleHour|undefin
 }
 
 export function applyForecastFusionHours(hours:Hour[],baseDays:Day[],fusedDays:Day[],fusion?:ForecastFusionResult|null){
- if(hours.length===0)return hours;
+ if(hours.length===0||fusion&&fusion.active!==true)return hours;
  const mosmixHours=Array.isArray(fusion?.hours)?fusion.hours:[],weatherHours=Array.isArray(fusion?.weatherHours)?fusion.weatherHours:[],mosmixQuality=clamp(Number(fusion?.mosmix?.quality)||0,0,1),mosmixUsable=Boolean(fusion?.active&&fusion?.mosmix?.available&&fusion?.mosmix?.applied&&mosmixHours.length&&mosmixQuality>=.42),baseByDate=new Map(baseDays.map(day=>[day.date,day])),fusedByDate=new Map(fusedDays.map(day=>[day.date,day])),orderedAdjustmentDates=baseDays.map(day=>day.date).filter(date=>fusedByDate.has(date)).sort();
  const dayAdjustments=new Map<string,HourlyDayFusionAdjustment>();
  for(const date of orderedAdjustmentDates){const adjustment=dayFusionAdjustment(baseByDate.get(date),fusedByDate.get(date));if(adjustment)dayAdjustments.set(date,adjustment)}
@@ -868,13 +878,13 @@ export function applyForecastFusionHours(hours:Hour[],baseDays:Day[],fusedDays:D
   }
   const leadHours=(hour.epoch-now)/3600000,candidate=mosmixUsable&&leadHours>=-.5&&!(leadHours>168)?nearestFusionHour(mosmixHours,hour.epoch):undefined,mosmix=candidate&&([candidate.temperature,candidate.dewPoint,candidate.humidity,candidate.pressure].some(value=>mosmixValueAvailable(value))||mosmixValueAvailable(candidate.wind,true)||mosmixValueAvailable(candidate.gust,true))?candidate:undefined;
   const adjustment=temporalDayFusionAdjustment(hour.time,date,orderedAdjustmentDates,dayAdjustments),modelAdjustment=temporalDayFusionAdjustment(hour.time,date,orderedAdjustmentDates,modelAdjustments);
-  if(!adjustment&&!modelAdjustment&&!mosmix)return next;
+  if(!adjustment&&!modelAdjustment&&!mosmix)return next===hour?hour:withCanonicalUtci(next);
   const temperatureAdjustment=mosmixValueAvailable(mosmix?.temperature)?modelAdjustment:adjustment,windAdjustment=mosmixValueAvailable(mosmix?.wind,true)?modelAdjustment:adjustment,gustAdjustment=mosmixValueAvailable(mosmix?.gust,true)?modelAdjustment:adjustment;
   const dayTemperature=temperatureAdjustment?next.temperature*temperatureAdjustment.temperatureScale+temperatureAdjustment.temperatureOffset:next.temperature,dayWind=windAdjustment?next.wind*windAdjustment.windScale:next.wind,dayGust=gustAdjustment?next.gust*gustAdjustment.gustScale:next.gust;
   const leadStrength=mosmixHourlyLeadStrength(leadHours)*mosmixQuality,temperature=blendToward(dayTemperature,mosmix?.temperature,leadStrength,3),wind=Math.max(0,blendToward(dayWind,mosmixValueAvailable(mosmix?.wind,true)?mosmix.wind:undefined,leadStrength*.58,7)),gustRaw=blendToward(dayGust,mosmixValueAvailable(mosmix?.gust,true)?mosmix.gust:undefined,leadStrength*.58,10),gust=Number.isFinite(wind)&&Number.isFinite(gustRaw)?Math.max(wind,gustRaw):gustRaw;
   const moisture=temperature!==next.temperature&&Number.isFinite(temperature)?forecastTemperatureMoisture(next,temperature):next;
   const rawDewPoint=blendToward(moisture.dewPoint,mosmix?.dewPoint,leadStrength*.7,4),dewPoint=Number.isFinite(temperature)?Math.min(temperature,rawDewPoint):rawDewPoint,derivedHumidity=dwdHumidityFromDewPoint(temperature,dewPoint),humidity=derivedHumidity??blendToward(moisture.humidity,mosmix?.humidity,leadStrength*.55,18),pressure=blendToward(next.pressure,mosmix?.pressure,leadStrength*.35,5);
-  if(Object.is(temperature,next.temperature)&&Object.is(wind,next.wind)&&Object.is(gust,next.gust)&&Object.is(dewPoint,next.dewPoint)&&Object.is(humidity,next.humidity)&&Object.is(pressure,next.pressure))return next;
+  if(Object.is(temperature,next.temperature)&&Object.is(wind,next.wind)&&Object.is(gust,next.gust)&&Object.is(dewPoint,next.dewPoint)&&Object.is(humidity,next.humidity)&&Object.is(pressure,next.pressure))return next===hour?hour:withCanonicalUtci(next);
   changed=true;return withCanonicalUtci({...next,temperature,apparent:Number.isFinite(next.apparent)?next.apparent+temperature-next.temperature:Number.NaN,humidity,dewPoint,pressure,wind,gust});
  });
  return changed?result:hours;
@@ -996,6 +1006,6 @@ export function applyConvectiveNowcastHours(hours:Hour[],thunder:ThunderstormNow
 
 export function forecastFusionLabel(fusion:ForecastFusionResult|null|undefined){
  if(!fusion?.active)return'';
- const applied=fusion.days.filter(day=>day.applied),confidence=applied.length?Math.round(applied.reduce((sum,day)=>sum+day.confidence,0)/applied.length):0,repaired=Math.max(0,Number(fusion.diagnostics?.repairedHours)||0),repairLabel=repaired?` · ${repaired} h plausibilitätsrepariert`:' · ohne Bündelersatz',rapidChecked=fusion.sources?.some(source=>source.successful&&source.rapidUpdate);
- return`Best Match geprüft${rapidChecked?' · Rapid Update einbezogen':''}${fusion.mosmix?.applied?' + MOSMIX lokal':''}${repairLabel}${confidence?` · ${Math.round(confidence)} % Modellvergleich`:''}`;
+ const applied=fusion.days.filter(day=>day.applied&&typeof day.confidence==='number'&&Number.isFinite(day.confidence)&&day.confidence>=0&&day.confidence<=100),confidence=applied.length?Math.round(applied.reduce((sum,day)=>sum+day.confidence,0)/applied.length):0,repaired=Math.max(0,Number(fusion.diagnostics?.repairedHours)||0),repairLabel=repaired?` · ${repaired} h plausibilitätsrepariert`:' · ohne Bündelersatz',rapidChecked=fusion.sources?.some(source=>source.successful&&source.rapidUpdate);
+ return`Best Match geprüft${rapidChecked?' · Rapid Update einbezogen':''}${fusion.mosmix?.applied?' + MOSMIX lokal':''}${repairLabel}${confidence?` · Modellvergleich ${Math.round(confidence)}/100`:''}`;
 }

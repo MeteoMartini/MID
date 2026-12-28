@@ -41,7 +41,7 @@ describe('MID Design 1.10 ensemble detail reflow',()=>{
  });
  it('exposes a 44px methodology disclosure target without changing its content',()=>{
   expect(details).toContain("<details><summary style={{minHeight:44,display:'list-item',alignContent:'center',cursor:'pointer'}}>");
-  expect(details).toContain('Methodik, Datenstand und Kalibrierung');
+  expect(details).toContain('Methodik, Datenstand und lokale Fehlerstatistik');
   expect(details).toContain('Die Gesamtbewertung ist eine gewichtete robuste Aggregation');
  });
 });

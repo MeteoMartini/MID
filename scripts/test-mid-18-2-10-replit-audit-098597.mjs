@@ -29,7 +29,7 @@ assert.ok(worker.includes("CORE_FORECAST_EDGE_CACHE_VERSION='v5'"),'Worker-Edge-
 assert.ok(worker.includes('/e\${elevationKey}/tz\${timeZoneKey}'),'Worker-Edge-Cache trennt Höhe und Zeitzone nicht.');
 assert.ok(worker.includes('timezone:timeZone'),'Worker reicht die angeforderte Zeitzone nicht an Open-Meteo weiter.');
 assert.ok(worker.includes("query.set('elevation',String(elevation))"),'Worker reicht die angeforderte Höhe nicht an Open-Meteo weiter.');
-assert.ok(fusion.includes("mid:forecast-fusion:v10:"),'Forecast-Fusion-Cache wurde nicht nach Höhe getrennt.');
+assert.ok(fusion.includes("mid:forecast-fusion:v11:"),'Forecast-Fusion-Cache wurde nicht nach Höhe getrennt.');
 assert.ok(fusion.includes('cacheKey(lat,lon,elevation)'),'Forecast-Fusion-Key enthält die Höhe nicht.');
 assert.ok(fusion.includes('localForecastDayReferenceEpoch(relevant)-now'),'Tages-Reconciliation verwendet keine reale lokale Stundenepoche.');
 assert.ok(fusion.includes('applyForecastFusionDayRows(baseDays:Day[],rows:ForecastFusionDay[]|undefined,active:boolean,hours:Hour[]=[]'),'Tagesfusion erhält keine lokalen Stundenepochen.');

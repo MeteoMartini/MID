@@ -12,10 +12,10 @@ let thermalDependency;
 export function inlineUtciRegressionStub(source){
  // Inline the actual shared moisture implementation for legacy isolated modules;
  // no copied formula or new stub. Dedicated integration tests use real UTCI too.
- const moistureImport="import {dwdHumidityFromDewPoint} from './currentMoistureConsistency';",thermalImport="import {forecastTemperatureMoisture} from './forecastThermalConsistency';";
+ const moistureImport="import {dwdHumidityFromDewPoint,dwdDewPointFromHumidity} from './currentMoistureConsistency';",thermalImport="import {forecastTemperatureMoisture} from './forecastThermalConsistency';";
  if(source.includes(moistureImport)||source.includes(thermalImport)){
-  thermalDependency??=buildSync({stdin:{contents:"export {forecastTemperatureMoisture} from './src/forecastThermalConsistency';export {dwdHumidityFromDewPoint} from './src/currentMoistureConsistency';",resolveDir:fileURLToPath(new URL('../',import.meta.url))},bundle:true,platform:'node',format:'iife',globalName:'midThermalRegression',write:false,logLevel:'silent'}).outputFiles[0].text;
-  source=thermalDependency+'\nconst {forecastTemperatureMoisture,dwdHumidityFromDewPoint}=midThermalRegression;\n'+source.replace(moistureImport,'').replace(thermalImport,'');
+  thermalDependency??=buildSync({stdin:{contents:"export {forecastTemperatureMoisture} from './src/forecastThermalConsistency';export {dwdHumidityFromDewPoint,dwdDewPointFromHumidity} from './src/currentMoistureConsistency';",resolveDir:fileURLToPath(new URL('../',import.meta.url))},bundle:true,platform:'node',format:'iife',globalName:'midThermalRegression',write:false,logLevel:'silent'}).outputFiles[0].text;
+  source=thermalDependency+'\nconst {forecastTemperatureMoisture,dwdHumidityFromDewPoint,dwdDewPointFromHumidity}=midThermalRegression;\n'+source.replace(moistureImport,'').replace(thermalImport,'');
  }
  return source.replace(UTCI_IMPORT,UTCI_STUB);
 }
