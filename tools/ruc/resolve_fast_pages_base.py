@@ -341,8 +341,11 @@ FINALIZER_ARCHIVE = (18026404521, 'github-pages-52237425263-2',
 
 
 def gh_job_log(run_id, job_id):
-    result = subprocess.run(['gh', 'run', 'view', str(run_id), '--repo', REPOSITORY,
-                             '--attempt', '1', '--job', str(job_id), '--log'],
+    require((run_id, job_id) == (52237425263, 161544222258), 'untrusted finalizer log request')
+    # gh run view --log caches run archives locally; a second invocation would
+    # not independently observe the remote original. Job-log GET is uncached.
+    result = subprocess.run(['gh', 'api', '--method', 'GET',
+                             f'repos/{REPOSITORY}/actions/jobs/{job_id}/logs'],
                             check=True, capture_output=True, timeout=30)
     require(len(result.stdout) <= 8_000_000, 'finalizer log exceeds proof limit')
     return result.stdout.decode('utf-8', errors='strict')

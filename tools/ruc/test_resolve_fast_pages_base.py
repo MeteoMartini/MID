@@ -155,6 +155,17 @@ class PublishedFinalizerReadbackTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'lineage changed'):
                     self.resolve(public=public)
 
+    def test_original_job_log_uses_fresh_readonly_endpoint_twice(self):
+        from resolve_fast_pages_base import gh_job_log
+        from types import SimpleNamespace
+        with patch('resolve_fast_pages_base.subprocess.run', side_effect=[
+                SimpleNamespace(stdout=b'first'), SimpleNamespace(stdout=b'second')]) as run:
+            self.assertEqual(gh_job_log(52237425263, 161544222258), 'first')
+            self.assertEqual(gh_job_log(52237425263, 161544222258), 'second')
+        for call in run.call_args_list:
+            self.assertEqual(call.args[0], ['gh', 'api', '--method', 'GET',
+                'repos/MeteoMartini/MID/actions/jobs/161544222258/logs'])
+
 
 class InstallerPagesResolverTest(unittest.TestCase):
     def setUp(self):

@@ -1,4 +1,4 @@
-import {finalizerReadbackIncident} from './native-inventory-recovery.mjs';
+import {pagesFinalizerBaselineIncident,finalizerReadbackIncident} from './native-inventory-recovery.mjs';
 import {claimName2Incident,pagesBaseline694Incident,cssCheckpoint666Incident,runStatus663Incident,dispatchHold662Incident,mapBudget656Incident,inventoryIncident,inventory634Incident,inventory649Incident,readInventoryRecoveryPin} from './native-inventory-recovery.mjs';
 import {targetCaptureIncident,readTargetCapturePin} from './target-capture-recovery.mjs';
 import {signerIncident,readSignerPin} from '../recovery/signer-616-observe.mjs';
@@ -15,6 +15,7 @@ export const NATIVE_607_BASE='a00739ef38c4b976a2eab23265c60161b4d2a430';
 export const isConsumedSourceRecovery=identity=>identity?.pr===1181&&identity.version==='0.9.85.607'&&identity.baseSha===NATIVE_607_BASE;
 const isSignerCounterrelease=identity=>Number.isSafeInteger(identity?.pr)&&identity.pr>signerIncident.originalPr&&identity.version===signerIncident.version&&identity.baseSha===signerIncident.main;
 function matchWorkerIncident(identity){
+ if(identity?.pr===pagesFinalizerBaselineIncident.pr&&identity.version===pagesFinalizerBaselineIncident.version&&identity.baseSha===pagesFinalizerBaselineIncident.main)return {...pagesFinalizerBaselineIncident,merge:pagesFinalizerBaselineIncident.main};
  if(identity?.pr===finalizerReadbackIncident.pr&&identity.version===finalizerReadbackIncident.version&&identity.baseSha===finalizerReadbackIncident.main)return {...finalizerReadbackIncident,merge:finalizerReadbackIncident.installerHead,publisherBranch:'main'};
  if(identity?.pr===claimName2Incident.pr&&identity.version===claimName2Incident.version&&identity.baseSha===claimName2Incident.main)return {...claimName2Incident,merge:claimName2Incident.main,publisherHead:claimName2Incident.stable,publisherBranch:'main'};
  if(identity?.pr===pagesBaseline694Incident.pr&&identity.version===pagesBaseline694Incident.version&&identity.baseSha===pagesBaseline694Incident.main)return {...pagesBaseline694Incident,merge:pagesBaseline694Incident.main,publisherHead:pagesBaseline694Incident.stable,publisherBranch:'main'};
@@ -71,8 +72,8 @@ export async function verifyNativeRecoveryAuthority({identity,get,requireRunning
   // a new failed merge is neither expected nor manufactured for this incident.
   if(publisher?.id!==r.failedBotRunId||publisher.run_attempt!==1||publisher.path!==(worker?.publisherPath??'.github/workflows/agent-source-release.yml')||publisher.event!==(worker?.publisherEvent??'workflow_run')||publisher.head_sha!==(worker?(worker.publisherHead??worker.stable):identity.baseSha)||publisher.status!=='completed'||publisher.conclusion!==(worker?(worker.publisherConclusion??'success'):'failure')||!own(publisher.repository)||!own(publisher.head_repository))fail('FAILED_PUBLISHER');
   let signerPin,targetCapturePin,inventoryPin;
-  if(identity.pr===finalizerReadbackIncident.pr||identity.pr===claimName2Incident.pr||identity.pr===pagesBaseline694Incident.pr||identity.pr===cssCheckpoint666Incident.pr||identity.pr===runStatus663Incident.pr||identity.pr===dispatchHold662Incident.pr||identity.pr===mapBudget656Incident.pr||identity.pr===inventoryIncident.pr||identity.pr===inventory634Incident.pr||identity.pr===inventory649Incident.pr){
-   const inventory=identity.pr===finalizerReadbackIncident.pr?finalizerReadbackIncident:identity.pr===claimName2Incident.pr?claimName2Incident:identity.pr===pagesBaseline694Incident.pr?pagesBaseline694Incident:identity.pr===cssCheckpoint666Incident.pr?cssCheckpoint666Incident:identity.pr===runStatus663Incident.pr?runStatus663Incident:identity.pr===dispatchHold662Incident.pr?dispatchHold662Incident:identity.pr===mapBudget656Incident.pr?mapBudget656Incident:identity.pr===inventory649Incident.pr?inventory649Incident:identity.pr===inventoryIncident.pr?inventoryIncident:inventory634Incident;
+  if(identity.pr===pagesFinalizerBaselineIncident.pr||identity.pr===finalizerReadbackIncident.pr||identity.pr===claimName2Incident.pr||identity.pr===pagesBaseline694Incident.pr||identity.pr===cssCheckpoint666Incident.pr||identity.pr===runStatus663Incident.pr||identity.pr===dispatchHold662Incident.pr||identity.pr===mapBudget656Incident.pr||identity.pr===inventoryIncident.pr||identity.pr===inventory634Incident.pr||identity.pr===inventory649Incident.pr){
+   const inventory=identity.pr===pagesFinalizerBaselineIncident.pr?pagesFinalizerBaselineIncident:identity.pr===finalizerReadbackIncident.pr?finalizerReadbackIncident:identity.pr===claimName2Incident.pr?claimName2Incident:identity.pr===pagesBaseline694Incident.pr?pagesBaseline694Incident:identity.pr===cssCheckpoint666Incident.pr?cssCheckpoint666Incident:identity.pr===runStatus663Incident.pr?runStatus663Incident:identity.pr===dispatchHold662Incident.pr?dispatchHold662Incident:identity.pr===mapBudget656Incident.pr?mapBudget656Incident:identity.pr===inventory649Incident.pr?inventory649Incident:identity.pr===inventoryIncident.pr?inventoryIncident:inventory634Incident;
    if(r.rootSha===inventory.previousRoot||approvals[0].environments[0].id!==29405966480)fail('INVENTORY_ROOT');
    inventoryPin=readInventoryRecoveryPin(await get('contents/tools/recovery/worker-candidate-pins.json?ref='+r.rootSha),{pr:identity.pr,headSha:identity.headSha,treeSha:identity.mergeTreeSha});
   }
@@ -91,3 +92,4 @@ export async function verifyNativeRecoveryAuthority({identity,get,requireRunning
  const before=await observe(),after=await observe();if(!same(before,after))fail('DRIFT');
  return {rootRunId:r.rootRunId,rootSha:r.rootSha,stableSha:r.stableSha,challenge,rootStartedAt:before.run.run_started_at,rootUpdatedAt:before.run.updated_at,...(isConsumedSourceRecovery(identity)?{sourcePublisherId:r.failedBotRunId,sourcePublisherAttempt:1,sourcePublisherStartedAt:before.publisher.run_started_at,sourcePublisherUpdatedAt:before.publisher.updated_at}:{}),releaseAuthorized:false,writeAuthorized:false};
 }
+

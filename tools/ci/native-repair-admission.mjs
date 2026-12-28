@@ -1,4 +1,4 @@
-import {finalizerReadbackIncident} from './native-inventory-recovery.mjs';
+import {pagesFinalizerBaselineIncident,finalizerReadbackIncident} from './native-inventory-recovery.mjs';
 import {claimName2Incident,pagesBaseline694Incident,cssCheckpoint666Incident,runStatus663Incident,dispatchHold662Incident,mapBudget656Incident,inventoryIncident,inventory634Incident,inventory649Incident,qualifyInventoryRecovery} from './native-inventory-recovery.mjs';
 import {targetCaptureIncident,qualifyTargetCaptureRecovery} from './target-capture-recovery.mjs';
 import {qualifySignerRecovery} from '../recovery/signer-616-observe.mjs';
@@ -25,7 +25,7 @@ export function verifyQualificationWorkflow(a,b){
  return true;
 }
 export async function qualifyNativeRepair({get,head,synthetic,prNumber,event}){
- if(prNumber===finalizerReadbackIncident.pr||prNumber===claimName2Incident.pr||prNumber===pagesBaseline694Incident.pr||prNumber===cssCheckpoint666Incident.pr||prNumber===runStatus663Incident.pr||prNumber===dispatchHold662Incident.pr||prNumber===mapBudget656Incident.pr||prNumber===inventoryIncident.pr||prNumber===inventory634Incident.pr||prNumber===inventory649Incident.pr)return qualifyInventoryRecovery({get,head,synthetic,prNumber,event});
+ if(prNumber===pagesFinalizerBaselineIncident.pr||prNumber===finalizerReadbackIncident.pr||prNumber===claimName2Incident.pr||prNumber===pagesBaseline694Incident.pr||prNumber===cssCheckpoint666Incident.pr||prNumber===runStatus663Incident.pr||prNumber===dispatchHold662Incident.pr||prNumber===mapBudget656Incident.pr||prNumber===inventoryIncident.pr||prNumber===inventory634Incident.pr||prNumber===inventory649Incident.pr)return qualifyInventoryRecovery({get,head,synthetic,prNumber,event});
  if(prNumber===targetCaptureIncident.pr)return qualifyTargetCaptureRecovery({get,head,synthetic,prNumber,event});
  if(prNumber===browserIncident.pr)return qualifyBrowserRecovery({get,head,synthetic,prNumber,event});
  if(prNumber===workerIncident.pr||prNumber===independentWorkerIncident.pr||prNumber===independentPagesIncident.pr)return qualifyWorkerCounterrelease({get,head,synthetic,prNumber,event});
@@ -68,3 +68,4 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   console.log(JSON.stringify(await qualifyNativeRepair({get,head:process.env.PR_HEAD,synthetic:process.env.GITHUB_SHA,prNumber:Number(process.env.PR_NUMBER),event:process.env.GITHUB_EVENT_NAME})));
  }catch(e){console.error(nativeAdmissionError(e,Number(process.env.PR_NUMBER)));process.exitCode=1;}
 }
+
