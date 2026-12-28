@@ -1,5 +1,5 @@
 import {afterEach,describe,expect,it,vi} from 'vitest';
-import {applyForecastFusionDays,applyForecastFusionHours,reconcileForecastDaysWithHours,blendRadarAtTarget,finalizeForecastMinute15,type ForecastFusionResult,type ForecastLocalAnchor} from '../../src/forecastFusion';
+import {applyForecastFusionDays,applyForecastFusionHours,applyHyperlocalForecastHours,reconcileForecastDaysWithHours,blendRadarAtTarget,finalizeForecastMinute15,type ForecastFusionResult,type ForecastLocalAnchor} from '../../src/forecastFusion';
 import {dwdHumidityFromDewPoint} from '../../src/currentMoistureConsistency';
 import {utciFromOutdoorState} from '../../src/utci';
 import type {Day,Hour,Minute15,RadarNowcast} from '../../src/weather';
@@ -30,6 +30,51 @@ function radar(rate=0):RadarNowcast{
 }
 const final=(row:Minute15,source?:RadarNowcast,anchor?:ForecastLocalAnchor)=>finalizeForecastMinute15([row],[],[],{now,radar:source,localAnchor:anchor})[0];
 afterEach(()=>vi.useRealTimers());
+
+describe('shared fusion state boundaries',()=>{
+ it.each([null,undefined,NaN])('keeps missing Td %s missing when temperature and RH anchors act together',missing=>{
+  const input=hour({temperature:10,dewPoint:missing as unknown as number,humidity:dwdHumidityFromDewPoint(10,0)!});
+  const output=applyHyperlocalForecastHours([input],{active:true,observed:{temperature:true,humidity:true},temperature:2,temperatureObservedAt:now,humidity:70},now)[0];
+  expect(output.temperature).toBe(2);expect(output.humidity).toBe(70);expect(Object.is(output.dewPoint,missing)).toBe(true);
+ });
+ it('uses the same qualified dew-point reference for residual and target',()=>{
+  const input=hour({temperature:10,dewPoint:8,humidity:dwdHumidityFromDewPoint(10,0)!});
+  const output=applyHyperlocalForecastHours([input],{active:true,observed:{dewPoint:true},dewPoint:4},now)[0];
+  expect(output.dewPoint).toBeCloseTo(4,8);expect(output.humidity).toBeCloseTo(dwdHumidityFromDewPoint(10,4)!,8);
+ });
+ it('carries vapor pressure when only the observed temperature changes',()=>{
+  const input=hour({temperature:10,dewPoint:0,humidity:dwdHumidityFromDewPoint(10,0)!});
+  const output=applyHyperlocalForecastHours([input],{active:true,observed:{temperature:true},temperature:2,temperatureObservedAt:now},now)[0];
+  expect(output.temperature).toBe(2);expect(output.dewPoint).toBe(0);
+  expect(output.humidity).toBeCloseTo(dwdHumidityFromDewPoint(2,0)!,8);
+ });
+ it('applies the dew-point residual before saturation at a corrected cold temperature',()=>{
+  const input=hour({temperature:10,dewPoint:8,humidity:dwdHumidityFromDewPoint(10,8)!});
+  const output=applyHyperlocalForecastHours([input],{active:true,observed:{temperature:true,dewPoint:true},temperature:2,temperatureObservedAt:now,dewPoint:0},now)[0];
+  expect(output.temperature).toBe(2);expect(output.dewPoint).toBe(0);
+  expect(output.humidity).toBeCloseTo(dwdHumidityFromDewPoint(2,0)!,8);
+ });
+ it('keeps an explicitly inactive weather bundle out of the canonical hours',()=>{
+  vi.useFakeTimers();vi.setSystemTime(now);const input=[hour()];
+  const bundle={...input[0],precipitation:2,rain:2,probability:85,code:61,sourceId:'icon_d2',sourceLabel:'Controlled source',sourceFamily:'dwd',sourceRole:'repair'};
+  expect(applyForecastFusionHours(input,[],[],{active:false,days:[],weatherHours:[bundle]} as unknown as ForecastFusionResult)).toBe(input);
+ });
+ it.each([undefined,NaN,Infinity,'80',101])('rejects unqualified daily confidence %s',confidence=>{
+  const input=[{...day,precipitation:0,rain:0,showers:0,snowfall:0,probability:0,code:2} as Day];
+  const fusion={active:true,days:[{...input[0],max:30,min:20,applied:true,confidence}]} as unknown as ForecastFusionResult;
+  expect(applyForecastFusionDays(input,fusion)).toBe(input);
+ });
+ it('recomputes UTCI when a weather-only bundle changes radiation inputs',()=>{
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const input=hour({temperature:30,humidity:55,wind:5,cloud:100,uvIndex:8,isDay:true,apparentKind:'utci'});
+  const calc=(h:Hour)=>utciFromOutdoorState({temperatureC:h.temperature,humidityPercent:h.humidity,windKnots:h.wind,cloudPercent:h.cloud,uvIndex:h.uvIndex,isDay:h.isDay,elevationM:0})!.utci;
+  input.apparent=calc(input);
+  const bundle={...input,cloud:0,lowCloud:0,code:0,sourceId:'icon_d2',sourceLabel:'Controlled source',sourceFamily:'dwd',sourceRole:'repair'};
+  const output=applyForecastFusionHours([input],[],[],{active:true,days:[],weatherHours:[bundle]} as unknown as ForecastFusionResult)[0];
+  expect(output.cloud).toBe(0);expect(output.apparent).toBeCloseTo(calc(output),8);
+  expect(input.cloud).toBe(100);
+ });
+});
 
 // Catch repeated MOSMIX influence, discarded fallback or stale thermal state in
 // the actual day -> hour -> displayed-day chain, without a second test engine.
