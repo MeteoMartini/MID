@@ -232,30 +232,34 @@ for(const [name,change]of [
 
 import {inventoryIncident,inventoryRecoveryPaths,readInventoryRecoveryPin} from './native-inventory-recovery.mjs';
 import {pagesFinalizerBaselineIncident as p1517,pagesFinalizerBaselinePaths as paths1517} from './native-inventory-recovery.mjs';
-function authority1517(){
- const f=inventoryAuthorityFixture(p1517,paths1517);
- f.data['actions/runs/'+p1517.installer].run_attempt=3;
- Object.assign(f.data['actions/runs/'+p1517.publisher],{path:p1517.publisherPath,head_sha:p1517.publisherHead,event:p1517.publisherEvent});
- f.setPin=value=>{const b=Buffer.from(JSON.stringify({pagesFinalizerBaseline:value}));f.data[f.key]={type:'file',path:'tools/recovery/worker-candidate-pins.json',size:b.length,encoding:'base64',sha:createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),content:b.toString('base64')};};f.setPin(f.pin);
+const p1523Original=JSON.parse(readFileSync(new URL('./fixtures/mid-pages-1517-prebuild-original.json',import.meta.url),'utf8'));
+const p1523=p1523Original.incident,paths1523=p1523Original.paths;
+function prebuildAuthority(incident,paths,pinKey){
+ const f=inventoryAuthorityFixture(incident,paths);
+ f.data['actions/runs/'+incident.installer].run_attempt=3;
+ Object.assign(f.data['actions/runs/'+incident.publisher],{path:incident.publisherPath,head_sha:incident.publisherHead,event:incident.publisherEvent});
+ f.setPin=value=>{const b=Buffer.from(JSON.stringify({[pinKey]:value}));f.data[f.key]={type:'file',path:'tools/recovery/worker-candidate-pins.json',size:b.length,encoding:'base64',sha:createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),content:b.toString('base64')};};f.setPin(f.pin);
  return f;
 }
+function authority1517(){return prebuildAuthority(p1517,paths1517,'pagesFinalizerBaseline')}
+function authority1523(){return prebuildAuthority(p1523,paths1523,'pagesLogCapture')}
 test('1517 authority binds exhausted native installer, successful original Root publisher and a fresh personal pin',async()=>{
  const f=authority1517();assert.equal(validateReleaseIdentity(f.identity),true);
  const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(r.stableSha,p1517.stable);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);
 });
-for(const [name,mutate] of [
+for(const [label,make,incident] of [['1517',authority1517,p1517],['1523',authority1523,p1523]])for(const [name,mutate] of [
  ['missing pin',f=>f.setPin(undefined)],['wrong pin head',f=>{f.pin.headSha='1'.repeat(40);f.setPin(f.pin);}],
  ['extra path',f=>{f.pin.files.push({path:'src/App.tsx',sha:'1'.repeat(40)});f.setPin(f.pin);}],
- ['consumed previous root',f=>f.identity.transport.recovery.rootSha=p1517.previousRoot],
+ ['consumed previous root',f=>f.identity.transport.recovery.rootSha=incident.previousRoot],
  ['missing approval',f=>f.data['actions/runs/300/approvals']=[]],['old challenge',f=>f.data['actions/runs/300/approvals'][0].comment+='old'],
  ['wrong environment',f=>f.data['actions/runs/300/approvals'][0].environments[0].id=7],
- ['unexhausted installer',f=>f.data['actions/runs/'+p1517.installer].run_attempt=2],['successful installer',f=>f.data['actions/runs/'+p1517.installer].conclusion='success'],
- ['foreign predecessor',f=>f.identity.transport.recovery.predecessorRunId++],['old Source',f=>f.identity.sourceRunId=p1517.source],
- ['ordinary publisher',f=>f.data['actions/runs/'+p1517.publisher].path='.github/workflows/agent-source-release.yml'],
- ['wrong publisher head',f=>f.data['actions/runs/'+p1517.publisher].head_sha=p1517.stable],
- ['wrong publisher event',f=>f.data['actions/runs/'+p1517.publisher].event='workflow_run'],
- ['failed publisher',f=>f.data['actions/runs/'+p1517.publisher].conclusion='failure']
-])test('1517 authority denies '+name,async()=>{const f=authority1517();mutate(f);await assert.rejects(verifyNativeRecoveryAuthority({...f,requireRunning:true}),/MID_NATIVE_RECOVERY_|MID_NATIVE_INVENTORY_/);});
+ ['unexhausted installer',f=>f.data['actions/runs/'+incident.installer].run_attempt=2],['successful installer',f=>f.data['actions/runs/'+incident.installer].conclusion='success'],
+ ['foreign predecessor',f=>f.identity.transport.recovery.predecessorRunId++],['old Source',f=>f.identity.sourceRunId=incident.source],
+ ['ordinary publisher',f=>f.data['actions/runs/'+incident.publisher].path='.github/workflows/agent-source-release.yml'],
+ ['wrong publisher head',f=>f.data['actions/runs/'+incident.publisher].head_sha=incident.stable],
+ ['wrong publisher event',f=>f.data['actions/runs/'+incident.publisher].event='workflow_run'],
+ ['failed publisher',f=>f.data['actions/runs/'+incident.publisher].conclusion='failure']
+])test(label+' authority denies '+name,async()=>{const f=make();mutate(f);await assert.rejects(verifyNativeRecoveryAuthority({...f,requireRunning:true}),/MID_NATIVE_RECOVERY_|MID_NATIVE_INVENTORY_/);});
 const legacyInventoryIncident=inventoryIncident,legacyInventoryPaths=inventoryRecoveryPaths;
 function inventoryAuthorityFixture(inventoryIncident=legacyInventoryIncident,inventoryRecoveryPaths=legacyInventoryPaths){
  const f=workerAuthorityFixture({...inventoryIncident,merge:inventoryIncident.main},inventoryIncident.version);
@@ -428,3 +432,8 @@ for(const [name,mutate] of [
  ['replayed installer attempt',f=>f.data['actions/runs/'+f28.installer].run_attempt=2],
  ['original source reused',f=>f.identity.sourceRunId=f28.source]
 ])test('post-installed finalizer authority denies '+name,async()=>{const f=authority28();mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_(?:NATIVE_RECOVERY|NATIVE_INVENTORY)_/);});
+
+test('1523 native authority binds the new original Root, exhausted attempts, pin and personal approval',async()=>{
+ const f=authority1523();assert.equal(validateReleaseIdentity(f.identity),true);
+ const result=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(result.stableSha,p1523.stable);assert.equal(result.releaseAuthorized,false);assert.equal(result.writeAuthorized,false);
+});
