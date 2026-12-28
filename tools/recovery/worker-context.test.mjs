@@ -631,17 +631,18 @@ test('post-installed finalizer log is exact, unique and checked before any API o
 const pagesFinalizerManifest={operation:'recover',pr:1517,baseSha:'ee8209f4f20d2f431ba4f0dc1e77dc2504a55540',headSha:head,sourceRunId:999,failedBotRunId:52263692366};
 const pagesFinalizerLogs=['2026-12-28T10:12:24.2711828Z','2026-12-28T10:13:27.7124055Z','2026-12-28T10:14:14.3245765Z'].map(at=>at+' ValueError: Pages deployment job or installer attempt does not match\n');
 function pagesFinalizerRootFixture(){
- const m=pagesFinalizerManifest,files=Array.from({length:14},(_,n)=>({path:'tools/pages'+n+'.mjs',sha:String(n%10).repeat(40)}));
+ const m=pagesFinalizerManifest,files=Array.from({length:16},(_,n)=>({path:'tools/pages'+n+'.mjs',sha:String(n%10).repeat(40)}));
  const p={schema:'mid.worker-recovery-candidate.v1',pr:1517,baseSha:m.baseSha,stableSha:'8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385',headSha:m.headSha,treeSha:tree,files};
- const pr={number:1517,state:'open',merged:false,draft:false,changed_files:14,head:{sha:m.headSha,ref:'codex/v2026.12.28.2-pages-provenance-recovery',repo:own},base:{sha:m.baseSha,ref:'main',repo:own}};
+ const pr={number:1517,state:'open',merged:false,draft:false,changed_files:16,head:{sha:m.headSha,ref:'codex/v2026.12.28.2-pages-provenance-recovery',repo:own},base:{sha:m.baseSha,ref:'main',repo:own}};
  return {m,p,pr,rows:files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}))};
 }
-test('Pages finalizer baseline recovery separates failed Main from published Stable and binds all14 blobs',()=>{
+test('Pages finalizer baseline recovery separates failed Main from published Stable and binds all16 blobs',()=>{
  const {m,p,pr,rows}=pagesFinalizerRootFixture();
  assert.equal(nativeIncident(m,p.stableSha),true);assert.equal(nativeIncident(m,m.baseSha),false);
  assert.equal(validateNativeCandidatePins(m,pr,rows,p),p);
+ assert.throws(()=>validateNativeCandidatePins(m,{...pr,changed_files:14},rows.slice(0,14),{...p,files:p.files.slice(0,14)}),'previous14-path pin cannot transfer to required host selection');
  for(const patch of [{headSha:stable},{stableSha:m.baseSha},{baseSha:p.stableSha},{files:p.files.slice(1)},{treeSha:'bad'}])assert.throws(()=>validateNativeCandidatePins(m,pr,rows,{...p,...patch}));
- for(const patch of [{draft:true},{changed_files:15},{base:{...pr.base,sha:p.stableSha}},{head:{...pr.head,ref:'codex/other'}}])assert.throws(()=>validateNativeCandidatePins(m,{...pr,...patch},rows,p));
+ for(const patch of [{draft:true},{changed_files:17},{base:{...pr.base,sha:p.stableSha}},{head:{...pr.head,ref:'codex/other'}}])assert.throws(()=>validateNativeCandidatePins(m,{...pr,...patch},rows,p));
  assert.throws(()=>validateNativeCandidatePins(m,pr,[{...rows[0],sha:stable},...rows.slice(1)],p));
  assert.equal(rootContext.workerSourceWorkflowBlob(m,m.headSha),'802c19a720785739e823c875705d2c55d6280572');
 });
