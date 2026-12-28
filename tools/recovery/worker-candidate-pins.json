@@ -1380,5 +1380,72 @@
         "sha": "7850a4e01dbdaf71fb20a779fa582e068285763b"
       }
     ]
+  },
+  "pagesFinalizerBaseline": {
+    "schema": "mid.worker-recovery-candidate.v1",
+    "pr": 1517,
+    "baseSha": "ee8209f4f20d2f431ba4f0dc1e77dc2504a55540",
+    "stableSha": "8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385",
+    "headSha": "56934bf810ace046c46e74ceff48780b17f3f3f5",
+    "treeSha": "f54a4307582671b6ee39fccef2e67a4010a33d27",
+    "files": [
+      {
+        "path": "docs/evidence/MID_PAGES_FINALIZER_BASELINE_2026_12_28.md",
+        "sha": "2e555807cc010f69895399afca63a30600daf04c"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_NOTES_2026.12.28.2.json",
+        "sha": "ac4e78bc38f896d6dea249e3175eea21c8e91739"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
+        "sha": "ee9bb0c1c06f627a7c997597f9dd1abe722ad35b"
+      },
+      {
+        "path": "tools/ci/fixtures/mid-pages-1513-prebuild-original.json",
+        "sha": "2961f8af105134a1fd520f5a580132376fe99713"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.mjs",
+        "sha": "161ac414e14485c440610a11fac3eb2332479107"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.test.mjs",
+        "sha": "9517a2cd166c25a339a3b9884c3c81fe36eefdbc"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.mjs",
+        "sha": "df75beddd140e25906069768ff1669fc84a46203"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.test.mjs",
+        "sha": "bd8cd70f0e5a3ff1b483fbf121badc31b10851c1"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.mjs",
+        "sha": "358bfa97e8b6db4dc8077a179031baad3f4a3260"
+      },
+      {
+        "path": "tools/ruc/fixtures/mid202612281-finalizer.log",
+        "sha": "9bf0cb535bf799173542af84acc364c6e3a644ec"
+      },
+      {
+        "path": "tools/ruc/fixtures/mid202612281-published-baseline.json",
+        "sha": "b5fc2b6b10d7d411f6dc4175530d3d177da29b8f"
+      },
+      {
+        "path": "tools/ruc/fixtures/mid202612281-stable.json",
+        "sha": "ba8bedbbae03f75442200ece1934480cf22ec7e0"
+      },
+      {
+        "path": "tools/ruc/resolve_fast_pages_base.py",
+        "sha": "2adcdee82b60e7f94431dc866291b1b897d677cf"
+      },
+      {
+        "path": "tools/ruc/test_resolve_fast_pages_base.py",
+        "sha": "72de34940bbe65de3da935ab6a48435da04cf806"
+      }
+    ]
   }
 }
+
