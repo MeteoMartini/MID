@@ -50,6 +50,7 @@ const repo={id:1305110795,full_name:'MeteoMartini/MID'},head='a'.repeat(40),tree
 const legacyIncident=i,legacyPaths=paths,legacyJobs=inventoryOriginalJobs;
 const pages1517Original=JSON.parse(readFileSync(new URL('./fixtures/mid-pages-1513-prebuild-original.json',import.meta.url),'utf8'));
 const pages1523Original=JSON.parse(readFileSync(new URL('./fixtures/mid-pages-1517-prebuild-original.json',import.meta.url),'utf8'));
+const pages1526Original=JSON.parse(readFileSync(new URL('./fixtures/mid-pages-1523-prebuild-original.json',import.meta.url),'utf8'));
 function prebuildFixture(original,pinKey){
  const {incident,paths,claims,attempts}=original;
  const f=fixture(incident,paths,attempts[2].jobs,claims);
@@ -61,11 +62,13 @@ function prebuildFixture(original,pinKey){
   f.data['git/commits/'+incident.originalBase]={sha:incident.originalBase,tree:{sha:incident.originalBaseTree},parents:[{sha:incident.stable}]};
   f.data['pulls/'+incident.originalPr].base.sha=incident.originalBase;
  }
+ for(const [sha,tree,parent] of incident.originalLineage??[])f.data['git/commits/'+sha]={sha,tree:{sha:tree},parents:[{sha:parent}]};
  f.setPin=p=>f.data['contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha]=content({[pinKey]:p},'tools/recovery/worker-candidate-pins.json');f.setPin(f.pin);
  return f;
 }
 function fixture1517(){return prebuildFixture(pages1517Original,'pagesFinalizerBaseline')}
 function fixture1523(){return prebuildFixture(pages1523Original,'pagesLogCapture')}
+function fixture1526(){return prebuildFixture(pages1526Original,'pagesWebProof')}
 test('1517 exact native git-tree prebuild incident observes all three original failed attempts without release authority',async()=>{
  const r=await qualifyInventoryRecovery(fixture1517().options);
  assert.equal(r.main,pages1517Original.incident.main);assert.equal(r.stable,pages1517Original.incident.stable);
@@ -399,7 +402,7 @@ for(const [name,mutate] of [
 ])test('2026.12.26.2 claim-name incident rejects '+name,async()=>{const f=fixtureC2();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
 
 
-for(const [label,make,original] of [['1517',fixture1517,pages1517Original],['1523',fixture1523,pages1523Original]])for(const attempt of [1,2,3])test(label+' binds every original ordered producer/core step for attempt '+attempt,async()=>{
+for(const [label,make,original] of [['1517',fixture1517,pages1517Original],['1523',fixture1523,pages1523Original],['1526',fixture1526,pages1526Original]])for(const attempt of [1,2,3])test(label+' binds every original ordered producer/core step for attempt '+attempt,async()=>{
  for(const field of ['producer-empty','core-seal-success','core-receipt-success','number','name','status','removed','reordered','extra']){
   const f=make(),inventory=f.data['actions/runs/'+original.incident.installer+'/attempts/'+attempt+'/jobs?per_page=100'];
   const core=inventory.jobs.find(j=>j.conclusion==='failure'),producer=inventory.jobs.find(j=>j.conclusion==='success');
@@ -454,4 +457,30 @@ test('single boundary keeps complete original validation and refuses unrelated c
   const f=fixture1523();await assert.rejects(inventoryBoundary.observePagesLogCaptureRecovery({...f.options,boundaryOrder:'start',...patch}),/MID_NATIVE_INVENTORY_CONTEXT/);assert.equal(f.count(),0);
  }
  const f=fixture1523();await qualifyInventoryRecovery(f.options);assert.equal(f.count(),48);
+});
+
+test('1526 qualifies all three actual merge edges, exhausted original attempts and separate consumed claims',async()=>{
+ const f=fixture1526(),r=await qualifyNativeRepair(f.options);
+ assert.equal(r.main,'a9a198a92b26805a2a0a9db2a6ba6a344ee03097');assert.equal(r.stable,'8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385');assert.equal(r.qualificationOnly,true);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);assert.equal(f.count(),50);
+});
+test('1526 outer observation authenticates all25 reads and no release authority',async()=>{
+ const f=fixture1526();f.data['pulls/1526'].draft=false;
+ const repair=await import('./native-repair-admission.mjs');
+ const a=await repair.observePagesWebProofRecovery({...f.options,boundaryOrder:'start'});
+ assert.equal(a.schema,'mid.pages-web-proof-boundary.v1');assert.equal(a.readCount,25);assert.equal(f.count(),25);assert.equal(a.prNumber,1526);assert.equal(a.rootSha,rootSha);assert.equal(a.treeSha,tree);assert.equal(a.draft,false);assert.equal(a.releaseAuthorized,false);assert.equal(a.writeAuthorized,false);assert.equal(a.qualificationOnly,false);assert.match(a.observationSha256,/^[a-f0-9]{64}$/);
+ const b=await repair.observePagesWebProofRecovery({...f.options,boundaryOrder:'finish'});assert.deepEqual(a,b);assert.equal(f.count(),50);
+});
+for(const [label,mutate] of [
+ ['Main edge',f=>f.data['git/commits/'+pages1526Original.incident.main].parents[0].sha=pages1526Original.incident.stable],
+ ['second edge',f=>f.data['git/commits/'+pages1526Original.incident.originalBase].parents[0].sha=pages1526Original.incident.stable],
+ ['third edge',f=>f.data['git/commits/ee8209f4f20d2f431ba4f0dc1e77dc2504a55540'].parents[0].sha=head],
+ ['third tree',f=>f.data['git/commits/ee8209f4f20d2f431ba4f0dc1e77dc2504a55540'].tree.sha=head],
+ ['old source claim',f=>f.data['commits/'+pages1526Original.claims[0][1]].parents[0].sha=pages1526Original.incident.stable],
+ ['old dispatch claim',f=>f.data['git/ref/'+pages1526Original.claims[1][0].slice(5)].object.sha=head],
+ ['unexhausted installer',f=>f.data['actions/runs/'+pages1526Original.incident.installer].run_attempt=2]
+])test('1526 refuses changed '+label,async()=>{const f=fixture1526();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/)});
+test('1526 rejects a changed complete second observation',async()=>{
+ const f=fixture1526(),get=f.options.get;let reads=0;
+ f.options.get=path=>{if(++reads===26)f.data['branches/main'].commit.sha=head;return get(path)};
+ await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);
 });

@@ -234,6 +234,8 @@ import {inventoryIncident,inventoryRecoveryPaths,readInventoryRecoveryPin} from 
 import {pagesFinalizerBaselineIncident as p1517,pagesFinalizerBaselinePaths as paths1517} from './native-inventory-recovery.mjs';
 const p1523Original=JSON.parse(readFileSync(new URL('./fixtures/mid-pages-1517-prebuild-original.json',import.meta.url),'utf8'));
 const p1523=p1523Original.incident,paths1523=p1523Original.paths;
+const p1526Original=JSON.parse(readFileSync(new URL('./fixtures/mid-pages-1523-prebuild-original.json',import.meta.url),'utf8'));
+const p1526=p1526Original.incident;
 function prebuildAuthority(incident,paths,pinKey){
  const f=inventoryAuthorityFixture(incident,paths);
  f.data['actions/runs/'+incident.installer].run_attempt=3;
@@ -243,11 +245,16 @@ function prebuildAuthority(incident,paths,pinKey){
 }
 function authority1517(){return prebuildAuthority(p1517,paths1517,'pagesFinalizerBaseline')}
 function authority1523(){return prebuildAuthority(p1523,paths1523,'pagesLogCapture')}
+function authority1526(){return prebuildAuthority(p1526,p1526Original.paths,'pagesWebProof')}
+test('1526 authority requires its own new Root and exact exhausted original before native dispatch',async()=>{
+ const f=authority1526();assert.equal(validateReleaseIdentity(f.identity),true);
+ const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(r.stableSha,p1526.stable);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);
+});
 test('1517 authority binds exhausted native installer, successful original Root publisher and a fresh personal pin',async()=>{
  const f=authority1517();assert.equal(validateReleaseIdentity(f.identity),true);
  const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(r.stableSha,p1517.stable);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);
 });
-for(const [label,make,incident] of [['1517',authority1517,p1517],['1523',authority1523,p1523]])for(const [name,mutate] of [
+for(const [label,make,incident] of [['1517',authority1517,p1517],['1523',authority1523,p1523],['1526',authority1526,p1526]])for(const [name,mutate] of [
  ['missing pin',f=>f.setPin(undefined)],['wrong pin head',f=>{f.pin.headSha='1'.repeat(40);f.setPin(f.pin);}],
  ['extra path',f=>{f.pin.files.push({path:'src/App.tsx',sha:'1'.repeat(40)});f.setPin(f.pin);}],
  ['consumed previous root',f=>f.identity.transport.recovery.rootSha=incident.previousRoot],
