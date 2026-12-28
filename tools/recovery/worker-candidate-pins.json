@@ -1386,28 +1386,36 @@
     "pr": 1517,
     "baseSha": "ee8209f4f20d2f431ba4f0dc1e77dc2504a55540",
     "stableSha": "8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385",
-    "headSha": "fb150a466028c94cbfbd350d5d21d263c4f9f8fc",
-    "treeSha": "17ad2f6467ac3398491b873cd90d52aa7474500b",
+    "headSha": "8eaf91315ea803c8d07cb428d5e304a29b2cd817",
+    "treeSha": "48d39f8d48c94753c9260f3d058839cab74df207",
     "files": [
       {
         "path": "docs/evidence/MID_PAGES_FINALIZER_BASELINE_2026_12_28.md",
-        "sha": "89aa361f320589282067804c1b079ec80212ea1d"
+        "sha": "2694bdfc2a21e297bd2be28567f72c39f535a7de"
       },
       {
         "path": "docs/releases/MID_RELEASE_NOTES_2026.12.28.2.json",
-        "sha": "ac4e78bc38f896d6dea249e3175eea21c8e91739"
+        "sha": "f63843d9f7a2c47b6d9849830afa90e63226ff15"
       },
       {
         "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
-        "sha": "ee9bb0c1c06f627a7c997597f9dd1abe722ad35b"
+        "sha": "28547a30152125fec0e713a33fa5bf2f8bb2aee7"
       },
       {
         "path": "tools/ci/fixtures/mid-pages-1513-prebuild-original.json",
-        "sha": "2961f8af105134a1fd520f5a580132376fe99713"
+        "sha": "4f9e00de475f7db665bfba7b8f0fcb51b031159d"
+      },
+      {
+        "path": "tools/ci/mid-draft-regression-preflight.mjs",
+        "sha": "c9228c606fef23c124aef21a70dbd140a76a7ecd"
+      },
+      {
+        "path": "tools/ci/mid-draft-regression-preflight.test.mjs",
+        "sha": "8cba96df78514382676cea4b4bb30ef4b3ed70ce"
       },
       {
         "path": "tools/ci/native-inventory-recovery.mjs",
-        "sha": "46955572b159d5338fb827a27cc47183b11408c5"
+        "sha": "5d383da878de54aafe4b2f5f9991796f4913ab79"
       },
       {
         "path": "tools/ci/native-inventory-recovery.test.mjs",
