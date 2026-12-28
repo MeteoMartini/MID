@@ -1,3 +1,4 @@
+import {weatherTwinLocationKey} from './weatherTwinLocationIdentity'
 import {applyEnsembleDailyPrecipitationProbability,bestMatchModelInfo,dryWeatherLabel,eventEnsembleForecast,forecast,localIsoEpoch,providerIsoEpoch,mapDays,mapHours,radarNowcast,station,stationFieldObservationUsable,thunderstormNowcast,type EventPrecipitationProbabilityAssessment,type Hour,type Location} from './weather'
 import {applyForecastFusionDays,applyForecastFusionHours,applyHyperlocalForecastHours,finalizeForecastHours,forecastFusionLabel,loadForecastFusion,type ForecastFusionResult,type ForecastLocalAnchor} from './forecastFusion'
 import {compactPrecipitationTypeLabel,precipitationParts} from './precipitation'
@@ -27,7 +28,7 @@ export type BuildEventPlanOptions={
  }
 }
 
-function sameForecastLocation(a:Location,b:Location){const meanLat=(a.latitude+b.latitude)*Math.PI/360,dLat=(a.latitude-b.latitude)*111.32,dLon=(a.longitude-b.longitude)*111.32*Math.cos(meanLat);return Math.hypot(dLat,dLon)<=.35}
+function sameForecastLocation(a:Location,b:Location){const key=weatherTwinLocationKey(a);return Boolean(key&&key===weatherTwinLocationKey(b))}
 function parseMinuteStamp(value:string){const match=value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);if(!match)return Number.NaN;return Date.UTC(Number(match[1]),Number(match[2])-1,Number(match[3]),Number(match[4]),Number(match[5]))}
 function eventWindowEndDate(date:string,startTime:string,endTime:string){return endTime<startTime?new Date(parseMinuteStamp(`${date}T00:00`)+86400000).toISOString().slice(0,10):date}
 function unique<T>(values:(T|null|undefined)[]){return values.filter((value,index,array)=>value!=null&&array.indexOf(value)===index) as T[]}
@@ -124,7 +125,7 @@ export async function buildEventPlan(options:BuildEventPlanOptions):Promise<Even
  const nearNow=Number.isFinite(startEpoch)&&Number.isFinite(endEpoch)&&endEpoch>=now-30*60000&&startEpoch<=now+4*3600000
  let nowcastApplied=false,thunderApplied=false,weatherTwinApplied=Boolean(canonicalActive&&canonical?.weatherTwinApplied)
  if(!canonicalActive){
-  const twinSettings=readWeatherTwinSettings(),locationKey=`${Number(location.latitude).toFixed(5)}:${Number(location.longitude).toFixed(5)}`,twinReport=twinSettings.enabled&&twinSettings.useAsMainForecast&&ensembleDays.length?buildForecastVerificationReport(locationKey,fusedDays,ensembleDays,location,baseHours):null,localTwinDays=twinReport?applyLocalTwinForecastFromReport(fusedDays,twinReport):fusedDays,twinEligible=Boolean(twinReport?.mainForecastStatus.eligible&&localTwinDays!==fusedDays),displayBaseDays=applyEnsembleDailyPrecipitationProbability(twinEligible?localTwinDays:fusedDays,ensembleDays)
+  const twinSettings=readWeatherTwinSettings(),twinLocation={...location,elevation:Number.isFinite(location.elevation)?location.elevation:weather.elevation},locationKey=weatherTwinLocationKey(twinLocation),twinReport=twinSettings.enabled&&twinSettings.useAsMainForecast&&ensembleDays.length?buildForecastVerificationReport(locationKey,fusedDays,ensembleDays,twinLocation,baseHours):null,localTwinDays=twinReport?applyLocalTwinForecastFromReport(fusedDays,twinReport):fusedDays,twinEligible=Boolean(twinReport?.mainForecastStatus.eligible&&localTwinDays!==fusedDays),displayBaseDays=applyEnsembleDailyPrecipitationProbability(twinEligible?localTwinDays:fusedDays,ensembleDays)
   if(twinEligible){const twinHours=applyLocalTwinHours(locationKey,finalHours,fusedDays,localTwinDays);weatherTwinApplied=twinHours!==finalHours;finalHours=twinHours}
   const currentObservedEpoch=providerIsoEpoch(String(weather.current?.time||''),weather.timezone,weather.utc_offset_seconds);let radar:Awaited<ReturnType<typeof radarNowcast>>=null,thunder:Awaited<ReturnType<typeof thunderstormNowcast>>=null,observedTemperature=Number(weather.current?.temperature_2m),observedAt=Number.isFinite(currentObservedEpoch)?currentObservedEpoch:now,localAnchor:ForecastLocalAnchor|undefined
   if(nearNow){
