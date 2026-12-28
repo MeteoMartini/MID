@@ -12,7 +12,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 const REPO='MeteoMartini/MID';
 const workerIncidents=[
- // Exact exhausted native CLI capture incident; no workflow or controller change.
+ // Exact exhausted native CLI capture incident, scoped paired observation and budget guard.
  {"pr":1523,"base":"e043507bd23d406e434c60f9132b6800a0d70e0a","stable":"8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385","version":"2026.12.28.2","baseVersion":"2026.12.28.1","publisher":52290237972,"publisherHead":"8b6da63bbb547a4660e4fd741428545db850cc17","publisherPath":".github/workflows/release-train-preflight.yml","publisherEvent":"workflow_dispatch","publisherBranch":"chatgpt/v0.9.85.562-protected-recovery","installer":52292225980,"source":52288494522,"branch":"codex/v2026.12.28.2-pages-log-capture-recovery","workflow":"802c19a720785739e823c875705d2c55d6280572","fileCount":11},
  // Exact three-attempt Pages baseline stop, published Stable distinct from failed Main.
  {"pr":1517,"base":"ee8209f4f20d2f431ba4f0dc1e77dc2504a55540","stable":"8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385","version":"2026.12.28.2","baseVersion":"2026.12.28.1","publisher":52263692366,"publisherHead":"a025cdcaf4714387b7d8217137fdb4c1dc24a948","publisherPath":".github/workflows/release-train-preflight.yml","publisherEvent":"workflow_dispatch","publisherBranch":"chatgpt/v0.9.85.562-protected-recovery","installer":52273261914,"source":52261075768,"branch":"codex/v2026.12.28.2-pages-provenance-recovery","workflow":"802c19a720785739e823c875705d2c55d6280572","fileCount":16},
@@ -225,6 +225,27 @@ export function signerBoundaryProbe(observe,{m,host,synthetic,tree,stable}){
   }
  };
 }
+// The existing collector supplies the outer start/finish fence. Keep both fresh
+// complete #1523 observations, removing only the nested duplicate double reads.
+export function logCaptureBoundaryProbe(observe,{m,host,synthetic,tree,stable}){
+ if(typeof observe!=='function'||m.pr!==1523)fail('LOG_CAPTURE_BOUNDARY_CONTEXT');
+ let first,reads=0;
+ return {
+  probe:async args=>{
+   if(reads>=2||args.head!==m.headSha||args.synthetic!==synthetic||args.prNumber!==1523||args.event!=='pull_request')fail('LOG_CAPTURE_BOUNDARY_CONTEXT');
+   const b=await observe({...args,boundaryOrder:reads===0?'start':'finish'});
+   if(b?.schema!=='mid.pages-log-capture-boundary.v1'||b.main!==m.baseSha||b.stable!==stable||b.head!==m.headSha||b.synthetic!==synthetic||b.rootSha!==host.rootSha||b.treeSha!==tree||b.prNumber!==1523||b.draft!==false||b.readCount!==24||typeof b.observationSha256!=='string'||!/^[a-f0-9]{64}$/.test(b.observationSha256)||b.qualificationOnly!==false||b.releaseAuthorized!==false||b.writeAuthorized!==false)fail('LOG_CAPTURE_BOUNDARY_PROOF');
+   if(reads===0)first=structuredClone(b);
+   else if(JSON.stringify(first)!==JSON.stringify(b))fail('LOG_CAPTURE_BOUNDARY_DRIFT');
+   reads++;
+   return {...b,schema:'mid.native-repair-admission.v1',qualificationOnly:true};
+  },
+  finish:()=>{
+   if(reads!==2)fail('LOG_CAPTURE_BOUNDARY_PAIR');
+   return {schema:'mid.pages-log-capture-paired-boundary.v1',rootSha:first.rootSha,readCount:48,observationSha256:first.observationSha256,releaseAuthorized:false,writeAuthorized:false};
+  }
+ };
+}
 // Bound the second and third inspections to the exact already observed A/B
 // run inventory. Fail before expensive superseded scans on genuine drift;
 // no stale success is reused and every accepted native run is read again.
@@ -374,7 +395,8 @@ export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate
  const files=await read(api,'pulls/'+m.pr+'/files?per_page=100');
  validateNativeCandidatePins(m,pr,files,pinned);
  const code=await load(m),dependencies=await nativePhase('collector_import',async()=>({...await code.import('tools/ci/native-repair-admission.mjs'),...await code.import('tools/ci/protected-build-ab.mjs')}));
- const paired=incident.qualificationOnly?signerBoundaryProbe(dependencies.observeSignerCandidate,{m,host,synthetic:synthetic.sha,tree:pinned.treeSha,stable:incident.stable}):null;
+ const boundaryScope={m,host,synthetic:synthetic.sha,tree:pinned.treeSha,stable:incident.stable};
+ const paired=incident.pr===1523?logCaptureBoundaryProbe(dependencies.observePagesLogCaptureRecovery,boundaryScope):incident.qualificationOnly?signerBoundaryProbe(dependencies.observeSignerCandidate,boundaryScope):null;
  if(paired)dependencies.qualifyNativeRepair=paired.probe;
  const snapshot={schema:'mid.merge-outcome-snapshot.v1',scope:{schema:'mid.merge-outcome-scope.v1',number:m.pr,headSha:m.headSha,baseSha:m.baseSha,workflowSha:m.baseSha,branch:pr.head.ref,botRunId:m.failedBotRunId,botAttempt:1},syntheticSha:synthetic.sha,treeSha:synthetic.tree.sha,stableSha:incident.stable};
  const download=async id=>{
@@ -386,14 +408,15 @@ export async function nativeRecoveryPlan(api,m,host,pr,synthetic,{load=candidate
  const get=paired?signerPinnedABGet(reader,m.headSha,signerExpected):reader;
  const ab=await nativePhase('full_ab_evidence',async()=>{const ab=await collect({snapshot,dependencies,root:code.dir,get,download,invoke:code.run,stage:'pre_merge',nativeRecovery:true});
  if(ab.schema!=='mid.premerge-ab-admission.v1'||ab.repository!==REPO||ab.repositoryId!==1305110795||ab.stage!=='pre_merge'||ab.applicable!==true||ab.exactPayloadBytesVerified!==true||ab.version!==incident.version||ab.sourceTree!==pinned.treeSha||!Number.isSafeInteger(ab.runId)||ab.runId<1||!Number.isSafeInteger(ab.attempt)||ab.attempt<1||ab.attempt>20||ab.ab?.state!=='FULL_REGRESSION_AB_OBSERVED'||ab.ab.slotsPerArm!==10||!Number.isSafeInteger(ab.ab.testExecutions)||ab.ab.testExecutions<1||ab.snapshot?.treeSha!==pinned.treeSha||ab.snapshot.scope.headSha!==m.headSha||ab.releaseAuthorized!==false||ab.reuseAuthorized!==false)fail('AB');return ab;});
- const signerProof=paired?{...paired.finish(),supersededRuns:ab.supersededRuns.map(r=>[r.runId,r.attempt]).sort((a,b)=>a[0]-b[0])}:null;
- if(signerProof&&(signerProof.supersededRuns.length>7||new Set(signerProof.supersededRuns.map(x=>x[0])).size!==signerProof.supersededRuns.length||signerProof.supersededRuns.some(x=>x.some(n=>!Number.isSafeInteger(n)||n<1))))fail('SIGNER_AB_INVENTORY');
+ const pairedProof=paired?{...paired.finish(),supersededRuns:ab.supersededRuns.map(r=>[r.runId,r.attempt]).sort((a,b)=>a[0]-b[0])}:null;
+ if(pairedProof&&(pairedProof.supersededRuns.length>7||new Set(pairedProof.supersededRuns.map(x=>x[0])).size!==pairedProof.supersededRuns.length||pairedProof.supersededRuns.some(x=>x.some(n=>!Number.isSafeInteger(n)||n<1))))fail(incident.pr===1523?'LOG_CAPTURE_AB_INVENTORY':'SIGNER_AB_INVENTORY');
+ const signerProof=incident.qualificationOnly?pairedProof:null,logCaptureProof=incident.pr===1523?pairedProof:null;
  if(incident.pr===1207||signerProof){
   const [run,jobs]=await Promise.all([read(api,'actions/runs/'+ab.runId),read(api,'actions/runs/'+ab.runId+'/attempts/'+ab.attempt+'/jobs?per_page=100')]);
   if(run.id!==ab.runId||run.run_attempt!==ab.attempt||run.head_sha!==m.headSha||run.status!=='completed'||run.conclusion!=='success')fail('BROWSER_ISOLATION');
   verifyBrowserIsolationNativeAB(jobs,{runId:ab.runId,attempt:ab.attempt,headSha:m.headSha});
  }
- return {kind:'verified-native-predeploy',stableSha:incident.stable,headSha:m.headSha,treeSha:pinned.treeSha,sourceRunId:m.sourceRunId,abRunId:ab.runId,abAttempt:ab.attempt,sourceTree:ab.sourceTree,rootSha:host.rootSha,...(signerProof?{signerProof}:{})};
+ return {kind:'verified-native-predeploy',stableSha:incident.stable,headSha:m.headSha,treeSha:pinned.treeSha,sourceRunId:m.sourceRunId,abRunId:ab.runId,abAttempt:ab.attempt,sourceTree:ab.sourceTree,rootSha:host.rootSha,...(signerProof?{signerProof}:{}),...(logCaptureProof?{logCaptureProof}:{})};
 }
 export async function reserveNativeSource(api,m,host,token,{load=candidate}={}){
  requireSignerPinBeforeMutation(m);

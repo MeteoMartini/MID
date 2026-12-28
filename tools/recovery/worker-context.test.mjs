@@ -689,3 +689,19 @@ test('1523 requires three exact original capture failures before candidate impor
  const f=logCaptureRootFixture();let reads=0,loads=0;const ids=[],api=async()=>{reads++;throw Error('must not read');};api.readBotLog=async id=>{ids.push(id);return 'other';};
  await assert.rejects(nativeRecoveryPlan(api,f.m,{},f.pr,{},{pinned:f.p,load:async()=>{loads++;}}),/PAGES_LOG_CAPTURE_LOG/);assert.deepEqual(ids,[161718546102,161719017244,161719506194]);assert.equal(reads,0);assert.equal(loads,0);
 });
+
+test('1523 protected A/B boundaries require exactly two fresh full24-read observations',async()=>{
+ const f=logCaptureRootFixture(),scope={m:f.m,host:{rootSha:head},synthetic,tree,stable:f.p.stableSha};
+ const args={head:f.m.headSha,synthetic,prNumber:1523,event:'pull_request'};
+ const b={schema:'mid.pages-log-capture-boundary.v1',main:f.m.baseSha,stable:f.p.stableSha,head:f.m.headSha,synthetic,prNumber:1523,treeSha:tree,rootSha:head,draft:false,readCount:24,observationSha256:'a'.repeat(64),qualificationOnly:false,releaseAuthorized:false,writeAuthorized:false};
+ const orders=[],pair=rootContext.logCaptureBoundaryProbe(async a=>{orders.push(a.boundaryOrder);return {...b}},scope);
+ assert.throws(pair.finish,/LOG_CAPTURE_BOUNDARY_PAIR/);await pair.probe(args);assert.throws(pair.finish,/LOG_CAPTURE_BOUNDARY_PAIR/);
+ await pair.probe(args);assert.deepEqual(orders,['start','finish']);const proof=pair.finish();assert.equal(proof.readCount,48);assert.equal(proof.observationSha256,b.observationSha256);assert.equal(proof.writeAuthorized,false);assert.equal(proof.releaseAuthorized,false);
+ await assert.rejects(pair.probe(args),/LOG_CAPTURE_BOUNDARY_CONTEXT/);
+ for(const field of ['main','stable','head','synthetic','prNumber','treeSha','rootSha','draft','readCount','observationSha256','qualificationOnly','releaseAuthorized','writeAuthorized']){
+  const bad={...b,[field]:typeof b[field]==='boolean'?!b[field]:typeof b[field]==='number'?b[field]+1:'bad'};
+  const p=rootContext.logCaptureBoundaryProbe(async()=>bad,scope);await assert.rejects(p.probe(args),/LOG_CAPTURE_BOUNDARY_PROOF/,field);
+ }
+ let n=0;const drift=rootContext.logCaptureBoundaryProbe(async()=>({...b,observationSha256:String(++n).repeat(64)}),scope);
+ await drift.probe(args);await assert.rejects(drift.probe(args),/LOG_CAPTURE_BOUNDARY_DRIFT/);
+});

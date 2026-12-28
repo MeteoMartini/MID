@@ -1460,8 +1460,8 @@
     "pr": 1523,
     "baseSha": "e043507bd23d406e434c60f9132b6800a0d70e0a",
     "stableSha": "8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385",
-    "headSha": "8e6f4e2f8865842a90505c7e04b5d94abf1e16f4",
-    "treeSha": "4cb1fbe41ce66060d9bd9551e1fc78cfc0ab133b",
+    "headSha": "2ad3ca321ca8be5cd4e2ef297b2f2f1b6acbd92b",
+    "treeSha": "9ce08d1aed6a3f017da0d166308c083769d21bdb",
     "files": [
       {
         "path": "tools/ruc/resolve_fast_pages_base.py",
@@ -1473,15 +1473,15 @@
       },
       {
         "path": "tools/ci/native-inventory-recovery.mjs",
-        "sha": "0b00f95e4aef723480e8b2910cd4e501406ab2d0"
+        "sha": "ba3616da1f1375bc8374e5c1ee1e477c9c7fea21"
       },
       {
         "path": "tools/ci/native-inventory-recovery.test.mjs",
-        "sha": "e01a24166de16cfb152214fd4992012834e7123a"
+        "sha": "05a745498930f8fbe43aee0de155503ae968943b"
       },
       {
         "path": "tools/ci/native-repair-admission.mjs",
-        "sha": "2c2b47a0f3d5d8b7cef223840b4bb9c2c3ad436f"
+        "sha": "6a6573401408222ad4dced9dc07e428d55b94ee2"
       },
       {
         "path": "tools/ci/native-recovery-authority.mjs",
@@ -1497,15 +1497,15 @@
       },
       {
         "path": "docs/evidence/MID_PAGES_LOG_CAPTURE_2026_12_28.md",
-        "sha": "6982e8ea625d047905125c60b5af3c4fe4d7ded1"
+        "sha": "a11f88314ed743fd1d207aeb165a72b0734b4e3a"
       },
       {
         "path": "docs/releases/MID_RELEASE_NOTES_2026.12.28.2.json",
-        "sha": "acc1a952792d66a02b9cc882e62fd29c12ea60fa"
+        "sha": "ed1a9de6c6f1c3838e470b1f9789e913eae830c7"
       },
       {
         "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
-        "sha": "8a17270a698828004dff65c44f26cec19ec4faa1"
+        "sha": "b675eff4795176ff09d73bd7c05208519f1d45c4"
       }
     ]
   }
