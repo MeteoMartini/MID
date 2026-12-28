@@ -1280,12 +1280,16 @@
     "pr": 1513,
     "baseSha": "8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385",
     "stableSha": "8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385",
-    "headSha": "59ea4fdec15cfcc10c786a7d24948cd2c620635d",
-    "treeSha": "0e214c0234ab414ccb8f47e63418b4f2e8f14637",
+    "headSha": "bb6966982ec7f6fec9344386c0dda0164b322f89",
+    "treeSha": "dd6034dc9dde4b56610e9d9bf08a69f270f0ba3f",
     "files": [
       {
         "path": ".github/workflows/install-mid.yml",
         "sha": "7850a4e01dbdaf71fb20a779fa582e068285763b"
+      },
+      {
+        "path": "MID_RELEASE_TARGET.json",
+        "sha": "7980f0aa800825baa7e905aee19b89e447e2ef1c"
       },
       {
         "path": "ci/github/staged/browser-isolated-install-mid.yml",
@@ -1301,7 +1305,23 @@
       },
       {
         "path": "docs/evidence/MID_FINALIZER_READBACK_2026_12_28.md",
-        "sha": "03ac8d913ec0f2ea140bbcb64511679401027946"
+        "sha": "7171e91962204dd8a8a72e9b19d56c55e3c9f747"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_NOTES_2026.12.28.2.json",
+        "sha": "e44469743aa4f22c62bef82f4b04c8a69af2ddd7"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
+        "sha": "5d4756b931db277620aed9107b232ee7c7f58f90"
+      },
+      {
+        "path": "scripts/lib/native-widget-swift-runtime.mjs",
+        "sha": "19565cad557838574ab5c01dfcf1e30700a4e937"
+      },
+      {
+        "path": "scripts/test-local-site-profile-apple-widgets-0870.mjs",
+        "sha": "3e1f6b3abef19c691b0407364fd17969aaf3120a"
       },
       {
         "path": "scripts/test-stable-quality-status-retry-095573.mjs",
@@ -1318,6 +1338,26 @@
       {
         "path": "tools/ci/mid-installer-dispatch.mjs",
         "sha": "4749fc7addc6d8fee92cfe61e90e85d94cca40bb"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.mjs",
+        "sha": "da024f31678230f3956e8f0dca7b181bae3e47b0"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.test.mjs",
+        "sha": "974b4f6c511c2406d94b6f70ea1a09e2ce83346a"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.mjs",
+        "sha": "c553b775fbeb215e06d2484f98b5c382aa1f3204"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.test.mjs",
+        "sha": "c6f33a77be2d29a9f556d2dd1295ce9eeadfa5ee"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.mjs",
+        "sha": "a0f6997ca991742e48dcb6d203ac7cb57150ab23"
       },
       {
         "path": "tools/cloudflare/worker_version_readiness.test.mjs",
@@ -1338,38 +1378,6 @@
       {
         "path": "workflow-patches/install-mid.yml",
         "sha": "7850a4e01dbdaf71fb20a779fa582e068285763b"
-      },
-      {
-        "path": "tools/ci/native-inventory-recovery.mjs",
-        "sha": "13398a99984114983018af8a6dc13e2c9a711745"
-      },
-      {
-        "path": "tools/ci/native-inventory-recovery.test.mjs",
-        "sha": "ffaa1e431655a801e9f96eaff9cfd39cbad69479"
-      },
-      {
-        "path": "tools/ci/native-repair-admission.mjs",
-        "sha": "a0f6997ca991742e48dcb6d203ac7cb57150ab23"
-      },
-      {
-        "path": "tools/ci/native-recovery-authority.mjs",
-        "sha": "c553b775fbeb215e06d2484f98b5c382aa1f3204"
-      },
-      {
-        "path": "tools/ci/native-recovery-authority.test.mjs",
-        "sha": "c6f33a77be2d29a9f556d2dd1295ce9eeadfa5ee"
-      },
-      {
-        "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
-        "sha": "0902922d5b546139bbf302aa86befeaf3e63f590"
-      },
-      {
-        "path": "MID_RELEASE_TARGET.json",
-        "sha": "7980f0aa800825baa7e905aee19b89e447e2ef1c"
-      },
-      {
-        "path": "docs/releases/MID_RELEASE_NOTES_2026.12.28.2.json",
-        "sha": "79d0d1682bc868d0791bd879ab81ded07f8ffa16"
       }
     ]
   }

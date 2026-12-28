@@ -600,6 +600,16 @@ test('2026.12.26.2 original failure line is exact, unique and precedes every oth
 const verifyFinalizerReadbackLog=(...args)=>rootContext.verifyFinalizerReadbackLog(...args);
 const finalizer28Manifest={operation:'recover',pr:1513,baseSha:'8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385',headSha:'a'.repeat(40),sourceRunId:999,failedBotRunId:52237216707};
 const finalizer28Log='2026-12-28T06:24:38.6148469Z mid-stable wurde ohne Force auf 8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385 fast-forward-promoviert.\n2026-12-28T06:24:38.8275230Z ##[error]mid-stable zeigt auf ee4f96f7bc670527192136fffd8174615533ed6d statt auf den geprüften Release 8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385.\n';
+test('finalizer runtime correction requires all24 exact owner-pinned paths; old22-path admission cannot transfer',()=>{
+ const files=Array.from({length:24},(_,i)=>({path:'tools/path'+i+'.mjs',sha:String(i%10).repeat(40)}));
+ const m=finalizer28Manifest,pinned={schema:'mid.worker-recovery-candidate.v1',pr:1513,baseSha:m.baseSha,stableSha:m.baseSha,headSha:m.headSha,treeSha:tree,files};
+ const pr={number:1513,state:'open',merged:false,draft:false,changed_files:24,head:{sha:m.headSha,ref:'codex/v2026.12.28.2-finalizer-readback-recovery',repo:own},base:{sha:m.baseSha,ref:'main',repo:own}};
+ const rows=files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}));
+ assert.equal(validateNativeCandidatePins(m,pr,rows,pinned),pinned);
+ assert.throws(()=>validateNativeCandidatePins(m,{...pr,changed_files:22},rows.slice(0,22),{...pinned,files:files.slice(0,22)}));
+ assert.throws(()=>validateNativeCandidatePins(m,pr,rows,{...pinned,headSha:'b'.repeat(40)}));
+ assert.throws(()=>validateNativeCandidatePins(m,pr,rows,{...pinned,files:[...files.slice(0,23),files[0]]}));
+});
 test('post-installed finalizer root binds current Stable and exact successful original publisher independently',()=>{
  const m=finalizer28Manifest,own={id:1305110795,full_name:'MeteoMartini/MID'};
  const run={id:52237216707,run_attempt:1,path:'.github/workflows/agent-source-release.yml',head_sha:'ee4f96f7bc670527192136fffd8174615533ed6d',head_branch:'main',event:'workflow_run',status:'completed',conclusion:'success',repository:own,head_repository:own};
