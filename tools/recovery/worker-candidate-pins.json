@@ -1386,12 +1386,12 @@
     "pr": 1517,
     "baseSha": "ee8209f4f20d2f431ba4f0dc1e77dc2504a55540",
     "stableSha": "8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385",
-    "headSha": "56934bf810ace046c46e74ceff48780b17f3f3f5",
-    "treeSha": "f54a4307582671b6ee39fccef2e67a4010a33d27",
+    "headSha": "0750cf1b648decab8ae6ea9b796008182b5846f3",
+    "treeSha": "43160f65352525f7c720b6f92d0e2adcb5bc3b4a",
     "files": [
       {
         "path": "docs/evidence/MID_PAGES_FINALIZER_BASELINE_2026_12_28.md",
-        "sha": "2e555807cc010f69895399afca63a30600daf04c"
+        "sha": "89aa361f320589282067804c1b079ec80212ea1d"
       },
       {
         "path": "docs/releases/MID_RELEASE_NOTES_2026.12.28.2.json",
@@ -1407,11 +1407,11 @@
       },
       {
         "path": "tools/ci/native-inventory-recovery.mjs",
-        "sha": "161ac414e14485c440610a11fac3eb2332479107"
+        "sha": "cd4841cfa194ee7acf1dc5c0533c793bdbb8d822"
       },
       {
         "path": "tools/ci/native-inventory-recovery.test.mjs",
-        "sha": "9517a2cd166c25a339a3b9884c3c81fe36eefdbc"
+        "sha": "18d330558975691ffaa5beda405eef122380a1ca"
       },
       {
         "path": "tools/ci/native-recovery-authority.mjs",
@@ -1448,4 +1448,3 @@
     ]
   }
 }
-
