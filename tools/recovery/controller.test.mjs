@@ -513,3 +513,44 @@ test('typed incident with Main equal to Stable reaches its own plan; an untyped 
   assert.equal(logs.includes(160619757241),mode==='typed');assert.equal(writes(f.calls).length,0);
  }
 });
+
+import * as captureBudget from './controller.mjs';
+function logCaptureBudgetPlan(n=0){return {native:{rootSha:sha('c'),abRunId:1000,abAttempt:1,logCaptureProof:{schema:'mid.pages-log-capture-paired-boundary.v1',rootSha:sha('c'),readCount:48,observationSha256:'a'.repeat(64),releaseAuthorized:false,writeAuthorized:false,supersededRuns:Array.from({length:n},(_,k)=>[k+1,1])}}};}
+test('1523 full remaining envelope reserves all three inspections, seven AB predecessors and every settling read within475',()=>{
+ const b=captureBudget.LOG_CAPTURE_RECOVERY_REQUEST_BUDGET;assert.equal(b.limit,475);
+ assert.equal(captureBudget.logCapturePreflightBound(logCaptureBudgetPlan()),93);
+ assert.equal(captureBudget.logCapturePreflightBound(logCaptureBudgetPlan(7)),121);
+ assert.equal(3*121+b.between+b.afterMergeBoundary,439);
+ let needed=0;const api={requestCount:()=>121,requireRemaining:n=>{needed=n;assert.ok(121+n<=475)}};
+ const r=captureBudget.assertLogCapturePreflightBudget(api,logCaptureBudgetPlan(7));assert.equal(needed,318);assert.equal(r.writeAuthorized,false);
+ assert.throws(()=>captureBudget.logCapturePreflightBound(logCaptureBudgetPlan(8)),/LOG_CAPTURE_AB_INVENTORY/);
+ const duplicate=logCaptureBudgetPlan(2);duplicate.native.logCaptureProof.supersededRuns[1]=[1,1];assert.throws(()=>captureBudget.logCapturePreflightBound(duplicate),/LOG_CAPTURE_AB_INVENTORY/);
+});
+test('1523 over-budget/partial adapters reject before any reservation and read-only observation reserves pending approval read',()=>{
+ let calls=0;const api={requestCount:()=>122,requireRemaining:()=>{calls++}};
+ assert.throws(()=>captureBudget.assertLogCapturePreflightBudget(api,logCaptureBudgetPlan(7)),/REQUEST_BUDGET/);assert.equal(calls,0);
+ assert.throws(()=>captureBudget.assertLogCapturePreflightBudget({},logCaptureBudgetPlan()),/REQUEST_BUDGET_UNAVAILABLE/);
+ const pending={requestCount:()=>92,requireRemaining:n=>{calls++;assert.equal(n,263)}};
+ captureBudget.assertLogCapturePreflightBudget(pending,logCaptureBudgetPlan(),{approvalReadPending:true});assert.equal(calls,1);
+});
+
+test('1523 real client rejects excess first-phase cost before the first POST or Sourceclaim',async()=>{
+ const calls=[],api=client('fixture-token-only',async(url,o)=>{calls.push(o.method);const r=new Response('{}',{headers:{'content-type':'application/json'}});Object.defineProperty(r,'url',{value:url});return r},undefined,{nativeRecovery:true});
+ for(let k=0;k<94;k++)await api('GET','repos/MeteoMartini/MID');
+ const m={operation:'recover',pr:1523,baseSha:'e043507bd23d406e434c60f9132b6800a0d70e0a',headSha:sha('a'),sourceRunId:999,failedBotRunId:52290237972};
+ await assert.rejects(recover(api,m,{},[],{inspect:async()=>logCaptureBudgetPlan(),reserveSource:()=>assert.fail('no Sourceclaim'),dispatchSource:()=>assert.fail('no dispatch')}),/REQUEST_BUDGET/);
+ assert.equal(calls.length,94);assert.ok(calls.every(m=>m==='GET'));
+});
+
+test('1523 forwards the same first-observed AB inventory into every actual native re-inspection',async()=>{
+ const m={operation:'recover',pr:1523,headSha:sha('a'),baseSha:'e043507bd23d406e434c60f9132b6800a0d70e0a',sourceRunId:100,failedBotRunId:52290237972};
+ const f=fixture((p,pr)=>{
+  pr.head.ref='codex/v2026.12.28.2-pages-log-capture-recovery';
+  p['repos/'+REPO+'/branches/mid-stable'].commit.sha='8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385';
+  p['repos/'+REPO+'/rulesets/28641040']={id:28641040,name:'MID Protected Recovery Root',source:REPO,source_type:'Repository',target:'branch',enforcement:'active',conditions:{ref_name:{exclude:[],include:['refs/heads/'+ROOT]}},rules:[{type:'update'},{type:'deletion'},{type:'non_fast_forward'}],bypass_actors:[{actor_id:75040651,actor_type:'User',bypass_mode:'always'}],created_at:'2026-12-03T08:36:14.553Z',updated_at:'2026-12-03T08:36:14.597Z'};
+  for(const ref of [m.headSha,m.baseSha])p['repos/'+REPO+'/contents/.github/workflows/chatgpt-pr-gate.yml?ref='+ref].sha='802c19a720785739e823c875705d2c55d6280572';
+  p['repos/'+REPO+'/actions/runs/'+m.failedBotRunId]={id:m.failedBotRunId,run_attempt:1,path:'.github/workflows/release-train-preflight.yml',head_sha:'8b6da63bbb547a4660e4fd741428545db850cc17',head_branch:ROOT,event:'workflow_dispatch',status:'completed',conclusion:'success',repository:own,head_repository:own};
+ },'success',m);
+ const expected={abRunId:200,abAttempt:2,supersededRuns:[[190,1]]};let calls=0;
+ await preflight(f.api,m,h,{signerExpected:expected,workerPlan:async(...args)=>{calls++;assert.deepEqual(args[5],{signerExpected:expected});return {sourceAttempt:1}}});assert.equal(calls,1);
+});
