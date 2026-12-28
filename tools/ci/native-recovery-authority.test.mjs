@@ -428,4 +428,3 @@ for(const [name,mutate] of [
  ['replayed installer attempt',f=>f.data['actions/runs/'+f28.installer].run_attempt=2],
  ['original source reused',f=>f.identity.sourceRunId=f28.source]
 ])test('post-installed finalizer authority denies '+name,async()=>{const f=authority28();mutate(f);await assert.rejects(verifyNativeRecoveryAuthority(f),/MID_(?:NATIVE_RECOVERY|NATIVE_INVENTORY)_/);});
-

@@ -68,4 +68,3 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   console.log(JSON.stringify(await qualifyNativeRepair({get,head:process.env.PR_HEAD,synthetic:process.env.GITHUB_SHA,prNumber:Number(process.env.PR_NUMBER),event:process.env.GITHUB_EVENT_NAME})));
  }catch(e){console.error(nativeAdmissionError(e,Number(process.env.PR_NUMBER)));process.exitCode=1;}
 }
-

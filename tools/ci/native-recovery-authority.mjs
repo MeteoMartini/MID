@@ -92,4 +92,3 @@ export async function verifyNativeRecoveryAuthority({identity,get,requireRunning
  const before=await observe(),after=await observe();if(!same(before,after))fail('DRIFT');
  return {rootRunId:r.rootRunId,rootSha:r.rootSha,stableSha:r.stableSha,challenge,rootStartedAt:before.run.run_started_at,rootUpdatedAt:before.run.updated_at,...(isConsumedSourceRecovery(identity)?{sourcePublisherId:r.failedBotRunId,sourcePublisherAttempt:1,sourcePublisherStartedAt:before.publisher.run_started_at,sourcePublisherUpdatedAt:before.publisher.updated_at}:{}),releaseAuthorized:false,writeAuthorized:false};
 }
-
