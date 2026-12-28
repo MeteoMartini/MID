@@ -36,6 +36,7 @@ assert.equal(usable({time:observedTime,temperature_850hPa:[1],geopotential_heigh
 assert.equal(usable({time:observedTime,temperature_850hPa:[1],geopotential_height_850hPa:[8500]}),false,'Physically implausible pressure-level height cannot trigger usable field');
 assert.equal(usable({time:observedTime,snowfall_height:[null]}),false,'NoData must not be treated as numeric 0');
 for(const bad of [false,true,'0','300',[],{}])assert.equal(usable({time:observedTime,snowfall_height:[bad]}),false,'Only finite provider numbers establish a native snowline');
+for(const bad of [-1,8001])assert.equal(usable({time:observedTime,snowfall_height:[bad]}),false,'Out-of-range native-only payload must not suppress a narrower variable tier');
 assert.ok(mountain.includes('if(!snowLineHasUsableMean(candidate.hourly))'),'HTTP-200 all-null provider must continue fallback tiers');
 const spread=(t,z,s,f,g=.0065)=>vm.runInContext('snowLinePhysicalSpread('+[t,z,s,f,g].map(x=>x===undefined?'undefined':JSON.stringify(x)).join(',')+')',context);
 assert.equal(spread(0,0,null,null),0,'Genuine zero spread must remain zero');
@@ -212,3 +213,10 @@ chosen=await selectedPoint(h=>{h.snowfall_height[0]=null;h.temperature_850hPa[0]
 assert.ok(Number.isNaN(chosen.spread),'Freezing-level fallback cannot borrow native snow spread');
 for(const bad of [-1,8001]){chosen=await selectedPoint(h=>{h.snowfall_height[0]=bad});assert.equal(chosen.mean,1500+2/.0065,'Out-of-range native snowline falls back without clamping the raw native value')}
 console.log('Native low snowline priority and method-matched/missing uncertainty verified through production fetch.');
+for(const bad of [-1,8001]){
+ let tierRequests=0;
+ requestContext.guardedOpenMeteoFetch=async()=>{tierRequests++;return{ok:true,json:async()=>tierRequests===1?{hourly:{time:[1794153600],snowfall_height:[bad]}}:{hourly:{time:[1794153600],snowfall_height:[300],snowfall_height_spread:[40]}}}};
+ const nextTier=await vm.runInContext("fetchSnowLineMeanModel({latitude:46.97,longitude:11.01},SNOWLINE_ENSEMBLE_MODELS.find(model=>model.id==='meteoswiss_icon_ch2_ensemble_mean'))",requestContext);
+ assert.equal(tierRequests,2,'Invalid native-only height must continue the existing narrower request tier');assert.equal(nextTier.points[0].mean,300);assert.equal(nextTier.points[0].spread,40);
+}
+console.log('Out-of-range native-only responses retain existing variable-tier recovery.');

@@ -345,7 +345,7 @@ export function snowLineHasUsableMean(hourly:unknown){
  const at=(key:string,index:number)=>Array.isArray(row[key])?snowLineNumber((row[key] as unknown[])[index]):Number.NaN;
  for(let i=0;i<times.length;i++){
   const snow=at('snowfall_height',i),freezing=at('freezing_level_height',i),t850=at('temperature_850hPa',i),z850=at('geopotential_height_850hPa',i);
-  if(Number.isFinite(snow)||Number.isFinite(freezing)||(Number.isFinite(t850)&&Number.isFinite(z850)&&z850>-500&&z850<7000))return true;
+  if((Number.isFinite(snow)&&snow>=0&&snow<=8000)||Number.isFinite(freezing)||(Number.isFinite(t850)&&Number.isFinite(z850)&&z850>-500&&z850<7000))return true;
  }
  return false;
 }
