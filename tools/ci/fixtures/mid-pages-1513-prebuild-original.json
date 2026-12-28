@@ -19,7 +19,7 @@
     "source": 52261075768,
     "branch": "codex/v2026.12.28.2-pages-provenance-recovery",
     "rootBranch": "chatgpt/v0.9.85.562-protected-recovery",
-    "previousRoot": "a025cdcaf4714387b7d8217137fdb4c1dc24a948"
+    "previousRoot": "9e2263e26a3c09415ab54699fec87d6f027e18e7"
   },
   "paths": [
     "tools/ruc/resolve_fast_pages_base.py",
@@ -35,7 +35,9 @@
     "tools/ci/native-recovery-authority.test.mjs",
     "tools/ci/fixtures/mid-pages-1513-prebuild-original.json",
     "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
-    "docs/releases/MID_RELEASE_NOTES_2026.12.28.2.json"
+    "docs/releases/MID_RELEASE_NOTES_2026.12.28.2.json",
+    "tools/ci/mid-draft-regression-preflight.mjs",
+    "tools/ci/mid-draft-regression-preflight.test.mjs"
   ],
   "claims": [
     [
