@@ -135,6 +135,12 @@ function requirePrebuildStop(i,data,attempt,expected){
  const rows=data?.jobs;
  if(data?.total_count!==expected.length||!Array.isArray(rows)||rows.length!==expected.length||rows.some(j=>j.run_id!==i.installer||j.run_attempt!==attempt||j.head_sha!==i.main||j.status!=='completed'||!Array.isArray(j.steps)))fail('JOBS');
  for(const x of expected){const j=rows.filter(j=>j.id===x.id);if(j.length!==1||j[0].name!==x.name||j[0].conclusion!==x.conclusion)fail('JOB_OUTCOME');}
+ if(i.pr===pagesFinalizerBaselineIncident.pr){
+  // Pin all original ordered steps, including the successful producer and every skipped build/receipt.
+  const original=['1a9878b0d212e70630eea7b2d1df2140514ffc1fe6a91bf4fd7cbc16e95db5ea','14b42483d108bfbc0715357df124badf5d13f257f80b3f0e8d20c2b539c90e7b','a05a3e7b1ae4be37030518765808121f147bad1da22d81f8b9a8b93ba17700f5'];
+  const projection=rows.slice().sort((a,b)=>a.id-b.id).map(j=>[j.id,j.run_id,j.run_attempt,j.head_sha,j.status,j.name,j.conclusion,j.steps.map(s=>[s.number,s.name,s.status,s.conclusion])]);
+  if(createHash('sha256').update(JSON.stringify(projection)).digest('hex')!==original[attempt-1])fail('ORIGINAL_STEPS');
+ }
  if(rows.some(j=>j.conclusion==='skipped'&&j.steps.length!==0))fail('DEPLOYMENT');
  const steps=rows.find(j=>j.conclusion==='failure').steps,at=steps.findIndex(s=>s.name==='Pages-Ausgangsstand vor Installationscommit verifizieren');
  if(at<0||steps.some(s=>s.status!=='completed')||!same(steps.map((s,n)=>s.conclusion==='failure'?n:-1).filter(n=>n>=0),[at])||steps.slice(0,at).some(s=>s.conclusion!=='success'))fail('FAILURE_PHASE');

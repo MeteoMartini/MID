@@ -390,3 +390,20 @@ for(const [name,mutate] of [
  ['merge step success',f=>f.data[jobsC2].jobs[0].steps[1].conclusion='success'],['later failure',f=>f.data[jobsC2].jobs[0].steps[5].conclusion='failure'],['executed dispatch',f=>f.data[jobsC2].jobs[0].steps[5].conclusion='success']
 ])test('2026.12.26.2 claim-name incident rejects '+name,async()=>{const f=fixtureC2();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
 
+
+for(const attempt of [1,2,3])test('1517 binds every original ordered producer/core step for attempt '+attempt,async()=>{
+ for(const field of ['producer-empty','core-seal-success','core-receipt-success','number','name','status','removed','reordered','extra']){
+  const f=fixture1517(),inventory=f.data['actions/runs/52273261914/attempts/'+attempt+'/jobs?per_page=100'];
+  const core=inventory.jobs.find(j=>j.conclusion==='failure'),producer=inventory.jobs.find(j=>j.conclusion==='success');
+  if(field==='producer-empty')producer.steps=[];
+  if(field==='core-seal-success')core.steps.find(s=>s.name==='Echte Installer-Buildbytes versiegeln').conclusion='success';
+  if(field==='core-receipt-success')core.steps.find(s=>s.name==='Unveränderlichen Buildbeleg übertragen').conclusion='success';
+  if(field==='number')producer.steps[0].number++;
+  if(field==='name')producer.steps[0].name='other';
+  if(field==='status')producer.steps[0].status='in_progress';
+  if(field==='removed')producer.steps.pop();
+  if(field==='reordered')producer.steps.reverse();
+  if(field==='extra')producer.steps.push({...producer.steps[0],number:999});
+  await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_ORIGINAL_STEPS/,field);
+ }
+});
