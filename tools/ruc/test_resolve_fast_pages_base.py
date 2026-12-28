@@ -158,12 +158,23 @@ class PublishedFinalizerReadbackTest(unittest.TestCase):
     def test_original_job_log_uses_fresh_readonly_endpoint_twice(self):
         from resolve_fast_pages_base import gh_job_log
         from types import SimpleNamespace
-        with patch('resolve_fast_pages_base.subprocess.run', side_effect=[
-                SimpleNamespace(stdout=b'first'), SimpleNamespace(stdout=b'second')]) as run:
-            self.assertEqual(gh_job_log(52237425263, 161544222258), 'first')
-            self.assertEqual(gh_job_log(52237425263, 161544222258), 'second')
+        from subprocess import CalledProcessError
+        payloads = [b'\x1b[36;1mfirst\x1b[0m', b'\x1b[36;1msecond\x1b[0m']
+
+        def guarded_cli(args, **kwargs):
+            # Characterized with the runner's real gh 2.106.0 and original log:
+            # non-JSON escape bytes are refused even when stdout is a pipe.
+            self.assertTrue(kwargs['capture_output'])
+            self.assertTrue(kwargs['check'])
+            if '--allow-escape-sequences' not in args:
+                raise CalledProcessError(1, args, stderr=b'the response contains terminal escape sequences')
+            return SimpleNamespace(stdout=payloads.pop(0))
+
+        with patch('resolve_fast_pages_base.subprocess.run', side_effect=guarded_cli) as run:
+            self.assertEqual(gh_job_log(52237425263, 161544222258), '\x1b[36;1mfirst\x1b[0m')
+            self.assertEqual(gh_job_log(52237425263, 161544222258), '\x1b[36;1msecond\x1b[0m')
         for call in run.call_args_list:
-            self.assertEqual(call.args[0], ['gh', 'api', '--method', 'GET',
+            self.assertEqual(call.args[0], ['gh', 'api', '--method', 'GET', '--allow-escape-sequences',
                 'repos/MeteoMartini/MID/actions/jobs/161544222258/logs'])
 
 

@@ -49,15 +49,23 @@ import {inventoryIncident as i,inventoryRecoveryPaths as paths,inventoryOriginal
 const repo={id:1305110795,full_name:'MeteoMartini/MID'},head='a'.repeat(40),tree='b'.repeat(40),synthetic='c'.repeat(40),rootSha='d'.repeat(40),blob='e'.repeat(40);
 const legacyIncident=i,legacyPaths=paths,legacyJobs=inventoryOriginalJobs;
 const pages1517Original=JSON.parse(readFileSync(new URL('./fixtures/mid-pages-1513-prebuild-original.json',import.meta.url),'utf8'));
-function fixture1517(){
- const {incident,paths,claims,attempts}=pages1517Original;
+const pages1523Original=JSON.parse(readFileSync(new URL('./fixtures/mid-pages-1517-prebuild-original.json',import.meta.url),'utf8'));
+function prebuildFixture(original,pinKey){
+ const {incident,paths,claims,attempts}=original;
  const f=fixture(incident,paths,attempts[2].jobs,claims);
- f.data['actions/runs/'+incident.installer]=structuredClone(pages1517Original.run);
+ f.data['actions/runs/'+incident.installer]=structuredClone(original.run);
  f.data['actions/runs/'+incident.publisher]={id:incident.publisher,path:incident.publisherPath,head_sha:incident.publisherHead,event:incident.publisherEvent,conclusion:'success',status:'completed',run_attempt:1,repository:repo,head_repository:repo};
  for(const [n,inventory] of attempts.entries())f.data['actions/runs/'+incident.installer+'/attempts/'+(n+1)+'/jobs?per_page=100']=structuredClone(inventory);
- f.setPin=p=>f.data['contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha]=content({pagesFinalizerBaseline:p},'tools/recovery/worker-candidate-pins.json');f.setPin(f.pin);
+ if(incident.originalBase){
+  f.data['git/commits/'+incident.main].parents=[{sha:incident.originalBase}];
+  f.data['git/commits/'+incident.originalBase]={sha:incident.originalBase,tree:{sha:incident.originalBaseTree},parents:[{sha:incident.stable}]};
+  f.data['pulls/'+incident.originalPr].base.sha=incident.originalBase;
+ }
+ f.setPin=p=>f.data['contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha]=content({[pinKey]:p},'tools/recovery/worker-candidate-pins.json');f.setPin(f.pin);
  return f;
 }
+function fixture1517(){return prebuildFixture(pages1517Original,'pagesFinalizerBaseline')}
+function fixture1523(){return prebuildFixture(pages1523Original,'pagesLogCapture')}
 test('1517 exact native git-tree prebuild incident observes all three original failed attempts without release authority',async()=>{
  const r=await qualifyInventoryRecovery(fixture1517().options);
  assert.equal(r.main,pages1517Original.incident.main);assert.equal(r.stable,pages1517Original.incident.stable);
@@ -66,8 +74,8 @@ test('1517 exact native git-tree prebuild incident observes all three original f
 test('1517 enters through the existing native repair dispatch only',async()=>{
  const r=await qualifyNativeRepair(fixture1517().options);assert.equal(r.qualificationOnly,true);assert.equal(r.releaseAuthorized,false);
 });
-for(const attempt of [1,2,3])for(const field of ['missing','id','run_attempt','head_sha','conclusion','failure-phase','extra-failure','deployed','drift'])test('1517 denies attempt '+attempt+' '+field,async()=>{
- const f=fixture1517(),key='actions/runs/52273261914/attempts/'+attempt+'/jobs?per_page=100',inventory=f.data[key],failed=inventory.jobs.find(j=>j.conclusion==='failure');
+for(const [label,make,original] of [['1517',fixture1517,pages1517Original],['1523',fixture1523,pages1523Original]])for(const attempt of [1,2,3])for(const field of ['missing','id','run_attempt','head_sha','conclusion','failure-phase','extra-failure','deployed','drift'])test(label+' denies attempt '+attempt+' '+field,async()=>{
+ const f=make(),key='actions/runs/'+original.incident.installer+'/attempts/'+attempt+'/jobs?per_page=100',inventory=f.data[key],failed=inventory.jobs.find(j=>j.conclusion==='failure');
  if(field==='missing'){inventory.jobs.pop();inventory.total_count--;}
  if(field==='id')inventory.jobs[0].id++;
  if(field==='run_attempt')inventory.jobs[0].run_attempt++;
@@ -391,9 +399,9 @@ for(const [name,mutate] of [
 ])test('2026.12.26.2 claim-name incident rejects '+name,async()=>{const f=fixtureC2();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
 
 
-for(const attempt of [1,2,3])test('1517 binds every original ordered producer/core step for attempt '+attempt,async()=>{
+for(const [label,make,original] of [['1517',fixture1517,pages1517Original],['1523',fixture1523,pages1523Original]])for(const attempt of [1,2,3])test(label+' binds every original ordered producer/core step for attempt '+attempt,async()=>{
  for(const field of ['producer-empty','core-seal-success','core-receipt-success','number','name','status','removed','reordered','extra']){
-  const f=fixture1517(),inventory=f.data['actions/runs/52273261914/attempts/'+attempt+'/jobs?per_page=100'];
+  const f=make(),inventory=f.data['actions/runs/'+original.incident.installer+'/attempts/'+attempt+'/jobs?per_page=100'];
   const core=inventory.jobs.find(j=>j.conclusion==='failure'),producer=inventory.jobs.find(j=>j.conclusion==='success');
   if(field==='producer-empty')producer.steps=[];
   if(field==='core-seal-success')core.steps.find(s=>s.name==='Echte Installer-Buildbytes versiegeln').conclusion='success';
@@ -406,4 +414,44 @@ for(const attempt of [1,2,3])test('1517 binds every original ordered producer/co
   if(field==='extra')producer.steps.push({...producer.steps[0],number:999});
   await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_ORIGINAL_STEPS/,field);
  }
+});
+
+// A second unpromoted native merge has its own exact predecessor edge and claims.
+test('1523 preserves both unpromoted merge edges and all three original prebuild attempts',async()=>{
+ const result=await qualifyInventoryRecovery(fixture1523().options);
+ assert.equal(result.main,'e043507bd23d406e434c60f9132b6800a0d70e0a');assert.equal(result.stable,'8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385');assert.equal(result.writeAuthorized,false);assert.equal(result.releaseAuthorized,false);
+});
+test('1523 enters the existing exact native repair dispatch without release authority',async()=>{
+ const result=await qualifyNativeRepair(fixture1523().options);assert.equal(result.qualificationOnly,true);assert.equal(result.releaseAuthorized,false);
+});
+for(const [name,mutate] of [
+ ['skipped predecessor edge',f=>f.data['git/commits/'+pages1523Original.incident.main].parents[0].sha=pages1523Original.incident.stable],
+ ['changed predecessor tree',f=>f.data['git/commits/'+pages1523Original.incident.originalBase].tree.sha=head],
+ ['foreign predecessor parent',f=>f.data['git/commits/'+pages1523Original.incident.originalBase].parents[0].sha=head],
+ ['original PR rewritten onto Stable',f=>f.data['pulls/1517'].base.sha=pages1523Original.incident.stable],
+ ['old owner Root',f=>f.data['branches/'+pages1523Original.incident.rootBranch].commit.sha=pages1523Original.incident.previousRoot],
+ ['unsigned consumed claim',f=>f.data['commits/'+pages1523Original.claims[0][1]].commit.verification.verified=false],
+ ['foreign consumed dispatch',f=>f.data['git/ref/'+pages1523Original.claims[1][0].slice(5)].object.sha=head]
+])test('1523 denies '+name,async()=>{const f=fixture1523();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/)});
+
+import * as inventoryBoundary from './native-inventory-recovery.mjs';
+test('1523 single boundary performs all 24 reads without granting paired admission',async()=>{
+ const f=fixture1523();f.data['pulls/1523'].draft=false;const r=await inventoryBoundary.observePagesLogCaptureRecovery({...f.options,boundaryOrder:'start'});
+ assert.equal(f.count(),24);assert.equal(r.readCount,24);assert.equal(r.schema,'mid.pages-log-capture-boundary.v1');
+ assert.equal(r.main,pages1523Original.incident.main);assert.equal(r.stable,pages1523Original.incident.stable);assert.equal(r.head,head);assert.equal(r.treeSha,tree);assert.equal(r.rootSha,rootSha);assert.equal(r.draft,false);
+ assert.match(r.observationSha256,/^[a-f0-9]{64}$/);assert.equal(r.qualificationOnly,false);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);
+ const again=await inventoryBoundary.observePagesLogCaptureRecovery({...f.options,boundaryOrder:'finish'});assert.deepEqual(again,r);assert.equal(f.count(),48);
+});
+test('single boundary keeps complete original validation and refuses unrelated context before reads',async()=>{
+ for(const field of ['tree','claim','steps']){
+  const f=fixture1523();
+  if(field==='tree')f.data['git/commits/'+pages1523Original.incident.originalBase].tree.sha=head;
+  if(field==='claim')f.data['commits/'+pages1523Original.claims[0][1]].commit.verification.verified=false;
+  if(field==='steps')f.data['actions/runs/'+pages1523Original.incident.installer+'/attempts/1/jobs?per_page=100'].jobs[0].steps=[];
+  await assert.rejects(inventoryBoundary.observePagesLogCaptureRecovery({...f.options,boundaryOrder:'start'}),/MID_NATIVE_INVENTORY_/);
+ }
+ for(const patch of [{prNumber:1517},{event:'workflow_dispatch'},{boundaryOrder:'middle'}]){
+  const f=fixture1523();await assert.rejects(inventoryBoundary.observePagesLogCaptureRecovery({...f.options,boundaryOrder:'start',...patch}),/MID_NATIVE_INVENTORY_CONTEXT/);assert.equal(f.count(),0);
+ }
+ const f=fixture1523();await qualifyInventoryRecovery(f.options);assert.equal(f.count(),48);
 });
