@@ -1,3 +1,4 @@
+export {observePagesLogCaptureRecovery} from './native-inventory-recovery.mjs';
 import {pagesLogCaptureIncident,pagesFinalizerBaselineIncident,finalizerReadbackIncident} from './native-inventory-recovery.mjs';
 import {claimName2Incident,pagesBaseline694Incident,cssCheckpoint666Incident,runStatus663Incident,dispatchHold662Incident,mapBudget656Incident,inventoryIncident,inventory634Incident,inventory649Incident,qualifyInventoryRecovery} from './native-inventory-recovery.mjs';
 import {targetCaptureIncident,qualifyTargetCaptureRecovery} from './target-capture-recovery.mjs';

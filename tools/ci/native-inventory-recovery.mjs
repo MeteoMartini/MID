@@ -156,7 +156,7 @@ function requirePrebuildStop(i,data,attempt,expected){
  for(const name of ['Produktionsbuild und Worker-Syntax verifizieren','Unveränderlichen Webpayload übertragen','Unveränderlichen Snapshot übertragen']){const m=steps.filter(s=>s.name===name);if(m.length!==1||m[0].conclusion!=='skipped')fail('FAILURE_PHASE');}
  return rows;
 }
-export async function qualifyInventoryRecovery({get,head,synthetic,prNumber,event}){
+function inventoryRecoveryObserver({get,head,synthetic,prNumber,event}){
  const profile=inventoryProfile(prNumber),{incident:i,jobs:expectedJobs}=profile;
  if(typeof get!=='function'||!sha(head)||!sha(synthetic)||prNumber!==i.pr||event!=='pull_request')fail('CONTEXT');
  const neverStarted=i.installer===null;
@@ -228,6 +228,19 @@ export async function qualifyInventoryRecovery({get,head,synthetic,prNumber,even
   const claims=await Promise.all(profile.claims.map(async([ref,commit,parent,blob])=>{const [r,c]=await Promise.all([get('git/ref/'+ref.slice(5)),get('commits/'+commit)]);if(r?.ref!==ref||r.object?.type!=='commit'||r.object.sha!==commit||c?.sha!==commit||!same(c.parents?.map(p=>p.sha),[parent])||c.author?.id!==333327823||c.author.type!=='Bot'||c.author.login!=='mid-release-bot-meteomartini[bot]'||c.commit?.verification?.verified!==true||c.commit.verification.reason!=='valid'||c.files?.length!==1||c.files[0].filename!=='.mid/cd-claim.json'||c.files[0].sha!==blob)fail('ORIGINAL_CLAIM');return[ref,commit,parent,blob];}));
   return {claims,refs:[main.commit.sha,stable.commit.sha],candidate:[pr.number,pr.head.sha,pr.head.ref,pr.base.sha,pr.draft,synthetic,candidate.tree.sha],files:files.map(f=>[f.filename,f.status,f.sha]).sort(),root:[root.commit.sha,pin],runs,jobs:[...first,...rows].map(j=>[j.id,j.name,j.conclusion,j.steps.map(s=>[s.number,s.name,s.conclusion])]).sort((a,b)=>a[0]-b[0])};
  };
+ return {incident:i,observe};
+}
+export async function qualifyInventoryRecovery(options){
+ const {incident:i,observe}=inventoryRecoveryObserver(options);
  const before=await observe(),after=await observe();if(!same(before,after))fail('DRIFT');
- return {schema:'mid.native-repair-admission.v1',main:i.main,stable:i.stable,head,synthetic,qualificationOnly:true,releaseAuthorized:false,writeAuthorized:false};
+ return {schema:'mid.native-repair-admission.v1',main:i.main,stable:i.stable,head:options.head,synthetic:options.synthetic,qualificationOnly:true,releaseAuthorized:false,writeAuthorized:false};
+}
+// One complete fresh observation for the protected Root's outer A/B pair only.
+// This object is never a native-repair admission; Root must enforce both boundaries.
+export async function observePagesLogCaptureRecovery(options){
+ if(options?.prNumber!==pagesLogCaptureIncident.pr||!['start','finish'].includes(options.boundaryOrder)||typeof options.get!=='function')fail('CONTEXT');
+ let reads=0;const get=path=>{reads++;return options.get(path)};
+ const {incident:i,observe}=inventoryRecoveryObserver({...options,get});
+ const o=await observe();
+ return {schema:'mid.pages-log-capture-boundary.v1',main:i.main,stable:i.stable,head:options.head,synthetic:options.synthetic,prNumber:i.pr,treeSha:o.candidate[6],rootSha:o.root[0],draft:o.candidate[4],readCount:reads,observationSha256:createHash('sha256').update(JSON.stringify(o)).digest('hex'),qualificationOnly:false,releaseAuthorized:false,writeAuthorized:false};
 }

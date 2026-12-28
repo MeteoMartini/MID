@@ -433,3 +433,25 @@ for(const [name,mutate] of [
  ['unsigned consumed claim',f=>f.data['commits/'+pages1523Original.claims[0][1]].commit.verification.verified=false],
  ['foreign consumed dispatch',f=>f.data['git/ref/'+pages1523Original.claims[1][0].slice(5)].object.sha=head]
 ])test('1523 denies '+name,async()=>{const f=fixture1523();mutate(f);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/)});
+
+import * as inventoryBoundary from './native-inventory-recovery.mjs';
+test('1523 single boundary performs all 24 reads without granting paired admission',async()=>{
+ const f=fixture1523();f.data['pulls/1523'].draft=false;const r=await inventoryBoundary.observePagesLogCaptureRecovery({...f.options,boundaryOrder:'start'});
+ assert.equal(f.count(),24);assert.equal(r.readCount,24);assert.equal(r.schema,'mid.pages-log-capture-boundary.v1');
+ assert.equal(r.main,pages1523Original.incident.main);assert.equal(r.stable,pages1523Original.incident.stable);assert.equal(r.head,head);assert.equal(r.treeSha,tree);assert.equal(r.rootSha,rootSha);assert.equal(r.draft,false);
+ assert.match(r.observationSha256,/^[a-f0-9]{64}$/);assert.equal(r.qualificationOnly,false);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);
+ const again=await inventoryBoundary.observePagesLogCaptureRecovery({...f.options,boundaryOrder:'finish'});assert.deepEqual(again,r);assert.equal(f.count(),48);
+});
+test('single boundary keeps complete original validation and refuses unrelated context before reads',async()=>{
+ for(const field of ['tree','claim','steps']){
+  const f=fixture1523();
+  if(field==='tree')f.data['git/commits/'+pages1523Original.incident.originalBase].tree.sha=head;
+  if(field==='claim')f.data['commits/'+pages1523Original.claims[0][1]].commit.verification.verified=false;
+  if(field==='steps')f.data['actions/runs/'+pages1523Original.incident.installer+'/attempts/1/jobs?per_page=100'].jobs[0].steps=[];
+  await assert.rejects(inventoryBoundary.observePagesLogCaptureRecovery({...f.options,boundaryOrder:'start'}),/MID_NATIVE_INVENTORY_/);
+ }
+ for(const patch of [{prNumber:1517},{event:'workflow_dispatch'},{boundaryOrder:'middle'}]){
+  const f=fixture1523();await assert.rejects(inventoryBoundary.observePagesLogCaptureRecovery({...f.options,boundaryOrder:'start',...patch}),/MID_NATIVE_INVENTORY_CONTEXT/);assert.equal(f.count(),0);
+ }
+ const f=fixture1523();await qualifyInventoryRecovery(f.options);assert.equal(f.count(),48);
+});
