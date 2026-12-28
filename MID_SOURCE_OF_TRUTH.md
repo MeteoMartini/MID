@@ -1,3 +1,9 @@
+# MID v2026.12.28.6 · Konsistente Wetterfusion für den gewählten Standort
+
+- Tatsächlich promovierte Basis2026.12.28.5: Main=mid-stable39dfd4abfe9a5a527f7e5de316c2861e82f08ffe /Tree3fd89667028f4ae3e737b47a3367b8e8d60f4aca; Katalog501534546.
+- Fachdonor#1537:e1dc0a0ecab319d653a3ecc8bc49f1097d65b371 /Tree da2fbdc4dc1a8696686c8969ebc0666e7b32a2f7;28Fachblobs exakt erhalten. MID-Data511508ab45f71b8f2a400ff753170bdb38a05808 unverändert.
+- Alte.4-QA ersetzt keine neue Integrationsabnahme; Donor erst nach Stabletransfer schließen. Geräte-/WidgetKit-/VoiceOver-QA und globale empirische Gewichtsfreigabe separat offen.
+
 # MID v2026.12.28.5 · Nächtliche Prüfung des veröffentlichten Stands
 
 - Stable 57bc54abe0d80b55c4af5c1caf6a80b52061a14a / d34da5b1c11bed19ce1648fa60fae03523939b1f, 2026.12.28.4.

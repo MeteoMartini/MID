@@ -1,3 +1,10 @@
+## MID v2026.12.28.6 · 2026-12-28 · Konsistente Wetterfusion für den gewählten Standort
+
+- Exakte Übernahme der28 Fachblobs aus#1537,e1dc0a0ecab319d653a3ecc8bc49f1097d65b371,Tree da2fbdc4dc1a8696686c8969ebc0666e7b32a2f7; neue vollständige Qualifikation auf Stable.5.
+- Gemeinsamer Feuchtezustand mit vorhandenen DWD-Helfern; fehlender Taupunkt bleibt fehlend, Referenz und Ziel werden gleich qualifiziert.
+- Cachev11 bindet Standort/Höhe/Land; explizite Stundenpaketaktivität, endliche Tageskonfidenz48–100 und kanonische finale UTCI-Berechnung.
+- Keine neue Formel, Gewichtungsfreigabe, Datenautorität, Testdatei, Workflow- oder Budgetänderung; keine empirische Prognosegütebehauptung.
+
 ## MID v2026.12.28.5 · 2026-12-28 · Nächtliche Prüfung des veröffentlichten Stands
 
 - Der ShortTerm-Browserprüfer unterscheidet im bestehenden lesenden Revisionsjob den aufgelösten Stable-Checkout vom auslösenden Main-Event (#1522).

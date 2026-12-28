@@ -1,3 +1,10 @@
+# MID v2026.12.28.6
+
+- Temperatur, Luftfeuchte und Taupunkt bleiben nach lokalen Anpassungen konsistent.
+- Die Prognose verwendet bei Orts-, Höhen- und Länderwechseln den passenden Fusionscache.
+- Gefühlt-Werte werden auch nach einem Wechsel des Wetterbündels neu berechnet. Unzureichend belegte Fusionspakete ersetzen die Basisprognose nicht.
+- Hinweise unterscheiden Modellvergleich, lokale Fehlerstatistik und tatsächliche Laufabdeckung verständlicher.
+
 # MID v2026.12.28.5
 
 - Die nächtliche Qualitätsprüfung kann den veröffentlichten MID-Stand auch prüfen, während die nächste Version noch vorbereitet wird.
