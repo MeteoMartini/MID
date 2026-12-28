@@ -705,3 +705,40 @@ test('1523 protected A/B boundaries require exactly two fresh full24-read observ
  let n=0;const drift=rootContext.logCaptureBoundaryProbe(async()=>({...b,observationSha256:String(++n).repeat(64)}),scope);
  await drift.probe(args);await assert.rejects(drift.probe(args),/LOG_CAPTURE_BOUNDARY_DRIFT/);
 });
+
+const webProofManifest={operation:'recover',pr:1526,baseSha:'a9a198a92b26805a2a0a9db2a6ba6a344ee03097',headSha:head,sourceRunId:999,failedBotRunId:52314472699};
+const webProofLogs=['2026-12-28T14:34:32.5617699Z','2026-12-28T14:35:40.2275936Z','2026-12-28T14:36:41.6445801Z'].map(t=>t+' ValueError: public proof files missing from Pages archive\n');
+function webProofRootFixture(){
+ const f=logCaptureRootFixture(),m=webProofManifest,p={...f.p,pr:1526,baseSha:m.baseSha};
+ const pr={...f.pr,number:1526,base:{...f.pr.base,sha:m.baseSha},head:{...f.pr.head,ref:'codex/v2026.12.28.2-pages-web-proof-recovery'}};
+ return {...f,m,p,pr};
+}
+test('1526 Root binds exactly11 paths to its third unpromoted Main and existing workflow',()=>{
+ const f=webProofRootFixture();assert.equal(nativeIncident(f.m,f.p.stableSha),true);assert.equal(validateNativeCandidatePins(f.m,f.pr,f.rows,f.p),f.p);
+ for(const patch of [{baseSha:logCaptureManifest.baseSha},{stableSha:f.m.baseSha},{files:f.p.files.slice(1)}])assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,f.rows,{...f.p,...patch}));
+ assert.throws(()=>validateNativeCandidatePins(f.m,{...f.pr,draft:true},f.rows,f.p));assert.equal(rootContext.workerSourceWorkflowBlob(f.m,f.m.headSha),'802c19a720785739e823c875705d2c55d6280572');
+});
+test('1526 Root authenticates the consumed approved Root publisher and refuses original Source reuse',()=>{
+ const m=webProofManifest,run={id:52314472699,run_attempt:1,path:'.github/workflows/release-train-preflight.yml',head_sha:'31e084e20891530c8802b0a55bb00f2a57334185',head_branch:'chatgpt/v0.9.85.562-protected-recovery',event:'workflow_dispatch',status:'completed',conclusion:'success',repository:own,head_repository:own};
+ assert.equal(verifyWorkerIncidentPublisher(m,run).failedInstallerRunId,52316322000);
+ for(const patch of [{id:52290237972},{run_attempt:2},{conclusion:'failure'},{head_sha:m.baseSha},{head_branch:'main'},{event:'workflow_run'}])assert.throws(()=>verifyWorkerIncidentPublisher(m,{...run,...patch}));
+ assert.throws(()=>verifyWorkerIncidentPublisher({...m,sourceRunId:52312224971},run));
+});
+test('1526 Root requires all three exact archive-layout failures before candidate import',async()=>{
+ const verify=(...logs)=>rootContext.verifyPagesWebProofLogs(...logs);
+ assert.deepEqual(verify(...webProofLogs),{originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false});
+ for(const logs of [[...webProofLogs].reverse(),webProofLogs.slice(0,2),[webProofLogs[0],webProofLogs[0],webProofLogs[2]],['',...webProofLogs.slice(1)],[webProofLogs[0]+webProofLogs[0],...webProofLogs.slice(1)],[webProofLogs[0],null,webProofLogs[2]],[webProofLogs[0],webProofLogs[1].replace('archive','site'),webProofLogs[2]],['x'.repeat(4*1024*1024)+webProofLogs[0],...webProofLogs.slice(1)]])assert.throws(()=>verify(...logs),/PAGES_WEB_PROOF_LOG/);
+ const f=webProofRootFixture(),ids=[];let reads=0,loads=0;const api=async()=>{reads++;throw Error('must not read')};api.readBotLog=async id=>{ids.push(id);return 'other'};
+ await assert.rejects(nativeRecoveryPlan(api,f.m,{},f.pr,{},{pinned:f.p,load:async()=>{loads++}}),/PAGES_WEB_PROOF_LOG/);assert.deepEqual(ids,[161799605749,161800325450,161800811071]);assert.equal(reads,0);assert.equal(loads,0);
+});
+test('1526 protected A/B uses exactly two independent complete25-read boundaries',async()=>{
+ const f=webProofRootFixture(),scope={m:f.m,host:{rootSha:head},synthetic,tree,stable:f.p.stableSha},args={head:f.m.headSha,synthetic,prNumber:1526,event:'pull_request'};
+ const b={schema:'mid.pages-web-proof-boundary.v1',main:f.m.baseSha,stable:f.p.stableSha,head:f.m.headSha,synthetic,prNumber:1526,treeSha:tree,rootSha:head,draft:false,readCount:25,observationSha256:'a'.repeat(64),qualificationOnly:false,releaseAuthorized:false,writeAuthorized:false};
+ const orders=[],pair=rootContext.pagesWebProofBoundaryProbe(async a=>{orders.push(a.boundaryOrder);return {...b}},scope);
+ assert.throws(pair.finish,/PAGES_WEB_PROOF_BOUNDARY_PAIR/);await pair.probe(args);assert.throws(pair.finish,/PAGES_WEB_PROOF_BOUNDARY_PAIR/);await pair.probe(args);
+ const result=pair.finish();assert.deepEqual(orders,['start','finish']);assert.equal(result.schema,'mid.pages-web-proof-paired-boundary.v1');assert.equal(result.readCount,50);assert.equal(result.observationSha256,b.observationSha256);assert.equal(result.releaseAuthorized,false);assert.equal(result.writeAuthorized,false);await assert.rejects(pair.probe(args),/PAGES_WEB_PROOF_BOUNDARY_CONTEXT/);
+ for(const field of ['schema','main','stable','head','synthetic','prNumber','treeSha','rootSha','draft','readCount','observationSha256','qualificationOnly','releaseAuthorized','writeAuthorized']){
+  const bad={...b,[field]:typeof b[field]==='boolean'?!b[field]:typeof b[field]==='number'?b[field]+1:'bad'},p=rootContext.pagesWebProofBoundaryProbe(async()=>bad,scope);await assert.rejects(p.probe(args),/PAGES_WEB_PROOF_BOUNDARY_PROOF/,field);
+ }
+ let n=0;const drift=rootContext.pagesWebProofBoundaryProbe(async()=>({...b,observationSha256:String(++n).repeat(64)}),scope);await drift.probe(args);await assert.rejects(drift.probe(args),/PAGES_WEB_PROOF_BOUNDARY_DRIFT/);
+});

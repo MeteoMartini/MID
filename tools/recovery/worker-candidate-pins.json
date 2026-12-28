@@ -1508,5 +1508,59 @@
         "sha": "b675eff4795176ff09d73bd7c05208519f1d45c4"
       }
     ]
+  },
+  "pagesWebProof": {
+    "schema": "mid.worker-recovery-candidate.v1",
+    "pr": 1526,
+    "baseSha": "a9a198a92b26805a2a0a9db2a6ba6a344ee03097",
+    "stableSha": "8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385",
+    "headSha": "ece88f6198303e64b0b0e853303ad5f3a0b05c46",
+    "treeSha": "fae585c6aa51a7469c108d13b971ac3300f24a77",
+    "files": [
+      {
+        "path": "tools/ruc/install_fast_pages.py",
+        "sha": "b2e3f680f67e3513bb572e2ec3112f96b9da1135"
+      },
+      {
+        "path": "tools/ruc/test_resolve_fast_pages_base.py",
+        "sha": "637130831ea96dd6933d267dca47a27dea956649"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.mjs",
+        "sha": "352e31c6cb6a823a78e0fa788c0efe0f099cb912"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.test.mjs",
+        "sha": "23085bb7421e28dabcf825a69d9cc86ea2668bcb"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.mjs",
+        "sha": "67202a6b5a74125d55c3db813dbaefcaf772d670"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.mjs",
+        "sha": "1df6f42c66d8963b6101e011166273245c839bf1"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.test.mjs",
+        "sha": "40095df586b29afcbd7fe00d6073e30f62f6d152"
+      },
+      {
+        "path": "tools/ci/fixtures/mid-pages-1523-prebuild-original.json",
+        "sha": "6915063426d059c3768f7c830531fcaad8f1a9e4"
+      },
+      {
+        "path": "docs/evidence/MID_PAGES_WEB_PROOF_2026_12_28.md",
+        "sha": "4f35c52e056c70c1d923f154eac5ca5c27cd3d81"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_NOTES_2026.12.28.2.json",
+        "sha": "1a259473520502855cdb79e0641082cc18118687"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
+        "sha": "26564e50a188f76179e14b20b2ec669b597b3327"
+      }
+    ]
   }
 }
