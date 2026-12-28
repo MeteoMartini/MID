@@ -13,7 +13,7 @@ import {createHash} from 'node:crypto';
 const REPO='MeteoMartini/MID';
 const workerIncidents=[
  // Exact post-install Finalizer stop: current Stable is installed, not the failed Installer event.
- {"pr":1513,"base":"8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385","stable":"8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385","version":"2026.12.28.2","baseVersion":"2026.12.28.1","publisher":52237216707,"publisherHead":"ee4f96f7bc670527192136fffd8174615533ed6d","installer":52237425263,"source":52236120261,"branch":"codex/v2026.12.28.2-finalizer-readback-recovery","workflow":"802c19a720785739e823c875705d2c55d6280572","fileCount":22},
+ {"pr":1513,"base":"8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385","stable":"8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385","version":"2026.12.28.2","baseVersion":"2026.12.28.1","publisher":52237216707,"publisherHead":"ee4f96f7bc670527192136fffd8174615533ed6d","installer":52237425263,"source":52236120261,"branch":"codex/v2026.12.28.2-finalizer-readback-recovery","workflow":"802c19a720785739e823c875705d2c55d6280572","fileCount":24},
  // 2026.12.26.2: the publisher stopped before its claim POST. Main equals Stable; nothing was reserved or merged.
  {"pr":1456,"base":"249721c13c113e63e9e0df0f763f9e76e4237536","stable":"249721c13c113e63e9e0df0f763f9e76e4237536","version":"2026.12.26.2","baseVersion":"2026.12.26.1","publisher":51950062208,"publisherConclusion":"failure","installer":null,"predecessor":51949225702,"source":51949225702,"branch":"claude/v2026.12.26.2-claim-name-recovery","workflow":"dfdaccb80ced78e6c10deadedf9492e87be9102a","fileCount":14},
  // .694 failed twice (original and one qualified self-heal repetition) before the build.
