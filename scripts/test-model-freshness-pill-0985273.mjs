@@ -87,6 +87,7 @@ assert.equal(own.availabilityTime,'2026-10-16T06:30:00Z','Retain the actual sour
 const inventory=fusionBestRows({runs:[providerRun]},null,'seven');
 assert.equal(inventory[0].initialisationTime,providerRun.initialisationTime,'Provider-only inventory remains visible');
 assert.equal(assessModelFreshness(inventory,now).band,'unknown','Inventory alone cannot certify the current forecast');
+assert.equal(modelRunFreshness(inventory[0],now),'unknown','Inventory-only row must not be labelled as an actually current forecast');
 
 
 const screenshotRows=[...Array.from({length:12},(_,i)=>row(.3,3600,{id:'known'+i})),...Array.from({length:5},(_,i)=>row(.3,3600,{id:'missing'+i,label:'Missing '+i,metadataUnavailable:true})),row(.3,3600,{id:'best_match',initialisationTime:undefined,metadataUnavailable:true})];
