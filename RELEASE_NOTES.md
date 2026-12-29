@@ -1,3 +1,7 @@
+# MID v2026.12.29.8
+
+- Zuverlässigere interne Release-Überwachung: bereits erfolgreich veröffentlichte Versionen werden mit ihrer tatsächlichen nativen Identität geprüft.
+
 # MID v2026.12.29.7
 
 - Blau bezeichnet in den Zeitprofilen und im Meteogramm Regen, nicht sämtliche Niederschlagsarten. Die Legende zeigt nur tatsächlich dargestellte Farbgruppen.

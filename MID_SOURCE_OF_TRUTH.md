@@ -1,3 +1,9 @@
+# MID v2026.12.29.8 · Verlässliche Erkennung veröffentlichter MID-Versionen
+
+- Promovierte Stable 2026.12.29.7: Main=mid-stable 5c891855448a28d97ba4fff316917489dd83f130 / Tree f1527c308ac84ff35ce361242adeb462ab05e59f; Katalog 502876141, Source 52587544690/1, Bot 52589090514/1, Installer 52589270883/1 SUCCESS, Postqualifikation 52591580848/1 SUCCESS. Vier Originalblobs #1569 exakt übertragen; eigene Live-Abnahme separat.
+- Donor #1574 Head 1dbefb2754f4cc34f2a97d01e3a7ba75e6241f62 / Tree 5fbcb75a824c68ecdc35f3bb9f20912926b184fb; Scope-Pin #1574/8196619590, ursprüngliche Originale #526/8195525494 und #526/8195819339. Zwei fachliche Basisblobs .6→.7 unverändert. Donor erst nach tatsächlichem Stable-Transfer schließen.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, Worker-/Datenpublisher unverändert.
+
 # MID v2026.12.29.7 · Verständliche Niederschlagsphasen in Diagrammen
 
 - Promovierte Stable 2026.12.29.6: Main=mid-stable 1085bfa07bd4fdf2eb797e053e1ffaa4547feee9 / Tree 4b5a5128710c6841f20d67e5d7477f97e498e811; Katalog 502808287, Source 52577907474/1, Installer 52579514127/1, Nachqualifikation 52581740756/1. Live-Abnahme #1570/8195322786; DWD WFS Bonn und MID stimmen überein.

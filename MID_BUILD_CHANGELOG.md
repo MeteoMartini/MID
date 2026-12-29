@@ -1,3 +1,8 @@
+## MID v2026.12.29.8 · 2026-12-29 · Verlässliche Erkennung veröffentlichter MID-Versionen
+
+- Nur der lesende Promotion-Wakeup und sein bestehender Test werden korrigiert: der bisher fehlende native git-tree-v2-Identitätskontext wird aus dem SHA-gebundenen Stable-Commit, dessen kanonischem Tree und dem verifizierten Identitätsblob über den vorhandenen Reader gewonnen. Historisches ZIP-Profil bleibt eigenständig; fehlende oder inkonsistente Identität sperrt. Keine Änderung an Publisher, Scheduler, Rechten, Workflows, Daten oder Pflichtgates.
+- Exakte .7-Basis: 39/39 lokale Modul-/Fixture-Blobs gegen .7 und Donor verifiziert, 549/549 kombinierte Node24-Tests ohne Skip. Zweites Original .7 Timing 52591581042/1 Artifact 18173899648 SHA256 afd6c62d8a5453d0265d65bf607c31fd5ccd858d6d548d77c8297b8c240ac9e4 meldet HOLD_INSTALLER_GATES_UNVERIFIED trotz Installer 52589270883/1 SUCCESS. Originalreplay RED HOLD (9 GET) → GREEN PROMOTION_OBSERVED_BACKLOG_REFRESHED (18 GET, 23 Jobs, Pages2, alle Autorisierungen false), Discover-Teil synthetisches explizit leeres Backlog. Keine Behauptung tatsächlicher Backlog-Aktualisierung oder natürlicher Latenzersparnis. Frische native Draft-, Source-, Signer-, Installer- und Live-Gates zwingend; #526 bis Original-Wakeup-Nachweis offen.
+
 ## MID v2026.12.29.7 · 2026-12-29 · Verständliche Niederschlagsphasen in Diagrammen
 
 - Vorhandene fünf semantische Farbgruppen werden in rollendem 24h-Profil, 7-Tage-Ansicht und Meteogramm konsistent verwendet; keine neue Farbe, Datenabfrage, Modellgewichtung, WMO-Klassifikation, Menge, Einheit oder Warnlogik.
