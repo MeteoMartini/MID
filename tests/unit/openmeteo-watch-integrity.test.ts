@@ -199,3 +199,34 @@ describe('Reparaturstunde und Glatteis',()=>{
   expect(repair('ecmwf_ifs',{},{code:63}).code).toBe(61);
  });
 });
+
+describe('GeoSphere C-LAEF in the actual generated Worker fusion fetch',()=>{
+ const HOUR=3600000;
+ async function run(ageHours:number|null){
+  const urls:string[]=[],days=['2026-12-26','2026-12-27','2026-12-28'],daily={time:days,temperature_2m_max:[4,5,null],temperature_2m_min:[-3,-2,null],wind_speed_10m_max:[9,8,null],wind_gusts_10m_max:[21,19,null],precipitation_sum:[1.2,null,null],weather_code:[73,3,null]};
+  const fetch=async(input:unknown)=>{const url=String((input as {url?:string})?.url??input);urls.push(url);
+   if(url.includes('/static/meta.json'))return ageHours===null?new Response('{}',{status:404}):Response.json({last_run_initialisation_time:Math.floor((Date.now()-ageHours*HOUR)/1000),update_interval_seconds:10800});
+   return Response.json({timezone:'Europe/Vienna',utc_offset_seconds:3600,daily,hourly:{time:['2026-12-26T00:00'],temperature_2m:[1]}})};
+  const worker=runInNewContext(code+'\n;({fetchForecastFusionModels,forecastFusionSelection,fusionWeightFactors,independentFusionRows})',{TextEncoder,fetch,URL,URLSearchParams,Response,Request,Headers,AbortController,setTimeout,clearTimeout},{timeout:5000});
+  const model=worker.forecastFusionSelection(47.27,11.39,'AT').find((m:any)=>m.id==='geosphere_claef');
+  return{worker,urls,result:(await worker.fetchForecastFusionModels([model],47.27,11.39,590,{})).results[0]};
+ }
+ it('admits a confirmed run in its own three-day request and keeps missing values missing',async()=>{
+  const{result,urls,worker}=await run(6),request=new URL(urls.find(url=>url.includes('/v1/forecast'))!);
+  expect(request.searchParams.get('models')).toBe('geosphere_claef_austria');
+  expect(request.searchParams.get('forecast_days')).toBe('3');
+  expect(result.successful).toBe(true);expect(result.initialisationTime).toBeTruthy();
+  expect(result.days).toHaveLength(2);
+  expect(result.days[1].precipitation).toBeNaN();
+  expect(result.hours).toHaveLength(0);
+  const at=(horizon:number)=>worker.independentFusionRows([{model:result,weight:1,day:result.days[0]}],horizon).length;
+  expect([1,2,3].map(at)).toEqual([1,1,0]);
+  const icon={tier:1,countries:['AT'],resolutionKm:2,runFreshness:1},context={lat:47.27,lon:11.39,country:'AT',regime:'winter'};
+  expect(worker.fusionWeightFactors({...result,runFreshness:1},1,context).weight).toBeLessThan(worker.fusionWeightFactors(icon,1,context).weight);
+ });
+ it.each([[13],[null]])('drops the whole contribution when the original run is %s h old or unknown',async age=>{
+  const{result}=await run(age as number|null);
+  expect(result.successful).toBe(false);expect(result.days).toHaveLength(0);expect(result.hours).toHaveLength(0);
+  expect(result.reason).toContain('Original-Modelllauf nicht bestätigt');
+ });
+});

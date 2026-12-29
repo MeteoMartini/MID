@@ -224,6 +224,7 @@ const forecastCandidates:ForecastCandidate[]=[
  {id:'meteoswiss_icon_ch1',label:'MeteoSwiss ICON-CH1',kind:'forecast',resolutionKm:1,forecastHorizonHours:33,countries:['CH'],bbox:[3,43,18,50]},
  {id:'meteoswiss_icon_ch2',label:'MeteoSwiss ICON-CH2',kind:'forecast',resolutionKm:2,forecastHorizonHours:120,countries:['CH'],bbox:[3,43,18,50]},
  {id:'geosphere_arome_austria',label:'GeoSphere AROME Austria',kind:'forecast',resolutionKm:2.5,forecastHorizonHours:60,countries:['AT'],bbox:[8,45,18,50],retired:true},
+ {id:'geosphere_claef_austria',label:'GeoSphere C-LAEF AlpeAdria',kind:'forecast',resolutionKm:1,forecastHorizonHours:60,countries:['AT'],bbox:[6,43.5,18,50]},
  {id:'chmi_aladin_cz_1km',label:'CHMI ALADIN Tschechien 1 km',kind:'forecast',resolutionKm:1,forecastHorizonHours:72,countries:['CZ'],bbox:[11,47,20,52]},
  {id:'chmi_aladin_central_europe_2km',label:'CHMI ALADIN Mitteleuropa 2,3 km',kind:'forecast',bbox:[-12,35,35,62]},
  {id:'chmi_aladin_seamless',label:'CHMI ALADIN Seamless',kind:'forecast',bbox:[-12,35,35,62]},

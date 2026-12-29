@@ -13,7 +13,7 @@ const between=(source:string,start:string,end:string)=>{const from=source.indexO
 
 describe('Modelllauf: stillgelegte Verzeichnisse gelten nicht als aktueller Lauf',()=>{
  const core=read('worker-src/00-core-observations.js');
- const code=[between(core,'const OPEN_METEO_META_ALIASES=','\nasync function openMeteoModelMeta('),between(core,'function fusionFreshnessFactor(','\nfunction geosphereAromeRunAdmissible(').split('\n').filter(line=>!line.startsWith('//')).join('\n')].join('\n');
+ const code=[between(core,'const OPEN_METEO_META_ALIASES=','\nasync function openMeteoModelMeta('),between(core,'function fusionFreshnessFactor(','\nfunction geosphereRunAdmissible(').split('\n').filter(line=>!line.startsWith('//')).join('\n')].join('\n');
  const hours=(age:number)=>Math.floor((Date.now()-age*3600000)/1000);
  function run(model:object,directories:Record<string,number>){
   const asked:string[]=[],context={URL,Date,Number,Math,Set,String,WORKER_VERSION:'test',forecastFusionFreshnessCache:new Map(),number:(value:unknown)=>value===null||value===undefined||value===''?undefined:Number(value),clamp:(value:number,low:number,high:number)=>Math.max(low,Math.min(high,value)),
