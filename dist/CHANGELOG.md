@@ -1,3 +1,8 @@
+# MID v2026.12.29.4
+
+- MID prüft die tatsächliche Bereitschaft neuer Worker-Versionen vor der Live-Umschaltung und behält bei einem fehlgeschlagenen Test den bisherigen Worker bei.
+- Die zuvor geprüften DMI-DINI-Modellgebiets- und Quellenkorrekturen bleiben enthalten; fehlende Werte werden nicht zu Nullwerten.
+
 # MID v2026.12.29.3
 
 - MID berücksichtigt das tatsächliche hochauflösende DMI DINI-Modellgebiet einschließlich Island und grenzüberschreitender Abdeckung.

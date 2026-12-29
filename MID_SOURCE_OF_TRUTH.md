@@ -1,3 +1,9 @@
+# MID v2026.12.29.4 · Robustere Worker-Veröffentlichung und konsistente Modelldaten
+
+- Stable 2026.12.29.2: 9d448182ca9955185a61f81fc93667bdb1fba93e / Tree 196785772f86d4b415c4e168ae6d5cfd35cddc2a. Installiertes, nicht promoviertes Main 2026.12.29.3: 676821ff6e99d68fda9bf629757ab59150d72c30 / Tree f0cfe4f5e272329c96368314b061068dcbd171cb.
+- Installer 52486456776/1, Originalmerge a7395af2bd90bdead69d4a61738a989dd235423a. Self-Heal 52488416342/1 ohne Retry. Keine Übertragung früherer Freigaben.
+- MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 / Tree 94858e46260ae173925f06979b9f386aee8acef8 unverändert. Donoren erst nach Stable-Transfer schließen.
+
 # MID v2026.12.29.3 · DMI DINI: regionaler Modellbezug und eindeutige HARMONIE-Quellen
 
 - Promovierte Stable 2026.12.29.2: Main=mid-stable 9d448182ca9955185a61f81fc93667bdb1fba93e / Tree 196785772f86d4b415c4e168ae6d5cfd35cddc2a; Katalog 502030398.

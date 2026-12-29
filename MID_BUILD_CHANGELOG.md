@@ -1,3 +1,9 @@
+## MID v2026.12.29.4 · 2026-12-29 · Robustere Worker-Veröffentlichung und konsistente Modelldaten
+
+- Recovery von #1556 über #1561 und versionierten Kandidaten #1562: begrenzte zusätzliche Leseprüfung ausschließlich bei bestätigter Vorgängerversion im exakt gebundenen 0-Prozent-Override.
+- Native Zulassung für das exakt belegte Originalereignis, unveränderte signierte Claims, vollständige Job- und Schrittinventur sowie erfolgreiches automatisches Rollback; Owner-Pin und neue persönliche Freigabe bleiben vorgeschrieben.
+- Pages-Basis und A/B-Hostkonfiguration bleiben an vorhandenen qualifizierten Originalbelegen und identischen Workflowprofilen gebunden; keine neue Datenautorität oder Änderung der Meteorologiegewichte.
+
 ## MID v2026.12.29.3 · 2026-12-29 · DMI DINI: regionaler Modellbezug und eindeutige HARMONIE-Quellen
 
 - Fachpaket #1554: natives DINI-Lambert-Gitter 1906 × 1606 bei 2 km, nominal 60 h; gemeinsame UWC-West-Gruppe in App, Worker, Phasen- und Bergwetterauswahl.
