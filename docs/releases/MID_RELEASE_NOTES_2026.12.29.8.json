@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "2026.12.29.8",
+  "date": "2026-12-29",
+  "title": "Verlässliche Erkennung veröffentlichter MID-Versionen",
+  "external": [
+    "Zuverlässigere interne Release-Überwachung: bereits erfolgreich veröffentlichte Versionen werden mit ihrer tatsächlichen nativen Identität geprüft."
+  ],
+  "internal": [
+    "Nur der lesende Promotion-Wakeup und sein bestehender Test werden korrigiert: der bisher fehlende native git-tree-v2-Identitätskontext wird aus dem SHA-gebundenen Stable-Commit, dessen kanonischem Tree und dem verifizierten Identitätsblob über den vorhandenen Reader gewonnen. Historisches ZIP-Profil bleibt eigenständig; fehlende oder inkonsistente Identität sperrt. Keine Änderung an Publisher, Scheduler, Rechten, Workflows, Daten oder Pflichtgates.",
+    "Exakte .7-Basis: 39/39 lokale Modul-/Fixture-Blobs gegen .7 und Donor verifiziert, 549/549 kombinierte Node24-Tests ohne Skip. Zweites Original .7 Timing 52591581042/1 Artifact 18173899648 SHA256 afd6c62d8a5453d0265d65bf607c31fd5ccd858d6d548d77c8297b8c240ac9e4 meldet HOLD_INSTALLER_GATES_UNVERIFIED trotz Installer 52589270883/1 SUCCESS. Originalreplay RED HOLD (9 GET) → GREEN PROMOTION_OBSERVED_BACKLOG_REFRESHED (18 GET, 23 Jobs, Pages2, alle Autorisierungen false), Discover-Teil synthetisches explizit leeres Backlog. Keine Behauptung tatsächlicher Backlog-Aktualisierung oder natürlicher Latenzersparnis. Frische native Draft-, Source-, Signer-, Installer- und Live-Gates zwingend; #526 bis Original-Wakeup-Nachweis offen."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Stable 2026.12.29.7: Main=mid-stable 5c891855448a28d97ba4fff316917489dd83f130 / Tree f1527c308ac84ff35ce361242adeb462ab05e59f; Katalog 502876141, Source 52587544690/1, Bot 52589090514/1, Installer 52589270883/1 SUCCESS, Postqualifikation 52591580848/1 SUCCESS. Vier Originalblobs #1569 exakt übertragen; eigene Live-Abnahme separat.",
+    "Donor #1574 Head 1dbefb2754f4cc34f2a97d01e3a7ba75e6241f62 / Tree 5fbcb75a824c68ecdc35f3bb9f20912926b184fb; Scope-Pin #1574/8196619590, ursprüngliche Originale #526/8195525494 und #526/8195819339. Zwei fachliche Basisblobs .6→.7 unverändert. Donor erst nach tatsächlichem Stable-Transfer schließen.",
+    "MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, Worker-/Datenpublisher unverändert."
+  ]
+}
