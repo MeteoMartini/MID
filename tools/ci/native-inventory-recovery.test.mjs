@@ -484,3 +484,43 @@ test('1526 rejects a changed complete second observation',async()=>{
  f.options.get=path=>{if(++reads===26)f.data['branches/main'].commit.sha=head;return get(path)};
  await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);
 });
+
+const worker1556Original=JSON.parse(readFileSync(new URL('./fixtures/mid-worker-1556-postinstall-original.json',import.meta.url),'utf8'));
+function fixture1562(){
+ const x=worker1556Original,i=x.incident,f=fixture(i,x.paths,[],x.claims);
+ f.setPin=p=>f.data['contents/tools/recovery/worker-candidate-pins.json?ref='+rootSha]=content({workerOverride:p},'tools/recovery/worker-candidate-pins.json');f.setPin(f.pin);
+ f.data['git/commits/'+i.main].parents=[{sha:i.originalMerge}];
+ f.data['git/commits/'+i.originalMerge]={sha:i.originalMerge,parents:[{sha:i.originalBase}],tree:{sha:i.originalTree}};
+ f.data['git/commits/'+i.stable]={sha:i.stable,tree:{sha:i.stableTree}};
+ f.data['pulls/'+i.originalPr].merge_commit_sha=i.originalMerge;f.data['pulls/'+i.originalPr].base.sha=i.originalBase;
+ for(const run of [x.installer,x.publisher,x.source,x.selfHeal])f.data['actions/runs/'+run.id]=structuredClone(run);
+ f.data['actions/runs/'+i.installer+'/attempts/1/jobs?per_page=100']=structuredClone(x.inventory);
+ f.data['actions/runs/'+i.selfHeal+'/attempts/1/jobs?per_page=100']=structuredClone(x.selfHealInventory);
+ return f;
+}
+test('1562 exact worker override incident: two full observations, no release authorization',async()=>{
+ const f=fixture1562(),r=await qualifyNativeRepair(f.options);
+ assert.equal(r.main,worker1556Original.incident.main);assert.equal(r.stable,worker1556Original.incident.stable);
+ assert.equal(r.qualificationOnly,true);assert.equal(r.releaseAuthorized,false);assert.equal(r.writeAuthorized,false);assert.equal(f.count(),50);
+ const repair=await import('./native-repair-admission.mjs');
+ const a=await repair.observeWorkerOverrideRecovery({...f.options,boundaryOrder:'start'}),b=await repair.observeWorkerOverrideRecovery({...f.options,boundaryOrder:'finish'});
+ assert.deepEqual(a,b);assert.equal(a.readCount,25);assert.equal(a.schema,'mid.worker-override-boundary.v1');assert.equal(a.releaseAuthorized,false);
+});
+for(const [label,mutate] of [
+ ['stable tree',(f,i)=>f.data['git/commits/'+i.stable].tree.sha=head],
+ ['main installed edge',(f,i)=>f.data['git/commits/'+i.main].parents[0].sha=i.stable],
+ ['source workflow',(f,i)=>f.data['actions/runs/'+i.source].workflow_id=1],
+ ['publisher epoch',(f,i)=>f.data['actions/runs/'+i.publisher].head_sha=i.main],
+ ['installer attempt',(f,i)=>f.data['actions/runs/'+i.installer].run_attempt=2],
+ ['promotion not skipped',(f,i)=>f.data['actions/runs/'+i.installer+'/attempts/1/jobs?per_page=100'].jobs.find(j=>j.id===162379458850).steps.find(s=>s.number===15).conclusion='success'],
+ ['rollback failed',(f,i)=>f.data['actions/runs/'+i.installer+'/attempts/1/jobs?per_page=100'].jobs.find(j=>j.id===162379458850).steps.find(s=>s.number===21).conclusion='failure'],
+ ['self-heal retried',(f,i)=>f.data['actions/runs/'+i.selfHeal+'/attempts/1/jobs?per_page=100'].jobs[0].steps.find(s=>s.number===6).conclusion='success'],
+ ['wrong root',(f,i)=>f.data['branches/'+i.rootBranch].commit.sha=i.previousRoot],
+ ['extra file',(f)=>{f.pin.files.push({path:'src/App.tsx',sha:blob});f.setPin(f.pin)}],
+ ['claim changed',(f)=>f.data['commits/'+worker1556Original.claims[1][1]].commit.verification.verified=false]
+])test('1562 rejects '+label,async()=>{const f=fixture1562();mutate(f,worker1556Original.incident);await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);});
+test('1562 fails closed on drift between authenticated reads',async()=>{
+ const f=fixture1562(),get=f.options.get;let reads=0;
+ f.options.get=path=>{if(++reads===26)f.data['branches/main'].commit.sha=head;return get(path)};
+ await assert.rejects(qualifyInventoryRecovery(f.options),/MID_NATIVE_INVENTORY_/);
+});

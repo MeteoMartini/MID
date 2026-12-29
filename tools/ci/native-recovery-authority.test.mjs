@@ -444,3 +444,17 @@ test('1523 native authority binds the new original Root, exhausted attempts, pin
  const f=authority1523();assert.equal(validateReleaseIdentity(f.identity),true);
  const result=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(result.stableSha,p1523.stable);assert.equal(result.releaseAuthorized,false);assert.equal(result.writeAuthorized,false);
 });
+
+test('1562 exact original installer epoch and personally approved candidate pin',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const x=JSON.parse(readFileSync(new URL('./fixtures/mid-worker-1556-postinstall-original.json',import.meta.url),'utf8')),i=x.incident;
+ const f=inventoryAuthorityFixture(i,x.paths);
+ f.data['actions/runs/'+i.installer]=structuredClone(x.installer);
+ f.data['actions/runs/'+i.publisher]=structuredClone(x.publisher);
+ const b=Buffer.from(JSON.stringify({workerOverride:f.pin}));
+ f.data[f.key]={type:'file',path:'tools/recovery/worker-candidate-pins.json',size:b.length,encoding:'base64',sha:createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),content:b.toString('base64')};
+ assert.equal(validateReleaseIdentity(f.identity),true);
+ const r=await verifyNativeRecoveryAuthority({...f,requireRunning:true});assert.equal(r.stableSha,i.stable);assert.equal(r.releaseAuthorized,false);
+ f.data['actions/runs/'+i.installer].head_sha=i.main;
+ await assert.rejects(verifyNativeRecoveryAuthority({...f,requireRunning:true}),/MID_NATIVE_RECOVERY_PREDECESSOR/);
+});
