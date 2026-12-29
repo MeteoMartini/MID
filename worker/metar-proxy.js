@@ -457,7 +457,7 @@ const FORECAST_FUSION_MODELS=[
  // NBM ist ein postprozessiertes Multi-Model-Produkt und deshalb keine zusätzliche
  // unabhängige Stimme im Konsens. Es bleibt als lokaler Diagnose-/Reparaturpfad verfügbar.
  {id:'nbm',apiIds:['ncep_nbm_conus'],label:'NOAA NBM',family:'noaa-nbm',independenceGroup:'noaa-postprocessing',provider:'NOAA/NCEP',tier:1,maxDays:11,rapidUpdate:true,updateHours:1,resolutionKm:2.5,countries:['US','CA'],bbox:[-130,20,-60,55],consensusRole:'postprocessing'},
- {id:'dmi_harmonie',apiIds:['dmi_harmonie_arome_europe'],label:'DMI HARMONIE Europe',family:'dmi-harmonie',independenceGroup:'uwc-west-harmonie',provider:'DMI',tier:2,maxDays:2.5,updateHours:3,resolutionKm:2,bbox:[-15,35,32,72]},
+ {id:'dmi_harmonie',apiIds:['dmi_harmonie_arome_europe'],label:'DMI HARMONIE Europe',family:'dmi-harmonie',independenceGroup:'uwc-west-harmonie',provider:'DMI',tier:2,maxDays:2.5,updateHours:3,resolutionKm:2,bbox:[-44,37,41,70]},
  {id:'chmi_aladin_cz',apiIds:['chmi_aladin_cz_1km'],label:'CHMI ALADIN CZ',family:'chmi-aladin-cz',independenceGroup:'chmi-aladin',provider:'CHMI',tier:1,maxDays:3,updateHours:6,resolutionKm:1,countries:['CZ'],bbox:[11,47,20,52],optionalCapability:true},
  {id:'chmi_aladin_ce',apiIds:['chmi_aladin_central_europe_2km','chmi_aladin_seamless'],label:'CHMI ALADIN Mitteleuropa',family:'chmi-aladin-ce',independenceGroup:'chmi-aladin',provider:'CHMI',tier:2,maxDays:3,updateHours:6,resolutionKm:2.3,bbox:[-12,35,35,62],optionalCapability:true},
  {id:'italiameteo_icon2i',apiIds:['italia_meteo_arpae_icon_2i'],label:'ItaliaMeteo ICON-2I',family:'italiameteo-icon2i',independenceGroup:'italiameteo-icon2i',provider:'ItaliaMeteo',tier:1,maxDays:3,updateHours:12,resolutionKm:2,countries:['IT'],bbox:[5,35,20,49]},
@@ -511,7 +511,18 @@ async function fetchMosmixForecast(lat,lon,elevation,country,refresh=false){
   return{considered:true,successful:days.length>=2&&hours.length>=18,label:'DWD MOSMIX',family:'mosmix-postprocessing',provider:'DWD Open Data via Bright Sky',reason:days.length>=2?undefined:'MOSMIX-Lieferung unvollständig.',days,hours,quality:Number(selected.site.quality.toFixed(3)),stationId,stationName,distanceKm:Number(selected.site.distanceKm.toFixed(1)),stationElevation:selected.site.stationElevation,elevationDifferenceM:Number.isFinite(selected.site.elevationDifferenceM)?Math.round(selected.site.elevationDifferenceM):undefined,initialisationTime:shortRun?.initialisationTime,availabilityTime:shortRun?.availabilityTime,updateHours:1,runMetaSource:shortRun?.metadataSource,runFreshness:mosmixRunFreshness(shortRun?.initialisationTime,1),shortInitialisationTime:shortRun?.initialisationTime,shortAvailabilityTime:shortRun?.availabilityTime,shortRunMetaSource:shortRun?.metadataSource,longInitialisationTime:longRun?.initialisationTime,longAvailabilityTime:longRun?.availabilityTime,longUpdateHours:6,longRunMetaSource:longRun?.metadataSource,coverageUntil:hours.at(-1)?.time};
  }catch(error){return{considered:true,successful:false,reason:'Wetterquelle vorübergehend nicht verfügbar.',days:[],hours:[]}}
 }
-function fusionModelApplies(model,lat,lon,country){if(model.retired||model.id==='geosphere_arome')return false;if(model.anchor)return true;if(model.bbox){const[minLon,minLat,maxLon,maxLat]=model.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}if(model.countries?.length)return model.countries.includes(country);return true}
+// DMI DINI, Open-Meteo DmiDomain.swift cb8253f6. Lambert tangent at 55.5°N,
+// central meridian 8°W, sphere 6371229 m. SW centre 39.671°N, 25.421997°W.
+// Offsets in metres from the cone apex. Only cells with a centre on the grid.
+function inDiniGrid(lat=NaN,lon=NaN){
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<37||lat>70||lon< -44||lon>41)return false;
+ const rad=Math.PI/180,n=Math.sin(55.5*rad),theta=n*(lon+8)*rad;
+ const radius=6371229*1.801897704650192/Math.tan(Math.PI/4+lat*rad/2)**n;
+ const x=Math.round((radius*Math.sin(theta)+1527524.6244234494)/2000);
+ const y=Math.round((5967505.417419675-radius*Math.cos(theta))/2000);
+ return x>=0&&x<1906&&y>=0&&y<1606;
+}
+function fusionModelApplies(model,lat,lon,country){if(model.retired||model.id==='geosphere_arome')return false;if(model.anchor)return true;if(model.bbox){if(model.id==='dmi_harmonie')return inDiniGrid(lat,lon);const[minLon,minLat,maxLon,maxLat]=model.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}if(model.countries?.length)return model.countries.includes(country);return true}
 function forecastFusionSelection(lat,lon,country){
  const applicable=FORECAST_FUSION_MODELS.filter(model=>fusionModelApplies(model,lat,lon,country)),chosen=[];
  const add=model=>{if(!model||chosen.some(item=>item.id===model.id))return;chosen.push(model)};
@@ -1302,6 +1313,8 @@ function forecastModelSeriesEntry(section,variable,model,allowPlain=false){
  if(!section||typeof section!=='object')return undefined;
  const aliases=[model.apiId,model.id,...(model.apiIds||[])].filter(Boolean),keys=[];if(allowPlain||model.anchor)keys.push(variable);for(const alias of aliases)keys.push(`${variable}_${alias}`);
  for(const key of keys)if(Array.isArray(section[key]))return{key,values:section[key]};
+ // DINI has no alternate provider suffix. A generic HARMONIE suffix may belong to KNMI.
+ if(model.id==='dmi_harmonie')return undefined;
  const normalizedAliases=new Set(aliases.map(normalizedModelSuffix)),prefix=`${variable}_`;
  for(const[key,value]of Object.entries(section)){if(!Array.isArray(value)||!key.startsWith(prefix))continue;const suffix=normalizedModelSuffix(key.slice(prefix.length));if(normalizedAliases.has(suffix)||[...normalizedAliases].some(alias=>suffix.endsWith(alias)||alias.endsWith(suffix)))return{key,values:value}}
  return undefined;
@@ -1359,7 +1372,11 @@ async function fetchForecastFusionModels(models,lat,lon,elevation,env,refresh=fa
  // bereitgestellter Modellpfad darf den Multi-Model-Request weder verzögern noch blockieren.
  models=models.filter(model=>!model.retired&&model.id!=='geosphere_arome');
  const batchModels=models.filter(model=>!model.directOnly&&!model.optionalCapability),requested=batchModels.map(model=>({...model,apiId:model.apiIds?.[0]||model.id}));let parsed=[];
- if(requested.length){const query=new URLSearchParams({latitude:String(lat),longitude:String(lon),timezone:'auto',forecast_days:'14',models:requested.map(model=>model.apiId).join(','),daily:FORECAST_FUSION_DAILY,hourly:FORECAST_FUSION_HOURLY,wind_speed_unit:'kn',temperature_unit:'celsius',precipitation_unit:'mm',cell_selection:'land'});if(Number.isFinite(elevation))query.set('elevation',String(clamp(elevation,-500,9000)));try{const response=await fetchWithDeadline(`${OPEN_METEO_FORECAST}?${query}`,{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`,...(refresh?{'Cache-Control':'no-cache'}:{})},cf:refresh?{cacheEverything:false}:{cacheTtl:1200,cacheEverything:true}},19000),body=await response.text();let payload={};try{payload=JSON.parse(body)}catch{}if(response.ok&&!payload?.error){if(Array.isArray(payload))parsed=requested.map((model,index)=>parseForecastFusionModelPayload(payload[index]||{},model,model.apiId,false));else parsed=requested.map(model=>parseForecastFusionModelPayload(payload,model,model.apiId,true))}}catch{}}
+ if(requested.length){const query=new URLSearchParams({latitude:String(lat),longitude:String(lon),timezone:'auto',forecast_days:'14',models:requested.map(model=>model.apiId).join(','),daily:FORECAST_FUSION_DAILY,hourly:FORECAST_FUSION_HOURLY,wind_speed_unit:'kn',temperature_unit:'celsius',precipitation_unit:'mm',cell_selection:'land'});if(Number.isFinite(elevation))query.set('elevation',String(clamp(elevation,-500,9000)));try{const response=await fetchWithDeadline(`${OPEN_METEO_FORECAST}?${query}`,{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`,...(refresh?{'Cache-Control':'no-cache'}:{})},cf:refresh?{cacheEverything:false}:{cacheTtl:1200,cacheEverything:true}},19000),body=await response.text();let payload={};try{payload=JSON.parse(body)}catch{}if(response.ok&&!payload?.error){
+   // One coordinate per request. Never assign anonymous locations to models by array index.
+   const point=Array.isArray(payload)?(payload.length===1?payload[0]:null):payload;
+   if(point&&!point.error)parsed=requested.map(model=>parseForecastFusionModelPayload(point,model,model.apiId,requested.length>1));
+  }}catch{}}
  const byId=new Map(parsed.map(result=>[result.id,result])),missing=models.filter(model=>!byId.get(model.id)?.successful),fallback=missing.length?await mapConcurrent(missing,3,model=>fetchForecastFusionModel(model,lat,lon,elevation,env,refresh)):[];for(const result of fallback)byId.set(result.id,result);const successful=[...byId.values()].filter(result=>result?.successful&&!result.anchor),freshnessTargets=successful.slice(0,12),freshnessRows=await mapConcurrent(freshnessTargets,6,async result=>({id:result.id,...await forecastFusionFreshness(result)}));for(const meta of freshnessRows){const row=byId.get(meta.id);if(row)byId.set(meta.id,{...row,runFreshness:meta.factor,initialisationTime:row.initialisationTime||meta.initialisationTime,availabilityTime:row.availabilityTime||meta.availabilityTime})}// AROME is isolated from the shared MultiDomains request so an eventual
  // invalid model does not break Best Match/ICON/ECMWF. An HTTP 200 alone is
  // insufficient: the official per-model cycle must have recent UTC init.
@@ -3506,7 +3523,7 @@ const RAPID_PHASE_MODELS=[
  {id:'ukv-ruc',label:'UKMO UKV / Seamless',apiIds:['ukmo_uk_deterministic_2km','ukmo_seamless'],metaIds:['ukmo_uk_deterministic_2km','ukmo_seamless'],bbox:[-12,48,4,62],resolutionKm:2,rapidUpdate:true,native15:false,maxHours:48,latencyHours:4},
  {id:'icon-d2',label:'DWD ICON-D2 15 min (Open-Meteo)',apiIds:['dwd_icon_d2','icon_d2'],metaIds:['dwd_icon_d2_15min','dwd_icon_d2','icon_d2'],bbox:[-6,43,26,58],resolutionKm:2,rapidUpdate:false,native15:true,maxHours:48},
  {id:'geosphere-arome',label:'GeoSphere AROME Austria',apiIds:['geosphere_arome_austria'],metaIds:['geosphere_arome_austria'],bbox:[8,45,18,50],resolutionKm:2.5,rapidUpdate:false,native15:false,maxHours:60,retired:true},
- {id:'dmi-harmonie',label:'DMI HARMONIE Europe',apiIds:['dmi_harmonie_arome_europe'],metaIds:['dmi_harmonie_arome_europe'],bbox:[-15,35,32,72],resolutionKm:2,rapidUpdate:false,native15:false,maxHours:60}
+ {id:'dmi-harmonie',label:'DMI HARMONIE Europe',apiIds:['dmi_harmonie_arome_europe'],metaIds:['dmi_harmonie_arome_europe'],bbox:[-44,37,41,70],resolutionKm:2,rapidUpdate:false,native15:false,maxHours:60}
 ];
 function precipitationPhaseGridCacheKey(lat,lon,roundedMs){return`${lat.toFixed(2)}:${lon.toFixed(2)}:${roundedMs}`}
 function precipitationPhaseRateLimited(message){return /(?:request|rate|minute|minutes|429).*limit|limit.*(?:request|rate|minute|minutes)|too many requests/i.test(String(message||''))}
@@ -3514,7 +3531,7 @@ function precipitationPhaseStale(lat,lon,targetMs){
  const prefix=`${lat.toFixed(2)}:${lon.toFixed(2)}:`,now=Date.now(),candidates=[...precipitationPhaseGridCache.entries()].filter(([key,item])=>key.startsWith(prefix)&&item&&now-item.storedAt<=60*60000&&Math.abs(Date.parse(item.data?.frame?.time||'')-targetMs)<=45*60000).map(([,item])=>item).sort((a,b)=>Math.abs(Date.parse(a.data.frame.time)-targetMs)-Math.abs(Date.parse(b.data.frame.time)-targetMs));return candidates[0]?.data;
 }
 function rememberPrecipitationPhase(key,data){precipitationPhaseGridCache.set(key,{storedAt:Date.now(),data});if(precipitationPhaseGridCache.size>18){const oldest=[...precipitationPhaseGridCache.entries()].sort((a,b)=>a[1].storedAt-b[1].storedAt).slice(0,precipitationPhaseGridCache.size-18);for(const[item]of oldest)precipitationPhaseGridCache.delete(item)}}
-function phaseModelApplies(model,lat,lon){if(model.retired||model.id==='geosphere-arome')return false;const[minLon,minLat,maxLon,maxLat]=model.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}
+function phaseModelApplies(model,lat,lon){if(model.retired||model.id==='geosphere-arome')return false;if(model.id==='dmi-harmonie')return inDiniGrid(lat,lon);const[minLon,minLat,maxLon,maxLat]=model.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}
 function midPhaseProviderEnvelope(wkt){
  // Open-Meteo WGS84 model-grid CRS WKT BBOX is south,west,north,east.
  // This is only a request SHORTLIST, never a valid original-cell bitmap.

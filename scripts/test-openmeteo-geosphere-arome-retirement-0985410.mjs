@@ -49,7 +49,7 @@ assert.equal(mountain.mountainRegionalModel(anchor,heights).id,'meteoswiss_icon_
 assert.equal(mountain.mountainRegionalModel(anchor,[heights[0],{...heights[1],longitude:18.01}]),undefined,'Every actual height point must lie in the same model domain');
 assert.equal(mountain.mountainRegionalModel(anchor,[heights[0],{...heights[1],latitude:NaN}]),undefined,'Invalid height coordinate cannot select a model');
 for(const [country,model] of [['DE','icon_d2'],['IT','italia_meteo_arpae_icon_2i'],['FR','meteofrance_arome_france_hd']])assert.equal(mountain.mountainRegionalModel({...anchor,country_code:country},heights).id,model,'Existing Alpine selection '+country+' preserved');
-const worker=runtime(source,['FORECAST_FUSION_EUROPE','FORECAST_FUSION_MODELS','fusionModelApplies','forecastFusionSelection','fetchForecastFusionModel','fetchForecastFusionModels','mapConcurrent'],['forecastFusionSelection','fetchForecastFusionModel','fetchForecastFusionModels']);
+const worker=runtime(source,['FORECAST_FUSION_EUROPE','FORECAST_FUSION_MODELS','inDiniGrid','fusionModelApplies','forecastFusionSelection','fetchForecastFusionModel','fetchForecastFusionModels','mapConcurrent'],['forecastFusionSelection','fetchForecastFusionModel','fetchForecastFusionModels']);
 const plan=worker.forecastFusionSelection(47.27,11.39,'AT');
 assert(!plan.some(x=>x.id==='geosphere_arome'));
 assert(plan.some(x=>x.anchor),'Canonical Best Match anchor remains available');

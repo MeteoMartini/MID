@@ -17,7 +17,7 @@ for(const token of [
  "id:'meteofrance_arome_france'.*bbox:[-8,40,13,53]",
  "id:'knmi_harmonie_arome_netherlands'.*bbox:[-2,48,12,56]",
  "id:'ukmo_uk_deterministic_2km'.*bbox:[-12,48,4,62]",
- "id:'dmi_harmonie_arome_europe'.*resolutionKm:2.*bbox:[-15,35,32,72]"
+ "id:'dmi_harmonie_arome_europe'.*resolutionKm:2.*bbox:[-44,37,41,70]"
 ]) assert.match(weatherFragment,new RegExp(token.replaceAll('[','\\[').replaceAll(']','\\]')));
 
 assert.match(weatherFragment,/function candidateApplies\([^\n]+\{\n if\(candidate\.retired\|\|candidate\.id==='geosphere_arome_austria'\)return false;\n if\(candidate\.bbox\)/,'Nach Sunset-Sperre weiterhin vorhandene BBox vor Länderfallback auswerten.');
@@ -25,14 +25,55 @@ assert.match(workerCore,/function fusionModelApplies\(model,lat,lon,country\)\{i
 assert.match(workerCore,/id:'meteoswiss_icon_ch1'.*independenceGroup:'meteoswiss-icon'.*bbox:\[3,43,18,50\]/);
 assert.match(workerCore,/id:'meteoswiss_icon_ch2'.*independenceGroup:'meteoswiss-icon'.*bbox:\[3,43,18,50\]/);
 assert.match(workerCore,/id:'geosphere_arome'.*maxDays:2\.5.*bbox:\[8,45,18,50\]/);
-assert.match(workerCore,/id:'dmi_harmonie'.*independenceGroup:'uwc-west-harmonie'.*maxDays:2\.5.*resolutionKm:2.*bbox:\[-15,35,32,72\]/);
+assert.match(workerCore,/id:'dmi_harmonie'.*independenceGroup:'uwc-west-harmonie'.*maxDays:2\.5.*resolutionKm:2.*bbox:\[-44,37,41,70\]/);
 assert.match(workerCore,/id:'knmi_harmonie_europe'.*independenceGroup:'uwc-west-harmonie'/);
 assert.match(composite,/id:'dmi-harmonie'.*resolutionKm:2.*maxHours:60/);
 assert.doesNotMatch(composite,/id:'dmi-harmonie'.*resolutionKm:(?:2\.5|5\.5)/);
 
-const fnSource=workerCore.match(/function fusionModelApplies\(model,lat,lon,country\)\{[^\n]+\}/)?.[0];
-assert.ok(fnSource,'fusionModelApplies konnte nicht extrahiert werden.');
-const fusionModelApplies=Function(`${fnSource}; return fusionModelApplies;`)();
+const gridSource=(await readFile(new URL('../src/dmiDomain.ts',import.meta.url),'utf8')).replace('export function','function');
+assert.ok(workerCore.includes(gridSource),'App and standalone Worker must use the same grid');
+const select=(source,start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
+const workerModels=workerCore.match(/const FORECAST_FUSION_EUROPE=.*;/)[0]+select(workerCore,'const FORECAST_FUSION_MODELS=','\n];')+'\n];';
+const {fusionModelApplies,forecastFusionSelection,phaseModelApplies,forecastModelSeriesEntry}=Function(
+ workerModels+select(workerCore,'function inDiniGrid','const forecastModelCapabilityCache')+
+ composite.match(/function phaseModelApplies[^\n]+/)[0]+
+ select(workerCore,'function normalizedModelSuffix','function forecastModelSeries(')+
+ ';return {fusionModelApplies,forecastFusionSelection,phaseModelApplies,forecastModelSeriesEntry}')();
+const {stripTypeScriptTypes}=await import('node:module');
+const mountain=await readFile(new URL('../src/mountainSports.ts',import.meta.url),'utf8');
+const {candidateApplies,mountainRegionalModel}=Function(gridSource+stripTypeScriptTypes(
+ select(weatherFragment,'function candidateApplies','function modelMetaEpochMs')+
+ select(mountain,'const MOUNTAIN_REGIONAL_MODELS','function mountainProfileHorizontalSpanKm'))+
+ ';return {candidateApplies,mountainRegionalModel}')();
+const dmi=Function('return ('+workerCore.match(/\{id:'dmi_harmonie',.*?\}/)[0]+')')();
+const sites=[[64.1466,-21.9426,true],[65.68,-18.1,true],[50.74,7.1,true],[40.42,-3.7,false],[37.98,23.73,false],[38.11,13.36,false],[69,40,false],[NaN,-19,false],[39.671,-25.421997,true],[62.667614,40.069885,true]];
+for(const [lat,lon,expected] of sites){
+ assert.equal(fusionModelApplies(dmi,lat,lon,'DK'),expected,'DINI '+lat+','+lon);
+ assert.equal(phaseModelApplies({...dmi,id:'dmi-harmonie'},lat,lon),expected);
+ assert.equal(candidateApplies({...dmi,id:dmi.apiIds[0]},lat,lon,'DK'),expected);
+}
+const island={country:'Island',latitude:64.1466,longitude:-21.9426};
+assert.equal(mountainRegionalModel(island,[]).id,dmi.apiIds[0]);
+assert.equal(mountainRegionalModel(island,[{latitude:69,longitude:40}]),undefined);
+assert.deepEqual(forecastFusionSelection(65.68,-18.1,'IS').filter(x=>x.independenceGroup===dmi.independenceGroup).map(x=>x.id),[dmi.id]);
+const plain={rain:[0]},mixed={...plain,rain_harmonie:[8],rain_knmi_harmonie_arome_europe:[9]};
+assert.equal(forecastModelSeriesEntry(mixed,'rain',dmi),undefined);
+assert.deepEqual(forecastModelSeriesEntry(plain,'rain',dmi,true).values,[0]);
+assert.deepEqual(forecastModelSeriesEntry({...mixed,rain_dmi_harmonie_arome_europe:[2]},'rain',dmi).values,[2]);
+// One coordinate is requested. An array of locations is never an ordered list of models.
+async function batchOwners(payload,models){
+ const source=workerCore.match(/async function fetchForecastFusionModels\([\s\S]*?\n\}/)[0];
+ const fixture={OPEN_METEO_FORECAST:'https://example.invalid/',FORECAST_FUSION_DAILY:'rain_sum',FORECAST_FUSION_HOURLY:'rain',WORKER_VERSION:'test',
+  fetchWithDeadline:async()=>({ok:true,text:async()=>JSON.stringify(payload)}),
+  parseForecastFusionModelPayload:(row,model,apiId,suffixed)=>({...model,successful:!!forecastModelSeriesEntry(row.hourly,'rain',model,!suffixed)}),
+  mapConcurrent:async(rows,limit,fn)=>Promise.all(rows.map(fn)),fetchForecastFusionModel:model=>({...model,successful:false}),forecastFusionFreshness:()=>({factor:1})};
+ const fetchBatch=Function(...Object.keys(fixture),source+';return fetchForecastFusionModels')(...Object.values(fixture));
+ return (await fetchBatch(models,65.68,-18.1)).results.filter(row=>row.successful).map(row=>row.id);
+}
+const pair=[dmi,{id:'knmi_harmonie_europe',apiIds:['knmi_harmonie_arome_europe']}];
+assert.deepEqual(await batchOwners([{hourly:plain},{hourly:plain}],pair),[]);
+assert.deepEqual(await batchOwners({hourly:plain},[dmi]),[dmi.id]);
+assert.deepEqual(await batchOwners({hourly:{rain_dmi_harmonie_arome_europe:[0]}},pair),[dmi.id]);
 const swiss={bbox:[3,43,18,50],countries:['CH']};
 const austria={bbox:[8,45,18,50],countries:['AT']};
 const hrrr={bbox:[-130,20,-60,55],countries:['US','CA']};
