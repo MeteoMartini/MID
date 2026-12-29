@@ -282,3 +282,73 @@ Datensatz bleibt ausgeschlossen. Die178 Schneeintervall-Assertions bleiben grün
 Die vorigen Software-QA-Runs gehören zum alten Head; neuer Head braucht neue
 Draft-/Vollrevision. Die experimentellen adaptiven Gewichte und nativeC-LAEF-
 Aktivierung bleiben bis zur gesonderten wissenschaftlichen Abnahme HOLD.
+
+## 29.12.2026 · Adaptive Temperaturwahl und Regionalmodelle
+
+[Vorab festgelegter Vergleich](https://github.com/MeteoMartini/MID/issues/509#issuecomment-8179582822).
+Die Auswertung bleibt explorativ. Die Beobachtungen dieses Zeitraums waren aus der
+vorigen Studie bekannt. Die neuen Modellwerte wurden erst nach Festlegung der
+Auswahlregel abgerufen. Keine unabhängige Freigabestichprobe.
+
+[Archivabfrage](https://previous-runs-api.open-meteo.com/v1/forecast?latitude=46.82555,47.20889,46.91278&longitude=12.80639,11.46222,10.86167&elevation=661,2251,3437&models=best_match,icon_d2,geosphere_claef_austria,chmi_aladin_central_europe_2km,meteoswiss_icon_ch1,meteofrance_arome_france_hd&hourly=temperature_2m_previous_day1,wind_gusts_10m_previous_day1&wind_speed_unit=ms&timezone=GMT&start_date=2026-12-01&end_date=2026-12-09) über
+[Open-Meteo Previous Runs](https://open-meteo.com/en/docs/previous-runs-api),
+als JSON aus der Antwort übernommen (alpine-regional-20261229.json).
+GeoSphere-Beobachtungen wie oben, unveränderte QC10-Paare. Nominell 24 Stunden
+Vorlauf. Kein Nachweis von Ausgabezeit und damaliger Datenverfügbarkeit.
+Für zwei Bergpunkte unterscheiden sich Antwortgitter und D2-Werte vom alten
+Abruf. Alle neuen Vergleiche nutzen Best Match aus derselben neuen Antwort.
+Best Match kann selbst Regionalmodelle enthalten. Es dient als Referenz, nie
+als weitere unabhängige Stimme. Laufmischungen und der Einfluss des
+anbieterinternen Höhenabgleichs lassen sich damit nicht auflösen.
+
+| 1.–9. Dezember, je 648 Stundenpaare | MAE T (°C) | MAE Böen (m/s) | Treffer / verpasst / Fehlalarm ≥20 m/s |
+|---|---:|---:|---:|
+| Best Match | 2,53 | 1,90 | 3 / 0 / 3 |
+| GeoSphere C-LAEF | 2,83 | 2,18 | 0 / 3 / 0 |
+| ČHMÚ ALADIN Mitteleuropa | 6,85 | 2,43 | 0 / 3 / 0 |
+| Météo-France AROME HD | 6,98 | 3,12 | 0 / 3 / 0 |
+| ICON-CH1 | fehlt | fehlt | fehlt |
+
+Pro Station und Tag D zählt der kleinste Temperatur-MAE der drei vollen UTC-Tage
+[D−5,D−2). Bei Gleichstand oder Lücke im Zieltag des Gewinners bleibt Best Match.
+Keine Auswahl nach Zielbeobachtungen, keine Änderung der Böen. Der Vergleich
+verwendet 96 Stunden pro Station vom 6. bis 9. Dezember.
+
+| Station | Höhe | MAE Referenz → Auswahl (°C) | Tage C-LAEF |
+|---|---:|---:|---:|
+| 17901 | 661 m | 4,25 → 3,55 | 4 |
+| 14812 | 2251 m | 1,10 → 1,10 | 0 |
+| 17320 | 3437 m | 1,07 → 1,17 | 1 |
+| Gesamt | | 2,14 → 1,94 | 5 von 12 |
+
+Der Vorteil stammt aus einer einzigen Station. Die Stunden sind zeitlich
+abhängig. Keine Verallgemeinerung auf Höhenbänder oder andere Wetterlagen.
+Für neue Gewichte bleiben alle Anforderungen aus #509 bestehen.
+
+### Stündliche Szenarien und Donauvergleich
+
+Je Ort, Höhe, UTC-Stunde und Feldgruppe nur vollständige, physikalisch
+konsistente Daten desselben Modells. CZ vor CE, CH1 vor CH2 bei Verfügbarkeit,
+als Vergleichskonvention ohne behaupteten Gütevorteil. Gemeinsame Gruppen
+begrenzen verwandte Quellen, getrennte Kennungen verhindern die Übertragung
+gelernter Fehler zwischen den ALADIN-Gittern. GeoSphere Seamless erhält keine
+zweite Stimme neben [C-LAEF](https://data.hub.geosphere.at/dataset/nwp-v2-1h-1km).
+[ČHMÚ-Projektion](https://github.com/open-meteo/open-meteo/blob/cb8253f6b00bbf22edcbca460421ab85a434cae3/Sources/App/Chmi/ChmiDomain.swift).
+Die gemeinsame Antwortkoordinate belegt keine einzelnen Modellgitter.
+
+[Open-Meteo-Stichprobe](https://api.open-meteo.com/v1/forecast?latitude=48.2082,47.0707,48.1486&longitude=16.3738,15.4395,17.1077&elevation=180,353,134&models=icon_d2,meteoswiss_icon_ch1,meteoswiss_icon_ch2,italia_meteo_arpae_icon_2i,geosphere_claef_austria,chmi_aladin_central_europe_2km,chmi_aladin_cz_1km,meteofrance_arome_france_hd&hourly=temperature_2m,dew_point_2m,relative_humidity_2m,wet_bulb_temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m&wind_speed_unit=kn&timezone=GMT&start_hour=2026-12-30T06:00&end_hour=2026-12-30T06:00) für den 30.12. um 06 UTC.
+Die Zielhöhen sind Abfrageparameter. [HungaroMet AROME](https://odp.met.hu/weather/nwp/AROME/Description_shortrange_forecast-AROME-en.pdf)
+liegt separat auf einem 0,025°-Gitter vor. Der Offline-Import mit SciPy
+(python scripts/lib/hungaroMetAromeEvidence.py gefolgt von den fünf Original-ZIPs)
+verwendet die URLs und SHA-256 aus alpine-regional-20261229-hu.json.
+K in °C, Vektorbetrag aus U10/V10 in m/s, Wgust separat. 29.12. 06 UTC +24 h
+nur aus Dateinamen und ZIP-Mitglied. Die NetCDF-Dateien liefern keine interne
+Zeitachse, Geländehöhe oder eindeutige Böenintervallgrenzen. Kein Transfer in die
+Spannweite oder in Gewichte. Die drei Punktwerte sind keine Stationsmessungen.
+Das rollierende Verzeichnis kann Originale ersetzen. Keine ZIPs mitgeliefert.
+[ARSO ALADIN](https://meteo.arso.gov.si/uploads/meteo/help/sl/NumericniRezultatiGRIB.html)
+bleibt ein separater Kandidat für Slowenien. Ein 4-km-Raster allein belegt
+keinen Zusatznutzen gegenüber den vorhandenen Modellen.
+
+Reproduktion mit node scripts/test-mountain-seven-day-domain-1813.mjs.
+Die Tests binden auch die beiden Stichproben per SHA-256.

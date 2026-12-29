@@ -50,8 +50,8 @@ describe('forecast diagnostics distinguish learning from operative application',
   expect(html).toContain('Diagnosegewichte');expect(html).not.toContain('Lokale tatsächliche Prognosegüte');
  });
  it('uses the actual application flag rather than treating available weights as activation',()=>{
-  expect(render(undefined,true)).toContain('Temperatur-/Böenkorrektur in der Hauptprognose aktiv');
-  expect(render()).not.toContain('Temperatur-/Böenkorrektur in der Hauptprognose aktiv');
+  expect(render(undefined,true)).toContain('Temperaturkorrektur in der Hauptprognose aktiv');
+  expect(render()).not.toContain('Temperaturkorrektur in der Hauptprognose aktiv');
  });
  it('does not silently display another day outside the local learning horizon',()=>{
   expect(render('2026-12-31')).toBe('');
