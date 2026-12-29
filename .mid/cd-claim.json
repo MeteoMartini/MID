@@ -1,0 +1,17 @@
+{
+  "schema": "mid.atomic-claim-record.v2",
+  "repository": "MeteoMartini/MID",
+  "scope": {
+    "kind": "successor-ready",
+    "pr": 1552,
+    "version": "2026.12.29.2",
+    "epochSha": "b1981c983f7803afaf34524bf33e25c52b0dd21b",
+    "baseSha": "b1981c983f7803afaf34524bf33e25c52b0dd21b",
+    "headSha": "f5220b00cccafdd831ab4ac45f8a38d774f94ce0",
+    "round": 0
+  },
+  "ref": "refs/tags/mid-cd-claims/v2026.12.29.2/c4c95267ac3c4a590829c1e2f036d4a0825de3815970b00ed105ac923c142d85",
+  "owner": "successor:52419415463:2",
+  "actionAuthorized": false,
+  "releaseAuthorized": false
+}
