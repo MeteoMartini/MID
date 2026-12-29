@@ -1,3 +1,9 @@
+## MID v2026.12.29.6 · 2026-12-29 · Kohärente Wolkenschichten in der Wetterfusion
+
+- Nur bei kompatiblem unverändertem Best Match derselben Zeit und Sky-Werte können vorhandene Wolkenschichten ergänzt werden. Native Differenzen zwischen Gesamt- und Schichtbewölkung bleiben unverändert; keine Modellgewichte, zusätzlichen Requests oder Datenautoritäten geändert.
+- Regressionen decken Quellen-/Zeitwechsel, Missing Data, explizite Nullen, native Gesamt-/Schichtdifferenzen und die angepasste veraltete Vertragserwartung ab. Keine Behauptung empirischer zusätzlicher Prognosegüte.
+- Unabhängige LC-Review erkennt Teilwechsel mittlerer/hoher Schichten bei unverändertem Total/Low: jede explizite Schicht muss gültig und identisch sein, sonst keine Übernahme anderer fehlender Schichten. RED 29/37, GREEN 37/37; 640/640 Properties, frische native Vollqualifikation erforderlich.
+
 ## MID v2026.12.29.5 · 2026-12-29 · Evidenzgebundene Temperaturkorrektur und robustere Windrichtung
 
 - Verlangt mindestens sechs passende abgeschlossene lokale Temperatur-Kontrolltage je veränderter Extremgröße, die bekannte Zielhöhe und passende Wetterlage/Prognosehorizont; begrenzt die Korrektur auf ±2,5 °C und prüft vollständige stündliche Profile sowie unabhängige Modellgruppen.

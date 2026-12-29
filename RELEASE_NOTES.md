@@ -1,3 +1,8 @@
+# MID v2026.12.29.6
+
+- Beim zeitlichen oder modellbedingten Quellenwechsel bleiben Wolkenschichten an das dazugehörige Wetterbündel gebunden. Fehlende Schichten werden nicht aus fremden Wetterbündeln ergänzt.
+- Explizite Bewölkungswerte einschließlich 0 % bleiben erhalten. Nicht verfügbare Schichtwerte werden weiterhin als fehlend behandelt.
+
 # MID v2026.12.29.5
 
 - Der Wetterzwilling korrigiert nur die Temperatur vollständig zukünftiger Tage mit getrennt belegten lokalen Verbesserungen für Minimum und Maximum. Die Stundenwerte folgen den tatsächlichen Temperatur-Extrema.

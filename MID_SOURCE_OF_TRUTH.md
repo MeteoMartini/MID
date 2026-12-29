@@ -1,3 +1,9 @@
+# MID v2026.12.29.6 · Kohärente Wolkenschichten in der Wetterfusion
+
+- Promovierte Stable 2026.12.29.5: Main=mid-stable d7b3989f4e14820f4b611c0e88366858bcf1f507 / Tree 4f9d321b5fd7d4a2c25651fced9b282f10392216; Katalog 502664750; Installer 52559738838/1. TLS-Recovery #526/8193451153 mit erfolgreicher öffentlicher Web-/Worker-/Update-Prüfung.
+- Original #1568 (Issue #1045): cdebc8f5498766741568296fb8f63ad6dd589db3 / Tree 8cacd40114765540ec80ae589072dcbc5de71c74; ursprünglicher kanonischer Transfer 0c2fe17bf538a15b514c2ba7dc2ecef5137cfa45 / d5b81eec1493a68f7f6269263844405ec6c5d019 exakt 3 Originalblobs. Unabhängiger Review-Fix nur src/forecastFusion.ts und bestehender Unit-Test; ursprünglicher Interaktionsregressionsblob bytegleich. Native Draft-Vollrevision 52565923575/1 und Draft/Unit 52565926098/1 historischer Donorbeleg, frische kanonische Qualifikation erforderlich.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8; keine Änderung amtlicher Warnquellen, Worker oder Datenpublikation. #1569 separates Folgepaket.
+
 # MID v2026.12.29.5 · Evidenzgebundene Temperaturkorrektur und robustere Windrichtung
 
 - Promovierte Stable 2026.12.29.4: Main=mid-stable c1d724d00926e5bd98a973d5bc3ecc2aa349df16 / Tree 146f88ea766620c4131e5d831bee574e4b9cb195; Katalog 502598176; Installer 52550111925/1.
