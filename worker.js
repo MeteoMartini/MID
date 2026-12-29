@@ -1293,17 +1293,11 @@ async function fetchForecastFusionModel(model,lat,lon,elevation,env,refresh=fals
   try{
    const response=await fetchWithDeadline(`${OPEN_METEO_FORECAST}?${query}`,{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`,...(refresh?{'Cache-Control':'no-cache'}:{})},cf:refresh?{cacheEverything:false}:{cacheTtl:1200,cacheEverything:true}},15500),body=await response.text();let payload={};try{payload=JSON.parse(body)}catch{}
    if(!response.ok||payload?.error){lastError=String(payload?.reason||payload?.error||`HTTP ${response.status}`);if(model.optionalCapability)rememberUnsupportedForecastModel(apiId,lastError);continue}
-   const daily=payload?.daily??{},dates=Array.isArray(daily.time)?daily.time:[];if(!dates.length){lastError='keine Tagesdaten';continue}
-   const offsetSeconds=number(payload?.utc_offset_seconds)||0,hourly=payload?.hourly??{},hourTimes=Array.isArray(hourly.time)?hourly.time:[],hours=hourTimes.map((time,index)=>{
-    const epoch=rucHourlyEpoch(time,offsetSeconds),rawPrecipitation=fusionHourlyAmount(at(hourly.precipitation,index)),probability=fusionHourlyProbability(at(hourly.precipitation_probability,index));if(!Number.isFinite(epoch)||!Number.isFinite(probability))return null;
-    const cloud=number(at(hourly.cloud_cover,index)),lowCloud=number(at(hourly.cloud_cover_low,index)),humidity=number(at(hourly.relative_humidity_2m,index)),rain=fusionHourlyAmount(at(hourly.rain,index)),showers=fusionHourlyAmount(at(hourly.showers,index)),snowfall=fusionHourlyAmount(at(hourly.snowfall,index)),cape=Math.max(0,number(at(hourly.cape,index))??0),liftedIndex=number(at(hourly.lifted_index,index)),convectiveInhibition=number(at(hourly.convective_inhibition,index)),sunshineDuration=fusionNullableSunshine(at(hourly.sunshine_duration,index),3600),isDay=number(at(hourly.is_day,index))===1,signal=reconcileForecastPrecipitation(rawPrecipitation,probability,at(hourly.weather_code,index),cloud,{rain,showers,snowfall,lowCloud,humidity,cape,liftedIndex,convectiveInhibition,sunshineDuration,isDay,leadHours:(epoch-Date.now())/3600000});
-    return{time:String(time),epoch,precipitation:Number.isFinite(rawPrecipitation)?signal.precipitation:NaN,rain:Number.isFinite(rain)?signal.rain:NaN,showers:Number.isFinite(showers)?signal.showers:NaN,snowfall:Number.isFinite(snowfall)?signal.snowfall:NaN,probability:signal.probability,code:signal.code,cloud:Number.isFinite(cloud)?clamp(cloud,0,100):NaN,lowCloud,humidity,cape,liftedIndex,convectiveInhibition,sunshineDuration,isDay};
-   }).filter(Boolean);
-   const days=dates.map((date,index)=>{
-    const precipitationHours=fusionNonNegative(at(daily.precipitation_hours,index)),leadHours=(index+.5)*24,signal=fusionDailyPrecipitation(at(daily.precipitation_sum,index),at(daily.precipitation_probability_max,index),at(daily.weather_code,index),at(daily.rain_sum,index),at(daily.showers_sum,index),at(daily.snowfall_sum,index),leadHours),direction=nativeWidgetWindDirection(at(daily.wind_direction_10m_dominant,index))??NaN;
-    return{date:String(date),code:signal.code,max:nativeWidgetTemperatureValue(at(daily.temperature_2m_max,index))??NaN,min:nativeWidgetTemperatureValue(at(daily.temperature_2m_min,index))??NaN,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,precipitationHours,probability:signal.probability,wind:nativeWidgetWindValue(at(daily.wind_speed_10m_max,index))??NaN,gust:nativeWidgetWindValue(at(daily.wind_gusts_10m_max,index))??NaN,direction:Number.isFinite(direction)?((direction%360)+360)%360:NaN,sunshineDuration:fusionNullableSunshine(at(daily.sunshine_duration,index))};
-   }).filter(day=>day.date&&[day.max,day.min].some(Number.isFinite));
-   return{...model,apiId,successful:days.length>=1,weatherBundleReady:hours.length>=12,reason:days.length?undefined:'keine verwertbaren Tagesdaten',timezone:String(payload?.timezone||'UTC'),days,hours};
+   if(!payload?.daily?.time?.length){lastError='keine Tagesdaten';continue}
+   // A retry must retain the same meteorological fields as a named batch response.
+   const result=parseForecastFusionModelPayload(payload,model,apiId,false);
+   const hours=result.hours;
+   return{...result,weatherBundleReady:hours.length>=12};
   }catch(error){lastError='Wetterquelle vorübergehend nicht verfügbar.'}
  }
  return{...model,successful:false,reason:lastError,days:[],hours:[]};
