@@ -1,3 +1,7 @@
+## MID v2026.12.29.9 · 2026-12-29 · Markante Niederschlagsformen in Wetterpiktogrammen zuverlässiger priorisieren
+
+- Exakter Zwei-Pfad-Transfer aus #1577: zentrale Rangmatrix der kanonischen Wettercodes vollständig für alle 49 bereits akzeptierten nassen WMO-Codes; 22 zuvor nicht explizit priorisierte Wet-Codes, 528 frühere Paarrelationen ohne Inversion, code 98 als nicht gesichert nass weiterhin getrennt. Keine Veränderung der Modellgewichte, Niederschlags- oder Temperaturmengen, Zeitsemantik, Quellautorität, Publisher oder amtlichen Warnungen. Fach-RED/ GREEN, 164 gezielte Tests, 2467 Unit-Tests mit 5 vorgesehenen Skips, TypeScript und nativer Pilot auf Donor; der unabhängige Rawcode-Replay änderte keinen Tagesgewinner und enthält keine seltenen neuen Codes. Kein empirischer Skillgewinn belegt. Frische vollständige native Draft-, Source-, Signer-, Installer- und Live-Gates auf der tatsächlichen .8 sind zwingend.
+
 ## MID v2026.12.29.8 · 2026-12-29 · Verlässliche Erkennung veröffentlichter MID-Versionen
 
 - Nur der lesende Promotion-Wakeup und sein bestehender Test werden korrigiert: der bisher fehlende native git-tree-v2-Identitätskontext wird aus dem SHA-gebundenen Stable-Commit, dessen kanonischem Tree und dem verifizierten Identitätsblob über den vorhandenen Reader gewonnen. Historisches ZIP-Profil bleibt eigenständig; fehlende oder inkonsistente Identität sperrt. Keine Änderung an Publisher, Scheduler, Rechten, Workflows, Daten oder Pflichtgates.

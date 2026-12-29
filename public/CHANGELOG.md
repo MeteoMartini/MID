@@ -1,3 +1,7 @@
+# MID v2026.12.29.9
+
+- Seltene, aber markante Niederschlagsformen wie Hagelschauer, Eiskörner und Gefrierphasen werden bei der Auswahl der Tages- und Stundenwettersymbole vollständig berücksichtigt, statt durch gewöhnlichen Regen verdrängt zu werden. Die Vorhersagemengen und amtlichen Warnungen bleiben unverändert.
+
 # MID v2026.12.29.8
 
 - Zuverlässigere interne Release-Überwachung: bereits erfolgreich veröffentlichte Versionen werden mit ihrer tatsächlichen nativen Identität geprüft.

@@ -1,3 +1,9 @@
+# MID v2026.12.29.9 · Markante Niederschlagsformen in Wetterpiktogrammen zuverlässiger priorisieren
+
+- Promovierte Stable 2026.12.29.8: Main=mid-stable=Tag 1862a0b7875a596e958cab21aa5b34b3c85f891c / Tree 25cf8a8b46be847c278b94f2db6595db676970ee; Katalog502933705, Source52596003288/1, Bot52597399668/1, Installer52597584633/1 und Postqual52599818063/1 SUCCESS. Native Wakeup52599818061/1 PROMOTION_OBSERVED_BACKLOG_REFRESHED; Live-Abnahme #1575/8197939815.
+- Donor #1577 Head a759a9e77cea5ddc625351920a0931d28f6fa5d2 / Tree 5e77ee30d4866413863d414125bcd1fdaa4da097; Scope/Owner #1577/8197923798. Beide Produktbasisblobs .7/.8 gleich; Donorblobs c9d2ae516d2126bb20de9be190cd8d3d5aa062cc / 92ccc463ec8935aa7ea50c73245d603c634747bc. Native Pilot52593538810/1, Intake52593538869/1 SUCCESS. LC unabhängiger Rang-/WMO-Abgleich #1577/8197171052 und /8197213354. Donor erst nach tatsächlichem Stable-Transfer schließen; #422 bleibt übergreifend offen.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, Worker-/Datenpublisher unverändert.
+
 # MID v2026.12.29.8 · Verlässliche Erkennung veröffentlichter MID-Versionen
 
 - Promovierte Stable 2026.12.29.7: Main=mid-stable 5c891855448a28d97ba4fff316917489dd83f130 / Tree f1527c308ac84ff35ce361242adeb462ab05e59f; Katalog 502876141, Source 52587544690/1, Bot 52589090514/1, Installer 52589270883/1 SUCCESS, Postqualifikation 52591580848/1 SUCCESS. Vier Originalblobs #1569 exakt übertragen; eigene Live-Abnahme separat.
