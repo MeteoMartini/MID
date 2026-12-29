@@ -62,7 +62,7 @@ for(const token of [
  'ein gemeinsames Wetterbündel',
  'const weatherRepresentative=',
  'weatherCode:Number.isFinite(weather.weatherCode)',
- 'return{...day,max:day.max+shift,min:day.min+shift}'
+ 'return{...day,max,min}'
 ])need('Verifikation',verification,token);
 const setWeather=app.indexOf('setW(fw);'),fusionEffect=app.indexOf('loadForecastFusion(');
 if(setWeather<0||fusionEffect<0||fusionEffect<setWeather)failures.push('Mehrquellen-Fusion darf die erste Best-Match-Darstellung nicht blockieren.');
