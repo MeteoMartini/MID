@@ -259,3 +259,27 @@ describe('canonical quarter-hour radar priority over previous station accumulati
   expect(source).toEqual(before);expect(anchor).toEqual(station);
  });
 });
+
+
+describe('local calendar wind direction requires a nonzero resolved vector',()=>{
+ const start=Date.UTC(2026,11,21),step=3600000;
+ const rebuild=(sample:(index:number)=>Partial<Hour>)=>{
+  const rows=Array.from({length:25},(_,i)=>hour({time:iso(start+i*step),epoch:start+i*step,timezone:'UTC',...sample(i)}));
+  return reconcileForecastDaysWithHours([{...day,date:'2026-12-21',direction:123,providerDayWindow:{startEpoch:start,endEpoch:start+24*step,aligned:false}}],rows)[0];
+ };
+ it('does not invent north when calm',()=>{
+  const result=rebuild(()=>({wind:0,direction:0}));
+  expect(result.wind).toBe(0);
+  expect(result.direction).toBeNaN();
+ });
+ it('leaves direction undefined if equal opposite flows cancel',()=>{
+  expect(rebuild(i=>({wind:10,direction:i<12?90:270})).direction).toBeNaN();
+ });
+ it('ignores a direction missing at exactly zero wind, but not during flow',()=>{
+  expect(rebuild(i=>i<12?{wind:0,direction:NaN}:{wind:10,direction:270}).direction).toBeCloseTo(270);
+  expect(rebuild(i=>i<12?{wind:10,direction:NaN}:{wind:10,direction:270}).direction).toBeNaN();
+ });
+ it('combines directions across 360 degrees',()=>{
+  expect(rebuild(i=>({wind:10,direction:i<12?350:10})).direction).toBeCloseTo(0);
+ });
+});

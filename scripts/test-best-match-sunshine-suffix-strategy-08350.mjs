@@ -40,7 +40,7 @@ for(const token of [
 ])assert.ok(fusionSource.includes(token),`Sonnenstunden-/Bündelvertrag fehlt im Frontend: ${token}`);
 assert.ok(app.includes('Best Match · geprüft und lokal nachkorrigiert'),'7-Tage-Ansicht muss Best Match als Primärprognose benennen');
 for(const token of [
- 'applyLocalTwinForecastFromReport(fusedDays,twinForecastReport,radarAnalysis)',
+ 'applyLocalTwinForecastFromReport(fusedDays,twinForecastReport,fusionHours,loc?.timezone)',
  'applyLocalTwinHours(twinLocationKey,fusionHours,fusedDays,localTwinDays,radarAnalysis)'
 ])assert.ok(app.includes(token),`Lokale Nachkorrektur muss auf der bereits geprüften Best-Match-Prognose aufsetzen: ${token}`);
 for(const token of [

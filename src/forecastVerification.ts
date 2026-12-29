@@ -71,6 +71,8 @@ export type ForecastPrediction={
 
 export type AdditionalForecastPrediction={id:string;label:string;days:Day[];family?:string;independenceGroup?:string;consensusRole?:ModelConsensusRole};
 
+type OperationalTemperatureControl={schema:'mid-twin-temperature-shift.v2';biasCorrection:boolean;max:number;min:number;minShift:number;maxShift:number};
+
 export type ForecastCapture={
  siteKey?:string;
  id:string;
@@ -79,6 +81,7 @@ export type ForecastCapture={
  leadHours:number;
  timezone?:string;
  predictedRegime?:WeatherRegime;
+ operationalTemperature?:OperationalTemperatureControl;
  predictions:ForecastPrediction[];
 };
 
@@ -233,6 +236,7 @@ export type LocalWeightedForecast={
  equalWeighted?:ForecastPrediction;
  weights:ModelWeight[];
  ready:boolean;
+ operationalTemperature?:ReturnType<typeof operationalTemperatureEvidence>;
  confidence:TwinConfidence;
  reason:string;
  explanations:string[];
@@ -695,6 +699,76 @@ function localValidationEvidence(evaluations:Evaluation[]){
  const dayRows=[...byDay.values()].map(row=>({weighted:row.weighted/row.count,best:row.best/row.count})),weightedMean=dayRows.length?dayRows.reduce((sum,row)=>sum+row.weighted,0)/dayRows.length:undefined,bestMean=dayRows.length?dayRows.reduce((sum,row)=>sum+row.best,0)/dayRows.length:undefined,improvement=weightedMean!==undefined&&bestMean!==undefined?100*(bestMean-weightedMean)/Math.max(.1,bestMean):undefined;
  return{samples:dayRows.length,cases,days:dayRows.length,improvement,weightedMean,bestMean};
 }
+export function localTemperatureShift(base:number,target:number):number{
+ const delta=target-base;
+ return Number.isFinite(base)&&Number.isFinite(target)&&Math.abs(delta)>=.05?clamp(delta,-2.5,2.5):0;
+}
+/** Historical group caps are not valid if current contributors disappeared.
+ * Do not turn two related variants or a renormalized dominant group into
+ * operational evidence. The wider diagnostic comparison remains available. */
+export function hasOperationalTemperatureContributors(predictions:ForecastPrediction[],weights:ModelWeight[]):boolean{
+ const byId=new Map(predictions.map(row=>[row.id,row])),groups=new Map<string,number>(),caps:number[]=[];
+ for(const weight of weights){
+  const prediction=byId.get(weight.id),value=weight.parameterWeights.temperature??weight.weight,cap=weight.parameterCaps.temperature??weight.maxWeight;
+  if(!prediction||!modelPredictionIsLearnable(prediction)||!isTwinVerifiedTemperaturePair(prediction.max,prediction.min)||!Number.isFinite(value)||value<=0)continue;
+  const group=stableModelIdentity(prediction).independenceGroup;
+  if(!group||!Number.isFinite(cap)||cap<=0||cap>100)return false;
+  caps.push(cap);groups.set(group,(groups.get(group)??0)+value);
+ }
+ if(groups.size<2)return false;
+ const total=[...groups.values()].reduce((sum,value)=>sum+value,0),cap=Math.max(100/groups.size,Math.min(...caps));
+ return total>0&&[...groups.values()].every(value=>100*value/total<=cap+1e-8);
+}
+function completeTemperatureDay(day:Day,hours:Hour[],timezone:string|undefined,now:number){
+ const window=twinRainDayWindow(day.date,timezone);
+ if(!window||now>=window.startMs)return undefined;
+ const rows=hours.filter(hour=>hour.epoch>=window.startMs&&hour.epoch<window.endMs).sort((a,b)=>a.epoch-b.epoch);
+ const expected=(window.endMs-window.startMs)/3600000;
+ if(!Number.isInteger(expected)||rows.length!==expected||!rows.every((hour,index)=>hour.epoch===window.startMs+index*3600000&&typeof hour.temperature==='number'&&Number.isFinite(hour.temperature)))return undefined;
+ const max=Math.max(...rows.map(hour=>hour.temperature)),min=Math.min(...rows.map(hour=>hour.temperature));
+ if(max===min)return undefined;
+ return{rows,min,max};
+}
+export function operationalTemperatureCapture(day:Day,prediction:ForecastPrediction,hours:Hour[],timezone:string|undefined,biasCorrection:boolean,now:number):OperationalTemperatureControl|undefined{
+ const profile=completeTemperatureDay(day,hours,timezone,now);
+ if(!profile)return undefined;
+ const {min,max}=profile;
+ if(!isTwinVerifiedTemperaturePair(day.max,day.min)||!isTwinVerifiedTemperaturePair(prediction.max,prediction.min))return undefined;
+ const minShift=localTemperatureShift(min,prediction.min),maxShift=localTemperatureShift(max,prediction.max);
+ if(min+minShift>=max+maxShift)return undefined;
+ return{schema:'mid-twin-temperature-shift.v2',biasCorrection,max,min,minShift,maxShift};
+}
+// A local day votes once for each changed extreme. Height and datum are part of siteKey.
+export function operationalTemperatureEvidence(evaluations:Evaluation[],regime:WeatherRegime,horizon:ForecastHorizon,biasCorrection:boolean,siteKey='',timezone?:string){
+ type Errors={base:number;gain:number;count:number};
+ const byDay={min:new Map<string,Errors>(),max:new Map<string,Errors>()};
+ if(timezone&&hasWeatherTwinTargetHeight(siteKey))for(const evaluation of evaluations){
+  const c=evaluation.capture.operationalTemperature,r=evaluation.reference;
+  if(evaluation.capture.siteKey!==siteKey||evaluation.capture.timezone!==timezone||evaluation.regime!==regime||evaluation.horizon!==horizon||
+    c?.schema!=='mid-twin-temperature-shift.v2'||c.biasCorrection!==biasCorrection||!isTwinVerifiedTemperaturePair(c.max,c.min)||!isTwinVerifiedTemperaturePair(r.max,r.min)||
+    ![c.minShift,c.maxShift].every(x=>Number.isFinite(x)&&Math.abs(x)<=2.5)||c.min>=c.max||c.min+c.minShift>=c.max+c.maxShift)continue;
+  for(const field of ['min','max'] as const){
+   const delta=field==='min'?c.minShift:c.maxShift;
+   if(Math.abs(delta)<.05)continue;
+   const row=byDay[field].get(evaluation.date)??{base:0,gain:0,count:0};
+   const error=Math.abs(c[field]-r[field]);
+   row.base+=error;row.gain+=error-Math.abs(c[field]+delta-r[field]);row.count++;
+   byDay[field].set(evaluation.date,row);
+  }
+ }
+ function score(field:'min'|'max'){
+  const days=byDay[field].size;
+  let base=0,gain=0;
+  for(const row of byDay[field].values()){
+   base+=row.base/row.count;gain+=row.gain/row.count;
+  }
+  const improvement=days?100*gain/Math.max(.1*days,base):undefined;
+  return{days,improvement,eligible:days>=6&&gain>1e-9*days};
+ }
+ const min=score('min'),max=score('max'),qualified=[min,max].filter(item=>item.eligible);
+ const days=qualified.length?Math.min(...qualified.map(item=>item.days)):Math.max(min.days,max.days);
+ return{min,max,days,eligible:qualified.length>0,improvement:qualified.length?Math.min(...qualified.map(item=>item.improvement!)):undefined};
+}
 function adaptiveWeightCap(evaluations:Evaluation[],regime:WeatherRegime,horizon:ForecastHorizon){const globalDays=new Set(evaluations.map(item=>item.date)).size,segmentDays=new Set(evaluations.filter(item=>item.regime===regime&&item.horizon===horizon).map(item=>item.date)).size,validation=localValidationEvidence(evaluations);let max=globalDays<6?48:globalDays<12?52:globalDays<18?56:globalDays<36?60:62;if(segmentDays<3)max=Math.min(max,50);else if(segmentDays<6)max=Math.min(max,54);else if(segmentDays<12)max=Math.min(max,58);if(validation.days<6)max=Math.min(max,58);else if(Number.isFinite(validation.improvement)){if(validation.improvement!>=10)max+=3;else if(validation.improvement!>=3)max+=2;else if(validation.improvement!>0)max+=1;else if(validation.improvement!<=-5)max=Math.min(max,52);else max=Math.min(max,55)}max=clamp(Math.round(max),48,65);const evidenceSamples=Math.min(globalDays,segmentDays?Math.max(segmentDays,Math.round((globalDays+segmentDays)/2)):globalDays),confidence=confidenceFromSamples(evidenceSamples);return{max,confidence,samples:evidenceSamples,segmentDays,globalDays,validationSamples:validation.samples,validationImprovement:validation.improvement}}
 function parameterWeightCap(base:number,samples:number){if(samples<3)return Math.min(base,50);if(samples<6)return Math.min(base,54);if(samples<12)return Math.min(base,58);return base}
 function distributeGroupBudget<T extends {independenceGroup:string}>(rows:T[],read:(row:T)=>number,write:(row:T,value:number)=>void,max=100){
@@ -757,7 +831,7 @@ function equalWeightedPrediction(predictions:ForecastPrediction[]):ForecastPredi
 }
 function predictionDayScore(prediction:ForecastPrediction,reference:ForecastReference){return priorityWeightedErrorScore(modelParameterErrors(prediction,reference))}
 
-export function recordForecastCapture(locationKey:string,days:Day[],ensemble:EnsembleDay[],location?:Location,hours:Hour[]=[],additional:AdditionalForecastPrediction[]=[]){if(location)locationKey=weatherTwinLocationKey(location);if(!readWeatherTwinSettings().enabled||!locationKey||!days.length)return;const now=Date.now(),slot=Math.floor(now/(3*3600000)),store=readStore(locationKey),ensembleByDate=new Map(ensemble.map(row=>[row.date,row])),historical=chosenEvaluations(store,undefined,locationKey),profile=readTwinSiteProfile(locationKey,location??{id:0,name:locationKey,latitude:0,longitude:0}),timezone=location?.timezone;let changed=false;for(const day of days.slice(0,3)){const target=dateNoon(day.date,timezone),leadHours=(target-now)/3600000;if(!Number.isFinite(leadHours)||leadHours<-12||leadHours>84)continue;const regime=predictedRegime(day,profile,hours),horizon=horizonBucket(leadHours),predictions=currentPredictions(day,ensembleByDate.get(day.date),hours);for(const source of additional){const extra=source.days.find(row=>row.date===day.date);if(extra)predictions.push({id:source.id,label:source.label,max:extra.max,min:extra.min,precipitation:Math.max(0,extra.precipitation),probability:clamp(extra.probability,0,100),gust:extra.gust,sunshineDuration:extra.sunshineDuration,weatherCode:extra.code,family:source.family,independenceGroup:source.independenceGroup,consensusRole:source.consensusRole??'derived',probabilityKind:'daily-wet-derived'})}const weights=regularizedWeights(historical,regime,horizon,day.date),settings=readWeatherTwinSettings(),biases=settings.biasCorrection?modelBiases(historical.filter(item=>item.date<day.date),regime,horizon):[],calibrations=settings.probabilityCalibration?calibrationBins(historical.filter(item=>item.date<day.date)):[],local=weightedPrediction(predictions,weights,biases,calibrations),equal=equalWeightedPrediction(predictions);if(equal)predictions.push(equal);if(local)predictions.push(local);const signature=`${day.date}:${slot}`,index=store.captures.findIndex(item=>`${item.targetDate}:${Math.floor(Date.parse(item.issuedAt)/(3*3600000))}`===signature),capture:ForecastCapture={siteKey:locationKey,id:signature,targetDate:day.date,issuedAt:new Date(now).toISOString(),leadHours,timezone,predictedRegime:regime,predictions},content=JSON.stringify({targetDate:capture.targetDate,timezone:capture.timezone,predictedRegime:capture.predictedRegime,horizon:horizonBucket(capture.leadHours),predictions:capture.predictions});if(index>=0){const existing=store.captures[index],existingContent=JSON.stringify({targetDate:existing.targetDate,timezone:existing.timezone,predictedRegime:existing.predictedRegime,horizon:horizonBucket(existing.leadHours),predictions:existing.predictions});if(existingContent!==content){store.captures[index]=capture;changed=true}}else{store.captures.push(capture);changed=true}}if(changed)saveStore(locationKey,store)}
+export function recordForecastCapture(locationKey:string,days:Day[],ensemble:EnsembleDay[],location?:Location,hours:Hour[]=[],additional:AdditionalForecastPrediction[]=[],operational?:{days:Day[];hours:Hour[]}){if(location)locationKey=weatherTwinLocationKey(location);if(!readWeatherTwinSettings().enabled||!locationKey||!days.length)return;const now=Date.now(),slot=Math.floor(now/(3*3600000)),store=readStore(locationKey),ensembleByDate=new Map(ensemble.map(row=>[row.date,row])),historical=chosenEvaluations(store,undefined,locationKey),profile=readTwinSiteProfile(locationKey,location??{id:0,name:locationKey,latitude:0,longitude:0}),timezone=location?.timezone;let changed=false;for(const day of days.slice(0,3)){const target=dateNoon(day.date,timezone),leadHours=(target-now)/3600000;if(!Number.isFinite(leadHours)||leadHours<-12||leadHours>84)continue;const regime=predictedRegime(day,profile,hours),horizon=horizonBucket(leadHours),predictions=currentPredictions(day,ensembleByDate.get(day.date),hours);for(const source of additional){const extra=source.days.find(row=>row.date===day.date);if(extra)predictions.push({id:source.id,label:source.label,max:extra.max,min:extra.min,precipitation:Math.max(0,extra.precipitation),probability:clamp(extra.probability,0,100),gust:extra.gust,sunshineDuration:extra.sunshineDuration,weatherCode:extra.code,family:source.family,independenceGroup:source.independenceGroup,consensusRole:source.consensusRole??'derived',probabilityKind:'daily-wet-derived'})}const weights=regularizedWeights(historical,regime,horizon,day.date),settings=readWeatherTwinSettings(),biases=settings.biasCorrection?modelBiases(historical.filter(item=>item.date<day.date),regime,horizon):[],calibrations=settings.probabilityCalibration?calibrationBins(historical.filter(item=>item.date<day.date)):[],local=weightedPrediction(predictions,weights,biases,calibrations),equal=equalWeightedPrediction(predictions);if(equal)predictions.push(equal);if(local)predictions.push(local);const signature=`${day.date}:${slot}`,index=store.captures.findIndex(item=>`${item.targetDate}:${Math.floor(Date.parse(item.issuedAt)/(3*3600000))}`===signature),operationalDay=operational?.days.find(row=>row.date===day.date),operationalTemperature=operationalDay&&local&&operational&&hasOperationalTemperatureContributors(predictions,weights)?operationalTemperatureCapture(operationalDay,local,operational.hours,timezone,settings.biasCorrection,now):undefined,capture:ForecastCapture={siteKey:locationKey,id:signature,targetDate:day.date,issuedAt:new Date(now).toISOString(),leadHours,timezone,predictedRegime:regime,predictions,operationalTemperature},content=JSON.stringify({targetDate:capture.targetDate,timezone:capture.timezone,predictedRegime:capture.predictedRegime,horizon:horizonBucket(capture.leadHours),predictions:capture.predictions,operationalTemperature});if(index>=0){const existing=store.captures[index];if(existing.operationalTemperature&&!operationalTemperature)continue;const existingContent=JSON.stringify({targetDate:existing.targetDate,timezone:existing.timezone,predictedRegime:existing.predictedRegime,horizon:horizonBucket(existing.leadHours),predictions:existing.predictions,operationalTemperature:existing.operationalTemperature});if(existingContent!==content){store.captures[index]=capture;changed=true}}else{store.captures.push(capture);changed=true}}if(changed)saveStore(locationKey,store)}
 
 export function referenceRows(data:any,source:string,kind:ObservationKind,quality:number){const daily=data?.daily??{},times=Array.isArray(daily.time)?daily.time:[];return times.map((date:string,index:number)=>{const row:ForecastReference={date:String(date),max:finite(daily.temperature_2m_max?.[index],NaN),min:finite(daily.temperature_2m_min?.[index],NaN),precipitation:isTwinVerifiedNonnegative(daily.precipitation_sum?.[index])?daily.precipitation_sum[index]:NaN,weatherCode:finite(daily.weather_code?.[index],NaN),gust:finite(daily.wind_gusts_10m_max?.[index],NaN),sunshineDuration:finite(daily.sunshine_duration?.[index],NaN),source,regime:'wechselhaft',quality,confidence:quality>=.8?'high':quality>=.55?'medium':'low',kind,sources:[{id:`${kind}:${source}`,label:source,kind,quality}]};row.regime=inferRegime(row);return row}).filter((row:ForecastReference)=>[row.max,row.min,row.precipitation].every(Number.isFinite))}
 function localDateOffset(days:number,timeZone?:string){return dateAtEpoch(Date.now()+days*86400000,timeZone)}
@@ -767,13 +841,13 @@ async function reanalysisReferenceRequest(location:Location,signal?:AbortSignal)
 async function referenceRequest(store:Store,location:Location,signal?:AbortSignal){const settled=await Promise.allSettled([retrospectiveBestMatchRequest(location,signal),reanalysisReferenceRequest(location,signal)]);if(signal?.aborted)throw new DOMException('Abgebrochen','AbortError');const fallback=settled[0].status==='fulfilled'?settled[0].value:[],reanalysis=settled[1].status==='fulfilled'?settled[1].value:[],local=aggregateLiveReferences(store,location.timezone);if(!fallback.length&&!reanalysis.length&&!local.length){const messages=settled.filter((row):row is PromiseRejectedResult=>row.status==='rejected').map(row=>row.reason instanceof Error?row.reason.message:String(row.reason));throw new Error(messages.join(' · ')||'Kein Rückblick verfügbar.')}const merged=new Map<string,ForecastReference>();for(const row of fallback)merged.set(row.date,row);for(const row of reanalysis){const current=merged.get(row.date);if(!current||row.quality>=current.quality)merged.set(row.date,row)}for(const row of local){const current=merged.get(row.date);if(!current||row.quality>=current.quality)merged.set(row.date,row);else merged.set(row.date,{...current,sources:uniqueSources([...current.sources,...row.sources]),source:`${current.source} + lokale Teilbeobachtung`})}return[...merged.values()].sort((a,b)=>a.date.localeCompare(b.date))}
 export async function refreshForecastReferences(locationKey:string,location:Location,signal?:AbortSignal,force=false){locationKey=weatherTwinLocationKey(location);if(!locationKey)return emptyStore();const store=readStore(locationKey),refreshKey=`${REFERENCE_REFRESH_PREFIX}${locationKey}`,last=Number(sessionStorage.getItem(refreshKey)||0);if(!force&&store.references.length&&Number.isFinite(last)&&Date.now()-last<REFERENCE_REFRESH_MS)return store;const rows=await referenceRequest(store,location,signal),byDate=new Map(store.references.map(row=>[row.date,row]));for(const row of rows){const current=byDate.get(row.date);if(!current||row.quality>=current.quality)byDate.set(row.date,row)}const nextReferences=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(-ARCHIVE_MAX_REFERENCES),changed=JSON.stringify(nextReferences)!==JSON.stringify(store.references);store.references=nextReferences;if(changed)saveStore(locationKey,store);try{sessionStorage.setItem(refreshKey,String(Date.now()))}catch{}return store}
 
-function currentWeightedForecasts(days:Day[],ensemble:EnsembleDay[],evaluations:Evaluation[],profile?:TwinSiteProfile,timeZone?:string,hours:Hour[]=[],additional:AdditionalForecastPrediction[]=[]):LocalWeightedForecast[]{const ensembleByDate=new Map(ensemble.map(row=>[row.date,row])),now=Date.now(),settings=readWeatherTwinSettings(),calibrations=settings.probabilityCalibration?calibrationBins(evaluations):[];return days.slice(0,3).map(day=>{const leadHours=(dateNoon(day.date,timeZone)-now)/3600000,horizon=horizonBucket(leadHours),regime=predictedRegime(day,profile,hours),weights=regularizedWeights(evaluations,regime,horizon),biases=settings.biasCorrection?modelBiases(evaluations,regime,horizon):[],predictions=currentPredictions(day,ensembleByDate.get(day.date),hours);for(const source of additional){const extra=source.days.find(item=>item.date===day.date);if(extra)predictions.push({id:source.id,label:source.label,max:extra.max,min:extra.min,precipitation:Math.max(0,extra.precipitation),probability:clamp(extra.probability,0,100),gust:extra.gust,sunshineDuration:extra.sunshineDuration,weatherCode:extra.code,family:source.family,independenceGroup:source.independenceGroup,consensusRole:source.consensusRole??'derived',probabilityKind:'daily-wet-derived'})}let biasEvidence:string|undefined;const prediction=weightedPrediction(predictions,weights,biases,calibrations,value=>{biasEvidence=value}),equalWeighted=equalWeightedPrediction(predictions),ready=Boolean(prediction),confidence=confidenceFromSamples(Math.max(0,...weights.map(row=>row.days))),explanations:string[]=[];if(ready){const leader=weights[0];if(leader){explanations.push(`Im Lernvergleich erhält ${leader.label} für ${weatherRegimeLabel(regime)} und +${horizon} h das höchste Diagnosegewicht.`);const validation=leader.validationSamples>=6&&Number.isFinite(leader.validationImprovement)?` · Kontrollvergleich ${leader.validationImprovement!>=0?'+':''}${Math.round(leader.validationImprovement!)} %`:' · Kontrollvergleich noch im Aufbau';explanations.push(`Adaptive Gruppenobergrenze ${Math.round(leader.maxWeight)} % · Datengrundlage ${leader.capConfidence==='high'?'hoch':leader.capConfidence==='medium'?'mittel':'vorläufig'} · ${leader.capSamples} belegte Tage${validation}.`)}if(biasEvidence)explanations.push(biasEvidence);if(calibrations.some(bin=>bin.samples>=3))explanations.push('Regenwahrscheinlichkeiten werden nur im Lernvergleich anhand der lokalen Trefferhäufigkeit kalibriert; das operative Wetterbündel bleibt erhalten.')}return{date:day.date,horizon,regime,prediction,equalWeighted,weights,ready,confidence,reason:ready?'Aus parameterspezifischer lokaler Güte, Priorität, Bias, Wetterlage und Prognosehorizont abgeleitet.':'Noch zu wenige abgeschlossene Vergleichstage für dieses Segment.',explanations}})}
+function currentWeightedForecasts(days:Day[],ensemble:EnsembleDay[],evaluations:Evaluation[],profile?:TwinSiteProfile,timeZone?:string,hours:Hour[]=[],additional:AdditionalForecastPrediction[]=[]):LocalWeightedForecast[]{const ensembleByDate=new Map(ensemble.map(row=>[row.date,row])),now=Date.now(),settings=readWeatherTwinSettings(),calibrations=settings.probabilityCalibration?calibrationBins(evaluations):[];return days.slice(0,3).map(day=>{const leadHours=(dateNoon(day.date,timeZone)-now)/3600000,horizon=horizonBucket(leadHours),regime=predictedRegime(day,profile,hours),weights=regularizedWeights(evaluations,regime,horizon),biases=settings.biasCorrection?modelBiases(evaluations,regime,horizon):[],predictions=currentPredictions(day,ensembleByDate.get(day.date),hours);for(const source of additional){const extra=source.days.find(item=>item.date===day.date);if(extra)predictions.push({id:source.id,label:source.label,max:extra.max,min:extra.min,precipitation:Math.max(0,extra.precipitation),probability:clamp(extra.probability,0,100),gust:extra.gust,sunshineDuration:extra.sunshineDuration,weatherCode:extra.code,family:source.family,independenceGroup:source.independenceGroup,consensusRole:source.consensusRole??'derived',probabilityKind:'daily-wet-derived'})}let biasEvidence:string|undefined;const prediction=weightedPrediction(predictions,weights,biases,calibrations,value=>{biasEvidence=value}),equalWeighted=equalWeightedPrediction(predictions),ready=Boolean(prediction),confidence=confidenceFromSamples(Math.max(0,...weights.map(row=>row.days))),explanations:string[]=[];if(ready){const leader=weights[0];if(leader){explanations.push(`Im Lernvergleich erhält ${leader.label} für ${weatherRegimeLabel(regime)} und +${horizon} h das höchste Diagnosegewicht.`);const validation=leader.validationSamples>=6&&Number.isFinite(leader.validationImprovement)?` · Kontrollvergleich ${leader.validationImprovement!>=0?'+':''}${Math.round(leader.validationImprovement!)} %`:' · Kontrollvergleich noch im Aufbau';explanations.push(`Adaptive Gruppenobergrenze ${Math.round(leader.maxWeight)} % · Datengrundlage ${leader.capConfidence==='high'?'hoch':leader.capConfidence==='medium'?'mittel':'vorläufig'} · ${leader.capSamples} belegte Tage${validation}.`)}if(biasEvidence)explanations.push(biasEvidence);if(calibrations.some(bin=>bin.samples>=3))explanations.push('Regenwahrscheinlichkeiten werden nur im Lernvergleich anhand der lokalen Trefferhäufigkeit kalibriert; das operative Wetterbündel bleibt erhalten.')}const operationalTemperature=operationalTemperatureEvidence(evaluations,regime,horizon,settings.biasCorrection,profile?.locationKey,timeZone);if(day.date<=dateAtEpoch(now,timeZone)||!hasOperationalTemperatureContributors(predictions,weights))operationalTemperature.eligible=false;return{date:day.date,horizon,regime,prediction,equalWeighted,weights,ready,operationalTemperature,confidence,reason:ready?'Aus parameterspezifischer lokaler Güte, Priorität, Bias, Wetterlage und Prognosehorizont abgeleitet.':'Noch zu wenige abgeschlossene Vergleichstage für dieses Segment.',explanations}})}
 
 function mainForecastStatus(currentForecasts:LocalWeightedForecast[],weightingReady:boolean,validationDays:number,weightedImprovement?:number):TwinMainForecastStatus{
- const ready=currentForecasts.filter(row=>row.ready&&row.prediction),requiredReady=Math.min(2,Math.max(1,currentForecasts.length)),totals=new Map<string,{id:string;label:string;sum:number;count:number}>();
+ const ready=currentForecasts.filter(row=>row.ready&&row.prediction&&row.operationalTemperature?.eligible),requiredReady=Math.min(2,Math.max(1,currentForecasts.length)),totals=new Map<string,{id:string;label:string;sum:number;count:number}>();
  for(const row of ready){const dayGroups=new Map<string,{label:string;weight:number}>();for(const weight of row.weights){if(!modelPredictionIsLearnable({id:weight.id})||!Number.isFinite(weight.weight)||weight.weight<=0)continue;const group=weight.independenceGroup||stableModelIdentity({id:weight.id}).independenceGroup,current=dayGroups.get(group)??{label:weight.label,weight:0};current.weight+=weight.weight;if(weight.weight>current.weight/2)current.label=weight.label;dayGroups.set(group,current)}for(const[group,day]of dayGroups){const current=totals.get(group)??{id:group,label:day.label,sum:0,count:0};current.sum+=day.weight;current.count++;totals.set(group,current)}}
  const models=[...totals.values()].map(row=>({id:row.id,label:row.label,weight:row.sum/Math.max(1,row.count)})).sort((a,b)=>b.weight-a.weight),dominantModel=models[0],modelCount=models.length,improvement=Number.isFinite(weightedImprovement)?Number(weightedImprovement):undefined,validated=validationDays>=6&&Number.isFinite(improvement)&&Number(improvement)>=0,eligible=weightingReady&&ready.length>=requiredReady&&modelCount>=2&&validated,confidence:TwinConfidence=validationDays>=18&&Number(improvement)>=3?'high':validationDays>=6?'medium':'low';
- let reason='';if(!weightingReady)reason='Mindestens fünf abgeschlossene Vergleichstage und zwei unabhängige Modellgruppen sind erforderlich.';else if(ready.length<requiredReady)reason='Für mindestens zwei der nächsten drei Tage fehlt noch eine belastbare lokal gewichtete Prognose.';else if(modelCount<2)reason='Der aktuelle Modellmix enthält noch nicht mindestens zwei unabhängige Modellgruppen.';else if(validationDays<6)reason=`Noch ${Math.max(0,6-validationDays)} abgeschlossene Kontrolltage bis zur Freigabe gegen Best Match.`;else if(!Number.isFinite(improvement))reason='Der Kontrollvergleich mit Best Match ist noch nicht vollständig berechenbar.';else if(Number(improvement)<0)reason=`MID liegt im Kontrollvergleich derzeit ${Math.round(Math.abs(Number(improvement)))} % hinter Best Match.`;else reason=`Bisheriger gepaarter Kontrollvergleich mit Best Match: ${validationDays} Tage, ${Number(improvement)>=0?'+':''}${Math.round(Number(improvement))} % (kein statistischer Gleichwertigkeitsnachweis).`;
+ let reason='';if(!weightingReady)reason='Mindestens fünf abgeschlossene Vergleichstage und zwei unabhängige Modellgruppen sind erforderlich.';else if(ready.length<requiredReady)reason='Für die nächsten vollständigen Tage fehlen noch getrennte Kontrollbelege der tatsächlichen Temperaturkorrektur gegen die operative Basis (Höhenlage, Wetterlage und Horizont).';else if(modelCount<2)reason='Der aktuelle Modellmix enthält noch nicht mindestens zwei unabhängige Modellgruppen.';else if(validationDays<6)reason=`Noch ${Math.max(0,6-validationDays)} abgeschlossene Temperatur-Kontrolltage im passenden Segment.`;else if(!Number.isFinite(improvement))reason='Der Temperatur-Kontrollvergleich gegen die operative Basis ist noch nicht vollständig berechenbar.';else if(Number(improvement)<0)reason=`MID liegt im Kontrollvergleich derzeit ${Math.round(Math.abs(Number(improvement)))} % hinter Best Match.`;else reason=`Gepaarter Temperatur-Kontrollvergleich gegen die operative Basis: ${validationDays} Tage, ${Number(improvement)>=0?'+':''}${Math.round(Number(improvement))} % (kein statistischer Gleichwertigkeitsnachweis).`;
  const sourceLabel=dominantModel?`Best-Match-Nachkorrektur · Diagnose-Schwerpunkt ${dominantModel.label} ${Math.round(dominantModel.weight)} %`:'Best-Match-Nachkorrektur';return{eligible,confidence,readyDays:ready.length,modelCount,validationDays,improvement,dominantModel,sourceLabel,reason}
 }
 function healthReport(store:Store,evaluations:Evaluation[],currentForecasts:LocalWeightedForecast[],timeZone?:string){
@@ -799,45 +873,77 @@ export function buildForecastVerificationReport(locationKey:string,days:Day[]=[]
  segments.sort((a,b)=>b.days-a.days||a.horizon-b.horizon);
  const reviews:ForecastDayReview[]=evaluations.slice(0,50).map(evaluation=>{const winner=[...evaluation.capture.predictions].sort((a,b)=>predictionDayScore(a,evaluation.reference)-predictionDayScore(b,evaluation.reference))[0];return{date:evaluation.date,issuedAt:evaluation.capture.issuedAt,leadHours:evaluation.capture.leadHours,horizon:evaluation.horizon,regime:evaluation.regime,reference:evaluation.reference,bestMatch:evaluation.capture.predictions.find(row=>row.id==='best_match'),equalWeighted:evaluation.capture.predictions.find(row=>row.id==='equal_weighted'),localWeighted:evaluation.capture.predictions.find(row=>row.id==='mid_local_weighted'),winner:winner?raw.find(score=>score.id===winner.id):undefined}}),bestMatch=raw.find(row=>row.id==='best_match'),equal=raw.find(row=>row.id==='equal_weighted'),siteProfile=readTwinSiteProfile(locationKey,location??{id:0,name:locationKey,latitude:0,longitude:0}),currentForecasts=currentWeightedForecasts(days,ensemble,evaluations,siteProfile,location?.timezone,hours,additional),parameterLeaders:Partial<Record<ForecastParameter,ForecastModelScore>>={};
  for(const parameter of['temperature','precipitation','probability','gust','sunshine'] as ForecastParameter[]){parameterLeaders[parameter]=raw.filter(row=>modelPredictionIsLearnable({id:row.id})&&(row.parameterMetrics[parameter]?.samples??0)>=2).sort((a,b)=>(a.parameterMetrics[parameter]?.score??Infinity)-(b.parameterMetrics[parameter]?.score??Infinity))[0]}
- const biases=REGIMES.flatMap(regime=>HORIZONS.flatMap(horizon=>modelBiases(evaluations,regime,horizon))).filter(row=>row.samples>=2).sort((a,b)=>b.samples-a.samples).slice(0,30),calibrations=calibrationBins(evaluations),health=healthReport(store,evaluations,currentForecasts,location?.timezone),weightingReady=hasWeatherTwinTargetHeight(locationKey)&&uniqueDays>=5&&new Set(eligible.filter(row=>modelPredictionIsLearnable({id:row.id})).map(row=>stableModelIdentity({id:row.id}).independenceGroup)).size>=2,validation=localValidationEvidence(evaluations),weightedImprovement=validation.improvement,weightedValidationDays=validation.days,mainForecast=mainForecastStatus(currentForecasts,weightingReady,weightedValidationDays,weightedImprovement);
+ const biases=REGIMES.flatMap(regime=>HORIZONS.flatMap(horizon=>modelBiases(evaluations,regime,horizon))).filter(row=>row.samples>=2).sort((a,b)=>b.samples-a.samples).slice(0,30),calibrations=calibrationBins(evaluations),health=healthReport(store,evaluations,currentForecasts,location?.timezone),weightingReady=hasWeatherTwinTargetHeight(locationKey)&&uniqueDays>=5&&new Set(eligible.filter(row=>modelPredictionIsLearnable({id:row.id})).map(row=>stableModelIdentity({id:row.id}).independenceGroup)).size>=2,validation=localValidationEvidence(evaluations),weightedImprovement=validation.improvement,weightedValidationDays=validation.days,operationalReady=currentForecasts.filter(row=>row.ready&&row.prediction&&row.operationalTemperature?.eligible),operationalDays=operationalReady.length?Math.min(...operationalReady.map(row=>row.operationalTemperature!.days)):0,operationalGain=operationalReady.length?Math.min(...operationalReady.map(row=>row.operationalTemperature!.improvement!)):undefined,mainForecast=mainForecastStatus(currentForecasts,weightingReady,operationalDays,operationalGain);
  if(!hasWeatherTwinTargetHeight(locationKey))mainForecast.reason='Für eine lokale Anpassung fehlen an Koordinaten und bekannte Zielhöhe gebundene Lernbelege. Ältere Archive bleiben erhalten.';
  return{days:uniqueDays,samples:evaluations.length,models:raw,segments,reviews,bestModel:uniqueDays>=5?eligible.find(row=>modelPredictionIsLearnable({id:row.id})):undefined,rainBrier:bestMatch?.brier,temperatureMae:bestMatch?.temperatureMae,weightingReady,weightedScore:validation.weightedMean,equalWeightedScore:equal?.score,bestMatchScore:validation.bestMean,weightedImprovement,weightedValidationDays,weightedValidationCases:validation.cases,mainForecastStatus:mainForecast,currentForecasts,parameterLeaders,calibrations,biases,siteProfile,health,archiveUpdatedAt:store.updatedAt}
 }
 
 
-export function applyLocalTwinForecastFromReport(days:Day[],report:ForecastVerificationReport,_radar?:RadarNowcast|null){
+export function applyLocalTwinForecastFromReport(days:Day[],report:ForecastVerificationReport,hours:Hour[],timezone:string|undefined){
  const settings=readWeatherTwinSettings();if(!settings.enabled||!settings.useAsMainForecast||!report.mainForecastStatus.eligible)return days;
  const byDate=new Map(report.currentForecasts.map(row=>[row.date,row]));let changed=false;
  const result=days.map(day=>{
-  const row=byDate.get(day.date);if(!row?.ready||!row.prediction)return day;
-  const prediction=row.prediction,max=day.max+clamp(prediction.max-day.max,-2.5,2.5),min=day.min+clamp(prediction.min-day.min,-2.5,2.5),gust=Number.isFinite(prediction.gust)?Math.max(day.wind,day.gust+clamp(Number(prediction.gust)-day.gust,-8,8)):day.gust;
-  if(Math.abs(max-day.max)<.05&&Math.abs(min-day.min)<.05&&Math.abs(gust-day.gust)<.05)return day;
+  const row=byDate.get(day.date);if(!row?.ready||!row.prediction||!row.operationalTemperature?.eligible)return day;
+  const control=operationalTemperatureCapture(day,row.prediction,hours,timezone,settings.biasCorrection,Date.now());
+  if(!control)return day;
+  const low=row.operationalTemperature.min?.eligible?control.minShift:0;
+  const high=row.operationalTemperature.max?.eligible?control.maxShift:0;
+  if(!low&&!high)return day;
+  const min=control.min+low,max=control.max+high;
+  if(min>=max)return day;
   changed=true;
-  // Best Match bleibt auch bei aktivem Wetterzwilling das vollständige Wetterbündel:
-  // Niederschlag, Wahrscheinlichkeit, Wettercode und Sonnenschein werden weder
-  // aus einem anderen Modell übernommen noch über mehrere Modelle gemischt.
-  // Der lokale Lernkreis darf ausschließlich belegte thermische und Wind-Biases
-  // begrenzt nachkorrigieren; Radar-/Blitz-Nowcasting erfolgt anschließend stündlich.
-  return{...day,max,min,gust,weatherSourceId:day.weatherSourceId,weatherSourceLabel:day.weatherSourceLabel};
+  return{...day,max,min};
  });
  return changed?result:days;
 }
-export function applyLocalTwinForecast(locationKey:string,days:Day[],ensemble:EnsembleDay[],radar?:RadarNowcast|null,location?:Location){const settings=readWeatherTwinSettings();if(!settings.enabled||!settings.useAsMainForecast)return days;const report=buildForecastVerificationReport(locationKey,days,ensemble,location);return applyLocalTwinForecastFromReport(days,report,radar)}
 export function applyLocalTwinHours(locationKey:string,hours:Hour[],rawDays:Day[],adjustedDays:Day[],_radar?:RadarNowcast|null){
  const settings=readWeatherTwinSettings();if(!locationKey||!settings.enabled||!settings.useAsMainForecast)return hours;
  const now=Date.now(),hasTwinAdjustment=adjustedDays!==rawDays,rawByDate=new Map(rawDays.map(day=>[day.date,day])),adjustedByDate=new Map(adjustedDays.map(day=>[day.date,day]));
+ if(!hasTwinAdjustment)return hours;
+ // Interpolate between real consecutive extrema, never back to the same
+ // morning. At an unqualified boundary the adjacent hour has zero offset.
+ const timeline:{hour:Hour;day:Day;anchor?:number}[]=[];
+ for(const [date,adjusted] of adjustedByDate){
+  const raw=rawByDate.get(date);
+  if(!raw||raw===adjusted)continue;
+  const profile=completeTemperatureDay(raw,hours,hours.find(h=>h.time.slice(0,10)===date)?.timezone,now);
+  if(!profile)continue;
+  const {min,max,rows}=profile;
+  const low=adjusted.min-min,high=adjusted.max-max;
+  if(adjusted.min>=adjusted.max||![low,high].every(n=>Number.isFinite(n)&&Math.abs(n)<=2.5+1e-9))continue;
+  for(const hour of rows){
+   const anchor=hour.temperature===min?low:hour.temperature===max?high:undefined;
+   timeline.push({hour,day:adjusted,anchor});
+  }
+ }
+ if(!timeline.length)return hours;
+ timeline.sort((a,b)=>a.hour.epoch-b.hour.epoch);
+ const targets=new Map<Hour,number>();
+ const step=3600000;
+ let start=timeline[0].hour.epoch-step,offset=0,first=0;
+ for(let i=0;i<timeline.length;i++){
+  const {hour,anchor}=timeline[i];
+  const boundary=timeline[i+1]?.hour.epoch!==hour.epoch+step;
+  if(anchor===undefined&&!boundary)continue;
+  const end=hour.epoch+(anchor===undefined?step:0);
+  for(let j=first;j<=i;j++){
+   const {hour:h,day}=timeline[j];
+   const fraction=(h.epoch-start)/(end-start);
+   const shift=timeline[j].anchor??(offset+((anchor??0)-offset)*fraction);
+   targets.set(h,clamp(h.temperature+shift,day.min,day.max));
+  }
+  first=i+1;
+  offset=boundary?0:anchor!;
+  start=boundary&&timeline[first]?timeline[first].hour.epoch-step:end;
+ }
  let changed=false;
- const locallyAdjusted=hasTwinAdjustment?hours.map(hour=>{
-  if(!Number.isFinite(hour.epoch)||hour.epoch<=now)return hour;const date=hour.time.slice(0,10),raw=rawByDate.get(date),adjusted=adjustedByDate.get(date);if(!raw||!adjusted)return hour;
-  const temperatureShift=((adjusted.max-raw.max)+(adjusted.min-raw.min))/2,gustScale=Number.isFinite(raw.gust)&&raw.gust>1&&Number.isFinite(adjusted.gust)&&adjusted.gust>=0?clamp(adjusted.gust/raw.gust,.65,1.5):1;
-  // Der Wetterzwilling korrigiert ausschließlich lokal belegte Temperatur- und
-  // Wind-Biases und verschiebt keine Regenwahrscheinlichkeit über den gesamten Tag.
-  // Die Niederschlagsassimilation erfolgt anschließend zentral über
-  // denselben radar-/modellbasierten Blend wie in der operativen Hauptprognose.
-  const thermal=adjustForecastTemperature(hour,hour.temperature+temperatureShift),scaledGust=Number.isFinite(hour.gust)?hour.gust*gustScale:hour.gust,gust=Number.isFinite(scaledGust)&&Number.isFinite(hour.wind)?Math.max(hour.wind,scaledGust):scaledGust;
-  if(thermal===hour&&Object.is(gust,hour.gust))return hour;
-  changed=true;return{...thermal,gust};
- }):hours;
+ const locallyAdjusted=hours.map(hour=>{
+  const target=targets.get(hour);
+  if(target===undefined)return hour;
+  const thermal=adjustForecastTemperature(hour,target);
+  if(thermal===hour)return hour;
+  changed=true;return thermal;
+ });
  // Radar-/Konvektiv-Nowcast wird nicht mehr innerhalb des Wetterzwillings
  // ein zweites Mal angewendet. Alle operativen Stundenpfade laufen anschließend
  // durch finalizeForecastHours(); der Schalter steuert nur, ob Radarbeobachtungen

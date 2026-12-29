@@ -943,6 +943,20 @@ function dailyWeatherCodeFromHours(hours:Hour[]){
  if(!Number.isFinite(meanCloud))return 3;if(meanCloud<6.25)return 0;if(meanCloud<43.75)return 1;if(meanCloud<81.25)return 2;return 3;
 }
 
+// Calm hours have a zero vector even without a direction. A missing direction
+// during nonzero flow makes the direction of the full-day vector unknown.
+function calendarWindDirection(hours:Hour[]):number{
+ let x=0,y=0,total=0;
+ for(const {wind,direction} of hours){
+  if(!Number.isFinite(wind)||wind<0)return NaN;
+  if(wind===0)continue;
+  if(!Number.isFinite(direction)||direction<0||direction>360)return NaN;
+  const radians=direction*Math.PI/180;
+  x+=wind*Math.cos(radians);y+=wind*Math.sin(radians);total+=wind;
+ }
+ // Reject the zero resultant, including floating-point residue of opposite flows.
+ return total>0&&Math.hypot(x,y)>total*1e-12?(Math.atan2(y,x)*180/Math.PI+360)%360:NaN;
+}
 export function reconcileForecastDaysWithHours(days:Day[],hours:Hour[]){
  if(days.length===0||hours.length===0)return days;
  const now=Date.now(),timezone=hours.find(hour=>hour.timezone)?.timezone||'UTC',displayHours=precipitationPresentationHours(hours),hoursByDate=new Map<string,Hour[]>();
@@ -972,7 +986,7 @@ export function reconcileForecastDaysWithHours(days:Day[],hours:Hour[]){
   const rebuild=day.providerDayWindow?.aligned===false&&completeCoverage;
   const finiteMax=(field:'wind'|'gust'|'uvIndex')=>relevant.every(hour=>Number.isFinite(hour[field]))?Math.max(...relevant.map(hour=>hour[field])):NaN;
   const wind=rebuild?finiteMax('wind'):day.wind,gust=rebuild?finiteMax('gust'):day.gust,uvMax=rebuild?finiteMax('uvIndex'):day.uvMax;
-  const direction=rebuild?Math.atan2(relevant.reduce((sum,h)=>sum+Math.sin(h.direction*Math.PI/180)*h.wind,0),relevant.reduce((sum,h)=>sum+Math.cos(h.direction*Math.PI/180)*h.wind,0))*180/Math.PI:day.direction;
+  const direction=rebuild?calendarWindDirection(relevant):day.direction;
   const precipitationHours=rebuild?relevant.filter(hour=>hour.precipitation>=.1).length:day.precipitationHours;
   const reference=day.sunshineDurationMeta?day.sunshineDurationMeta.dailyReferenceSeconds:day.sunshineDuration;
   const daylightSeconds=day.sunshineDurationMeta?.daylightSeconds??daylightSecondsFromLocalTimes(day.sunrise,day.sunset);
@@ -984,9 +998,9 @@ export function reconcileForecastDaysWithHours(days:Day[],hours:Hour[]){
   const finalPrecipitation=signal?.precipitation??precipitation,finalRain=rain===undefined?undefined:signal?.rain??rain,finalShowers=showers===undefined?undefined:signal?.showers??showers,finalSnowfall=snowfall===undefined?undefined:signal?.snowfall??snowfall,finalProbability=probabilityAvailable?signal?.probability??probability:probability,finalCode=signal?.code??code;
   const source=completeCoverage?relevant.find(hour=>hour.weatherSourceId):undefined;
   const sameOptionalAmount=(left:number|undefined,right:number|undefined)=>left===right||left!==undefined&&right!==undefined&&Number.isFinite(left)&&Number.isFinite(right)&&Math.abs(left-right)<.01;
-  const rebuiltFieldsUnchanged=!rebuild||wind===day.wind&&gust===day.gust&&((direction+360)%360)===day.direction&&uvMax===day.uvMax&&precipitationHours===day.precipitationHours;
+  const rebuiltFieldsUnchanged=!rebuild||wind===day.wind&&gust===day.gust&&Object.is(direction,day.direction)&&uvMax===day.uvMax&&precipitationHours===day.precipitationHours;
   if(rebuiltFieldsUnchanged&&(day.precipitationAvailable!==false)===precipitationAvailable&&(day.probabilityAvailable!==false&&Number.isFinite(day.probability))===probabilityAvailable&&Math.abs(max-day.max)<.05&&Math.abs(min-day.min)<.05&&Math.abs(finalPrecipitation-day.precipitation)<.01&&sameOptionalAmount(finalRain,day.rain)&&sameOptionalAmount(finalShowers,day.showers)&&sameOptionalAmount(finalSnowfall,day.snowfall)&&Math.abs(finalProbability-day.probability)<.5&&finalCode===day.code&&sunshineDuration===day.sunshineDuration&&JSON.stringify(sunshineDurationMeta)===JSON.stringify(day.sunshineDurationMeta))return day;
-  changed=true;return{...day,max,min,wind,gust,direction:rebuild?(direction+360)%360:direction,uvMax,precipitationHours,providerDayWindow:rebuild?{...day.providerDayWindow!,calendarRebuilt:true}:day.providerDayWindow,precipitation:finalPrecipitation,precipitationAvailable,rain:finalRain,showers:finalShowers,snowfall:finalSnowfall,probability:finalProbability,probabilityAvailable,code:finalCode,sunshineDuration,sunshineDurationMeta,weatherSourceId:source?.weatherSourceId??day.weatherSourceId,weatherSourceLabel:source?.weatherSourceLabel??day.weatherSourceLabel};
+  changed=true;return{...day,max,min,wind,gust,direction,uvMax,precipitationHours,providerDayWindow:rebuild?{...day.providerDayWindow!,calendarRebuilt:true}:day.providerDayWindow,precipitation:finalPrecipitation,precipitationAvailable,rain:finalRain,showers:finalShowers,snowfall:finalSnowfall,probability:finalProbability,probabilityAvailable,code:finalCode,sunshineDuration,sunshineDurationMeta,weatherSourceId:source?.weatherSourceId??day.weatherSourceId,weatherSourceLabel:source?.weatherSourceLabel??day.weatherSourceLabel};
  });
  return changed?result:days;
 }

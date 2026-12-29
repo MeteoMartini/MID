@@ -25,8 +25,9 @@ need(panel,'stationDistanceKm(station?.distance)','Räumliche Umfeldanalyse zeig
 if(panel.includes('formatDecimal(Number(station!.distance)'))failures.push('Rohe Stationsdistanz wird weiterhin direkt als Kilometer ausgegeben.');
 need(panel,'Keine belastbare Echozugrichtung verfügbar','Unbelastbare 0°-Zugrichtung wird nicht abgefangen.');
 need(panel,'radarQualityLabel','Qualitätsstufen der Umfeldanalyse sind nicht deutsch lokalisiert.');
-need(panel,'applyLocalTwinForecast(locationKey,days,ensemble,radar,location)','Aktive lokale Prognose nutzt das Standortprofil nicht.');
-need(panel,'applyLocalTwinHours(locationKey,hours,days,activeDays,radar)','Entscheidungsempfehlungen nutzen nicht die aktive Stundenprognose.');
+need(app,'displayHours={displayHours}','Das Rückblickmodul muss kanonische Stunden statt einer eigenen Korrektur erhalten.');
+need(panel,'activeHours=displayHours??hours','Entscheidungsempfehlungen nutzen nicht die aktive Stundenprognose.');
+if(panel.includes('applyLocalTwinHours('))failures.push('Das Rückblickmodul darf keine zweite Nachkorrektur vornehmen.');
 need(app,'ensembleRequested||weatherTwinSettings.enabled','Ensemblemodelle werden bei aktiviertem Wetterzwilling nicht im Hintergrund geladen.');
 need(app,'refreshForecastReferences(key,loc,controller.signal)','Rückblicksreferenzen werden ohne geöffnetes Modul nicht aktualisiert.');
 need(app,'hazards(displayHours','Hazards verwenden nicht die aktiv angepasste Stundenprognose.');

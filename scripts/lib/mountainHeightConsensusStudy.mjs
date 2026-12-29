@@ -185,8 +185,8 @@ const holdoutSites=[
  {station:14812,latitude:47.20889,longitude:11.46222,elevation:2251},
  {station:17320,latitude:46.91278,longitude:10.86167,elevation:3437}
 ],holdoutStart=Date.parse('2026-12-01T00:00:00Z'),holdoutHours=216;
-export function evaluateAlpineAnchoredHoldout({observations,forecasts}){
- const rowModels=['best_match','icon_d2','meteoswiss_icon_ch2','italia_meteo_arpae_icon_2i'],rows=[];
+function alpinePairs({observations,forecasts},rowModels,allowMissing=false){
+ const rows=[];
  if(!Array.isArray(forecasts)||forecasts.length!==holdoutSites.length||observations?.features?.length!==holdoutSites.length||
  !Array.isArray(observations.timestamps)||observations.timestamps.length!==holdoutHours||
  !observations.timestamps.every((time,j)=>typeof time==='string'&&Date.parse(time)===holdoutStart+j*HOUR))throw Error('Invalid alpine holdout observation axis');
@@ -204,11 +204,16 @@ export function evaluateAlpineAnchoredHoldout({observations,forecasts}){
    for(let j=0;j<holdoutHours;j++){
     const observed=measured.data[j],models=arrays.map(a=>a[j]);
     // Fail closed on completeness for this fixed benchmark; never select a favorable subset.
-    if(flags.data[j]!==10||![observed,...models].every(num)||(parameter==='ffx'&&[observed,...models].some(v=>v<0)))throw Error('Invalid or incomplete alpine holdout pair');
+    if(flags.data[j]!==10||!num(observed)||!num(models[0])||models.some(v=>!num(v)&&!(allowMissing&&v===null))||
+       (parameter==='ffx'&&[observed,...models].some(v=>num(v)&&v<0)))throw Error('Invalid or incomplete alpine holdout pair');
     rows.push({station:site.station,epoch:holdoutStart+j*HOUR,parameter,observed,models});
    }
   }
  }
+ return rows;
+}
+export function evaluateAlpineAnchoredHoldout(input){
+ const rows=alpinePairs(input,['best_match','icon_d2','meteoswiss_icon_ch2','italia_meteo_arpae_icon_2i']);
  const pairedCsv=rows.map(r=>[r.station,r.parameter,(r.epoch-holdoutStart)/HOUR,r.observed,...r.models].join(',')).join('\n')+'\n';
  return {...scoreAnchored(rows,holdoutSites.map(s=>s.station)),pairedCsv};
 }
@@ -216,7 +221,31 @@ export function evaluateAlpineAnchoredHoldout({observations,forecasts}){
 // Public Forecast API multi-model responses are stitched and give a single
 // response-grid coordinate, not per-model raster/run metadata. Explicitly
 // separate this exploratory adapter from independentRows (exact-run path).
-const scenarioModels=['icon_d2','meteoswiss_icon_ch2','italia_meteo_arpae_icon_2i'];
+const regionalModels=['geosphere_claef_austria','chmi_aladin_central_europe_2km','meteoswiss_icon_ch1','meteofrance_arome_france_hd'];
+const scenarioModels=['icon_d2','chmi_aladin_cz_1km',...regionalModels,'meteoswiss_icon_ch2','italia_meteo_arpae_icon_2i'];
+// Prefer the finer sibling only where the complete bundle is present.
+// Reject out-of-grid points even if a response carries an unexpected suffix.
+// Tangent spherical Lambert grid, Open-Meteo ChmiDomain.aladin_central_europe_2km.
+function aladinProjection(lat,lon){
+ const rad=Math.PI/180,phi=46.244*rad,n=Math.sin(phi),theta=n*(lon-17)*rad;
+ const rho=6371229*Math.cos(phi)/n*(Math.tan(Math.PI/4+phi/2)/Math.tan(Math.PI/4+lat*rad/2))**n;
+ return [rho*Math.sin(theta),-rho*Math.cos(theta)];
+}
+const [originX,originY]=aladinProjection(38.599,1.334);
+function regionalPoint(id,p){
+ const {latitude:lat,longitude:lon}=p;
+ if(id==='geosphere_claef_austria')return lat>=claefGrid.south&&lat<=claefGrid.north&&lon>=claefGrid.west&&lon<=claefGrid.east;
+ if(id==='chmi_aladin_central_europe_2km'){
+  const [x,y]=aladinProjection(lat,lon);
+  return x>=originX&&x<=originX+1052*2325&&y>=originY&&y<=originY+836*2325;
+ }
+ if(id==='chmi_aladin_cz_1km')return lat>=48.5&&lat<=51.098&&lon>=12&&lon<=18.995;
+ return true;
+}
+function addScenario(rows,candidate){
+ const group=stableModelIdentity(candidate).independenceGroup;
+ if(!rows.some(row=>stableModelIdentity(row).independenceGroup===group))rows.push(candidate);
+}
 const scenarioUnits={temperature_2m:'°C',dew_point_2m:'°C',relative_humidity_2m:'%',wet_bulb_temperature_2m:'°C',wind_speed_10m:'kn',wind_gusts_10m:'kn',wind_direction_10m:'°'};
 export function mountainStitchedModelScenarios({payload,points}){
  if(!Array.isArray(payload)||!Array.isArray(points)||!points.length||payload.length!==points.length||
@@ -231,15 +260,15 @@ export function mountainStitchedModelScenarios({payload,points}){
    const key=field+'_'+id,values=row.hourly[key];
    return [field,row.hourly_units[key]===unit&&Array.isArray(values)&&values.length===axis.length?values:null];
   }));
-  const byModel=scenarioModels.map(id=>({id,fields:series(id)}));
+  const byModel=scenarioModels.filter(id=>regionalPoint(id,point)).map(id=>({id,fields:series(id)}));
   return {point,responseGrid:{latitude:row.latitude,longitude:row.longitude},kind:'unbound-stitched-model-scenarios',operationallyQualified:false,
    hours:axis.map((t,j)=>{
     const thermal=[],wind=[];
     for(const {id,fields} of byModel){
      const at=key=>fields[key]?.[j],temperatureC=at('temperature_2m'),dewPointC=at('dew_point_2m'),humidity=at('relative_humidity_2m'),wetBulb=at('wet_bulb_temperature_2m'),
       windKt=at('wind_speed_10m'),gustKt=at('wind_gusts_10m'),direction=at('wind_direction_10m');
-     if([temperatureC,dewPointC,humidity,wetBulb].every(num)&&humidity>=0&&humidity<=100&&dewPointC<=wetBulb&&wetBulb<=temperatureC)thermal.push({id,temperatureC});
-     if([windKt,gustKt,direction].every(num)&&windKt>=0&&gustKt>=windKt&&direction>=0&&direction<=360)wind.push({id,gustKt});
+     if([temperatureC,dewPointC,humidity,wetBulb].every(num)&&humidity>=0&&humidity<=100&&dewPointC<=wetBulb&&wetBulb<=temperatureC)addScenario(thermal,{id,temperatureC});
+     if([windKt,gustKt,direction].every(num)&&windKt>=0&&gustKt>=windKt&&direction>=0&&direction<=360)addScenario(wind,{id,gustKt});
     }
     return {validAt:t+':00Z',
      thermal:thermal.length>=2?{rangeC:[Math.min(...thermal.map(v=>v.temperatureC)),Math.max(...thermal.map(v=>v.temperatureC))],sources:thermal.map(v=>v.id)}:null,
@@ -413,4 +442,59 @@ export function evaluateNativeClaefTerrainSensitivity({control,observations,orog
   terrain:terrain.map((t,i)=>({station:meta[i].id,...t})),
   holdReasons:['historical-availability-not-proved','single-run-not-regime-validation','vertical-datum-not-qualified',
    ...(!counts.tl.qualified||!counts.ffx.qualified?['quality-controlled-pairs-missing']:[])]};
+}
+
+// Retrospective comparison, not live learning. For day D select on the three
+// complete UTC days [D-5,D-2), separately at each station. Never rank gusts.
+export function evaluateAlpineRegionalReplay(input){
+ const ids=['best_match',...regionalModels],rows=alpinePairs(input,ids,true);
+ const fields={};
+ for(const parameter of ['tl','ffx']){
+  const paired=rows.filter(r=>r.parameter===parameter);
+  fields[parameter]=Object.fromEntries(ids.map((id,i)=>{
+   const predict=values=>values[i];
+   if(!paired.every(r=>num(predict(r.models))))return [id,null];
+   const metrics=scorePairs(paired,predict);
+   if(parameter==='ffx')metrics.extremes=thresholdScores(paired,predict,20);
+   return [id,metrics];
+  }));
+ }
+ const choices=[],scored=[];
+ for(const {station,elevation} of holdoutSites){
+  const series=rows.filter(r=>r.station===station&&r.parameter==='tl');
+  for(let start=120;start<series.length;start+=24){
+   const history=series.slice(start-120,start-48),target=series.slice(start,start+24);
+   const ranked=ids.map((id,i)=>{
+    const complete=history.every(r=>num(r.models[i]));
+    return {id,i,mae:complete?scorePairs(history,v=>v[i]).mae:Infinity};
+   }).sort((a,b)=>a.mae-b.mae);
+   const index=ranked[0].mae<ranked[1].mae&&target.every(r=>num(r.models[ranked[0].i]))?ranked[0].i:0;
+   choices.push({station,elevation,day:new Date(target[0].epoch).toISOString().slice(0,10),model:ids[index]});
+   for(const r of target)scored.push({station,observed:r.observed,models:[r.models[0],r.models[index]]});
+  }
+ }
+ const compare=sample=>({baseline:scorePairs(sample,v=>v[0]),adaptive:scorePairs(sample,v=>v[1])});
+ const byStation=holdoutSites.map(({station,elevation})=>({station,elevation,...compare(scored.filter(r=>r.station===station))}));
+ return {operationallyQualified:false,fields,choices,temperature:{...compare(scored),byStation}};
+}
+
+// Compare the native grid beside the height-specific ranges. Without grid
+// orography and an internal clock it must never change those ranges or weights.
+export function compareHungaroMetGrid({payload,points,native}){
+ const scenarios=mountainStitchedModelScenarios({payload,points});
+ const time=Date.parse(native?.validAt),lead=(time-Date.parse(native?.run))/HOUR;
+ if(native?.model!=='hungaromet_arome'||native.operationallyQualified!==false||native.timeSource!=='filename'||
+    !Number.isInteger(lead)||lead<0||lead>48||time%HOUR!==0||!Array.isArray(native.samples))throw Error('Invalid HungaroMet evidence');
+ return scenarios.map(({point,hours})=>{
+  const matches=native.samples.filter(s=>s.latitude===point.latitude&&s.longitude===point.longitude);
+  const hour=hours.find(h=>Date.parse(h.validAt)===time);
+  if(matches.length!==1||!hour)throw Error('Unmatched HungaroMet point/time');
+  const s=matches[0];
+  if(s.gridLatitude!==Math.round(point.latitude*40)/40||s.gridLongitude!==Math.round(point.longitude*40)/40||
+     s.gridLatitude<44.9||s.gridLatitude>49.5||s.gridLongitude<14.3||s.gridLongitude>24.3)throw Error('Invalid HungaroMet cell');
+  const thermal=num(s.temperatureC)&&num(s.dewPointC)&&s.dewPointC<=s.temperatureC;
+  return {point,validAt:hour.validAt,thermal:hour.thermal,wind:hour.wind,operationallyQualified:false,
+   nativeGrid:{temperatureC:thermal?s.temperatureC:null,windMs:validNonnegative(s.windMs)?s.windMs:null,
+    gustMs:validNonnegative(s.gustMs)?s.gustMs:null}};
+ });
 }
