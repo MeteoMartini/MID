@@ -1,5 +1,5 @@
 import {afterEach,describe,expect,it,vi} from 'vitest';
-import {applyForecastFusionDays,applyForecastFusionHours,applyHyperlocalForecastHours,reconcileForecastDaysWithHours,blendRadarAtTarget,finalizeForecastMinute15,type ForecastFusionResult,type ForecastLocalAnchor} from '../../src/forecastFusion';
+import {applyForecastFusionDays,applyForecastFusionHours,applyHyperlocalForecastHours,reconcileForecastDaysWithHours,blendRadarAtTarget,finalizeForecastHours,finalizeForecastMinute15,type ForecastFusionResult,type ForecastLocalAnchor} from '../../src/forecastFusion';
 import {dwdHumidityFromDewPoint} from '../../src/currentMoistureConsistency';
 import {utciFromOutdoorState} from '../../src/utci';
 import type {Day,Hour,Minute15,RadarNowcast} from '../../src/weather';
@@ -30,6 +30,60 @@ function radar(rate=0):RadarNowcast{
 }
 const final=(row:Minute15,source?:RadarNowcast,anchor?:ForecastLocalAnchor)=>finalizeForecastMinute15([row],[],[],{now,radar:source,localAnchor:anchor})[0];
 afterEach(()=>vi.useRealTimers());
+
+// #1045: a repaired/rapid-update sky must never borrow missing layer values from
+// the old model. Check the real bundle -> finalization -> local-correction path.
+describe('canonical cloud bundle layer provenance (#1045)',()=>{
+ const input=hour({cloud:100,lowCloud:85,midCloud:90,highCloud:70,code:3,weatherSourceId:'best_match'});
+ const repair={...input,cloud:0,lowCloud:0,midCloud:undefined,highCloud:undefined,code:0,sourceId:'icon_global',sourceLabel:'Controlled source',sourceFamily:'dwd',sourceRole:'repair'};
+ const best={...repair,sourceId:'best_match',sourceRole:'best-match',cloud:100,lowCloud:85,code:3};
+ const cases:[string,Record<string,unknown>,(number|undefined)[]][]=[
+  ['clear repair omits layers',repair,[0,0,undefined,undefined]],
+  ['all layers omitted',{...repair,lowCloud:undefined},[0,NaN,undefined,undefined]],
+  ['partial sky repair',{...repair,cloud:25,lowCloud:20,code:2},[25,20,undefined,undefined]],
+  ['explicit zero layers',{...repair,midCloud:0,highCloud:0},[0,0,0,0]],
+  ['valid overlapping layers',{...repair,cloud:50,lowCloud:40,midCloud:40,highCloud:35,code:2},[50,40,40,35]],
+  ['native divergence retained, invalid range rejected',{...repair,cloud:25,lowCloud:30,midCloud:26,highCloud:-1,code:2},[25,30,26,undefined]],
+  // Layer-only fixture from original IFS025 run 2026-07-01T00:00, Cologne +1h.
+  // No archived precipitation probability: only the cloud values are original, other fields test controls.
+  ['IFS025 layer semantics differ from total',{...repair,sourceId:'ecmwf_ifs025',cloud:68,lowCloud:0,midCloud:41,highCloud:84,code:2},[68,0,41,84]],
+  ['null layers not zero',{...repair,cloud:70,lowCloud:null,midCloud:null,highCloud:null,code:2},[70,NaN,undefined,undefined]],
+  ['same total different source',{...repair,cloud:100,lowCloud:85,code:3},[100,85,undefined,undefined]],
+  ['unchanged best-match sky',best,[100,85,90,70]],
+  ['best-match total changed',{...best,cloud:95},[95,85,undefined,undefined]],
+  ['best-match low layer changed',{...best,lowCloud:20},[100,20,undefined,undefined]],
+  ['best-match mid layer changed',{...best,midCloud:20},[100,85,20,undefined]],
+  ['best-match high layer changed',{...best,highCloud:10},[100,85,undefined,10]],
+  ['best-match invalid mid layer',{...best,midCloud:-1},[100,85,undefined,undefined]],
+  ['best-match NaN mid layer',{...best,midCloud:NaN},[100,85,undefined,undefined]],
+  ['best-match out-of-range high layer',{...best,highCloud:101},[100,85,undefined,undefined]],
+  ['best-match changed explicit zero',{...best,midCloud:0},[100,85,0,undefined]],
+  ['best-match unchanged explicit mid',{...best,midCloud:90},[100,85,90,70]],
+  ['best-match unchanged explicit high',{...best,highCloud:70},[100,85,90,70]],
+  ['best-match null omitted layers',{...best,midCloud:null,highCloud:null},[100,85,90,70]],
+  ['different valid time',{...best,epoch:now+30*minute},[100,85,undefined,undefined]],
+  ['RUC changed sky',{...repair,sourceId:'icon_d2_ruc',sourceRole:'rapid-update',cloud:20,lowCloud:5,code:2},[20,5,undefined,undefined]],
+  ['RUC explicit layers including known zero',{...repair,sourceId:'icon_d2_ruc',sourceRole:'rapid-update',cloud:35,lowCloud:0,midCloud:20,highCloud:25,code:2},[35,0,20,25]],
+  ['RUC EPS probability only',{...best,rucEpsApplied:true,probability:20},[100,85,90,70]],
+  ['changed source missing total',{...repair,cloud:null,lowCloud:20,midCloud:30,code:2},[NaN,20,30,undefined]],
+  ['incomplete precipitation rejected',{...repair,snowfall:undefined},[100,85,90,70]],
+ ];
+ it.each(cases)('%s',(_label,weather,expected)=>{
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const fused=applyForecastFusionHours([input],[],[],{active:true,days:[],weatherHours:[weather]} as unknown as ForecastFusionResult);
+  const finalized=finalizeForecastHours(fused,[],{observedTemperature:undefined});
+  const displayed=applyHyperlocalForecastHours(finalized.hours,undefined,now,fused);
+  const sky=(row:Hour)=>[row.cloud,row.lowCloud,row.midCloud,row.highCloud];
+  expect(sky(fused[0])).toEqual(expected);expect(sky(displayed[0])).toEqual(expected);
+  expect(displayed[0].temperature).toBe(input.temperature);expect(displayed[0].wind).toBe(input.wind);
+ });
+ it('does not equate two invalid explicit low layers with an unchanged sky',()=>{
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const old=hour({...input,lowCloud:NaN});
+  const result=applyForecastFusionHours([old],[],[],{active:true,days:[],weatherHours:[{...best,lowCloud:NaN}]} as unknown as ForecastFusionResult)[0];
+  expect([result.cloud,result.lowCloud,result.midCloud,result.highCloud]).toEqual([100,NaN,undefined,undefined]);
+ });
+});
 
 describe('shared fusion state boundaries',()=>{
  it.each([null,undefined,NaN])('keeps missing Td %s missing when temperature and RH anchors act together',missing=>{
