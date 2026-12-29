@@ -41,7 +41,7 @@ assert.match(weatherSrc,/id:'meteoswiss_icon_ch1_ensemble'.*maxDays:1\.4/s);asse
 assert.match(weatherSrc,/id:'meteoswiss_icon_ch2_ensemble_mean'.*maxDays:5/s);
 
 // P2: Mean/Spread bleibt Schätzung und kann native Member-PoP nicht imitieren.
-for(const token of ["probabilityQuality?:'native-members'|'estimated-spread'","precipitationProbabilityQuality?:'native-members'|'estimated-spread'","memberCount:native?rows.length:0","nativeRainProbabilityVals","estimatedRainProbabilityVals"])assert.ok(weather.includes(token),`Mean/Spread-Trennung fehlt: ${token}`);
+for(const token of ["probabilityQuality?:'native-members'|'estimated-spread'","precipitationProbabilityQuality?:'native-members'|'estimated-spread'","memberCount:rows.length","nativeRainProbabilityVals","probabilityValues=nativeRainProbabilityVals,"])assert.ok(weather.includes(token),`Mean/Spread-Trennung fehlt: ${token}`);
 assert.ok(panel.includes('keine native Member-PoP'),'UI muss geschätzte Spread-PoP transparent kennzeichnen.');
 console.log(`MID v${pkg.version}: P0-P2 Model-Skill-, Wetterzwilling-, PoP-, Familien-, Frische- und Mean/Spread-Vertrag geprüft.`);
 

@@ -11,7 +11,7 @@ const alias=read('worker.js');
 for(const [name,content] of [['weather source',source],['weather aggregate',weather]]){
  assert.ok(!content.includes("id:'bom_access_global',"),name+': discontinued deterministic forecast remains selectable');
  for(const id of ['bom_access_global_ensemble','bom_access_global_ensemble_mean'])
-  assert.ok(content.includes("id:'"+id+"'"),name+': unrelated BOM ensemble missing '+id);
+  assert.ok(!content.includes("'"+id+"'"),name+': stale BOM ensemble in live selection '+id);
  for(const id of ['ukmo_global_deterministic_10km','cmc_gem_gdps','jma_gsm','cma_grapes_global'])
   assert.ok(content.includes("id:'"+id+"'"),name+': independent fallback missing '+id);
 }

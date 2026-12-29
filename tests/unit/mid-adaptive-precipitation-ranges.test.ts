@@ -36,7 +36,7 @@ describe('amount labels',()=>{
 // The earlier contract was tested only with hand-made evidence, so its missing producer went unnoticed.
 describe('the shipped aggregation supplies the range',()=>{
  type Row=Record<string,unknown>;
- let aggregate:(results:unknown[],runs?:unknown[])=>EnsembleDay[];
+ let aggregate:(results:unknown[],runs?:unknown[],options?:{minimumIndependentGroups:number})=>EnsembleDay[];
  let eventRange:(rows:unknown[],date:string,start:string,end:string)=>{precipitationRange?:{low:number;high:number}}|null;
  beforeAll(async()=>{
   const source=readFileSync(new URL('../../src/weather.ts',import.meta.url),'utf8');
@@ -59,7 +59,9 @@ describe('the shipped aggregation supplies the range',()=>{
   expect(gaps.precipitationRange).toMatchObject({low:5,high:5,members:18});
  });
  it('gives no range with only one independent native family',()=>{
-  const [day]=aggregate([result('a',ten),result('c',ten,'mean-spread')]);
+  const input=[result('a',ten),result('c',ten,'mean-spread')];
+  expect(aggregate(input)).toEqual([]);
+  const [day]=aggregate(input,[],{minimumIndependentGroups:1});
   expect(day.precipitationRange).toBeUndefined();
  });
  it('uses whole-window member totals for an event',()=>{
