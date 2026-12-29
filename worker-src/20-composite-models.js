@@ -388,7 +388,7 @@ const RAPID_PHASE_MODELS=[
  {id:'ukv-ruc',label:'UKMO UKV / Seamless',apiIds:['ukmo_uk_deterministic_2km','ukmo_seamless'],metaIds:['ukmo_uk_deterministic_2km','ukmo_seamless'],bbox:[-12,48,4,62],resolutionKm:2,rapidUpdate:true,native15:false,maxHours:48,latencyHours:4},
  {id:'icon-d2',label:'DWD ICON-D2 15 min (Open-Meteo)',apiIds:['dwd_icon_d2','icon_d2'],metaIds:['dwd_icon_d2_15min','dwd_icon_d2','icon_d2'],bbox:[-6,43,26,58],resolutionKm:2,rapidUpdate:false,native15:true,maxHours:48},
  {id:'geosphere-arome',label:'GeoSphere AROME Austria',apiIds:['geosphere_arome_austria'],metaIds:['geosphere_arome_austria'],bbox:[8,45,18,50],resolutionKm:2.5,rapidUpdate:false,native15:false,maxHours:60,retired:true},
- {id:'dmi-harmonie',label:'DMI HARMONIE Europe',apiIds:['dmi_harmonie_arome_europe'],metaIds:['dmi_harmonie_arome_europe'],bbox:[-15,35,32,72],resolutionKm:2,rapidUpdate:false,native15:false,maxHours:60}
+ {id:'dmi-harmonie',label:'DMI HARMONIE Europe',apiIds:['dmi_harmonie_arome_europe'],metaIds:['dmi_harmonie_arome_europe'],bbox:[-44,37,41,70],resolutionKm:2,rapidUpdate:false,native15:false,maxHours:60}
 ];
 function precipitationPhaseGridCacheKey(lat,lon,roundedMs){return`${lat.toFixed(2)}:${lon.toFixed(2)}:${roundedMs}`}
 function precipitationPhaseRateLimited(message){return /(?:request|rate|minute|minutes|429).*limit|limit.*(?:request|rate|minute|minutes)|too many requests/i.test(String(message||''))}
@@ -396,7 +396,7 @@ function precipitationPhaseStale(lat,lon,targetMs){
  const prefix=`${lat.toFixed(2)}:${lon.toFixed(2)}:`,now=Date.now(),candidates=[...precipitationPhaseGridCache.entries()].filter(([key,item])=>key.startsWith(prefix)&&item&&now-item.storedAt<=60*60000&&Math.abs(Date.parse(item.data?.frame?.time||'')-targetMs)<=45*60000).map(([,item])=>item).sort((a,b)=>Math.abs(Date.parse(a.data.frame.time)-targetMs)-Math.abs(Date.parse(b.data.frame.time)-targetMs));return candidates[0]?.data;
 }
 function rememberPrecipitationPhase(key,data){precipitationPhaseGridCache.set(key,{storedAt:Date.now(),data});if(precipitationPhaseGridCache.size>18){const oldest=[...precipitationPhaseGridCache.entries()].sort((a,b)=>a[1].storedAt-b[1].storedAt).slice(0,precipitationPhaseGridCache.size-18);for(const[item]of oldest)precipitationPhaseGridCache.delete(item)}}
-function phaseModelApplies(model,lat,lon){if(model.retired||model.id==='geosphere-arome')return false;const[minLon,minLat,maxLon,maxLat]=model.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}
+function phaseModelApplies(model,lat,lon){if(model.retired||model.id==='geosphere-arome')return false;if(model.id==='dmi-harmonie')return inDiniGrid(lat,lon);const[minLon,minLat,maxLon,maxLat]=model.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}
 function midPhaseProviderEnvelope(wkt){
  // Open-Meteo WGS84 model-grid CRS WKT BBOX is south,west,north,east.
  // This is only a request SHORTLIST, never a valid original-cell bitmap.

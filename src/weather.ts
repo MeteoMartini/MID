@@ -1,3 +1,4 @@
+import {inDiniGrid} from './dmiDomain';
 import {ensemblePrecipitationSpan,type PrecipitationSpan} from './adaptivePrecipitationRanges';
 import {daySkybarCalendarWindow} from './daySkybarTimeline';
 import {verifiedCumulativeEnsembleRain} from './ensembleCumulativeSourceEvidence';
@@ -233,7 +234,7 @@ const forecastCandidates:ForecastCandidate[]=[
  {id:'knmi_harmonie_arome_netherlands',label:'KNMI HARMONIE Niederlande',kind:'forecast',rapidUpdate:true,resolutionKm:2,forecastHorizonHours:60,countries:['NL','BE'],bbox:[-2,48,12,56]},
  {id:'ukmo_uk_deterministic_2km',label:'UKMO UKV / Seamless',kind:'forecast',metaIds:['ukmo_uk_deterministic_2km','ukmo_seamless'],rapidUpdate:true,resolutionKm:2,forecastHorizonHours:48,countries:['GB','IE'],bbox:[-12,48,4,62]},
  {id:'metno_nordic_pp',label:'MET Nordic PP',kind:'forecast',rapidUpdate:true,resolutionKm:1,forecastHorizonHours:60,countries:['NO','SE','DK','FI'],bbox:[0,53,32,72]},
- {id:'dmi_harmonie_arome_europe',label:'DMI Harmonie Europe',kind:'forecast',resolutionKm:2,forecastHorizonHours:60,countries:['DK','DE','NL','BE','NO','SE'],bbox:[-15,35,32,72]},
+ {id:'dmi_harmonie_arome_europe',label:'DMI Harmonie Europe',kind:'forecast',resolutionKm:2,forecastHorizonHours:60,countries:['DK','DE','NL','BE','NO','SE'],bbox:[-44,37,41,70]},
  {id:'italia_meteo_arpae_icon_2i',label:'ItaliaMeteo ICON-2I',kind:'forecast',countries:['IT']},
  {id:'ncep_hrrr_conus',label:'NOAA HRRR',kind:'forecast',rapidUpdate:true,resolutionKm:3,forecastHorizonHours:48,countries:['US','CA'],bbox:[-130,20,-60,55]},
  {id:'ncep_nam_conus',label:'NOAA NAM',kind:'forecast',resolutionKm:12,forecastHorizonHours:84,countries:['US','CA'],bbox:[-130,20,-60,55],retired:true},
@@ -259,7 +260,7 @@ const globalForecastCandidates:ForecastCandidate[]=[
 ];
 function candidateApplies(candidate:ForecastCandidate,lat:number,lon:number,country:string){
  if(candidate.retired||candidate.id==='geosphere_arome_austria')return false;
- if(candidate.bbox){const[minLon,minLat,maxLon,maxLat]=candidate.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}
+ if(candidate.bbox){if(candidate.id==='dmi_harmonie_arome_europe')return inDiniGrid(lat,lon);const[minLon,minLat,maxLon,maxLat]=candidate.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}
  return Boolean(candidate.countries?.includes(country));
 }
 function modelMetaEpochMs(value:unknown){const numberValue=Number(value);if(!Number.isFinite(numberValue))return Number.NaN;return numberValue>10_000_000_000?numberValue:numberValue*1000}
