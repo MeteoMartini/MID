@@ -1,3 +1,9 @@
+## MID v2026.12.29.3 · 2026-12-29 · DMI DINI: regionaler Modellbezug und eindeutige HARMONIE-Quellen
+
+- Fachpaket #1554: natives DINI-Lambert-Gitter 1906 × 1606 bei 2 km, nominal 60 h; gemeinsame UWC-West-Gruppe in App, Worker, Phasen- und Bergwetterauswahl.
+- LC-Review und reproduzierte Regressionen: ausschließlich exakt angefragte UWC-West-Provider-Suffixe im Mehrmodellabruf; Einzelabruf erhält gültige unabhängige Stundenwerte bei fehlender Bewölkung, ohne vollständiges Wetterbündel vorzutäuschen.
+- DMI-Livebeobachtung Akureyri: stündliche PoP nicht verfügbar; deterministische Tagesdaten bleiben verwendbar, kein künstlicher PoP-Ersatz und keine unqualifizierte Wetterbündel-Zulassung. Keine neue Modellgewichtung, Datenautorität oder Science-Pin.
+
 ## MID v2026.12.29.2 · 2026-12-29 · Belastbare Ensemble-Bandbreiten aus Modellmitgliedern
 
 - Fachpaket #1549: Entfernung der synthetischen Mean/Spread-Tagesverteilung, echte Mitglieder im Schnellstart; separate zeitgebundene Diagnose ohne Tagesstimme.

@@ -1,3 +1,9 @@
+# MID v2026.12.29.3 · DMI DINI: regionaler Modellbezug und eindeutige HARMONIE-Quellen
+
+- Promovierte Stable 2026.12.29.2: Main=mid-stable 9d448182ca9955185a61f81fc93667bdb1fba93e / Tree 196785772f86d4b415c4e168ae6d5cfd35cddc2a; Katalog 502030398.
+- Donor #1554 Head d638cae1fecbd1f2807cacfd5dc1e990e75027a7 / Tree 7707bc32a150995313b400be821b876c2801e5a9. Revision 52478695552/1 und Draft 52478694896/1 historische Donorbelege; kanonischer Kandidat benötigt frische vollständige Qualifikation.
+- MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 / Tree 94858e46260ae173925f06979b9f386aee8acef8 unverändert. Donor erst nach Stable-Transfer schließen.
+
 # MID v2026.12.29.2 · Belastbare Ensemble-Bandbreiten aus Modellmitgliedern
 
 - Promovierte Stable 2026.12.29.1: Main=mid-stable b1981c983f7803afaf34524bf33e25c52b0dd21b / Tree c50102fd8710978e5538c5a180b514cb317e8277; Katalog 501678246.

@@ -1,3 +1,8 @@
+# MID v2026.12.29.3
+
+- MID berücksichtigt das tatsächliche hochauflösende DMI DINI-Modellgebiet einschließlich Island und grenzüberschreitender Abdeckung.
+- Fehlende Modellwerte werden nicht als Nullwerte ausgegeben. Verwandte HARMONIE-Modelle bleiben eine gemeinsame unabhängige Modellstimme.
+
 # MID v2026.12.29.2
 
 - Tagesbandbreiten, Szenarien und abgeleitete Ereigniswahrscheinlichkeiten verwenden echte Ensemble-Mitglieder statt künstlich zusammengesetzter Verläufe.
