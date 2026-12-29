@@ -153,7 +153,7 @@ def independent_authority():
         import hashlib
         workflow=(path.parents[1]/'ci/github/workflows/install-mid.yml').read_bytes()
         blob=hashlib.sha1(b'blob '+str(len(workflow)).encode()+b'\0'+workflow).hexdigest()
-        if blob not in ('a241273f6ec08b3d69c0efcc4c74813ed4f87379', 'af9cd95a2f5129c87533405a05ff2f97777abeb6', '6f77e77abc21cdae52cba4e5836bb6e524c80a02', '7850a4e01dbdaf71fb20a779fa582e068285763b'):raise ValueError('independent cutover Installer profile not promoted')
+        if blob not in ('a241273f6ec08b3d69c0efcc4c74813ed4f87379', 'af9cd95a2f5129c87533405a05ff2f97777abeb6', '6f77e77abc21cdae52cba4e5836bb6e524c80a02', '7850a4e01dbdaf71fb20a779fa582e068285763b', '5becf12e420556d2713c3d922cdbf2caedebe5a8'):raise ValueError('independent cutover Installer profile not promoted')
     return value if value['activationQualified'] else None
 
 

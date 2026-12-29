@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "2026.12.29.4",
+  "date": "2026-12-29",
+  "title": "Robustere Worker-Veröffentlichung und konsistente Modelldaten",
+  "external": [
+    "MID prüft die tatsächliche Bereitschaft neuer Worker-Versionen vor der Live-Umschaltung und behält bei einem fehlgeschlagenen Test den bisherigen Worker bei.",
+    "Die zuvor geprüften DMI-DINI-Modellgebiets- und Quellenkorrekturen bleiben enthalten; fehlende Werte werden nicht zu Nullwerten."
+  ],
+  "internal": [
+    "Recovery von #1556 über #1561 und versionierten Kandidaten #1562: begrenzte zusätzliche Leseprüfung ausschließlich bei bestätigter Vorgängerversion im exakt gebundenen 0-Prozent-Override.",
+    "Native Zulassung für das exakt belegte Originalereignis, unveränderte signierte Claims, vollständige Job- und Schrittinventur sowie erfolgreiches automatisches Rollback; Owner-Pin und neue persönliche Freigabe bleiben vorgeschrieben.",
+    "Pages-Basis und A/B-Hostkonfiguration bleiben an vorhandenen qualifizierten Originalbelegen und identischen Workflowprofilen gebunden; keine neue Datenautorität oder Änderung der Meteorologiegewichte."
+  ],
+  "sourceOfTruth": [
+    "Stable 2026.12.29.2: 9d448182ca9955185a61f81fc93667bdb1fba93e / Tree 196785772f86d4b415c4e168ae6d5cfd35cddc2a. Installiertes, nicht promoviertes Main 2026.12.29.3: 676821ff6e99d68fda9bf629757ab59150d72c30 / Tree f0cfe4f5e272329c96368314b061068dcbd171cb.",
+    "Installer 52486456776/1, Originalmerge a7395af2bd90bdead69d4a61738a989dd235423a. Self-Heal 52488416342/1 ohne Retry. Keine Übertragung früherer Freigaben.",
+    "MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 / Tree 94858e46260ae173925f06979b9f386aee8acef8 unverändert. Donoren erst nach Stable-Transfer schließen."
+  ]
+}
