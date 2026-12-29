@@ -96,15 +96,19 @@ test('unsafe account, worker, UUID or credential inputs stop before network', as
 });
 test('all executable installer mirrors bind visibility before staging and keep mandatory gates', () => {
   const paths = ['.github/workflows/install-mid.yml', 'ci/github/workflows/install-mid.yml',
-    'ci/github/staged/native-install-mid.yml', 'workflow-patches/install-mid.yml'];
+    'ci/github/staged/native-install-mid.yml', 'ci/github/staged/browser-isolated-install-mid.yml', 'workflow-patches/install-mid.yml'];
   const bytes = readFileSync(paths[0]);
   const blob = createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
-  assert.equal(blob, '7850a4e01dbdaf71fb20a779fa582e068285763b');
+  assert.equal(blob, '5becf12e420556d2713c3d922cdbf2caedebe5a8');
+  assert.equal(isRegisteredNativeInstallerWorkflowBlob('7850a4e01dbdaf71fb20a779fa582e068285763b'), true, 'prior finalizer profile remains registered');
   assert.equal(isRegisteredNativeInstallerWorkflowBlob('a241273f6ec08b3d69c0efcc4c74813ed4f87379'), true, 'historical signed Installer profile remains valid');
   assert.equal(isRegisteredNativeInstallerWorkflowBlob(blob), true);
   for (const path of paths) assert.deepEqual(readFileSync(path), bytes);
   const text = bytes.toString();
   assert.ok(text.indexOf('node tools/cloudflare/worker_version_readiness.mjs') < text.indexOf('id: staged_worker'));
+  assert.ok(text.indexOf('node tools/cloudflare/worker_version_readiness.mjs') < text.indexOf('id: previous_worker_health'));
+  assert.ok(text.indexOf('id: previous_worker_health') < text.indexOf('id: staged_worker'));
+  assert.ok(text.includes('--previous-version "$PREVIOUS_WORKER_RELEASE" --retries 6'));
   for (const step of ['verify_core_shards:', 'verify_heavy:', 'attest_installer_build:', 'finalize_release:', 'catalog_release:'])
     assert.ok(text.includes(step), step);
   assert.ok(text.includes('needs: [install_build, deploy_worker]'));

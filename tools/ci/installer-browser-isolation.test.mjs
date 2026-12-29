@@ -31,11 +31,14 @@ test('both Docker invocations have only explicit read-only metadata, no privileg
 });
 test('unknown mode, root, carriage-return and mount injection rejected',()=>{for(const bad of [{mode:'unknown'},{uid:0},{gid:0},{workspace:'/x,readonly'},{scratch:'/x/../y'},{event:'/x y'},{env:{...env,VITE_METAR_PROXY_URL:'x\nsecret'}}])assert.throws(()=>browserDockerArgs({...mount,mode:'test',...bad}))});
 const blob=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
-test('reviewed finalizer successor retains exact isolated Heavy job and source/consumer/signature/aggregate/run/attempt gates',()=>{
+test('reviewed Worker successor exactly retains prior finalizer, isolated Heavy and source/consumer/signature/aggregate/run/attempt gates',()=>{
  const active=read('ci/github/workflows/install-mid.yml'),staged=read('ci/github/staged/browser-isolated-install-mid.yml');
- assert.equal(blob(active),'7850a4e01dbdaf71fb20a779fa582e068285763b');
+ assert.equal(blob(active),'5becf12e420556d2713c3d922cdbf2caedebe5a8');
  assert.deepEqual(active,staged);
- const next=staged.toString();const range=s=>[s.slice(0,s.indexOf('\n  verify_heavy:\n')),s.slice(s.indexOf('\n  verify_heavy:\n'),s.indexOf('\n  install_build:\n')),s.slice(s.indexOf('\n  install_build:\n'))];
+ const originalDelta=["      - name: Bestehende Worker-Health-Version vor 0-Prozent-Staging lesend binden\n        if: needs.install_build.outputs.worker_changed == 'true'\n        id: previous_worker_health\n        shell: bash\n        env:\n          MID_WORKER_HEALTH_URL: ${{ vars.MID_WORKER_HEALTH_URL || vars.VITE_METAR_PROXY_URL || vars.MID_RUC_WORKER_HEALTH_URL }}\n        run: node tools/cloudflare/check_worker_health.mjs --url \"$MID_WORKER_HEALTH_URL\" --allow-existing-version --emit-version --retries 1\n\n", "          PREVIOUS_WORKER_RELEASE: ${{ steps.previous_worker_health.outputs.worker_version }}\n", "--previous-version \"$PREVIOUS_WORKER_RELEASE\" "];
+ const predecessor=originalDelta.reduce((value, change)=>{assert.equal(value.split(change).length,2);return value.replace(change,'')},staged.toString());
+ assert.equal(blob(Buffer.from(predecessor)),'7850a4e01dbdaf71fb20a779fa582e068285763b');
+ const next=predecessor;const range=s=>[s.slice(0,s.indexOf('\n  verify_heavy:\n')),s.slice(s.indexOf('\n  verify_heavy:\n'),s.indexOf('\n  install_build:\n')),s.slice(s.indexOf('\n  install_build:\n'))];
  const [before,newHeavy,after]=range(next);
  const normalize=newHeavy.replace('      packages: read\n','').replace('        env:\n          GH_TOKEN: ${{ github.token }}\n          MID_REGRESSION_SHARD: ${{ matrix.shard }}\n          MID_MAP_QA_SHARD: ${{ matrix.map_group }}\n        run: node scripts/run-installer-browser-state.mjs prepare','        run: node scripts/prepare-browser-runtimes.mjs').replace('          if [ "$MID_REGRESSION_SHARD" = \'heavy-browser-state\' ]; then\n            node scripts/run-installer-browser-state.mjs test\n          else\n            npm run test:regressions\n          fi','          npm run test:regressions');
  // Exact former comparison profile plus the separately exercised finalizer readback.
