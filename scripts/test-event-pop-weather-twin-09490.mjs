@@ -35,6 +35,7 @@ for(const token of [
  "precipitationProbabilitySource=eventProbability?'ensemble-members-dwd-event':fallbackProbability!=null?'hourly-window-average-fallback':'unavailable'",
  'applyEnsembleDailyPrecipitationProbability(twinEligible?localTwinDays:fusedDays,ensembleDays)',
  'buildForecastVerificationReport(locationKey,baseDays,ensembleDays,twinLocation,baseHours)',
+ 'applyLocalTwinForecastFromReport(fusedDays,twinReport,finalHours,weather.timezone)',
  'applyLocalTwinHours(locationKey,finalHours,fusedDays,localTwinDays)',
  'finalizeForecastHours(finalHours,displayBaseDays',
  'Event-Niederschlagswahrscheinlichkeit ${eventStartTime}–${eventEndTime}',

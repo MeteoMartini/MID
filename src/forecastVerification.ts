@@ -860,12 +860,12 @@ export function buildForecastVerificationReport(locationKey:string,days:Day[]=[]
 }
 
 
-export function applyLocalTwinForecastFromReport(days:Day[],report:ForecastVerificationReport,_radar?:RadarNowcast|null){
+export function applyLocalTwinForecastFromReport(days:Day[],report:ForecastVerificationReport,hours:Hour[],timezone:string|undefined){
  const settings=readWeatherTwinSettings();if(!settings.enabled||!settings.useAsMainForecast||!report.mainForecastStatus.eligible)return days;
  const byDate=new Map(report.currentForecasts.map(row=>[row.date,row]));let changed=false;
  const result=days.map(day=>{
   const row=byDate.get(day.date);if(!row?.ready||!row.prediction||!row.operationalTemperature?.eligible)return day;
-  const shift=localTemperatureShift(day,row.prediction);
+  const shift=operationalTemperatureCapture(day,row.prediction,hours,timezone,settings.biasCorrection,Date.now())?.shift;
   if(!shift)return day;
   changed=true;
   // A bounded bias only. Gust, precipitation, probability, code and sun remain

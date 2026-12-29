@@ -139,9 +139,14 @@ describe('Operational thermal control is independent from model diagnostic score
   try{
    const days=[day],row={date:day.date,ready:true,prediction:local};
    const report={mainForecastStatus:{eligible:true},currentForecasts:[row]} as any;
-   expect(applyLocalTwinForecastFromReport(days,report)).toBe(days);
+   expect(applyLocalTwinForecastFromReport(days,report,[],undefined)).toBe(days);
    report.currentForecasts=[{...row,operationalTemperature:{eligible:true}}];
-   expect(applyLocalTwinForecastFromReport(days,report)[0]).toEqual({...day,max:10,min:0});
-  }finally{vi.unstubAllGlobals()}
+   vi.useFakeTimers();vi.setSystemTime(Date.UTC(2035,11,28));
+   const start=Date.UTC(2035,11,29),hours=Array.from({length:24},(_,i)=>({epoch:start+i*3600000,temperature:i/2}) as Hour);
+   const future=[{...day,date:'2035-12-29'}];report.currentForecasts[0].date=future[0].date;
+   expect(applyLocalTwinForecastFromReport(future,report,hours.slice(1),'UTC')).toBe(future);
+   expect(applyLocalTwinForecastFromReport(future,report,[hours[0],...hours.slice(0,23)],'UTC')).toBe(future);
+   expect(applyLocalTwinForecastFromReport(future,report,hours,'UTC')[0]).toEqual({...future[0],max:10,min:0});
+  }finally{vi.useRealTimers();vi.unstubAllGlobals()}
  });
 });
