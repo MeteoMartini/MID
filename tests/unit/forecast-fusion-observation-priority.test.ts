@@ -52,6 +52,15 @@ describe('canonical cloud bundle layer provenance (#1045)',()=>{
   ['unchanged best-match sky',best,[100,85,90,70]],
   ['best-match total changed',{...best,cloud:95},[95,85,undefined,undefined]],
   ['best-match low layer changed',{...best,lowCloud:20},[100,20,undefined,undefined]],
+  ['best-match mid layer changed',{...best,midCloud:20},[100,85,20,undefined]],
+  ['best-match high layer changed',{...best,highCloud:10},[100,85,undefined,10]],
+  ['best-match invalid mid layer',{...best,midCloud:-1},[100,85,undefined,undefined]],
+  ['best-match NaN mid layer',{...best,midCloud:NaN},[100,85,undefined,undefined]],
+  ['best-match out-of-range high layer',{...best,highCloud:101},[100,85,undefined,undefined]],
+  ['best-match changed explicit zero',{...best,midCloud:0},[100,85,0,undefined]],
+  ['best-match unchanged explicit mid',{...best,midCloud:90},[100,85,90,70]],
+  ['best-match unchanged explicit high',{...best,highCloud:70},[100,85,90,70]],
+  ['best-match null omitted layers',{...best,midCloud:null,highCloud:null},[100,85,90,70]],
   ['different valid time',{...best,epoch:now+30*minute},[100,85,undefined,undefined]],
   ['RUC changed sky',{...repair,sourceId:'icon_d2_ruc',sourceRole:'rapid-update',cloud:20,lowCloud:5,code:2},[20,5,undefined,undefined]],
   ['RUC explicit layers including known zero',{...repair,sourceId:'icon_d2_ruc',sourceRole:'rapid-update',cloud:35,lowCloud:0,midCloud:20,highCloud:25,code:2},[35,0,20,25]],
@@ -67,6 +76,12 @@ describe('canonical cloud bundle layer provenance (#1045)',()=>{
   const sky=(row:Hour)=>[row.cloud,row.lowCloud,row.midCloud,row.highCloud];
   expect(sky(fused[0])).toEqual(expected);expect(sky(displayed[0])).toEqual(expected);
   expect(displayed[0].temperature).toBe(input.temperature);expect(displayed[0].wind).toBe(input.wind);
+ });
+ it('does not equate two invalid explicit low layers with an unchanged sky',()=>{
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const old=hour({...input,lowCloud:NaN});
+  const result=applyForecastFusionHours([old],[],[],{active:true,days:[],weatherHours:[{...best,lowCloud:NaN}]} as unknown as ForecastFusionResult)[0];
+  expect([result.cloud,result.lowCloud,result.midCloud,result.highCloud]).toEqual([100,NaN,undefined,undefined]);
  });
 });
 

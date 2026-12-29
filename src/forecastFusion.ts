@@ -859,7 +859,8 @@ function fusionCloudFields(hour:Hour,weather:ForecastWeatherBundleHour){
  const percent=(value:unknown):number|undefined=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=100?value:undefined;
  const sameSourceSlot=weather.sourceId==='best_match'&&(hour.weatherSourceId??'best_match')==='best_match'&&weather.sourceRole!=='repair'&&weather.sourceRole!=='rapid-update'&&weather.epoch===hour.epoch;
  const total=percent(weather.cloud)??(sameSourceSlot&&weather.cloud==null?percent(hour.cloud):undefined);
- const sameSky=sameSourceSlot&&total!==undefined&&total===percent(hour.cloud)&&(weather.lowCloud==null||percent(weather.lowCloud)===percent(hour.lowCloud));
+ const unchangedLayer=(incoming:unknown,previous:unknown)=>incoming==null||(percent(incoming)!==undefined&&percent(incoming)===percent(previous));
+ const sameSky=sameSourceSlot&&total!==undefined&&total===percent(hour.cloud)&&unchangedLayer(weather.lowCloud,hour.lowCloud)&&unchangedLayer(weather.midCloud,hour.midCloud)&&unchangedLayer(weather.highCloud,hour.highCloud);
  // Provider layer and total fields can have different vertical/diagnostic semantics
  // (e.g. IFS025 derives clouds from pressure-level humidity). Preserve explicit
  // valid layer values; do not infer, clip or silently drop them using the total.
