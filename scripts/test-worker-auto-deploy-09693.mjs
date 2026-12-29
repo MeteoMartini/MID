@@ -46,6 +46,36 @@ try{
 
  const server=http.createServer((req,res)=>{res.setHeader('content-type','application/json');const url=new URL(req.url,'http://localhost');if(url.searchParams.get('mode')==='ruc-health')res.end(JSON.stringify({configured:true,ready:true,fresh:true,schemaValid:true,backend:'pages',run:'2026-08-29T18:00',pointCount:542040,timeCount:15,epsMemberCount:20,version:'0.9.69.5'}));else res.end(JSON.stringify({ok:true,version:'0.9.69.5'}));});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const port=server.address().port;result=await run(process.execPath,['tools/cloudflare/check_worker_health.mjs','--url',`http://127.0.0.1:${port}/`,'--expected-version','0.9.69.5','--worker','mid-worker','--version-id',vid,'--require-ruc-ready','--retries','1']);server.close();assert.equal(result.code,0,result.stderr);
+ // A cache keyed by URL can retain the old 180s health response even after the deployment mapping changes.
+ // The actual CLI must make each health/RUC read independently identifiable while preserving the exact override.
+ const smokeRequests=[],oldHealth={ok:true,version:'2026.12.28.4'},newHealth={ok:true,version:'2026.12.29.3'};
+ const cached=new Map([['/?mode=health',oldHealth]]);
+ const freshnessServer=http.createServer((req,res)=>{
+  const url=new URL(req.url,'http://localhost'),mode=url.searchParams.get('mode');
+  smokeRequests.push({url:req.url,mode,override:req.headers['cloudflare-workers-version-overrides'],cache:req.headers['cache-control']});
+  res.setHeader('content-type','application/json');res.setHeader('cache-control','public, max-age=180');res.setHeader('cf-ray','1234567890abcdef-FRA');res.setHeader('cf-cache-status','HIT');res.setHeader('age','11');
+  if(!cached.has(req.url))cached.set(req.url,mode==='ruc-health'?{configured:true,ready:true,fresh:true,schemaValid:true,backend:'pages',run:'2026-12-29T08:00',pointCount:1,timeCount:4,epsMemberCount:2,version:newHealth.version}:smokeRequests.length===1?oldHealth:newHealth);
+  res.end(JSON.stringify(cached.get(req.url)));
+ });await new Promise(resolve=>freshnessServer.listen(0,'127.0.0.1',resolve));
+ try{
+  result=await run(process.execPath,['tools/cloudflare/check_worker_health.mjs','--url',`http://127.0.0.1:${freshnessServer.address().port}/`,'--expected-version',newHealth.version,'--worker','mid-worker','--version-id',vid,'--require-ruc-ready','--retries','2']);
+  assert.equal(result.code,0,'Ein unverändert cachebarer alter Health-Key darf die frische Override-Prüfung nicht blockieren: '+result.stderr);
+  assert.deepEqual(smokeRequests.map(r=>r.mode),['health','health','ruc-health']);
+  assert.equal(new Set(smokeRequests.map(r=>r.url)).size,3);
+  const proof=result.stdout.split('\n').filter(line=>line.startsWith('{"smoke":')).map(JSON.parse);
+  assert.deepEqual(proof.map(r=>[r.smoke,r.status,r.version]),[['health',200,oldHealth.version],['health',200,newHealth.version],['ruc-health',200,newHealth.version]]);
+  assert.ok(proof.every(r=>r.cfRay==='1234567890abcdef-FRA'&&r.cfCacheStatus==='HIT'&&r.age==='11'&&r.cacheControl==='public, max-age=180'));
+  assert.ok(smokeRequests.every(r=>r.override===`mid-worker="${vid}"`&&/no-store/.test(r.cache||'')&&/no-cache/.test(r.cache||'')));
+ }finally{freshnessServer.close();}
+ const mixedServer=http.createServer((req,res)=>{
+  const mode=new URL(req.url,'http://localhost').searchParams.get('mode');res.setHeader('content-type','application/json');
+  res.end(JSON.stringify(mode==='ruc-health'?{configured:true,ready:true,fresh:true,schemaValid:true,backend:'pages',run:'2026-12-29T08:00',pointCount:1,timeCount:4,epsMemberCount:2,version:oldHealth.version}:newHealth));
+ });await new Promise(resolve=>mixedServer.listen(0,'127.0.0.1',resolve));
+ try{
+  result=await run(process.execPath,['tools/cloudflare/check_worker_health.mjs','--url',`http://127.0.0.1:${mixedServer.address().port}/`,'--expected-version',newHealth.version,'--worker','mid-worker','--version-id',vid,'--require-ruc-ready','--retries','1']);
+  assert.notEqual(result.code,0,'RUC-Health einer anderen Worker-Version darf den Override-Smoke nicht erfüllen');
+  assert.match(result.stderr,/ruc-health meldet 2026\.12\.28\.4 statt 2026\.12\.29\.3/);
+ }finally{mixedServer.close();}
  const staleServer=http.createServer((req,res)=>{res.setHeader('content-type','application/json');const url=new URL(req.url,'http://localhost');if(url.searchParams.get('mode')==='ruc-health')res.end(JSON.stringify({configured:true,ready:false,fresh:false,schemaValid:true,backend:'pages',run:'2026-08-29T12:00',generatedAt:'2026-08-29T12:10:00Z',ageHours:6.5,pointCount:542040,timeCount:15,epsMemberCount:20,reason:'RUC-Lauf nicht frisch',version:'0.9.69.5'}));else res.end(JSON.stringify({ok:true,version:'0.9.69.5'}));});await new Promise(resolve=>staleServer.listen(0,'127.0.0.1',resolve));
  const stalePort=staleServer.address().port;result=await run(process.execPath,['tools/cloudflare/check_worker_health.mjs','--url',`http://127.0.0.1:${stalePort}/`,'--expected-version','0.9.69.5','--worker','mid-worker','--version-id',vid,'--require-ruc-ready','--retries','1']);staleServer.close();assert.equal(result.code,0,result.stderr);assert.match(result.stderr,/bootstrap-sicher/);
  const brokenServer=http.createServer((req,res)=>{res.setHeader('content-type','application/json');const url=new URL(req.url,'http://localhost');if(url.searchParams.get('mode')==='ruc-health')res.end(JSON.stringify({configured:true,ready:false,fresh:false,schemaValid:false,backend:'pages',run:'2026-08-29T12:00',pointCount:542040,timeCount:15,epsMemberCount:20,reason:'Schema\/Pages-Profil ungültig',version:'0.9.69.5'}));else res.end(JSON.stringify({ok:true,version:'0.9.69.5'}));});await new Promise(resolve=>brokenServer.listen(0,'127.0.0.1',resolve));
