@@ -1,3 +1,9 @@
+## MID v2026.12.29.1 · 2026-12-29 · Aktualisierte technische Prüfungen der Wetterdaten
+
+- Teilübernahme aus #1545 (vier aktive lesende RUC-Prüfungen mit identischen Workflowspiegeln): Node.js 24.24.0 statt 22.23.5.
+- Die Bezeichnungen der Telemetrie- und Snapshot-Prüfschritte stimmen mit der tatsächlichen Laufzeit überein. Keine Änderung der Rechte, Trigger, Tests, Recovery- oder Publisherlogik.
+- Historische Einzelbranch-Piloten, deaktivierter Legacy-Publisher, ICON-/Joint-Site-Prüfungen, signiertes Browserimage und native Capacitor-Abnahme bleiben getrennt. Keine neue Datenautorität oder Science-Pin.
+
 ## MID v2026.12.28.6 · 2026-12-28 · Konsistente Wetterfusion für den gewählten Standort
 
 - Exakte Übernahme der28 Fachblobs aus#1537,e1dc0a0ecab319d653a3ecc8bc49f1097d65b371,Tree da2fbdc4dc1a8696686c8969ebc0666e7b32a2f7; neue vollständige Qualifikation auf Stable.5.

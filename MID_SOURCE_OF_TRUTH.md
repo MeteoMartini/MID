@@ -1,3 +1,9 @@
+# MID v2026.12.29.1 · Aktualisierte technische Prüfungen der Wetterdaten
+
+- Tatsächliche Stable 2026.12.28.6: Main=mid-stable 51e125869a5d935702189c6b6dbe7abdd2888275 / Tree c929ddadb2e8554ceaf57dc4e92e756c22d5ee8d; Katalog 501597837.
+- Donor #1545: 0c4f7ef9c73b5f6ad902eaf601db2aa03628feaa / Tree 1c5d685fa1a63aec96062e769745149eac1721e5. Vollrevision 52410795259/1 und vier lesende RUC-Originale sind Donorbelege; kanonischer Head benötigt frische vollständige Qualifikation. MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 unverändert.
+- Donor erst nach Stable-Transfer schließen. Keine neue empirische Prognosegütebehauptung.
+
 # MID v2026.12.28.6 · Konsistente Wetterfusion für den gewählten Standort
 
 - Tatsächlich promovierte Basis2026.12.28.5: Main=mid-stable39dfd4abfe9a5a527f7e5de316c2861e82f08ffe /Tree3fd89667028f4ae3e737b47a3367b8e8d60f4aca; Katalog501534546.

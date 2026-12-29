@@ -1,3 +1,7 @@
+# MID v2026.12.29.1
+
+- Die technischen Prüfungen der Wetterdaten verwenden eine einheitliche aktuelle Node.js-Laufzeit. Die Wetterdatenversorgung und die meteorologischen Berechnungen bleiben unverändert.
+
 # MID v2026.12.28.6
 
 - Temperatur, Luftfeuchte und Taupunkt bleiben nach lokalen Anpassungen konsistent.
