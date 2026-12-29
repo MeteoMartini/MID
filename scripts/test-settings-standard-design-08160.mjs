@@ -29,7 +29,7 @@ for(const token of [
  '<ConnectedStationSettings advancedMode={advancedMode}/>',
  '<VentilationAssistantSettings/>',
  "advancedMode&&<><label className={`settings-toggle-card",
- "'Nach bestandenem lokalen Kontrollvergleich werden Temperatur und Böen begrenzt angepasst.'"
+ "'Temperatur wird nur bei bestandenem passendem Kontrollvergleich begrenzt angepasst.'"
 ])need('Kompakter Wetterzwilling im Standardmodus',twinSettings,token);
 for(const token of [
  'DeviceSyncSettings({advancedMode=false}',
