@@ -174,6 +174,16 @@ describe('Operational thermal control is independent from model diagnostic score
    const result=applyLocalTwinHours(site,hours,future,updated);
    expect(result[3].temperature).toBe(10);
    expect(result[21].temperature).toBe(2);
+   // No artificial bridge back to this morning's 03:00 high.
+   expect(result[23]).toBe(hours[23]);
+   const tomorrow={...future[0],date:'2035-12-30'};
+   const next=hours.map(h=>({...h,time:h.time.replace('29T','30T'),epoch:h.epoch+86400000}));
+   const joined=applyLocalTwinHours(site,[...hours,...next],[...future,tomorrow],[...updated,{...tomorrow,max:14}]);
+   // Actual next maximum is six elapsed hours after the 21:00 minimum.
+   expect(joined[23].temperature).toBeCloseTo(7+2*2/6,10);
+   expect(joined[24].temperature).toBeCloseTo(8,10);
+   expect(joined[27].temperature).toBe(14);
+   expect(applyLocalTwinHours(site,[...hours,...next.slice(1)],[...future,tomorrow],[...updated,{...tomorrow,max:14}])[23]).toBe(hours[23]);
    expect(result[4].temperature).toBeLessThan(result[20].temperature);
    expect(result.every(h=>h.temperature>=2&&h.temperature<=10)).toBe(true);
   }finally{vi.useRealTimers();vi.unstubAllGlobals()}

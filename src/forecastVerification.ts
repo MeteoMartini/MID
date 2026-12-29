@@ -900,9 +900,9 @@ export function applyLocalTwinHours(locationKey:string,hours:Hour[],rawDays:Day[
  const settings=readWeatherTwinSettings();if(!locationKey||!settings.enabled||!settings.useAsMainForecast)return hours;
  const now=Date.now(),hasTwinAdjustment=adjustedDays!==rawDays,rawByDate=new Map(rawDays.map(day=>[day.date,day])),adjustedByDate=new Map(adjustedDays.map(day=>[day.date,day]));
  if(!hasTwinAdjustment)return hours;
- // Interpolate in elapsed time between successive extrema, including repeated
- // extrema and the wrap around local midnight. Never assume a fixed sunrise.
- const targets=new Map<Hour,number>();
+ // Interpolate between real consecutive extrema, never back to the same
+ // morning. At an unqualified boundary the adjacent hour has zero offset.
+ const timeline:{hour:Hour;day:Day;anchor?:number}[]=[];
  for(const [date,adjusted] of adjustedByDate){
   const raw=rawByDate.get(date);
   if(!raw||raw===adjusted)continue;
@@ -911,17 +911,30 @@ export function applyLocalTwinHours(locationKey:string,hours:Hour[],rawDays:Day[
   const {min,max,rows}=profile;
   const low=adjusted.min-min,high=adjusted.max-max;
   if(adjusted.min>=adjusted.max||![low,high].every(n=>Number.isFinite(n)&&Math.abs(n)<=2.5+1e-9))continue;
-  const anchors=rows.filter(h=>h.temperature===min||h.temperature===max);
-  const offset=(h:Hour)=>h.temperature===min?low:high;
-  const period=rows.length*3600000;
-  let next=0;
-  for(const h of rows){
-   while(next<anchors.length&&anchors[next].epoch<h.epoch)next++;
-   const left=anchors[(next+anchors.length-1)%anchors.length],right=anchors[next%anchors.length];
-   const start=left.epoch-(next===0?period:0),end=right.epoch+(next===anchors.length?period:0);
-   const shift=h===right?offset(right):offset(left)+(offset(right)-offset(left))*(h.epoch-start)/(end-start);
-   targets.set(h,clamp(h.temperature+shift,adjusted.min,adjusted.max));
+  for(const hour of rows){
+   const anchor=hour.temperature===min?low:hour.temperature===max?high:undefined;
+   timeline.push({hour,day:adjusted,anchor});
   }
+ }
+ if(!timeline.length)return hours;
+ timeline.sort((a,b)=>a.hour.epoch-b.hour.epoch);
+ const targets=new Map<Hour,number>();
+ const step=3600000;
+ let start=timeline[0].hour.epoch-step,offset=0,first=0;
+ for(let i=0;i<timeline.length;i++){
+  const {hour,anchor}=timeline[i];
+  const boundary=timeline[i+1]?.hour.epoch!==hour.epoch+step;
+  if(anchor===undefined&&!boundary)continue;
+  const end=hour.epoch+(anchor===undefined?step:0);
+  for(let j=first;j<=i;j++){
+   const {hour:h,day}=timeline[j];
+   const fraction=(h.epoch-start)/(end-start);
+   const shift=timeline[j].anchor??(offset+((anchor??0)-offset)*fraction);
+   targets.set(h,clamp(h.temperature+shift,day.min,day.max));
+  }
+  first=i+1;
+  offset=boundary?0:anchor!;
+  start=boundary&&timeline[first]?timeline[first].hour.epoch-step:end;
  }
  let changed=false;
  const locallyAdjusted=hours.map(hour=>{
