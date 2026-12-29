@@ -35,7 +35,10 @@ assert.ok(midDesign.includes('<linearGradient')&&midDesign.includes('areaStops')
 
 for(const token of ["'CLCT'","'CLCL'","SPECIALIST_HOURLY_OPTIONAL=('CAPE_MU','CIN_MU','VIS','CEILING'"])assert.ok(rucFetch.includes(token),`RUC-Preprocessor fehlt: ${token}`);
 for(const token of ["'CLCT':'cloud_cover'","'CLCL':'cloud_cover_low'","'VIS':'visibility'","'CEILING':'ceiling'","'CLCM':'cloud_cover_mid'","'CLCH':'cloud_cover_high'"])assert.ok(rucBuild.includes(token),`RUC-Mapping fehlt: ${token}`);
-for(const token of ['cloud:Number.isFinite(weather.cloud)','lowCloud:Number.isFinite(weather.lowCloud)','midCloud:Number.isFinite(weather.midCloud)','highCloud:Number.isFinite(weather.highCloud)','visibility:Number.isFinite(weather.visibility)','rucCeilingM'])assert.ok(fusion.includes(token),`Kanonische Forecast-Fusion verliert RUC-Feld: ${token}`);
+// Cloud values now pass through a single provenance-aware mapping; assert the actual call
+// as well as all four field mappings. The mandatory behavioral Vitest covers RUC's
+// fully known, missing and zero-valued layers through canonical finalization.
+for(const token of ['...fusionCloudFields(next,weather)','percent(weather.cloud)','cloud:total??Number.NaN','lowCloud:layer(weather.lowCloud,hour.lowCloud)??Number.NaN','midCloud:layer(weather.midCloud,hour.midCloud)','highCloud:layer(weather.highCloud,hour.highCloud)','visibility:Number.isFinite(weather.visibility)','rucCeilingM'])assert.ok(fusion.includes(token),`Kanonische Forecast-Fusion verliert RUC-Feld: ${token}`);
 // All cloud layers retain native gaps; the mandatory provenance regression exercises both endpoint orders and exact zero.
 for(const token of ['cloud:actualStateInterpolation(before.cloud,after.cloud,t,0,100)','lowCloud:actualStateInterpolation(before.lowCloud,after.lowCloud,t,0,100)','midCloud:actualStateInterpolation(before.midCloud,after.midCloud,t,0,100)','highCloud:actualStateInterpolation(before.highCloud,after.highCloud,t,0,100)','visibility:linear(before.visibility,after.visibility,t)'])assert.ok(shortTerm.includes(token),`Kurzfristdarstellung verliert kanonisches Feld: ${token}`);
 assert.ok(audit.includes('Keine Doppelgewichtung von RUC-Bewölkung')&&audit.includes('CEILING 15 min +0…6 h'),'RUC-Kurzfristaudit ist unvollständig.');

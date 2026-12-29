@@ -54,6 +54,7 @@ describe('canonical cloud bundle layer provenance (#1045)',()=>{
   ['best-match low layer changed',{...best,lowCloud:20},[100,20,undefined,undefined]],
   ['different valid time',{...best,epoch:now+30*minute},[100,85,undefined,undefined]],
   ['RUC changed sky',{...repair,sourceId:'icon_d2_ruc',sourceRole:'rapid-update',cloud:20,lowCloud:5,code:2},[20,5,undefined,undefined]],
+  ['RUC explicit layers including known zero',{...repair,sourceId:'icon_d2_ruc',sourceRole:'rapid-update',cloud:35,lowCloud:0,midCloud:20,highCloud:25,code:2},[35,0,20,25]],
   ['RUC EPS probability only',{...best,rucEpsApplied:true,probability:20},[100,85,90,70]],
   ['changed source missing total',{...repair,cloud:null,lowCloud:20,midCloud:30,code:2},[NaN,20,30,undefined]],
   ['incomplete precipitation rejected',{...repair,snowfall:undefined},[100,85,90,70]],
