@@ -571,3 +571,18 @@ test('1526 rejects exhausted budget before Sourceclaim, reservation or dispatch'
  const m={operation:'recover',pr:1526,baseSha:'a9a198a92b26805a2a0a9db2a6ba6a344ee03097',headSha:sha('a'),sourceRunId:999,failedBotRunId:52314472699};
  await assert.rejects(recover(api,m,{},[],{inspect:async()=>pagesWebBudgetPlan(),reserveSource:()=>assert.fail('no Sourceclaim'),dispatchSource:()=>assert.fail('no dispatch')}),/REQUEST_BUDGET/);assert.equal(calls.length,96);assert.ok(calls.every(m=>m==='GET'));
 });
+
+function workerOverrideBudgetPlan(n=0){const p=logCaptureBudgetPlan(n),old=p.native.logCaptureProof;delete p.native.logCaptureProof;p.native.workerOverrideProof={...old,schema:'mid.worker-override-paired-boundary.v1',readCount:50};return p;}
+test('1562 preserves the 475 whole-path budget and requires exact paired observations before mutations',async()=>{
+ const b=captureBudget.PAGES_WEB_PROOF_RECOVERY_REQUEST_BUDGET;assert.equal(b.limit,475);
+ assert.equal(captureBudget.workerOverridePreflightBound(workerOverrideBudgetPlan()),95);assert.equal(captureBudget.workerOverridePreflightBound(workerOverrideBudgetPlan(7)),123);
+ assert.equal(3*123+b.between+b.afterMergeBoundary,445);
+ let needed=0;const budget={requestCount:()=>123,requireRemaining:n=>{needed=n;assert.ok(123+n<=475)}};
+ assert.equal(captureBudget.assertWorkerOverridePreflightBudget(budget,workerOverrideBudgetPlan(7)).writeAuthorized,false);assert.equal(needed,322);
+ assert.throws(()=>captureBudget.workerOverridePreflightBound(workerOverrideBudgetPlan(8)),/WORKER_OVERRIDE_AB_INVENTORY/);
+ assert.throws(()=>captureBudget.workerOverridePreflightBound(pagesWebBudgetPlan()),/WORKER_OVERRIDE_AB_INVENTORY/);
+ const calls=[],api=client('fixture-token-only',async(url,o)=>{calls.push(o.method);const r=new Response('{}',{headers:{'content-type':'application/json'}});Object.defineProperty(r,'url',{value:url});return r},undefined,{nativeRecovery:true});
+ for(let k=0;k<96;k++)await api('GET','repos/MeteoMartini/MID');
+ const m={operation:'recover',pr:1562,baseSha:'676821ff6e99d68fda9bf629757ab59150d72c30',headSha:sha('a'),sourceRunId:999,failedBotRunId:52486306021};
+ await assert.rejects(recover(api,m,{},[],{inspect:async()=>workerOverrideBudgetPlan(),reserveSource:()=>assert.fail('no Sourceclaim'),dispatchSource:()=>assert.fail('no dispatch')}),/REQUEST_BUDGET/);assert.equal(calls.length,96);assert.ok(calls.every(m=>m==='GET'));
+});

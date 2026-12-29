@@ -262,7 +262,7 @@ export async function preflight(api,m,host,{readOnlyObservation=false,signerExpe
  if(!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_HEAD_SHA: '+m.headSha+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*PR_NUMBER: '+m.pr+'\\r?(?:\\n|$)').test(clean)||!new RegExp('(?:^|\\n)[^\\n]*EXPECTED_SOURCE_BASE_SHA: '+m.baseSha+'\\r?(?:\\n|$)').test(clean)||!clean.includes(consumed?'MID_MERGE_OUTCOME_UNVERIFIED':worker?'MID_REVIEW_INSTALLER_PROFILE_UNRECOGNIZED':native?'MID_REVIEW_SOURCE_DRIFT':predeploy?'MID_PREMERGE_AB_SNAPSHOT':'MID_SOURCE_CLAIM_MID_CLAIM_POLICY_UNVERIFIED'))fail('BOT_ASSOCIATION');
  }
  const consumedEvidence=consumed?await consumedSourcePlan(api,m,host,pr,synthetic):null;
- const nativeEvidence=native?{...await (worker?workerPlan:nativeRecoveryPlan)(api,m,host,pr,synthetic,...(signerQualificationScope(m)||[1523,1526].includes(m.pr)?[{signerExpected}]:[])),sourceAttempt:sourceRun.run_attempt}:null;
+ const nativeEvidence=native?{...await (worker?workerPlan:nativeRecoveryPlan)(api,m,host,pr,synthetic,...(signerQualificationScope(m)||[1523,1526,1562].includes(m.pr)?[{signerExpected}]:[])),sourceAttempt:sourceRun.run_attempt}:null;
  return{treeSha:synthetic.tree.sha,syntheticSha:synthetic.sha,baseSha:m.baseSha,...(predeployEvidence?{predeploy:predeployEvidence}:{}),...(nativeEvidence?{native:nativeEvidence}:{}),...(consumedEvidence?{consumedSource:consumedEvidence}:{})};
 }
 // Reconcile only the PR summary after ONE merge PUT. Incomplete native
@@ -395,6 +395,13 @@ export function logCapturePreflightBound(plan){
 export function pagesWebProofPreflightBound(plan){
  return pairedPagesPreflightBound(plan,PAGES_WEB_PROOF_RECOVERY_REQUEST_BUDGET,plan?.native?.pagesWebProof,'mid.pages-web-proof-paired-boundary.v1',50,'PAGES_WEB_PROOF');
 }
+// The Worker incident uses the same number of fresh boundary reads as #1526. No budget increase.
+export function workerOverridePreflightBound(plan){
+ return pairedPagesPreflightBound(plan,PAGES_WEB_PROOF_RECOVERY_REQUEST_BUDGET,plan?.native?.workerOverrideProof,'mid.worker-override-paired-boundary.v1',50,'WORKER_OVERRIDE');
+}
+export function assertWorkerOverridePreflightBudget(api,plan,{approvalReadPending=false}={}){
+ return assertPairedPagesBudget(api,PAGES_WEB_PROOF_RECOVERY_REQUEST_BUDGET,workerOverridePreflightBound(plan),approvalReadPending);
+}
 function pairedPagesPreflightBound(plan,b,p,schema,readCount,error){
  const n=p?.supersededRuns;
  if(p?.schema!==schema||p.rootSha!==plan.native.rootSha||p.readCount!==readCount||typeof p.observationSha256!=='string'||!/^[a-f0-9]{64}$/.test(p.observationSha256)||p.releaseAuthorized!==false||p.writeAuthorized!==false||!Array.isArray(n)||n.length>b.maxSuperseded||new Set(n.map(x=>x?.[0])).size!==n.length||n.some(x=>!Array.isArray(x)||x.length!==2||!x.every(positive)||x[1]>20)||!positive(plan.native.abRunId)||!positive(plan.native.abAttempt)||n.some(x=>x[0]===plan.native.abRunId))fail(error+'_AB_INVENTORY');
@@ -416,6 +423,7 @@ function assertPairedPagesBudget(api,b,bound,approvalReadPending){
 function pairedPagesGuard(m){
  if(!workerIncident(m))return null;
  if(m.pr===1523)return {budget:LOG_CAPTURE_RECOVERY_REQUEST_BUDGET,bound:logCapturePreflightBound,assert:assertLogCapturePreflightBudget,key:'logCaptureProof',diagnostic:'log-capture-root'};
+ if(m.pr===1562)return {budget:PAGES_WEB_PROOF_RECOVERY_REQUEST_BUDGET,bound:workerOverridePreflightBound,assert:assertWorkerOverridePreflightBudget,key:'workerOverrideProof',diagnostic:'worker-override-root'};
  if(m.pr===1526)return {budget:PAGES_WEB_PROOF_RECOVERY_REQUEST_BUDGET,bound:pagesWebProofPreflightBound,assert:assertPagesWebProofPreflightBudget,key:'pagesWebProof',diagnostic:'pages-web-proof-root'};
  return null;
 }

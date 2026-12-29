@@ -742,3 +742,41 @@ test('1526 protected A/B uses exactly two independent complete25-read boundaries
  }
  let n=0;const drift=rootContext.pagesWebProofBoundaryProbe(async()=>({...b,observationSha256:String(++n).repeat(64)}),scope);await drift.probe(args);await assert.rejects(drift.probe(args),/PAGES_WEB_PROOF_BOUNDARY_DRIFT/);
 });
+
+const workerOverrideManifest={operation:'recover',pr:1562,baseSha:'676821ff6e99d68fda9bf629757ab59150d72c30',headSha:head,sourceRunId:999,failedBotRunId:52486306021};
+const workerStageLog=[
+ '2026-12-29T09:10:15.5524677Z ╰  SUCCESS  Deployed mid-data-proxy version e439db76-271d-4cde-888d-f7975a585f89 at 0% and version 9c45b9fe-72ab-453a-b438-359db3e96a88 at 100% (0.99 sec)',
+ '2026-12-29T09:10:39.3752755Z Error: health meldet 2026.12.28.4 statt 2026.12.29.3',
+ '2026-12-29T09:10:42.6063331Z ╰  SUCCESS  Deployed mid-data-proxy version 9c45b9fe-72ab-453a-b438-359db3e96a88 at 100% (0.26 sec)'
+];
+const workerSelfHealLog='2026-12-29T09:11:05.1311233Z ##[notice]Installer source/event/branch/SHA does not match protected current main; no retry.';
+function workerOverrideFixture(){
+ const m=workerOverrideManifest,files=Array.from({length:25},(_,n)=>({path:'tools/worker-recovery'+n+'.mjs',sha:String(n%10).repeat(40)}));
+ const p={schema:'mid.worker-recovery-candidate.v1',pr:1562,baseSha:m.baseSha,stableSha:'9d448182ca9955185a61f81fc93667bdb1fba93e',headSha:m.headSha,treeSha:tree,files};
+ const pr={number:1562,state:'open',merged:false,draft:false,changed_files:25,head:{sha:m.headSha,ref:'chatgpt/v2026.12.29.4-worker-override-recovery',repo:own},base:{sha:m.baseSha,ref:'main',repo:own}};
+ return {m,p,pr,rows:files.map(f=>({filename:f.path,sha:f.sha,status:'modified'}))};
+}
+test('1562 Root verifies exact original Worker rollback, self-heal hold, and 25 pinned files',async()=>{
+ const f=workerOverrideFixture();assert.equal(nativeIncident(f.m,f.p.stableSha),true);assert.equal(validateNativeCandidatePins(f.m,f.pr,f.rows,f.p),f.p);
+ assert.throws(()=>validateNativeCandidatePins(f.m,f.pr,f.rows,{...f.p,files:f.p.files.slice(1)}));
+ assert.equal(rootContext.workerSourceWorkflowBlob(f.m,f.m.headSha),'802c19a720785739e823c875705d2c55d6280572');
+ const run={id:52486306021,run_attempt:1,path:'.github/workflows/agent-source-release.yml',head_sha:f.p.stableSha,head_branch:'main',event:'workflow_run',status:'completed',conclusion:'success',repository:own,head_repository:own};
+ assert.equal(verifyWorkerIncidentPublisher(f.m,run).failedInstallerRunId,52486456776);
+ assert.throws(()=>verifyWorkerIncidentPublisher({...f.m,sourceRunId:52485162460},run));
+ assert.throws(()=>verifyWorkerIncidentPublisher(f.m,{...run,head_sha:f.m.baseSha}));
+ assert.deepEqual(rootContext.verifyWorkerOverrideLogs(workerStageLog.join('\n'),workerSelfHealLog),{originalFailureVerified:true,writeAuthorized:false,releaseAuthorized:false});
+ for(const stage of [[...workerStageLog].reverse(),workerStageLog.slice(0,2),[...workerStageLog,workerStageLog[2]],workerStageLog.map(x=>x.replace('2026.12.28.4','2026.12.29.3'))])assert.throws(()=>rootContext.verifyWorkerOverrideLogs(stage.join('\n'),workerSelfHealLog),/WORKER_OVERRIDE_LOG/);
+ for(const heal of ['',workerSelfHealLog+'\n'+workerSelfHealLog,workerSelfHealLog.replace('no retry','retried')])assert.throws(()=>rootContext.verifyWorkerOverrideLogs(workerStageLog.join('\n'),heal),/WORKER_OVERRIDE_LOG/);
+ let loads=0;const api=async()=>assert.fail('no API read before log admission');api.readBotLog=async()=> 'not original';
+ await assert.rejects(nativeRecoveryPlan(api,f.m,{},f.pr,{},{pinned:f.p,load:async()=>{loads++}}),/WORKER_OVERRIDE_LOG/);assert.equal(loads,0);
+});
+test('1562 protected A/B: exactly two independent complete 25-read boundaries',async()=>{
+ const f=workerOverrideFixture(),scope={m:f.m,host:{rootSha:head},synthetic,tree,stable:f.p.stableSha},args={head:f.m.headSha,synthetic,prNumber:1562,event:'pull_request'};
+ const b={schema:'mid.worker-override-boundary.v1',main:f.m.baseSha,stable:f.p.stableSha,head:f.m.headSha,synthetic,prNumber:1562,treeSha:tree,rootSha:head,draft:false,readCount:25,observationSha256:'a'.repeat(64),qualificationOnly:false,releaseAuthorized:false,writeAuthorized:false};
+ const orders=[],pair=rootContext.workerOverrideBoundaryProbe(async a=>{orders.push(a.boundaryOrder);return {...b}},scope);
+ assert.throws(pair.finish,/WORKER_OVERRIDE_BOUNDARY_PAIR/);await pair.probe(args);await pair.probe(args);assert.deepEqual(orders,['start','finish']);assert.equal(pair.finish().readCount,50);assert.equal(pair.finish().releaseAuthorized,false);
+ for(const field of ['schema','main','stable','head','synthetic','prNumber','treeSha','rootSha','draft','readCount','observationSha256','qualificationOnly','releaseAuthorized','writeAuthorized']){
+  const bad={...b,[field]:typeof b[field]==='boolean'?!b[field]:typeof b[field]==='number'?b[field]+1:'bad'},p=rootContext.workerOverrideBoundaryProbe(async()=>bad,scope);await assert.rejects(p.probe(args),/WORKER_OVERRIDE_BOUNDARY_PROOF/,field);
+ }
+ let n=0;const drift=rootContext.workerOverrideBoundaryProbe(async()=>({...b,observationSha256:String(++n).repeat(64)}),scope);await drift.probe(args);await assert.rejects(drift.probe(args),/WORKER_OVERRIDE_BOUNDARY_DRIFT/);
+});
