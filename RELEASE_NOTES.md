@@ -1,3 +1,8 @@
+# MID v2026.12.29.7
+
+- Blau bezeichnet in den Zeitprofilen und im Meteogramm Regen, nicht sämtliche Niederschlagsarten. Die Legende zeigt nur tatsächlich dargestellte Farbgruppen.
+- Schnee, Eis und Graupel; Schneeregen und Mischphase; gefrierender (Sprüh-)Regen sowie Gewitter und Hagel werden mit bestehenden, einfach verständlichen Farbgruppen bezeichnet. Hagel ohne Gewitter wird nicht als Gewitter allein ausgegeben.
+
 # MID v2026.12.29.6
 
 - Beim zeitlichen oder modellbedingten Quellenwechsel bleiben Wolkenschichten an das dazugehörige Wetterbündel gebunden. Fehlende Schichten werden nicht aus fremden Wetterbündeln ergänzt.

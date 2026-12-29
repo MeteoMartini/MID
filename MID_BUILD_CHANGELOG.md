@@ -1,3 +1,8 @@
+## MID v2026.12.29.7 · 2026-12-29 · Verständliche Niederschlagsphasen in Diagrammen
+
+- Vorhandene fünf semantische Farbgruppen werden in rollendem 24h-Profil, 7-Tage-Ansicht und Meteogramm konsistent verwendet; keine neue Farbe, Datenabfrage, Modellgewichtung, WMO-Klassifikation, Menge, Einheit oder Warnlogik.
+- Canonical source ist die exakt geprüfte Vierpfad-Änderung aus #1569: vorhandene Legendenfelder und Meteogramm-Farbzuordnung, bestehende Unit-Regressionsdatei. Originaltests 22/22, Wetterregressionen 337/337 in 20 Dateien, unabhängige 56/56 isolierte Typ-/Farbprüfungen, App/Export SSR. Frische kombinierte native und vollständige Source-/Produktgates sind erforderlich. Keine Behauptung empirischer Vorhersagegüte.
+
 ## MID v2026.12.29.6 · 2026-12-29 · Kohärente Wolkenschichten in der Wetterfusion
 
 - Nur bei kompatiblem unverändertem Best Match derselben Zeit und Sky-Werte können vorhandene Wolkenschichten ergänzt werden. Native Differenzen zwischen Gesamt- und Schichtbewölkung bleiben unverändert; keine Modellgewichte, zusätzlichen Requests oder Datenautoritäten geändert.

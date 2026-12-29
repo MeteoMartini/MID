@@ -1,3 +1,9 @@
+# MID v2026.12.29.7 · Verständliche Niederschlagsphasen in Diagrammen
+
+- Promovierte Stable 2026.12.29.6: Main=mid-stable 1085bfa07bd4fdf2eb797e053e1ffaa4547feee9 / Tree 4b5a5128710c6841f20d67e5d7477f97e498e811; Katalog 502808287, Source 52577907474/1, Installer 52579514127/1, Nachqualifikation 52581740756/1. Live-Abnahme #1570/8195322786; DWD WFS Bonn und MID stimmen überein.
+- Donor #1569 Head 0747090d98716c42d2b38b90ca0ce9c2065aee20 / Tree 587968f1dbaf5230e313ee4ae57bd9e99a4f2ae5; LC-Übernahme #1569/8195296232; vier Basisblobs unverändert von .5 auf .6, vier Zielblobs exakt übernommen. Keine Änderung src/precipitation.ts oder anderer Fachpfade; Donor erst nach Live-Transfer schließen.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, Worker-Datenversorgung getrennt, kein Worker-/Datenpublisherwechsel.
+
 # MID v2026.12.29.6 · Kohärente Wolkenschichten in der Wetterfusion
 
 - Promovierte Stable 2026.12.29.5: Main=mid-stable d7b3989f4e14820f4b611c0e88366858bcf1f507 / Tree 4f9d321b5fd7d4a2c25651fced9b282f10392216; Katalog 502664750; Installer 52559738838/1. TLS-Recovery #526/8193451153 mit erfolgreicher öffentlicher Web-/Worker-/Update-Prüfung.
