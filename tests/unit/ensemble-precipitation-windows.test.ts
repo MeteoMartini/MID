@@ -8,7 +8,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 // Bundle the actual canonical parser, not a copied accumulation implementation.
 const dir=mkdtempSync(join(tmpdir(),'mid-six-hour-'));
 const root=fileURLToPath(new URL('../../',import.meta.url));
-buildSync({stdin:{contents:readFileSync(new URL('../../src/weather.ts',import.meta.url),'utf8')+'\nexport {parseModelMembers,pseudoModelFromMeanSpread,ensembleCacheKey,aggregateMembers};',resolveDir:resolve(root,'src'),loader:'ts'},outfile:join(dir,'weather.mjs'),bundle:true,platform:'node',format:'esm',logLevel:'silent'});
+buildSync({stdin:{contents:readFileSync(new URL('../../src/weather.ts',import.meta.url),'utf8')+'\nexport {parseModelMembers,hourlyEnsembleDiagnostic,ensembleCacheKey,aggregateMembers};',resolveDir:resolve(root,'src'),loader:'ts'},outfile:join(dir,'weather.mjs'),bundle:true,platform:'node',format:'esm',logLevel:'silent'});
 const api=await import(pathToFileURL(join(dir,'weather.mjs')).href);
 afterAll(()=>rmSync(dir,{recursive:true,force:true}));
 const H=3_600_000;
@@ -81,13 +81,23 @@ describe('APR #1147: original six-hour precipitation windows at each horizon',()
   const w=set(fixture('2027-10-30T00:00:00Z','Europe/Berlin',7200),'2027-10-31T02:00:00.000Z',null);
   expect(day(w,'2027-10-31').precipitationWindows[0]).toBeNaN();
  });
- it('keeps estimated-spread diagnostics incomplete instead of inventing a missing hour',()=>{
+ it('keeps hourly statistics separate from member extrema and probabilities',()=>{
   const w=set(fixture('2026-12-20T00:00:00Z','UTC',0,7),'2026-12-21T03:00:00.000Z',null);
-  const result=api.pseudoModelFromMeanSpread(w,{id:'spread-fixture',label:'Fixture',family:'fixture',independenceGroup:'fixture'});
-  expect(result).not.toBeNull();for(const member of result.members.values())expect(member.find((d:{date:string})=>d.date==='2026-12-21').precipitationWindows[0]).toBeNaN();
+  w.hourly.temperature_2m.fill(0);
+  w.hourly.temperature_2m_spread.fill(10);
+  const model={id:'spread-fixture',label:'Fixture',family:'fixture',independenceGroup:'fixture',distributionMode:'mean-spread'};
+  const epoch=Date.parse('2026-12-21T03:00Z');
+  expect(api.hourlyEnsembleDiagnostic(w,model,epoch)).toEqual({label:'Fixture',temperature:0,spread:10,precipitation:null,epoch});
+  expect(api.parseModelMembers(w,model)).toBeNull();
+  expect(api.hourlyEnsembleDiagnostic(w,model,Date.parse('2027-01-01T00:00Z'))).toBeNull();
+  const data={...w.hourly} as Record<string,unknown[]>;
+  data.temperature_2m_member01=w.hourly.time.map((_,i)=>i%2?10:-10);
+  data.temperature_2m_member02=w.hourly.time.map((_,i)=>i%2?-10:10);
+  const result=api.parseModelMembers({...w,hourly:data},{id:'actual'});
+  for(const key of ['_member01','_member02'])expect(result.members.get(key)[1]).toMatchObject({max:10,min:-10});
  });
  it('versions the changed derived-window cache semantics',()=>{
-  expect(api.ensembleCacheKey(50,7)).toContain('native-six-hour-end-v1');
+  expect(api.ensembleCacheKey(50,7)).toContain('native-six-hour-end-v1:members-only');
  });
  it.each(['wet','dry','missing','missing-low-rate'] as const)('reaches actual ensemble probability consumers with %s coverage',mode=>{
   const w=fixture();
