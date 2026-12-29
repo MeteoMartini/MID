@@ -1562,5 +1562,115 @@
         "sha": "26564e50a188f76179e14b20b2ec669b597b3327"
       }
     ]
+  },
+  "workerOverride": {
+    "schema": "mid.worker-recovery-candidate.v1",
+    "pr": 1562,
+    "baseSha": "676821ff6e99d68fda9bf629757ab59150d72c30",
+    "stableSha": "9d448182ca9955185a61f81fc93667bdb1fba93e",
+    "headSha": "564e244a37648f713216b2f841f01e60f3a0d56b",
+    "treeSha": "d2e8f0f6c598ddf646b8009b0acb589bc9627815",
+    "files": [
+      {
+        "path": ".github/workflows/install-mid.yml",
+        "sha": "5becf12e420556d2713c3d922cdbf2caedebe5a8"
+      },
+      {
+        "path": "MID_RELEASE_TARGET.json",
+        "sha": "bbe332976b8f0929fa7e5e50152a1c8e50a6cada"
+      },
+      {
+        "path": "MID_WORKER_AUTO_DEPLOY_CONTRACT.md",
+        "sha": "f3f1d941cbffffe5493ca9bb3fd42b6a563e47a3"
+      },
+      {
+        "path": "ci/github/staged/browser-isolated-install-mid.yml",
+        "sha": "5becf12e420556d2713c3d922cdbf2caedebe5a8"
+      },
+      {
+        "path": "ci/github/staged/native-install-mid.yml",
+        "sha": "5becf12e420556d2713c3d922cdbf2caedebe5a8"
+      },
+      {
+        "path": "ci/github/workflows/install-mid.yml",
+        "sha": "5becf12e420556d2713c3d922cdbf2caedebe5a8"
+      },
+      {
+        "path": "docs/evidence/MID_WORKER_OVERRIDE_RECOVERY_2026_12_29.md",
+        "sha": "c6bc934682cd3a53883810d9ba08abcc8951c72a"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_NOTES_2026.12.29.4.json",
+        "sha": "13f89a8086970f4fbf4e9b85994a526a3f8a8420"
+      },
+      {
+        "path": "docs/releases/MID_RELEASE_TRAIN_PREPARATION.md",
+        "sha": "b2ac63c559791bba036f27ba0b86fe1a98b8cbe7"
+      },
+      {
+        "path": "scripts/test-worker-auto-deploy-09693.mjs",
+        "sha": "b1886ab83db8a9a406b444f505e92c25b55e62bc"
+      },
+      {
+        "path": "tools/ci/fixtures/mid-worker-1556-postinstall-original.json",
+        "sha": "493e3471dfb71148115e2e62e83e354fe385272c"
+      },
+      {
+        "path": "tools/ci/installer-browser-isolation.test.mjs",
+        "sha": "28a7166e69094272b109a0943cef313804abe45b"
+      },
+      {
+        "path": "tools/ci/installer-profile-preflight.test.mjs",
+        "sha": "84a84d730d8448bd0b55124309bf480ceaa8a2ba"
+      },
+      {
+        "path": "tools/ci/mid-installer-dispatch.mjs",
+        "sha": "2a179f1a2682da43662c374e8805c90f9fe0c12c"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.mjs",
+        "sha": "809e2bfa77ba19b033c2b21fa9586db8962fcd32"
+      },
+      {
+        "path": "tools/ci/native-inventory-recovery.test.mjs",
+        "sha": "24df5ee07a5f23332e1f97618febb16de6235d2b"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.mjs",
+        "sha": "de7305ce948b8c4451ab8d8173d63d28147af301"
+      },
+      {
+        "path": "tools/ci/native-recovery-authority.test.mjs",
+        "sha": "8f7869a34ef6b8b4f0621e230d568ea7910ce3fc"
+      },
+      {
+        "path": "tools/ci/native-repair-admission.mjs",
+        "sha": "a391eb9b663dfaa13f41c69c7e09383dad102bf7"
+      },
+      {
+        "path": "tools/cloudflare/check_worker_health.mjs",
+        "sha": "f79b291c13cd92ce9b212bf80829691af8ebd619"
+      },
+      {
+        "path": "tools/cloudflare/worker_version_readiness.test.mjs",
+        "sha": "def3800749c0e845f5666a51a59b7ba80abd8782"
+      },
+      {
+        "path": "tools/ruc/install_fast_pages.py",
+        "sha": "0a743bb9763cbc4832cc7c96e9d0908117eae574"
+      },
+      {
+        "path": "tools/ruc/resolve_fast_pages_base.py",
+        "sha": "5733996a53a7642c1b1029c12aa3061dd1a3e25e"
+      },
+      {
+        "path": "tools/ruc/test_resolve_fast_pages_base.py",
+        "sha": "715f5df9f68fce213ffe701dab133ecf245d8e25"
+      },
+      {
+        "path": "workflow-patches/install-mid.yml",
+        "sha": "5becf12e420556d2713c3d922cdbf2caedebe5a8"
+      }
+    ]
   }
 }
