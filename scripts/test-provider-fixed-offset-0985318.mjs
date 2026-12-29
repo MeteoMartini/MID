@@ -6,8 +6,8 @@ import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const dir=mkdtempSync(join(tmpdir(),'mid-provider-time-'));
 try{
- await build({stdin:{contents:readFileSync('src/weather.ts','utf8')+'\nexport {reconcileForecastDaysWithHours,parseModelMembers,pseudoModelFromMeanSpread,eventMemberPrecipitationTotals,parseForecastCoreCache,readEnsembleCache,readEventEnsembleCache,forecastQuery};',resolveDir:resolve('src'),loader:'ts'},outfile:join(dir,'weather.mjs'),bundle:true,platform:'node',format:'esm',logLevel:'silent'});
- const {mapHours,mapMinutely15,mapDays,providerIsoEpoch,localIsoEpoch,reconcileForecastDaysWithHours,parseModelMembers,pseudoModelFromMeanSpread,eventMemberPrecipitationTotals,parseForecastCoreCache,readEnsembleCache,readEventEnsembleCache,forecastQuery}=await import(pathToFileURL(join(dir,'weather.mjs')));
+ await build({stdin:{contents:readFileSync('src/weather.ts','utf8')+'\nexport {reconcileForecastDaysWithHours,parseModelMembers,hourlyEnsembleDiagnostic,eventMemberPrecipitationTotals,parseForecastCoreCache,readEnsembleCache,readEventEnsembleCache,forecastQuery};',resolveDir:resolve('src'),loader:'ts'},outfile:join(dir,'weather.mjs'),bundle:true,platform:'node',format:'esm',logLevel:'silent'});
+ const {mapHours,mapMinutely15,mapDays,providerIsoEpoch,localIsoEpoch,reconcileForecastDaysWithHours,parseModelMembers,hourlyEnsembleDiagnostic,eventMemberPrecipitationTotals,parseForecastCoreCache,readEnsembleCache,readEventEnsembleCache,forecastQuery}=await import(pathToFileURL(join(dir,'weather.mjs')));
  const fixture=(start,timezone,offset,count=97)=>{
   const stamps=(step,n)=>Array.from({length:n},(_,i)=>new Date(Date.parse(start+'Z')+i*step).toISOString().slice(0,16));
   const times=stamps(3600000,count),fields=['temperature_2m','relative_humidity_2m','dew_point_2m','apparent_temperature','precipitation_probability','precipitation','rain','showers','snowfall','weather_code','cloud_cover','cloud_cover_low','cloud_cover_mid','cloud_cover_high','pressure_msl','wind_speed_10m','wind_direction_10m','wind_gusts_10m','uv_index','visibility','cape','sunshine_duration','is_day'];
@@ -63,8 +63,11 @@ try{
  const omitted=structuredClone(complete);for(const values of Object.values(omitted.hourly))values.splice(25,1);
  assert.ok(!mapDays(omitted).some(day=>day.date==='2026-10-25'),'Real missing hours remain missing, never zero-filled');
  const spread=fixture('2026-10-23T00:00','Europe/Berlin',7200,193);spread.hourly.temperature_2m_spread=spread.hourly.time.map(()=>1);spread.hourly.precipitation_spread=spread.hourly.time.map(()=>0);
- const synthetic=pseudoModelFromMeanSpread(spread,{id:'spread',label:'spread',maxDays:14});assert.ok(synthetic);
- for(const rows of synthetic.members.values())assert.equal(rows.find(d=>d.date==='2026-10-25').precipitation,25,'Mean/spread fallback respects the same 25h accumulation boundary');
+ assert.equal(parseModelMembers(spread,{id:'spread',distributionMode:'mean-spread'}),null,'Hourly means cannot supply member trajectories');
+ const diagnostic=hourlyEnsembleDiagnostic(spread,{label:'UTC fixture'},Date.parse('2026-10-25T01:00Z'));
+ assert.equal(diagnostic.epoch,Date.parse('2026-10-25T01:00Z'));
+ assert.equal(diagnostic.precipitation,1);
+ assert.ok(!('members' in diagnostic),'No daily trajectories from moments on a 25h day');
  const validRaw=fixture('2026-10-24T00:00','Europe/Berlin',7200);
  assert.ok(parseForecastCoreCache(JSON.stringify({time:Date.now(),value:validRaw,timeBasis:'acquired-v1'})),'Known raw fixed-offset cache can be safely remapped');
  assert.equal(parseForecastCoreCache(JSON.stringify({time:Date.now(),value:{...validRaw,utc_offset_seconds:undefined},timeBasis:'acquired-v1'})),null,'Ambiguous legacy raw cache must not guess an offset');
