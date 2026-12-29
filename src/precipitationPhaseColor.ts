@@ -12,10 +12,10 @@ export const PRECIPITATION_PHASE_COLORS={
   storm:'var(--param-precipitation-storm)',
 } as const;
 
-/** Weitere Niederschlagsarten für die Legende, nur soweit sie im Diagramm vorkommen. */
+/** Phasenlegende: Regen bezeichnet ausschließlich die blaue Phase; nur dargestellte Farben erhalten einen Eintrag. */
 export function precipitationPhaseKeys(colors:Iterable<string>){
   const present=new Set(colors);
-  return ([['snow','Schnee'],['mixed','Schneeregen'],['freezing','Gefrierend'],['storm','Gewitter']] as const).map(([kind,label])=>({label,color:PRECIPITATION_PHASE_COLORS[kind]})).filter(item=>present.has(item.color));
+  return ([['liquid','Regen'],['snow','Schnee'],['mixed','Schneeregen'],['freezing','Gefrierend'],['storm','Gewitter']] as const).map(([kind,label])=>({label,color:PRECIPITATION_PHASE_COLORS[kind]})).filter(item=>present.has(item.color));
 }
 
 export function precipitationPhaseVisualKind(type:PrecipType):PrecipitationPhaseVisualKind{
