@@ -402,6 +402,13 @@ for(const [a,b] of [[claefId,'geosphere_seamless'],[centralId,'chmi_aladin_cz_1k
  assert.notEqual(identity.id,regionalIdentity({id:b}).id);
  assert.equal(regionalIdentity({id:a}).independenceGroup,regionalIdentity({id:b}).independenceGroup);
 }
+// The previous Stable persisted each unknown provider's own cleaned source
+// as both group and family. Reapply the same identity to that stored record.
+for(const raw of [claefId,'geosphere_seamless',centralId,'chmi_aladin_cz_1km','chmi_aladin_seamless','meteofrance_arome_france_hd','meteofrance_arome_france','meteofrance_arome_france_hd_15min','meteofrance_arome_france_15min']){
+ const legacy=raw.replaceAll('_','-');
+ assert.deepEqual(regionalIdentity({id:legacy+'::'+legacy, family:legacy, independenceGroup:legacy}),regionalIdentity({id:raw}),raw);
+ assert.deepEqual(regionalIdentity({id:legacy+'::'+legacy}),regionalIdentity({id:raw}),raw);
+}
 const replay=evaluateAlpineRegionalReplay(regionalInput);
 assert.equal(replay.operationallyQualified,false);
 assert.equal(replay.temperature.adaptive.n,288);

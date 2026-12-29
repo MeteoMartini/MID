@@ -28,7 +28,8 @@ export function stableModelIdentity(input:{id:string;family?:string;independence
  if(/^geosphere-(claef(-austria)?|seamless)$/.test(source))group='geosphere-claef-alpeadria';
  else if(/^chmi-aladin-(cz(-1km)?|central-europe-2km|seamless)$/.test(source))group='chmi-aladin';
  else if(/^meteofrance-arome-(france(-hd)?(-15min)?|seamless)$/.test(source))group='meteofrance';
- if(group&&extra===undefined&&(second===undefined||first===group)){
+ // Accept exact legacy source::source IDs emitted before the shared groups.
+ if(group&&extra===undefined&&(second===undefined||first===group||first===source)){
   independenceGroup=group;
   family=source==='geosphere-claef-austria'?'geosphere-claef':source;
  }
