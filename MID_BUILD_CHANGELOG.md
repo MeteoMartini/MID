@@ -1,3 +1,10 @@
+## MID v2026.12.29.2 · 2026-12-29 · Belastbare Ensemble-Bandbreiten aus Modellmitgliedern
+
+- Fachpaket #1549: Entfernung der synthetischen Mean/Spread-Tagesverteilung, echte Mitglieder im Schnellstart; separate zeitgebundene Diagnose ohne Tagesstimme.
+- Unabhängiger LC-Review: nach diagnostischem oder fehlgeschlagenem Start regulärer Mitgliederabruf auch bei leerem Cache; Stundenanzeige mit Gültigkeitsdatum, Ortszeitoffset und nicht belegtem Modelllauf. Bestehende Regression reproduziert beide Fehler und schützt die Korrekturen.
+- Alte Cache-Semantik getrennt; Szenarien, akkumulierte Niederschlagsfenster, Modellfamilien und Herkunft erhalten. BOM ACCESS-GE entfällt; Saisonprodukte bleiben.
+- Keine neue Modellgewichtung, Datenautorität oder Science-Pin; weitere regionale Modelle separat qualifizieren.
+
 ## MID v2026.12.29.1 · 2026-12-29 · Aktualisierte technische Prüfungen der Wetterdaten
 
 - Teilübernahme aus #1545 (vier aktive lesende RUC-Prüfungen mit identischen Workflowspiegeln): Node.js 24.24.0 statt 22.23.5.

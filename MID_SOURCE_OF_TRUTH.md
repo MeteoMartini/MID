@@ -1,3 +1,9 @@
+# MID v2026.12.29.2 · Belastbare Ensemble-Bandbreiten aus Modellmitgliedern
+
+- Promovierte Stable 2026.12.29.1: Main=mid-stable b1981c983f7803afaf34524bf33e25c52b0dd21b / Tree c50102fd8710978e5538c5a180b514cb317e8277; Katalog 501678246.
+- Donor #1549 Head 6f4366708d3a4eaaea33aa6b1ba22de6a8031b39 / Tree 7f16ec7f58da5da5bc8fbaf72db0ab0ff652665e. Revision 52416341113/1 und Draft 52416338898/1 sind historische Donorbelege; kanonischer Kandidat benötigt frische vollständige Qualifikation.
+- MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 / Tree 94858e46260ae173925f06979b9f386aee8acef8 unverändert. Donor erst nach Stable-Transfer schließen. Keine neue empirische Prognosegütebehauptung.
+
 # MID v2026.12.29.1 · Aktualisierte technische Prüfungen der Wetterdaten
 
 - Tatsächliche Stable 2026.12.28.6: Main=mid-stable 51e125869a5d935702189c6b6dbe7abdd2888275 / Tree c929ddadb2e8554ceaf57dc4e92e756c22d5ee8d; Katalog 501597837.

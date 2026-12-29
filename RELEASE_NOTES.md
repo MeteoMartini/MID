@@ -1,3 +1,8 @@
+# MID v2026.12.29.2
+
+- Tagesbandbreiten, Szenarien und abgeleitete Ereigniswahrscheinlichkeiten verwenden echte Ensemble-Mitglieder statt künstlich zusammengesetzter Verläufe.
+- Falls Mitgliederdaten fehlen, zeigt MID verfügbare stündliche Modellstatistiken separat an und lässt unbelegte Tageswerte aus. Veraltete ACCESS-Livequellen werden nicht mehr angeboten.
+
 # MID v2026.12.29.1
 
 - Die technischen Prüfungen der Wetterdaten verwenden eine einheitliche aktuelle Node.js-Laufzeit. Die Wetterdatenversorgung und die meteorologischen Berechnungen bleiben unverändert.
