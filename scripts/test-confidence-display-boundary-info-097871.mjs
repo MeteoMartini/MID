@@ -11,7 +11,8 @@ assert.ok(cockpit.includes('mode={confidenceDisplayMode}'),'14d-Cockpit übernim
 assert.ok(ensemble.includes('mode={confidenceDisplayMode}'),'Ensemble-Konsistenzanzeige übernimmt Darstellungsoption nicht.');
 assert.ok(confidence.includes('<AppInfoHint label="Parameter und weitere Zeiträume"'),'Parameter/Zeitfenster liegen nicht hinter dem Info-Button.');
 assert.ok(!confidence.includes('<summary style={{minHeight:40,cursor:\'pointer\'}}>Parameter und weitere Zeiträume</summary>'),'Breiter Parameter-Disclosure ist weiterhin sichtbar.');
-for(const token of ['Math.min(15,Math.ceil(forecastDays))','Math.min(15,model.maxDays)','Math.min(15,definition.maxDays)'])assert.ok(ensembleSource.includes(token),`15-Tage-Randabruf fehlt: ${token}`);
+for(const token of ['Math.min(15,Math.ceil(forecastDays))','Math.min(15,model.maxDays)','fetchEnsembleWeather(lat,lon,model.maxDays,model.id'])assert.ok(ensembleSource.includes(token),`15-Tage-Randabruf fehlt: ${token}`);
+assert.ok(ensembleSource.includes('fetchEnsembleWeather(lat,lon,2,definition.id')&&ensembleSource.includes('days:[],models:[],runs:[],scenarios:[],diagnostic'),'Stundenstatistik muss Mitternacht abdecken und darf keine Tagesverteilung erzeugen.');
 assert.ok(workerSource.includes("Math.min(15,Math.ceil(number(url.searchParams.get('forecast_days'))||14))"),'Worker-Proxy schneidet den 15. Ensemble-Randtag noch ab.');
 for(const token of ['MID v0.9.78.77 · Konfidenzsignal: mehr Abstand, fünf Empfangsstufen und kontinuierliche Score-Farbe.','.cockpit-consistency-pill.mode-signal','.confidence-traffic-dots'])assert.ok(styles.includes(token),`CSS-Vertrag fehlt: ${token}`);
 console.log('MID v0.9.78.72+/I.1-I.5: Konfidenzdarstellung, UI ohne Ampelauswahl, Info-Button und 15-Tage-Randabruf geprüft.');
