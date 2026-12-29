@@ -387,3 +387,72 @@ for(const [model,completeHours] of [['icon_d2',46],['meteoswiss_icon_ch1',31],['
  assert.equal(complete.length,completeHours);
  assert.ok(complete.every(([p,r,s])=>p===0&&r===0&&s===0),'Original canary was dry, not proof of wet consistency');
 }
+
+{
+// Same-response replay. Selection must precede the target, at the same height.
+const {stableModelIdentity:regionalIdentity}=await import('../src/modelFamilyContract.ts');
+const {evaluateAlpineRegionalReplay}=await import('./lib/mountainHeightConsensusStudy.mjs');
+const regionalText=await evidence('alpine-regional-20261229.json');
+assert.equal(createHash('sha256').update(regionalText).digest('hex'),'b7e8717e4fd2624377ac0da554c271001a08928e7a7955bcb0fe124e203cdc3a');
+const regionalInput={observations:heldInput.observations,forecasts:JSON.parse(regionalText)};
+const claefId='geosphere_claef_austria',centralId='chmi_aladin_central_europe_2km';
+for(const [a,b] of [[claefId,'geosphere_seamless'],[centralId,'chmi_aladin_cz_1km'],['meteofrance_arome_france_hd','meteofrance_arome_france']]){
+ const identity=regionalIdentity({id:a});
+ assert.deepEqual(regionalIdentity({id:identity.id}),identity);
+ assert.notEqual(identity.id,regionalIdentity({id:b}).id);
+ assert.equal(regionalIdentity({id:a}).independenceGroup,regionalIdentity({id:b}).independenceGroup);
+}
+const replay=evaluateAlpineRegionalReplay(regionalInput);
+assert.equal(replay.operationallyQualified,false);
+assert.equal(replay.temperature.adaptive.n,288);
+assert.equal(replay.choices.length,12);
+assert.equal(replay.choices.filter(c=>c.model===claefId).length,5);
+assert.ok(Math.abs(replay.temperature.adaptive.mae-1.9375)<1e-10);
+const gap=structuredClone(regionalInput);
+gap.forecasts[0].hourly['temperature_2m_previous_day1_'+claefId][120]=null;
+assert.equal(evaluateAlpineRegionalReplay(gap).choices[0].model,'best_match');
+assert.equal(replay.fields.tl.meteoswiss_icon_ch1,null);
+assert.equal(replay.fields.ffx[claefId].n,648);
+const leak=structuredClone(regionalInput);
+for(const feature of leak.observations.features)feature.properties.parameters.tl.data.fill(35,72);
+const firstChoices=study=>study.choices.filter(x=>x.day==='2026-12-06').map(x=>x.model);
+assert.deepEqual(firstChoices(evaluateAlpineRegionalReplay(leak)),firstChoices(replay));
+const absent=structuredClone(regionalInput);
+for(const row of absent.forecasts)for(const [key,values] of Object.entries(row.hourly))if(key.startsWith('temperature_2m_previous_day1_')&&!key.endsWith('_best_match'))values[0]=null;
+assert.deepEqual(firstChoices(evaluateAlpineRegionalReplay(absent)),Array(3).fill('best_match'));
+const wrong=structuredClone(regionalInput);
+wrong.forecasts[0].hourly_units['wind_gusts_10m_previous_day1_'+claefId]='kn';
+assert.throws(()=>evaluateAlpineRegionalReplay(wrong),/units/);
+const alternative=structuredClone(payload);
+for(const row of alternative)for(const [key,values] of Object.entries(row.hourly))if(key.endsWith('_icon_d2')){
+ for(const id of [claefId,centralId,'chmi_aladin_cz_1km','geosphere_seamless']){
+  const field=key.replace(/icon_d2$/,id);row.hourly[field]=values.slice();row.hourly_units[field]=row.hourly_units[key];
+ }
+}
+const compare=mountainStitchedModelScenarios({payload:alternative,points})[0].hours[0].thermal.sources;
+assert.ok(compare.includes(claefId)&&compare.includes(centralId)&&!compare.includes('geosphere_seamless')&&!compare.includes('chmi_aladin_cz_1km'));
+console.log('Regional replay',JSON.stringify(replay.temperature));
+}
+{
+ const {compareHungaroMetGrid}=await import('./lib/mountainHeightConsensusStudy.mjs');
+ const east=await evidence('alpine-regional-20261229-east.json'),hu=await evidence('alpine-regional-20261229-hu.json');
+ assert.equal(createHash('sha256').update(east).digest('hex'),'462f5839d617af4a44dff93617a7394fb1f9e5e0f05aeceb65b43827a4b467fa');
+ assert.equal(createHash('sha256').update(hu).digest('hex'),'96809a97dfeaf52b93bedf48b89b1621c009507e13b7be7bd44a3da339343b8f');
+ const native=JSON.parse(hu),input={native,payload:JSON.parse(east),points:native.samples.map(({latitude,longitude},i)=>({latitude,longitude,elevation:[180,353,134][i]}))};
+ const eastRows=compareHungaroMetGrid(input);
+ assert.deepEqual(eastRows.map(r=>r.nativeGrid.temperatureC.toFixed(1)),['6.7','2.3','3.1']);
+ assert.ok(eastRows.every(r=>!r.operationallyQualified&&r.thermal.sources.includes('geosphere_claef_austria')&&!r.thermal.sources.includes(native.model)));
+ native.samples[0].temperatureC=null;
+ assert.equal(compareHungaroMetGrid(input)[0].nativeGrid.temperatureC,null);
+ native.validAt='2026-12-30T07:00:00+00:00';
+ assert.throws(()=>compareHungaroMetGrid(input),/point\/time/);
+ const prague={latitude:50.08,longitude:14.43,elevation:180},row={...input.payload[0],...prague};
+ for(const [key,values] of Object.entries(row.hourly))if(key.endsWith('_chmi_aladin_central_europe_2km')){
+  const alias=key.replace('central_europe_2km','cz_1km');
+  row.hourly[alias]=values.slice();row.hourly_units[alias]=row.hourly_units[key];
+ }
+ const atPrague=()=>mountainStitchedModelScenarios({payload:[row],points:[prague]})[0].hours[0];
+ assert.ok(atPrague().thermal.sources.includes('chmi_aladin_cz_1km')&&!atPrague().thermal.sources.includes('chmi_aladin_central_europe_2km'));
+ row.hourly.temperature_2m_chmi_aladin_cz_1km[0]=null;
+ assert.ok(atPrague().thermal.sources.includes('chmi_aladin_central_europe_2km')&&atPrague().wind.sources.includes('chmi_aladin_cz_1km'));
+}
