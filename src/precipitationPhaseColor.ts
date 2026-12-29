@@ -15,7 +15,7 @@ export const PRECIPITATION_PHASE_COLORS={
 /** Phasenlegende: Regen bezeichnet ausschließlich die blaue Phase; nur dargestellte Farben erhalten einen Eintrag. */
 export function precipitationPhaseKeys(colors:Iterable<string>){
   const present=new Set(colors);
-  return ([['liquid','Regen'],['snow','Schnee'],['mixed','Schneeregen'],['freezing','Gefrierend'],['storm','Gewitter']] as const).map(([kind,label])=>({label,color:PRECIPITATION_PHASE_COLORS[kind]})).filter(item=>present.has(item.color));
+  return ([['liquid','Regen'],['snow','Schnee/Eis/Graupel'],['mixed','Schneeregen/Mischphase'],['freezing','Gefrierender (Sprüh-)Regen'],['storm','Gewitter/Hagel']] as const).map(([kind,label])=>({label,color:PRECIPITATION_PHASE_COLORS[kind]})).filter(item=>present.has(item.color));
 }
 
 export function precipitationPhaseVisualKind(type:PrecipType):PrecipitationPhaseVisualKind{
