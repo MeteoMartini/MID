@@ -1,3 +1,8 @@
+## MID v2026.12.29.5 · 2026-12-29 · Evidenzgebundene Temperaturkorrektur und robustere Windrichtung
+
+- Verlangt mindestens sechs passende abgeschlossene lokale Temperatur-Kontrolltage je veränderter Extremgröße, die bekannte Zielhöhe und passende Wetterlage/Prognosehorizont; begrenzt die Korrektur auf ±2,5 °C und prüft vollständige stündliche Profile sowie unabhängige Modellgruppen.
+- GeoSphere C-LAEF/Seamless, ČHMÚ-Gitter und AROME-Geschwister nutzen gemeinsame Familienobergrenzen bei getrennter Lernhistorie. Alpine und ungarische Regionalmodellstudien nur als Diagnose; keine neue operative Modellgewichtung, Datenautorität oder CI-Abhängigkeit.
+
 ## MID v2026.12.29.4 · 2026-12-29 · Robustere Worker-Veröffentlichung und konsistente Modelldaten
 
 - Recovery von #1556 über #1561 und versionierten Kandidaten #1562: begrenzte zusätzliche Leseprüfung ausschließlich bei bestätigter Vorgängerversion im exakt gebundenen 0-Prozent-Override.

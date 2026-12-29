@@ -1,3 +1,9 @@
+# MID v2026.12.29.5 · Evidenzgebundene Temperaturkorrektur und robustere Windrichtung
+
+- Promovierte Stable 2026.12.29.4: Main=mid-stable c1d724d00926e5bd98a973d5bc3ecc2aa349df16 / Tree 146f88ea766620c4131e5d831bee574e4b9cb195; Katalog 502598176; Installer 52550111925/1.
+- Original #1558: bb8cf1ca9da4aef4e2dfa31ca02f8cf19a7d892e / Tree 855566a39a30d3c3449847282a9e8c0fbd96bb03; 27 exakt übertragene Blobs; alle Ausgangspfade auf .4 unverändert. Draft-QA 52541417144/1 und 52541416962/1 nur historische Donor-Qualifikation, neue vollständige QA erforderlich.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8; wissenschaftliche Kontrollserien 6–9 rein lesend. Keine operative Aktivierung neuer Modellgewichte; #509 bleibt für weitere Modellqualifikation offen.
+
 # MID v2026.12.29.4 · Robustere Worker-Veröffentlichung und konsistente Modelldaten
 
 - Stable 2026.12.29.2: 9d448182ca9955185a61f81fc93667bdb1fba93e / Tree 196785772f86d4b415c4e168ae6d5cfd35cddc2a. Installiertes, nicht promoviertes Main 2026.12.29.3: 676821ff6e99d68fda9bf629757ab59150d72c30 / Tree f0cfe4f5e272329c96368314b061068dcbd171cb.

@@ -1,3 +1,8 @@
+# MID v2026.12.29.5
+
+- Der Wetterzwilling korrigiert nur die Temperatur vollständig zukünftiger Tage mit getrennt belegten lokalen Verbesserungen für Minimum und Maximum. Die Stundenwerte folgen den tatsächlichen Temperatur-Extrema.
+- Böen, Niederschlagswahrscheinlichkeit, Niederschlag und Wettercode bleiben im operativen Best-Match-Wetterbündel unverändert; eine nicht bestimmbare Tageswindrichtung bleibt fehlend.
+
 # MID v2026.12.29.4
 
 - MID prüft die tatsächliche Bereitschaft neuer Worker-Versionen vor der Live-Umschaltung und behält bei einem fehlgeschlagenen Test den bisherigen Worker bei.
