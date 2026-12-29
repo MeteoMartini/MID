@@ -1,14 +1,10 @@
 import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
-import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {inlineUtciRegressionStub} from './utci-regression-helper.mjs';
-const require=createRequire(import.meta.url),ts=require('typescript-strada');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const [mountainSource,mountainSnowSource,changesSource,app,ensemble,worker,sw,legacySw,styles]=await Promise.all([
+const [mountainSource,changesSource,app,ensemble,worker,sw,legacySw,styles]=await Promise.all([
  readFile(path.join(root,'src','mountainSports.ts'),'utf8'),
- readFile(path.join(root,'src','mountainSnowObservation.ts'),'utf8'),
  readFile(path.join(root,'src','modelRunChanges.ts'),'utf8'),
  readFile(path.join(root,'src','App.tsx'),'utf8'),
  readFile(path.join(root,'src','EnsemblePanel.tsx'),'utf8'),
@@ -29,9 +25,7 @@ for(const token of [
  "if(/mid|middle|mittel|intermediate|zwischen/.test(role))return'middle'"
 ])requireToken('Skigebietsprofil',mountainSource,token);
 
-// This profile-selection test doesn't call snowfallSums; its dedicated unit test
-// exercises the real helper. UTCI has dedicated unit coverage; the shared shim keeps this isolated data-URL module loader dependency-free. The snow validator is inlined from its actual TypeScript source rather than being mocked.
-const mountainJs=ts.transpileModule(inlineUtciRegressionStub(mountainSource).replace(/^import .* from '\.\/mountainSnowObservation';$/m,mountainSnowSource).replace("import {fetchWorkerJson} from './workerClient';","const fetchWorkerJson=async()=>({});").replace("import {guardedOpenMeteoFetch,guardedOpenMeteoJson} from './openMeteoGuard';","const guardedOpenMeteoFetch=async()=>new Response('{}',{status:200}); const guardedOpenMeteoJson=async()=>({});").replace("import {sumMountainSnowfallWindows} from './mountainSnowfall';","const sumMountainSnowfallWindows=()=>({past24:NaN,next24:NaN,next48:NaN});"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
+const mountainJs=(await build({entryPoints:[path.join(root,'src/mountainSports.ts')],bundle:true,write:false,format:'esm',platform:'node',logLevel:'silent'})).outputFiles[0].text;
 const mountain=await import(`data:text/javascript;base64,${Buffer.from(mountainJs).toString('base64')}`);
 const loc={id:1,name:'Sölden',latitude:46.969,longitude:11.010,elevation:1377};
 const candidate=(name,elevation,latitude,longitude,distanceM,kind='lift-end',role=undefined,liftId=undefined)=>({name,elevation,latitude,longitude,distanceM,kind,role,liftId,source:'Test'});
