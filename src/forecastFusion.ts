@@ -942,12 +942,23 @@ export function applyOperationalNowcastHours(hours:Hour[],radar:RadarNowcast|nul
 
 
 /**
- * WMO weather codes by significance, most significant first; the numbers themselves are no ranking.
- * Thunderstorm, freezing precipitation, then heavy, moderate and slight precipitation (wintry before liquid), drizzle, fog, cloud.
+ * MID symbol significance, not a WMO hazard scale. Preserve the existing order:
+ * thunderstorm, freezing precipitation, supported hail/ice pellets, then
+ * heavy, moderate and slight precipitation (wintry before liquid), drizzle, fog, cloud.
+ * Equivalent intensity variants share a rank, never a phase/code. For 87/88 and
+ * 93/94 use the corresponding wintry ranks without resolving the ambiguous phase;
+ * 91/92 reflect current rain, not the preceding thunderstorm. 98 is not a wet code.
+ * https://ci.codes.wmo.int/bufr4/codeflag/_0-20-003
  */
-const WEATHER_CODE_SIGNIFICANCE=[99,96,97,95,67,66,57,56,75,86,84,82,65,73,69,81,63,85,71,83,68,80,61,77,55,53,51,48,45,3,2,1,0];
+const WEATHER_CODE_SIGNIFICANCE=[
+ [99],[96],[97],[95],[67],[66],[57],[56],[89,90,79],
+ [75,74],[86,88],[84,94],[82],[65,64],[73,72],[69],[81],[63,62,59,92],
+ [85,87],[71,70],[83,93],[68],[80],[61,60,58,91],[77,76,78],
+ [55,54],[53,52],[51,50],[48],[45],[3],[2],[1],[0],
+];
+const WEATHER_CODE_RANK=new Map(WEATHER_CODE_SIGNIFICANCE.flatMap((codes,rank)=>codes.map(code=>[code,rank] as const)));
 /** Lower is more significant; unknown codes come last. Shared by hourly and day symbols. */
-export const weatherCodeRank=(code:number)=>{const index=WEATHER_CODE_SIGNIFICANCE.indexOf(Math.round(code));return index<0?WEATHER_CODE_SIGNIFICANCE.length:index};
+export const weatherCodeRank=(code:number)=>WEATHER_CODE_RANK.get(Math.round(code))??WEATHER_CODE_SIGNIFICANCE.length;
 
 function dailyWeatherCodeFromHours(hours:Hour[]){
  const wet=hours.filter(hour=>precipitationWeatherCode(hour.code)&&(hour.precipitation>=.01||hour.rain>=.01||hour.showers>=.01||hour.snowfall>=.01));
