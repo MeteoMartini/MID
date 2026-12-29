@@ -1,6 +1,6 @@
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 import {twinArchiveEvidence as evidence,twinLearningPresentation as presentation} from '../../src/twinHealthPresentation';
-import {applyLocalTwinHours} from '../../src/forecastVerification';
+import {applyLocalTwinHours,applyLocalTwinForecastFromReport,localTemperatureShift,operationalTemperatureCapture,operationalTemperatureEvidence,hasOperationalTemperatureContributors} from '../../src/forecastVerification';
 import {dwdDewPointFromHumidity,dwdHumidityFromDewPoint} from '../../src/currentMoistureConsistency';
 import {utciFromOutdoorState} from '../../src/utci';
 import type {Day,Hour} from '../../src/weather';
@@ -72,15 +72,15 @@ describe('Twin thermal adjustment preserves one coherent forecast state (#509)',
   const out=adjust(hour({dewPoint:5.5,humidity:0}));expect(out.dewPoint).toBeNaN();expect(out.humidity).toBe(0);
  });
  it('keeps a genuine missing gust missing and a known gust independent of missing mean wind',()=>{
-  expect(adjust(hour({gust:NaN})).gust).toBeNaN();expect(adjust(hour({wind:NaN}),0,12).gust).toBe(12);
+  expect(adjust(hour({gust:NaN})).gust).toBeNaN();expect(adjust(hour({wind:NaN}),0,12).gust).toBe(8);
  });
  it('preserves an unchanged hour object and never applies to current/past observations',()=>{
   const h=hour();expect(adjust(h,0)).toBe(h);
   const observed=hour({epoch:now});expect(adjust(observed)).toBe(observed);
   expect(applyLocalTwinHours('test',[h],raw,raw)[0]).toBe(h);
  });
- it('leaves unavailable temperature unavailable while allowing an independent gust correction',()=>{
-  const h=hour({temperature:NaN}),out=adjust(h,-2,12);expect(out.temperature).toBeNaN();expect(out.dewPoint).toBe(h.dewPoint);expect(out.humidity).toBe(h.humidity);expect(out.gust).toBe(12);
+ it('leaves unavailable temperature unavailable and never introduces a gust correction',()=>{
+  const h=hour({temperature:NaN}),out=adjust(h,-2,12);expect(out.temperature).toBeNaN();expect(out.dewPoint).toBe(h.dewPoint);expect(out.humidity).toBe(h.humidity);expect(out.gust).toBe(8);
  });
  it('records an event correction only when the actual Twin stage changes its hour series',()=>{
   const source=readFileSync(new URL('../../src/eventWeatherEngine.ts',import.meta.url),'utf8'),start=source.indexOf('if(twinEligible){'),end=source.indexOf('\n',start);
@@ -90,5 +90,58 @@ describe('Twin thermal adjustment preserves one coherent forecast state (#509)',
   const hours=[hour()],otherDay=[hour({time:'2026-12-30T12:00',epoch:now+60*3600000})],changedDays=[{...raw[0],max:8,min:3}],unchanged=stage(applyLocalTwinHours,otherDay,raw,changedDays),changed=stage(applyLocalTwinHours,hours,raw,changedDays);
   expect(unchanged.finalHours).toBe(otherDay);expect(unchanged.weatherTwinApplied).toBe(false);
   expect(changed.finalHours[0].temperature).toBe(4);expect(changed.weatherTwinApplied).toBe(true);
+ });
+});
+
+describe('Operational thermal control is independent from model diagnostic scores',()=>{
+ const day={date:'2026-12-29',max:12,min:2,gust:44,wind:14,precipitation:5,probability:70,code:61} as Day;
+ const local={max:10,min:0,gust:8,precipitation:0,probability:0,code:0};
+ const control={schema:'mid-twin-temperature-shift.v1',biasCorrection:true,max:12,min:2,shift:-2};
+ const evaluations=(c:any=control,ref={max:10,min:0},days=6)=>Array.from({length:days},(_,index)=>({date:'2026-12-'+(10+index),horizon:24,regime:'wechselhaft',capture:{operationalTemperature:c,predictions:[{id:'mid_local_weighted',...local},{id:'best_match',...day}]},reference:ref})) as any;
+ const evidence=(rows:any,regime='wechselhaft',horizon=24,bias=true)=>operationalTemperatureEvidence(rows,regime as any,horizon as any,bias);
+ it('rejects a surviving group above its cap and related variants without independent support',()=>{
+  const pred=(id:string)=>({id,label:id,max:10,min:0,precipitation:0,probability:0});
+  const w=(id:string,temperature:number)=>({id,weight:temperature,maxWeight:60,parameterWeights:{temperature},parameterCaps:{temperature:60}} as any);
+  const a=pred('ecmwf_ifs'),b=pred('ecmwf_aifs'),c=pred('icon_global'),d=pred('gfs');
+  expect(hasOperationalTemperatureContributors([a,b],[w(a.id,50),w(b.id,50)])).toBe(false);
+  expect(hasOperationalTemperatureContributors([a,c],[w(a.id,55),w(c.id,10),w(d.id,35)])).toBe(false);
+  expect(hasOperationalTemperatureContributors([a,c,d],[w(a.id,55),w(c.id,10),w(d.id,35)])).toBe(true);
+ });
+ it('rejects legacy diagnostic improvements and insufficient distinct control days',()=>{
+  expect(evidence(evaluations(null)).days).toBe(0);
+  expect(evidence(evaluations(control,undefined,5)).eligible).toBe(false);
+  expect(evidence(Array(8).fill(evaluations()[0])).eligible).toBe(false);
+ });
+ it('requires the matching lead, regime and correction configuration',()=>{
+  expect(evidence(evaluations()).eligible).toBe(true);
+  expect(evidence(evaluations(),'sturm').eligible).toBe(false);
+  expect(evidence(evaluations(),'wechselhaft',48).eligible).toBe(false);
+  expect(evidence(evaluations(),'wechselhaft',24,false).eligible).toBe(false);
+ });
+ it('rejects tradeoffs that worsen either daily extreme and no-change ties',()=>{
+  expect(evidence(evaluations(control,{max:10,min:2})).eligible).toBe(false);
+  expect(evidence(evaluations({...control,shift:0})).eligible).toBe(false);
+  expect(evidence(evaluations({...control,shift:-3})).days).toBe(0);
+  expect(evidence(evaluations({...control,min:null})).days).toBe(0);
+ });
+ it('captures only a complete future day of the actual fused hourly series and the bounded identical shift',()=>{
+  const start=Date.UTC(2026,11,29),rows=Array.from({length:24},(_,i)=>({epoch:start+i*3600000,temperature:i/2}) as Hour);
+  const c=operationalTemperatureCapture(day,local,rows,'UTC',true,start-1);
+  expect(c).toEqual({schema:'mid-twin-temperature-shift.v1',biasCorrection:true,max:11.5,min:0,shift:-2});
+  expect(operationalTemperatureCapture(day,local,rows.slice(1),'UTC',true,start-1)).toBeUndefined();
+  expect(operationalTemperatureCapture(day,local,rows,'UTC',true,start)).toBeUndefined();
+  expect(operationalTemperatureCapture(day,local,rows.map((h,i)=>i===8?{...h,temperature:NaN}:h),'UTC',true,start-1)).toBeUndefined();
+  expect(localTemperatureShift(day,{max:30,min:20})).toBe(2.5);
+  expect(localTemperatureShift(day,{max:0,min:10})).toBe(0);
+ });
+ it('does not apply the diagnostic mix, gust, or weather bundle; only the qualifying thermal offset',()=>{
+  vi.stubGlobal('localStorage',{getItem:()=>JSON.stringify({enabled:true,useAsMainForecast:true})});
+  try{
+   const days=[day],row={date:day.date,ready:true,prediction:local};
+   const report={mainForecastStatus:{eligible:true},currentForecasts:[row]} as any;
+   expect(applyLocalTwinForecastFromReport(days,report)).toBe(days);
+   report.currentForecasts=[{...row,operationalTemperature:{eligible:true}}];
+   expect(applyLocalTwinForecastFromReport(days,report)[0]).toEqual({...day,max:10,min:0});
+  }finally{vi.unstubAllGlobals()}
  });
 });
