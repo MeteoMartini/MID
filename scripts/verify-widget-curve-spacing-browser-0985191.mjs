@@ -109,6 +109,7 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'])for(const 
     return{focused:document.activeElement===node&&node.matches(':focus-visible'),opacity:Number(css.opacity),outline:css.outlineStyle,outlineWidth:parseFloat(css.outlineWidth),focusContrast:contrast(css.outlineColor),textContrast:contrast(css.color),decoration:css.textDecorationLine,pressed:node.getAttribute('aria-pressed')};
    });
    if(!state.focused||state.pressed!=='false'||state.opacity!==1||state.outline==='none'||state.outlineWidth<2||state.focusContrast<3||state.textContrast<4.5||!state.decoration.includes('line-through'))throw Error('Inactive legend contrast/focus '+width+' '+theme+' '+index+' '+JSON.stringify(state));
+   console.log(`Inactive rain legend ${width}px ${theme} #${index+1}: text ${state.textContrast.toFixed(3)}:1, focus ${state.focusContrast.toFixed(3)}:1`);
    await page.keyboard.press(index===0?'Enter':'Space');
    await page.waitForFunction(({index})=>document.querySelectorAll('.weatherwidget .ensemble-chart-precipitation .rain-legend button[aria-pressed]')[index]?.getAttribute('aria-pressed')==='true',{index});
    if(!await toggle.evaluate(node=>document.activeElement===node))throw Error('Legend keyboard focus lost on re-enable');

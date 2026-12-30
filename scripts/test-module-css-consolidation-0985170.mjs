@@ -434,6 +434,16 @@ const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWea
    assert.equal(blob(predecessor),'b9cbc4b5328b995a592ee2b18c6e16e86ff287ac','Exact pre-Widget stable CSS');
    current=predecessor;
   }
+  // Reverse exactly the two removed whole-button opacity rules on this historical copy.
+  // The actual candidate retains readable interactive inactive labels and focus.
+  if(row.file==='src/styles-src/20-ensemble-composite.css'){
+   assert.equal(blob(current),'e45b1c9b8f86b914ceb2d2f2d079467d97201139','Reviewed rain legend accessibility CSS');
+   const edits=[[23551,".rain-legend>button.inactive{opacity:.45}"],[57651,".rain-legend button.inactive{opacity:.42}"]];let predecessor='',position=0;
+   for(const [start,rule] of edits){assert.ok(start>=position);predecessor+=current.slice(position,start)+rule;position=start;}
+   predecessor+=current.slice(position);
+   assert.equal(blob(predecessor),'86ef46b680c782054c6d3d52572671f19a4e20cb','Exact pre-accessibility widget CSS');
+   current=predecessor;
+  }
   assert.equal(blob(current),row.afterBlob,'Reviewed CSS '+row.file);
   let historical='',position=0;
   for(const [start,length,previous] of row.edits){assert.ok(start>=position);historical+=current.slice(position,start)+previous;position=start+length}
