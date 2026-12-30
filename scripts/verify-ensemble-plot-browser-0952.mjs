@@ -10,45 +10,25 @@ import {fileURLToPath} from 'node:url';
 import {createServer} from 'vite';
 import {midCssQaBrowserExecutable} from './lib/cssQaBrowserExecutable.mjs';
 import {verifyEnsembleDetailInteraction} from './lib/ensemble-detail-browser-qa.mjs';
+import {readShortTermBrowserIdentity} from './verify-shortterm-utci-browser.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const pkg=JSON.parse(readFileSync(join(root,'package.json'),'utf8'));
-const checkedOutHead=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
-assert.match(checkedOutHead,/^[0-9a-f]{40}$/,'A real checked-out SHA is required for browser evidence');
-const githubEvent=()=>{
- if(process.env.GITHUB_ACTIONS!=='true')return null;
- assert.ok(process.env.GITHUB_EVENT_PATH,'GitHub Actions browser QA requires its authentic event payload');
- let event;
- try{event=JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH,'utf8'))}
- catch{throw new Error('Cannot verify GitHub Actions event provenance for browser QA')}
- const head=event?.pull_request?.head?.sha||event?.workflow_run?.head_sha||process.env.GITHUB_SHA;
- assert.match(String(head||''),/^[0-9a-f]{40}$/,'GitHub Actions browser QA requires an event-bound source SHA');
- return{event,head};
+// Use the existing fail-closed native checkout/event reader, including the
+// legitimate promoted Stable checkout of a revision triggered from Main.
+const readIdentity=async()=>{
+ const observed=await readShortTermBrowserIdentity({root});
+ if(process.env.HEAD_SHA)assert.equal(process.env.HEAD_SHA,observed.sourceHead,'Ensemble browser source pin must match observed source');
+ return observed;
 };
-const eventContext=githubEvent(),expectedHead=process.env.HEAD_SHA||eventContext?.head;
-if(expectedHead){
- assert.match(expectedHead,/^[0-9a-f]{40}$/,'Browser QA requires a valid authorized source SHA');
- if(checkedOutHead!==expectedHead){
-  // pull_request CI uses refs/pull/N/merge, not necessarily the source HEAD.
-  // Raw Git commit parent lines remain readable with checkout fetch-depth: 1.
-  assert.equal(process.env.GITHUB_EVENT_NAME,'pull_request','Only authentic PR synthetic merges may differ from the source SHA');
-  assert.equal(process.env.GITHUB_SHA,checkedOutHead,'Checkout must equal the GitHub event merge SHA');
-  const event=eventContext?.event,pr=event?.pull_request;
-  assert.equal(pr?.head?.sha,expectedHead,'PR event must bind the source SHA');
-  assert.match(String(pr?.base?.sha||''),/^[0-9a-f]{40}$/,'PR event must bind the base SHA');
-  assert.equal(process.env.GITHUB_REF,`refs/pull/${event?.number}/merge`,'Checkout must be the matching PR merge ref');
-  const raw=execFileSync('git',['cat-file','-p',checkedOutHead],{cwd:root,encoding:'utf8'});
-  const parents=raw.split('\n').filter(row=>row.startsWith('parent ')).map(row=>row.slice(7));
-  assert.deepEqual(parents,[pr.base.sha,expectedHead],'Synthetic merge must have exactly the expected base and PR-head parents');
- }
-}
+const identity=await readIdentity();
 const cli=realpathSync(execFileSync('npm',['exec','--yes','--package=playwright@1.56.1','--','which','playwright'],{encoding:'utf8'}).trim());
 const {chromium}=createRequire(import.meta.url)(join(dirname(dirname(cli)),'playwright'));
 const browserExecutable=process.env.MID_BROWSER_EXECUTABLE||midCssQaBrowserExecutable();
 if(process.env.GITHUB_ACTIONS==='true'&&!browserExecutable)execFileSync('node',[cli,'install','chromium'],{stdio:'inherit',timeout:240000});
 const evidenceDir=resolve(root,process.env.MID_ENSEMBLE_BROWSER_QA_DIR||'artifacts/ensemble-952-browser-qa');
 mkdirSync(evidenceDir,{recursive:true});
-const report={schema:'mid.ensemble-952.real-render-geometry.v1',version:pkg.version,head:checkedOutHead,sourceHead:expectedHead||checkedOutHead,eventSha:process.env.GITHUB_SHA||null,
+const report={schema:'mid.ensemble-952.real-render-geometry.v1',version:pkg.version,...identity,
 fixture:'14 fully synthetic deterministic dates; original EnsemblePanel/Recharts module; no real forecast',
 browser:null,cases:[],errors:[],passed:false};
 const server=await createServer({root,server:{host:'127.0.0.1',port:0,hmr:false,watch:null},cacheDir:'node_modules/.vite-ensemble-952-qa'});
@@ -193,6 +173,7 @@ try{
    await page.screenshot({path:join(evidenceDir,'failed-'+label+'.png'),animations:'disabled'}).catch(()=>{});
   }finally{await context.close()}
  }
+ assert.deepEqual(await readIdentity(),identity,'Ensemble browser checkout/event identity changed during QA');
  report.passed=report.errors.length===0&&report.cases.length===18&&report.cases.some(c=>c.interaction?.keyboard&&c.interaction?.viewportResize)&&report.cases.some(c=>c.interaction?.touch);
  assert.equal(report.passed,true,'Ensemble visual QA failed closed: '+JSON.stringify(report.errors).slice(0,3500));
  console.log('MID #952 REAL browser SVG geometry PASS '+report.cases.length+' cases Chromium '+report.browser);

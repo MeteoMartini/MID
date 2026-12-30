@@ -378,11 +378,30 @@ try{
  assert.equal(revision.provenance.kind,'github-revision-stable-checkout');
  assert.deepEqual(revision.provenance.revision,{expectedSourceSha:base,runId:'52287223859',runAttempt:'1',job:'revision_regressions',workflowRef:revisionNative.GITHUB_WORKFLOW_REF,workflowSha:head});
  assert.deepEqual([revision.provenance.signatureVerified,revision.provenance.reuseAuthorized,revision.provenance.releaseAuthorized],[false,false,false]);
+ // Exercise the ensemble verifier's actual pre-browser boundary on the same
+ // real Git fixture; no Playwright resolution, server, socket or copied reader.
+ const ensembleSource=await readFile(path.join(root,'scripts/verify-ensemble-plot-browser-0952.mjs'),'utf8');
+ const ensembleStart=ensembleSource.indexOf('const pkg='),ensembleEnd=ensembleSource.indexOf('const cli=',ensembleStart);
+ assert.ok(ensembleStart>=0&&ensembleEnd>ensembleStart,'Ensemble preflight must precede browser bootstrap');
+ const AsyncFunction=Object.getPrototypeOf(async()=>{}).constructor;
+ const ensemblePreflight=new AsyncFunction('root','process','assert','execFileSync','readFileSync','join','readShortTermBrowserIdentity',ensembleSource.slice(ensembleStart,ensembleEnd)+'\nreturn identity;');
+ const {readFileSync}=await import('node:fs');
+ await writeFile(path.join(fixtureRoot,'package.json'),'{"version":"fixture"}');
+ async function observeEnsemble(checkout,event,env){
+  git('update-ref','HEAD',checkout);await writeFile(eventPath,JSON.stringify(event));
+  return ensemblePreflight(fixtureRoot,{env},assert,execFileSync,readFileSync,path.join,options=>readShortTermBrowserIdentity({...options,env}));
+ }
+ const ensembleRevisionNative={...revisionNative,HEAD_SHA:''};
+ const ensembleRevision=await observeEnsemble(base,scheduledEvent,ensembleRevisionNative);
+ assert.deepEqual(ensembleRevision,revision,'Ensemble must retain released checkout, triggering Main event and nonauthorizing provenance');
+ assert.deepEqual(await observeEnsemble(base,scheduledEvent,{...ensembleRevisionNative,HEAD_SHA:base}),revision,'Explicit pin may confirm, never replace, resolved source');
+ await assert.rejects(()=>observeEnsemble(base,scheduledEvent,{...ensembleRevisionNative,HEAD_SHA:head}),expectAssertion(/^Ensemble browser source pin must match observed source/));
  const revisionDispatchEvent={repository:own,ref:'main',inputs:{task:'nightly'}};
  const revisionDispatchNative={...revisionNative,GITHUB_EVENT_NAME:'workflow_dispatch'};
  const revisionDispatch=await observe(base,revisionDispatchEvent,revisionDispatchNative);
  assert.deepEqual([revisionDispatch.head,revisionDispatch.sourceHead,revisionDispatch.eventSha],[base,base,head]);
  assert.equal(revisionDispatch.provenance.kind,'github-revision-stable-checkout');
+ assert.deepEqual(await observeEnsemble(base,revisionDispatchEvent,{...revisionDispatchNative,HEAD_SHA:''}),revisionDispatch,'Ensemble dispatch must retain the original revision event');
  const revisionNegatives=[
   ['different checkout',head,scheduledEvent,revisionNative,/^Revision checkout must equal the resolved source SHA/],
   ['missing source',base,scheduledEvent,{...revisionNative,MID_EXPECTED_SOURCE_SHA:''},/^Revision requires the resolved source SHA/],
@@ -400,6 +419,9 @@ try{
   ['wrong dispatch ref',base,{...revisionDispatchEvent,ref:'other'},revisionDispatchNative,/^Dispatch payload and native ref must agree/],
  ];
  for(const [label,checkout,event,env,message] of revisionNegatives){await assert.rejects(()=>observe(checkout,event,env),expectAssertion(message),label);identityRejects++;}
+ for(const [label,checkout,event,env,message] of revisionNegatives.filter(([label])=>['wrong workflow','unbound override'].includes(label))){
+  await assert.rejects(()=>observeEnsemble(checkout,event,env),expectAssertion(message),'Ensemble '+label);
+ }
  console.log('ShortTerm Stable revision: scheduled and dispatched Main/Stable divergence accepted with 14 invalid contexts rejected; original event retained, no release authority.');
  const negatives=[
   ['forged event SHA',head,prEvent,{...native,GITHUB_SHA:'f'.repeat(40)},expectAssertion(/^Direct PR checkout requires an event-bound merge SHA/)],

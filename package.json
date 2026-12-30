@@ -618,7 +618,7 @@
   "overrides": {
     "picomatch": "npm:@ryotsu/picomatch@4.0.7-a",
     "@capacitor/cli": {
-      "tar": "8.0.2"
+      "tar": "8.2.3"
     },
     "plist": "$plist"
   }
