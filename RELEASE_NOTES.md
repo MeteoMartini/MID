@@ -1,3 +1,7 @@
+# MID v2026.12.30.5
+
+- Stundendetails, Wetterpiktogramme und Niederschlagstexte beziehen sich konsistent auf die tatsächliche Akkumulationsdauer. Mäßiger Regen wird nicht mehr allein durch seine Position in einer Stundenreihe fälschlich als stark angezeigt. Die prognostizierten Niederschlagsmengen und amtlichen Warnungen werden dadurch nicht geändert.
+
 # MID v2026.12.30.4
 
 - Bei unveränderten Tageshöchst- und Tiefsttemperaturen wird der stündliche Temperaturverlauf nicht mehr allein wegen einer kleinen Tagesamplitude künstlich geglättet. Echte Tageskorrekturen sowie die bestehende stündliche MOSMIX-Verarbeitung bleiben erhalten.

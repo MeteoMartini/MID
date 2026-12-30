@@ -1,3 +1,10 @@
+# MID v2026.12.30.5 · Niederschlag: konsistente Intensität in Stundenansicht und Wetterpiktogrammen
+
+- Promovierte Stable 2026.12.30.4 Main=mid-stable=Tag 6ffb5ce4d5cc83b8861e0ee13f74d2a0f10b2e0e / dc6b91cf54d6b7b9f230035bb36633eae572147a, Katalog504453610; Source52823735984/1, Bot52825110254/1, Installer52825278428/2 SUCCESS. Recovery getrennt. #1593 nach verifiziertem Transfer geschlossen.
+- Donor #1597 Head a4d68e5500185dcc3550d96bdb9d4c418e77ccf2 / 4d53fc9d43d42dc181e326958ffaa9da1c2c98ad, Basis tatsächliche .4. Fachübergaben #1597/8233895343 und #8233967904, LC-Intake #8234099282, Claim #8234508632. SHA52832353173/1 und Draft52832353186/1 SUCCESS, 2475 PASS/3 SKIP, gezielte Piktogrammregression grün. Copilot ohne Quote, keine offenen Reviewthreads.
+- Native Vor-Target-Revision #1600 52836950151/1 SUCCESS 20:57:58Z; 10/10 Pflichtshards/1101 registrierte Ausführungen, Chromium/WebKit, SHA, CodeQL und MID CI verify, Budget167 Dateien / 1936516 B gzip / 4593259 B Medien. Synthetischer Revisionscommit b02d5ade27f6073815674c20dde7929a338ee45e signiert mit exakten Eltern und Donortree. QA-only #1600 ungemergt geschlossen (#8234517129). LC-Gegenprobe: 27440 Direkt- und 27440 explizite Dauervergleiche, 658560 Slotvergleiche, 0 Mengenänderungen, 1200 Missing-/Invalid-Dauer-Fallbacks, 672 echte stark/24 WMO82 unverändert. Originales technisches Fehlerbild 0,9 mm/h Callback-Index1: alt stark, neu mäßig. 63 Warn-/Hazard-Blobs unverändert.
+- Data main 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, native/independent Full/Fast grün. #1536 disjunkter Prep separat. Ausstehend: endgültige Target-QA, Produktiv-/Geräte-/WidgetKit-/VoiceOver-/Partnerabnahme, unabhängige Beobachtungsverifikation.
+
 # MID v2026.12.30.4 · Temperatur: konsistenter Stundenverlauf bei unveränderten Tagesextrema
 
 - Promovierte Stable 2026.12.30.3: Main=mid-stable=Tag 9cc06e3ecee04dbc06d7841f2b9359161b28ddef / Tree c9f27815d20c35ee0cec225ce654b93c807548b4, Katalog504328816; Source52804968637/1, Installer52806697651/1, Stable-Vollrevision52809319847/1, Postqual52809421661/1 SUCCESS. #1589 nach verifiziertem Transfer geschlossen.

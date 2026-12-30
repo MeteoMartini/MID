@@ -1,3 +1,8 @@
+## MID v2026.12.30.5 · 2026-12-30 · Niederschlag: konsistente Intensität in Stundenansicht und Wetterpiktogrammen
+
+- Exakter Transfer von #1597, fünf Produkt-/Testblobs; im LC-Target-Commit ausschließlich Target und Release Notes. Expliziter unärer map-Aufruf und benannte Intervalloption im gemeinsamen Klassifikator, legitime Dauern in Skybar und lokaler Beobachtungsverankerung bleiben unverändert. Kein Eingriff in Fusionsgewichte, Warnschwellen, RUC-Pin, MID-Data, Partnerschnittstelle oder Rx. Keine nachgewiesene Prognosegüteverbesserung: historischer Vergleich 3848 Regen-/Trockenpaare, 12 beobachtete >4 mm/h (5→0 Treffer, 68→0 Fehlalarme); prospektives Manifest #1597/8233967904 nach Beobachtungsreife getrennt unverändert auswerten. Kein willkürlicher Schwellenwechsel oder Extremkappung.
+- Echte Intervalle und WMO82 in unabhängiger Gegenprobe erhalten. Vor Ready vollständige native Revision des endgültigen Target-Heads und formelle Review-, Pfad-, Queue- und Provenienzprüfung; QA-only Begleiter ungemergt schließen. Verbindliche Source-/Installer-/Signer-/Consumer-/Promotion-/Katalog-Gates unverändert. Kein historischer Gate-Reuse.
+
 ## MID v2026.12.30.4 · 2026-12-30 · Temperatur: konsistenter Stundenverlauf bei unveränderten Tagesextrema
 
 - Exakter Transfer von #1593 (zwei Produkt-/Testblobs), keine weitere Produktcodeänderung im LC-Target-Commit. Identitätszweig in dayFusionAdjustment; keine Änderung von Gewichten, Fusionsankern, Wind/Böen, Nachbartagesblendung, amtlichen Warnungen, RUC-Pin, MID-Data, Partnerschnittstelle oder Rx. Keine globale Verbesserung der Prognosegüte behauptet: Proxy-Resultate gemischt. #422 (weitere Widget-/RUC-Tagesgangparität) bleibt getrennt; #1536 separat auf späterer tatsächlicher Stable erneut qualifizieren.
