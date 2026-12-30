@@ -80,6 +80,41 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'])for(const 
  if(!measured.below||measured.wrap!=='wrap'||measured.display!=='flex'||measured.items.length<2||measured.items.some(item=>item.left<measured.left-1||item.right>measured.right+1||parseFloat(item.gap)!==5))throw Error('Ensemble legend geometry '+width+' '+theme+' '+metric+' '+JSON.stringify(measured));
  if(measured.right-measured.left>=400&&!measured.items.some((item,index)=>index>0&&Math.abs(item.top-measured.items[index-1].top)<2))throw Error('Ensemble legend must use available width '+width+' '+theme+' '+metric);
  if(metric==='precipitation'&&(!measured.barSwatch||!measured.paintedBars.includes(measured.barSwatch)))throw Error('Ensemble actual precipitation bar/legend mismatch '+width+' '+theme+' '+JSON.stringify(measured));
+ // Actual Legend buttons remain enabled after turning a parameter off.
+ // Exercise their real React state and keyboard focus, not the preview shell.
+ if(metric==='precipitation'){
+  const toggles=chart.locator('.rain-legend button[aria-pressed]');
+  if(await toggles.count()!==2)throw Error('Expected two real precipitation legend toggles');
+  for(let index=0;index<2;index++){
+   const toggle=toggles.nth(index);
+   await toggle.focus();
+   await page.keyboard.press('Shift+Tab');
+   await page.keyboard.press('Tab');
+   if(!await toggle.evaluate(node=>document.activeElement===node&&node.matches(':focus-visible')))throw Error('Legend keyboard focus lost '+width+' '+theme+' '+index);
+   if(await toggle.getAttribute('aria-pressed')!=='true')throw Error('Unexpected initial rain legend state');
+   await page.keyboard.press(index===0?'Space':'Enter');
+   await page.waitForFunction(({index})=>document.querySelectorAll('.weatherwidget .ensemble-chart-precipitation .rain-legend button[aria-pressed]')[index]?.getAttribute('aria-pressed')==='false',{index});
+   const state=await toggle.evaluate(node=>{
+    const css=getComputedStyle(node),widget=node.closest('.weatherwidget');
+    // Resolve computed CSS colors through the browser, including color(srgb ...).
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=1;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    const rgba=value=>{ctx.clearRect(0,0,1,1);ctx.fillStyle='#000';ctx.fillStyle=value;ctx.fillRect(0,0,1,1);const [r,g,b,a]=ctx.getImageData(0,0,1,1).data;return [r,g,b,a/255]};
+    const over=(fg,bg)=>fg.slice(0,3).map((value,i)=>value*fg[3]+bg[i]*(1-fg[3]));
+    const chain=[];for(let e=node;e&&e!==widget;e=e.parentElement)chain.unshift(e);
+    let background=rgba(getComputedStyle(widget).backgroundColor).slice(0,3);
+    for(const element of chain) background=over(rgba(getComputedStyle(element).backgroundColor),background);
+    const lum=color=>color.reduce((sum,value,i)=>{const v=value/255;return sum+[.2126,.7152,.0722][i]*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4)},0);
+    const contrast=color=>{const fg=rgba(color);fg[3]*=Number(css.opacity);const a=lum(over(fg,background)),b=lum(background);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+    return{focused:document.activeElement===node&&node.matches(':focus-visible'),opacity:Number(css.opacity),outline:css.outlineStyle,outlineWidth:parseFloat(css.outlineWidth),focusContrast:contrast(css.outlineColor),textContrast:contrast(css.color),decoration:css.textDecorationLine,pressed:node.getAttribute('aria-pressed')};
+   });
+   if(!state.focused||state.pressed!=='false'||state.opacity!==1||state.outline==='none'||state.outlineWidth<2||state.focusContrast<3||state.textContrast<4.5||!state.decoration.includes('line-through'))throw Error('Inactive legend contrast/focus '+width+' '+theme+' '+index+' '+JSON.stringify(state));
+   await page.keyboard.press(index===0?'Enter':'Space');
+   await page.waitForFunction(({index})=>document.querySelectorAll('.weatherwidget .ensemble-chart-precipitation .rain-legend button[aria-pressed]')[index]?.getAttribute('aria-pressed')==='true',{index});
+   if(!await toggle.evaluate(node=>document.activeElement===node))throw Error('Legend keyboard focus lost on re-enable');
+  }
+  console.log(`Ensemble precipitation ${width}px ${theme}: enabled inactive legend keyboard, text and focus contrast`);
+ }
  console.log(`Ensemble ${metric} ${width}px ${theme}: actual plot, independent theme, wrapped legend, swatch spacing`);
 }
 if(errors.length)throw Error(errors.join('\n'));}finally{await browser.close()}
