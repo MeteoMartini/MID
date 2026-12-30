@@ -112,10 +112,47 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'])for(const 
    console.log(`Inactive rain legend ${width}px ${theme} #${index+1}: text ${state.textContrast.toFixed(3)}:1, focus ${state.focusContrast.toFixed(3)}:1`);
    await page.keyboard.press(index===0?'Enter':'Space');
    await page.waitForFunction(({index})=>document.querySelectorAll('.weatherwidget .ensemble-chart-precipitation .rain-legend button[aria-pressed]')[index]?.getAttribute('aria-pressed')==='true',{index});
-   if(!await toggle.evaluate(node=>document.activeElement===node))throw Error('Legend keyboard focus lost on re-enable');
+   if(!await toggle.evaluate(node=>document.activeElement===node&&!getComputedStyle(node).textDecorationLine.includes('line-through')))throw Error('Legend active indicator or keyboard focus not restored on re-enable');
   }
   console.log(`Ensemble precipitation ${width}px ${theme}: enabled inactive legend keyboard, text and focus contrast`);
  }
+ // Exercise the real plotted day navigation; the export-preview shell does not mount this chart.
+ const hit=chart.locator('[data-mid-ensemble-desktop-hit-area="'+metric+'"]');
+ const guide=chart.locator('.ensemble-desktop-pointer-guide');
+ const tooltip=page.locator('[data-mid-desktop-ensemble-tooltip="true"]');
+ await hit.focus();
+ await page.keyboard.press('Shift+Tab');
+ await page.keyboard.press('Tab');
+ const focus=await hit.evaluate(node=>{const style=getComputedStyle(node);return document.activeElement===node&&node.matches(':focus-visible')&&style.outlineStyle!=='none'&&parseFloat(style.outlineWidth)>=2});
+ if(!focus)throw Error('Actual ensemble plot keyboard focus '+width+' '+theme+' '+metric);
+ const guideLeft=()=>guide.evaluate(node=>parseFloat(node.style.left));
+ const waitGuide=(reference,relation)=>page.waitForFunction(({metric,reference,relation})=>{
+  const node=document.querySelector('.weatherwidget .ensemble-chart-'+metric+' .ensemble-desktop-pointer-guide');
+  if(!node)return false;const left=parseFloat(node.style.left);
+  return relation==='after'?left>reference+1:relation==='before'?left<reference-1:Math.abs(left-reference)<1;
+ },{metric,reference,relation},{timeout:5000});
+ await page.keyboard.press('Home');
+ await tooltip.waitFor({state:'visible',timeout:5000});
+ await guide.waitFor({state:'visible',timeout:5000});
+ const first=await guideLeft(),firstText=await tooltip.innerText();
+ if(!Number.isFinite(first)||!firstText.trim())throw Error('Actual ensemble first day unavailable');
+ await page.keyboard.press('End');
+ await waitGuide(first,'after');
+ const last=await guideLeft(),lastText=await tooltip.innerText();
+ if(firstText===lastText)throw Error('Actual ensemble tooltip day did not change '+metric);
+ await page.keyboard.press('ArrowLeft');
+ await waitGuide(last,'before');
+ const previous=await guideLeft();
+ if(previous<=first)throw Error('Actual ensemble arrow did not select an intermediate day '+metric);
+ await page.keyboard.press('ArrowRight');
+ await waitGuide(last,'same');
+ await page.keyboard.press('Home');
+ await waitGuide(first,'same');
+ await page.keyboard.press('Escape');
+ await tooltip.waitFor({state:'hidden',timeout:5000});
+ await guide.waitFor({state:'hidden',timeout:5000});
+ if(!await hit.evaluate(node=>document.activeElement===node))throw Error('Actual ensemble plot focus lost on Escape '+metric);
+ console.log('Ensemble plot keyboard '+metric+' '+width+'px '+theme+': Tab / Shift+Tab / Home / End / ArrowLeft / ArrowRight / Escape, actual tooltip and focus');
  console.log(`Ensemble ${metric} ${width}px ${theme}: actual plot, independent theme, wrapped legend, swatch spacing`);
 }
 if(errors.length)throw Error(errors.join('\n'));}finally{await browser.close()}
