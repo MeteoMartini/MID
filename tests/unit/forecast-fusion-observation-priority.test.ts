@@ -146,6 +146,26 @@ describe('central MOSMIX uses one correction route per hourly parameter',()=>{
   const days=applyForecastFusionDays([base],fusion,[input]);
   return applyForecastFusionHours([input],[base],days,fusion)[0];
  };
+ it.each([0,1,1.9,2,4])('preserves the hourly temperature for unchanged daily extrema (span %s K)',span=>{
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const b={...base,min:10,max:10+span},inputs=[0,.5,1].map(fraction=>hour({time:iso(epoch),epoch,temperature:10+span*fraction}));
+  for(const wind of [b.wind,12]){
+   const f=packet({}, {hours:[],days:[{...model,...b,wind}]});
+   const outputs=applyForecastFusionHours(inputs,[b],applyForecastFusionDays([b],f,inputs),f);
+   outputs.forEach((row,i)=>{
+    expect(row.temperature).toBe(inputs[i].temperature);
+    expect(row.wind).toBeCloseTo(wind,10);
+    expect(row.dewPoint).toBe(inputs[i].dewPoint);
+   });
+  }
+ });
+ it('does not compress an unchanged narrow model day before applying hourly MOSMIX once',()=>{
+  vi.useFakeTimers();vi.setSystemTime(now);
+  const b={...base,min:10,max:11},input=hour({time:iso(epoch),epoch,temperature:10});
+  const f=packet({temperature:11},{modelDays:[{...model,...b}],days:[{...model,...b,min:10.52,max:11.52,mosmixApplied:true}]});
+  const result=applyForecastFusionHours([input],[b],applyForecastFusionDays([b],f,[input]),f)[0];
+  expect(result.temperature).toBeCloseTo(10.38,10);
+ });
  it('does not reapply MOSMIX already present in daily extrema or wind',()=>{
   const output=run();
   expect(output.temperature).toBeCloseTo(6.38,10);
