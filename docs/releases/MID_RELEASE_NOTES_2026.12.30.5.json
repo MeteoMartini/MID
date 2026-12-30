@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "2026.12.30.5",
+  "date": "2026-12-30",
+  "title": "Niederschlag: konsistente Intensität in Stundenansicht und Wetterpiktogrammen",
+  "external": [
+    "Stundendetails, Wetterpiktogramme und Niederschlagstexte beziehen sich konsistent auf die tatsächliche Akkumulationsdauer. Mäßiger Regen wird nicht mehr allein durch seine Position in einer Stundenreihe fälschlich als stark angezeigt. Die prognostizierten Niederschlagsmengen und amtlichen Warnungen werden dadurch nicht geändert."
+  ],
+  "internal": [
+    "Exakter Transfer von #1597, fünf Produkt-/Testblobs; im LC-Target-Commit ausschließlich Target und Release Notes. Expliziter unärer map-Aufruf und benannte Intervalloption im gemeinsamen Klassifikator, legitime Dauern in Skybar und lokaler Beobachtungsverankerung bleiben unverändert. Kein Eingriff in Fusionsgewichte, Warnschwellen, RUC-Pin, MID-Data, Partnerschnittstelle oder Rx. Keine nachgewiesene Prognosegüteverbesserung: historischer Vergleich 3848 Regen-/Trockenpaare, 12 beobachtete >4 mm/h (5→0 Treffer, 68→0 Fehlalarme); prospektives Manifest #1597/8233967904 nach Beobachtungsreife getrennt unverändert auswerten. Kein willkürlicher Schwellenwechsel oder Extremkappung.",
+    "Echte Intervalle und WMO82 in unabhängiger Gegenprobe erhalten. Vor Ready vollständige native Revision des endgültigen Target-Heads und formelle Review-, Pfad-, Queue- und Provenienzprüfung; QA-only Begleiter ungemergt schließen. Verbindliche Source-/Installer-/Signer-/Consumer-/Promotion-/Katalog-Gates unverändert. Kein historischer Gate-Reuse."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Stable 2026.12.30.4 Main=mid-stable=Tag 6ffb5ce4d5cc83b8861e0ee13f74d2a0f10b2e0e / dc6b91cf54d6b7b9f230035bb36633eae572147a, Katalog504453610; Source52823735984/1, Bot52825110254/1, Installer52825278428/2 SUCCESS. Recovery getrennt. #1593 nach verifiziertem Transfer geschlossen.",
+    "Donor #1597 Head a4d68e5500185dcc3550d96bdb9d4c418e77ccf2 / 4d53fc9d43d42dc181e326958ffaa9da1c2c98ad, Basis tatsächliche .4. Fachübergaben #1597/8233895343 und #8233967904, LC-Intake #8234099282, Claim #8234508632. SHA52832353173/1 und Draft52832353186/1 SUCCESS, 2475 PASS/3 SKIP, gezielte Piktogrammregression grün. Copilot ohne Quote, keine offenen Reviewthreads.",
+    "Native Vor-Target-Revision #1600 52836950151/1 SUCCESS 20:57:58Z; 10/10 Pflichtshards/1101 registrierte Ausführungen, Chromium/WebKit, SHA, CodeQL und MID CI verify, Budget167 Dateien / 1936516 B gzip / 4593259 B Medien. Synthetischer Revisionscommit b02d5ade27f6073815674c20dde7929a338ee45e signiert mit exakten Eltern und Donortree. QA-only #1600 ungemergt geschlossen (#8234517129). LC-Gegenprobe: 27440 Direkt- und 27440 explizite Dauervergleiche, 658560 Slotvergleiche, 0 Mengenänderungen, 1200 Missing-/Invalid-Dauer-Fallbacks, 672 echte stark/24 WMO82 unverändert. Originales technisches Fehlerbild 0,9 mm/h Callback-Index1: alt stark, neu mäßig. 63 Warn-/Hazard-Blobs unverändert.",
+    "Data main 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, native/independent Full/Fast grün. #1536 disjunkter Prep separat. Ausstehend: endgültige Target-QA, Produktiv-/Geräte-/WidgetKit-/VoiceOver-/Partnerabnahme, unabhängige Beobachtungsverifikation."
+  ]
+}
