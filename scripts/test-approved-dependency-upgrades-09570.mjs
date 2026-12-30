@@ -16,9 +16,9 @@ assert.equal(vendor?.integrity,'sha512-noEFohUwHCd21U8wbPsUqPk1K3w3N1XvdH9UNffEv
 assert.equal(recharts?.peerDependenciesMeta?.['@types/react']?.optional,true);
 assert.equal(recharts?.dependencies?.clsx,undefined);
 assert.equal(lock.packages?.['node_modules/clsx'],undefined);
-assert.equal(pkg.overrides?.['@capacitor/cli']?.tar,'8.0.2');
+assert.equal(pkg.overrides?.['@capacitor/cli']?.tar,'8.2.3');
 assert.equal(pkg.overrides?.picomatch,'npm:@ryotsu/picomatch@4.0.7-a');
-assert.equal(lock.packages?.['node_modules/tar']?.version,'8.0.2');
+assert.equal(lock.packages?.['node_modules/tar']?.version,'8.2.3');
 // GHSA-w3gc-668g-rf8f: 7.1.2 retains the security fix and restores Windows batch-file paths.
 assert.equal(lock.packages?.['node_modules/cross-spawn']?.version,'7.1.2');
 assert.equal(lock.packages?.['node_modules/cross-spawn']?.integrity,'sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==');

@@ -4,14 +4,17 @@
   "date": "2026-12-29",
   "title": "Verlässliche Browser-Prüfungen für Ensemble-Diagramme",
   "external": [
-    "Die technischen Qualitätsprüfungen der Ensemble-Diagramme erkennen den tatsächlich veröffentlichten Quellstand zuverlässiger. Wetterberechnungen und Darstellungen bleiben unverändert."
+    "Die technischen Qualitätsprüfungen der Ensemble-Diagramme erkennen den tatsächlich veröffentlichten Quellstand zuverlässiger. Wetterberechnungen und Darstellungen bleiben unverändert.",
+    "Eine Sicherheitsaktualisierung der Archiv-Verarbeitung in der Entwicklungs- und Build-Werkzeugkette schließt einen neu gemeldeten Abhängigkeitsbefund; Wetterfunktion und Benutzeroberfläche bleiben unverändert."
   ],
   "internal": [
-    "Exakter Zwei-Pfad-Transfer aus #1580 (#1560) auf .9: gemeinsamer fail-closed Stable-/Event-Reader statt duplizierter Browser-Identitätslogik; Quellpin und erneute Identitätsprüfung vor Abschluss der realen Browser-QA. Git-Fixture prüft gültige Revisionsidentität sowie abweichende Pins und ungültige Kontexte. Keine Änderung der eigentlichen Wetterlogik, Oberfläche, Pflichtgates, Reuse-Autorität oder Publisher. Frische vollständige native Draft-, Source-, Signer-, Installer- und Live-/Nightly-Qualifikation auf dem finalen Head bleibt zwingend."
+    "Exakter Zwei-Pfad-Transfer aus #1580 (#1560) auf .9: gemeinsamer fail-closed Stable-/Event-Reader statt duplizierter Browser-Identitätslogik; Quellpin und erneute Identitätsprüfung vor Abschluss der realen Browser-QA. Git-Fixture prüft gültige Revisionsidentität sowie abweichende Pins und ungültige Kontexte. Keine Änderung der eigentlichen Wetterlogik, Oberfläche, Pflichtgates, Reuse-Autorität oder Publisher. Frische vollständige native Draft-, Source-, Signer-, Installer- und Live-/Nightly-Qualifikation auf dem finalen Head bleibt zwingend.",
+    "P0: vorhandener Capacitor-CLI-tar-Override 8.0.2 → 8.2.3, isolierter npm-Lock-Knoten, bestehende exakte Pin- und echte CLI-Kompatibilitätsprüfungen, keine Gate-/Budgetlockerung. Native Draft- und vollständige Source-Qualifikation vor Veröffentlichung erforderlich."
   ],
   "sourceOfTruth": [
     "Promovierte Stable 2026.12.29.9: Main=mid-stable=Tag 5281b740dc35bc0ea7d447d738735be25303d78c / Tree ea16379fac29442bf3c07f8e9316f14c95e07d6e; Katalog502992969, Source52604174120/1, Bot52605673890/1, Installer52605903873/1, Stable-Revision52608279681/1 und Postqual52608380580/1 SUCCESS. Live-Abnahme #1578/8199127812.",
     "Donor #1580 Head 5ae96fe500bf959ab5cda3bba0a80c56f4d93dca / Tree a7d86cedc5fa7e5942558ad7721113e200e023f4; #1582 Vorqualifikation c421707de796c3bcd77971e8d764aee31dc175fe / 0ca8f3b0c781a9e3db5fde7fa9609c0797e7c730; Original-Draft Intake52621850347/1, Unit/Targeted52621850440/1, A/B52621850441/1 mit 20/20 Gruppen und 2202 Testausführungen SUCCESS; keine Reuse-/Releasefreigabe. Vollständige frische Qualifikation erforderlich; #1580 erst nach tatsächlichem Stabletransfer und #1560 erst nach echter Nightly-Abnahme schließen. LC-Claim #1582/8201869858.",
-    "MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, Worker-/Datenpublisher unverändert."
+    "MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, Worker-/Datenpublisher unverändert.",
+    "Original Source-Fail 52632743771/1, Job 162874930352, Step 7; Registry- und Offline-Lock-Provenienz #1582/8209070848, #8213295903. Bestehende Target-Reservierung unverändert; echte Korrektur im selben Train."
   ]
 }
