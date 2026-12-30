@@ -49,7 +49,7 @@ console.log('MID .386: Niederschlag/PoP NoData, Trace, Raten und 24h-/Ensemble-C
 const bundle=await build({stdin:{resolveDir:process.cwd(),contents:`
  export {mapMinutely15} from './src/weather';
  export {finalizeForecastHours,finalizeForecastMinute15} from './src/forecastFusion';
- export {precipitationPresentationMinutes15} from './src/precipitationIntervals';
+ export {precipitationPresentationMinutes15,precipitationPresentationProvenance} from './src/precipitationIntervals';
  export {classifyPrecipitationCharacter} from './src/precipitation';
 `},write:false,bundle:true,platform:'node',format:'esm'});
 const api=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
@@ -69,12 +69,51 @@ for(const rain of [undefined,null,NaN,-1,0]){
  assert.equal(api.classifyPrecipitationCharacter({rain,showers:.2,code:61}).directPartition,rain===0);
 }
 const missing={epoch,time:time[1],timezone:'UTC',precipitation:0,precipitationAvailable:false,probability:0,probabilityAvailable:false,rain:0,showers:0,snowfall:0,code:3};
-for(const [offset,seconds,amount,expected] of [[0,900,.6,.6],[0,300,0,0],[60000,900,.6,null],[0,undefined,.6,null]]){
- const rapid={epoch:epoch+offset,time:time[1],source:'DWD ICON-D2-RUC',precipitation:amount,nativePrecipitationSeconds:seconds};
- const [result]=api.finalizeForecastMinute15([missing],[],[],{now:epoch-900000,rucRapidMinutes15:[rapid]});
- assert.equal(result.precipitationAvailable,expected!==null);
- assert.equal(result.precipitation,expected??0);
- assert.equal(result.probabilityAvailable,false);
+{
+const start={...missing,epoch:epoch-900000,time:time[0],temperature:7};
+const absent={...missing,precipitationComponentsAvailable:{rain:false,showers:false,snowfall:false}};
+const source='DWD ICON-D2-RUC';
+for(const [offset,seconds,amount,expected] of [[0,900,.6,.6],[0,300,.6,.6],[0,300,0,0],[0,900,0,0],[60000,900,.6,null],[0,undefined,.6,null],[0,300,undefined,null],[0,900,null,null]]){
+ const rapid={epoch:epoch+offset,time:time[1],source,precipitation:amount,nativePrecipitationSeconds:seconds};
+ const result=api.finalizeForecastMinute15([start,absent],[],[],{now:start.epoch,rucRapidMinutes15:[rapid]});
+ const [slot,last]=api.precipitationPresentationMinutes15(result),trace=api.precipitationPresentationProvenance(slot);
+ for(const sample of [result[1],slot]){
+  assert.equal(sample.precipitationAvailable,expected!==null);
+  assert.equal(sample.precipitation,expected??0);
+  assert.equal(sample.probabilityAvailable,false);
+  assert.deepEqual(sample.precipitationComponentsAvailable,absent.precipitationComponentsAvailable);
+ }
+ assert.equal(slot.temperature,7);
+ assert.equal(trace.sourceLabel,expected===null?null:source);
+ assert.equal(trace.amountMm,expected);
+ assert.equal(trace.sourceEndEpoch,epoch);
+ assert.equal(trace.startEpoch,start.epoch);
+ assert.equal(trace.endEpoch-trace.startEpoch,900000);
+ assert.equal(api.precipitationPresentationProvenance(last).sourceLabel,null);
+ assert.equal(last.rucQuarterSourceLabel,undefined);
+}
+const rapid={epoch,time:time[1],source,precipitation:.6,nativePrecipitationSeconds:900};
+for(const options of [{now:epoch-21600001},{now:start.epoch,rucRapidMinutes15:[{...rapid,source:'unknown'}]}]){
+ const [sample]=api.finalizeForecastMinute15([absent],[],[],{rucRapidMinutes15:[rapid],...options});
+ assert.equal(sample.precipitationAvailable,false);
+}
+// The end stamp alone cannot turn a 15-minute total into a 10- or 20-minute amount.
+for(const gap of [10,20]){
+ const pair=[{...start,epoch:epoch-gap*60000},absent];
+ const [slot]=api.precipitationPresentationMinutes15(api.finalizeForecastMinute15(pair,[],[],{now:start.epoch,rucRapidMinutes15:[rapid]}));
+ assert.equal(api.precipitationPresentationProvenance(slot).amountMm,null);
+}
+const radar={source:'dwd',provider:'DWD',coverage:true,quality:'high',observedAt:new Date(start.epoch).toISOString(),
+ nowcastSeries:[1,2,3].map(i=>({time:new Date(start.epoch+i*300000).toISOString(),rate:8,hitClass:'site',future:true}))};
+const localAnchor={active:true,precipitation:2,precipitationMinutes:15,observed:{precipitation:true}};
+for(const correction of [{radar},{localAnchor}]){
+ const run=rapidRows=>api.finalizeForecastMinute15([start,absent],[],[],{now:start.epoch,...correction,rucRapidMinutes15:rapidRows});
+ const trace=rows=>api.precipitationPresentationProvenance(api.precipitationPresentationMinutes15(rows)[0]);
+ assert.equal(trace(run([])).amountMm,null);
+ const mixed=trace(run([rapid]));
+ assert.ok(mixed.amountMm>.6);
+ assert.ok(mixed.sourceLabel.includes(source)&&mixed.sourceLabel.includes(correction.radar?'Radar':'Station'));
+}
 }
 const partial={latitude:50,longitude:7,timezone:'UTC',utc_offset_seconds:0,hourly:{time:[]},
  minutely_15:{time,precipitation:[0,.8],rain:[0,null],showers:[0,.2],snowfall:[0,0],weather_code:[3,61],precipitation_probability:[0,80]}};
