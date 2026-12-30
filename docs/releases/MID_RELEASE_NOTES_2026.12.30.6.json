@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "2026.12.30.6",
+  "date": "2026-12-30",
+  "title": "Mobile Navigation: stabiler Abstand zum unteren Bildschirmrand",
+  "external": [
+    "Die schwebende Hauptnavigation bleibt auch bei Scrollen und wechselnder Browserhöhe am vorgesehenen unteren Rand. Ein zusätzlicher Abstand wird nur bei tastaturfähigem Eingabefokus und passender Viewport-Geometrie verwendet; beim Fokusverlust wird der normale Abstand wiederhergestellt."
+  ],
+  "internal": [
+    "Nur der gemeinsame mobile iOS-/PWA-Runtime-Anker und die bestehende C56-Regression werden geändert; keine Wetterdaten, Warnungen, CSS/Rx, Layout- oder Safe-Area-Verträge. Fokuswechsel werden über denselben requestAnimationFrame coalesced, normale CSS-Position und fremde Inline-Stile bleiben erhalten.",
+    "Lokaler isolierter Test: exakte Originaldatei mit aktualisierter C56-Regressionslogik RED (456px statt keiner Inline-Korrektur); Kandidat GREEN, neun gezielte Mutationen erkannt. Node24 native TS-Strip als Ersatz für lokal fehlendes esbuild; kein Vollsuite-/Browser-/Gerätenachweis. Verpflichtende frische Native-, Source-, Installer-, Signer-, Consumer-, Worker-, Pages-, Stable- und Kataloggates bleiben erforderlich."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Stable 2026.12.30.5 Main=mid-stable=Tag acef030931e2f0277ce128092bcf93a10fbcf4be / 3f82529496abe0277326d58d97f6265cd2d2f538, Katalog504552557; Source52842237382/1, Bot52843683328/1, Installer52843928093/1, Stable-Vollrevision52845678022/1, Postqual52845750700/1 SUCCESS.",
+    "Ursprungsbefund #422/8217605682, exklusiver LC-Claim #422/8236115394. Originalblobs 72e17ed18ebb64ade5e5e2c628d26f5d2151202c (Hook) und ef90e15c0fc0510b745c587334ba2f086783e3aa (Test). Kandidatenblobs 6e4d61bb4856924749e177b331e4ecb3b3a2a512 und 3cd1edfe4eac781795dcc979f84ed3751c42c638. Kein Pfadkonflikt mit den 18 offenen PRs; #1536 separat.",
+    "Data main 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, Full52847162939 SUCCESS; unabhängige Datenpipeline unverändert. Native Vollrevision und echte Produktiv-/Geräte-/VoiceOver-QA bleiben vor bzw. nach Veröffentlichung getrennt zu belegen."
+  ]
+}
