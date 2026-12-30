@@ -11,7 +11,16 @@ const hours=dates.map((time,i)=>({time,epoch:Date.parse(time+'Z'),temperature:10
 const phases=[{code:61,temperature:8,rain:2},{code:71,temperature:-3,snowfall:1.6},{code:68,temperature:0.5,rain:1,snowfall:.8},{code:66,temperature:-1,rain:2},{code:96,temperature:15,showers:2,cape:800}];
 phases.forEach((phase,index)=>Object.assign(hours[10+index*3],{precipitation:2,probability:100,precipitationPhenomenonObserved:true,...phase}));
 const days=Array.from({length:7},(_,i)=>({date:dates[i*24].slice(0,10),min:7,max:13,code:1,cloud:20,precipitation:0,probability:0,sunshineDuration:8*3600,sunrise:dates[i*24].slice(0,10)+'T07:00',sunset:dates[i*24].slice(0,10)+'T19:00',wind:4,gust:13,direction:315}));
-const result=await build({stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import{SevenDayCurveOverview}from'./src/ForecastCockpit';const hours=${JSON.stringify(hours)},days=${JSON.stringify(days)};function QA({reference=false}){const[unit,setUnit]=React.useState('kn');if(!reference)window.setUnit=setUnit;return <SevenDayCurveOverview days={days} hours={hours} timezone='UTC' selectedDate={days[0].date} onSelectedDate={()=>{}} presentationReady showWind unit={unit}/>};createRoot(document.getElementById('root')).render(<QA/>);createRoot(document.getElementById('reference')).render(<QA reference/>);`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,jsx:'automatic',format:'iife',write:false,define:{'import.meta.env':'{}'},loader:{'.css':'css'},outdir:path.join(process.cwd(),'.mid-widget-spacing-browser-bundle'),logLevel:'silent'});
+const ensembleSource=await readFile('tests/visual/ensemble-geometry-qa.tsx','utf8');
+const fixtureStart=ensembleSource.indexOf('const start='),fixtureEnd=ensembleSource.indexOf('const theme=');
+if(fixtureStart<0||fixtureEnd<=fixtureStart)throw Error('Missing deterministic EnsemblePanel fixture');
+const ensembleFixtureSource=ensembleSource.slice(fixtureStart,fixtureEnd);
+const result=await build({stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import{SevenDayCurveOverview}from'./src/ForecastCockpit';import{Widget}from'./src/WidgetGenerator';import EnsemblePanel from'./src/EnsemblePanel';import type{Day,EnsembleDay,Hour}from'./src/weather';const hours=${JSON.stringify(hours)},days=${JSON.stringify(days)};function QA({reference=false}){const[unit,setUnit]=React.useState('kn');if(!reference)window.setUnit=setUnit;return <SevenDayCurveOverview days={days} hours={hours} timezone='UTC' selectedDate={days[0].date} onSelectedDate={()=>{}} presentationReady showWind unit={unit}/>};if(document.getElementById('root')){createRoot(document.getElementById('root')).render(<QA/>);createRoot(document.getElementById('reference')).render(<QA reference/>);}
+${ensembleFixtureSource}
+const location={id:'qa',slug:'qa',name:'MID QA – synthetic',latitude:50,longitude:7,timezone:'UTC'};
+const rainDays=dayFixture.map((day,i)=>({...day,precipitation:(i%4+1)*.7,probability:70}));
+const rainEnsemble=ensembleFixture.map((day,i)=>({...day,precipitationMean:rainDays[i].precipitation,precipitationLow:.1,precipitationHigh:5,precipitationQ25:.3,precipitationQ75:3,precipitationProbability:70,precipitationProbabilitySignificant:60}));
+window.renderEnsemble=(metric,theme)=>createRoot(document.getElementById('ensemble-root')).render(<Widget loc={location} days={rainDays} hours={syntheticHours} minutes15={[]} ensemble={rainEnsemble} timezone='UTC' unit='kn' onEnsembleRequested={()=>{}} urlExport={{location,view:'ensemble',days:7,theme,temperatureColors:'ecmwf',showRain:true,showWind:true,showSunshine:true,showSkybar:true,showHazards:false,ensembleMetric:metric}} ensemblePanel={kind=><EnsemblePanel data={rainEnsemble} scenarios={[]} models={['QA synthetic ENS A','QA synthetic ENS B']} runs={[]} days={rainDays} hours={syntheticHours} elevation={0} unit='kn' climate={[]} climateLoading={false} climateError='' loading={false} error='' advancedMode={false} locationKey='mid-widget-synthetic' locationName='MID synthetic QA' changeRadarEnabled={false} presentation='widget' widgetMetric={kind}/>}/>);`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,jsx:'automatic',format:'iife',write:false,define:{'import.meta.env':'{}'},loader:{'.css':'css'},outdir:path.join(process.cwd(),'.mid-widget-spacing-browser-bundle'),logLevel:'silent'});
 const css=await readFile('src/midPresentation.css','utf8')+'\n'+result.outputFiles.filter(file=>file.path.endsWith('.css')).map(file=>file.text).join('\n'),browser=await chromium.launch({...(browserExecutable?{executablePath:browserExecutable}:{}),headless:true,args:['--no-sandbox']});
 try{console.log('Widget QA Chromium:',browser.version());const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 for(const width of [360,393,768,1024,1440])for(const theme of ['light','dark']){await page.setViewportSize({width,height:1000});await page.setContent(`<html data-mid-design='next' data-theme='${theme}'><meta name='viewport' content='width=device-width,initial-scale=1'><style>${css}</style><body><div class='weatherwidget modern compact widget-view-curve ${theme}' id='root' style='max-width:100%;box-sizing:border-box'></div><div id='reference'></div></body></html>`);await page.addScriptTag({content:result.outputFiles.find(file=>file.path.endsWith('.js')).text});await page.waitForSelector('#root .seven-day-curve-wind');await page.waitForSelector('#reference .seven-day-curve-rainbar');
@@ -35,4 +44,29 @@ if(JSON.stringify(opposite.widget)!==JSON.stringify(before.widget)||JSON.stringi
 await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
 if(width===1440&&theme==='light')await page.locator('#root').screenshot({path:'/tmp/mid-widget-c20.png'});
 console.log(`${width}px ${theme}: wind/gust, five phase colors, swatches, responsive legend, independent theme`);
-}if(errors.length)throw Error(errors.join('\n'));}finally{await browser.close()}
+}
+// Actual Widget -> EnsemblePanel (all three selectable metrics), not a shell
+// or manually constructed legend. Six theme/metric pairs at each canvas width.
+const keys=['--bg','--surface','--text','--muted','--param-precipitation','--param-temperature-min','--param-temperature-max','--param-wind','--param-gust','--param-sunshine'];
+for(const width of [390,768,1440])for(const theme of ['light','dark'])for(const [metric,legendClass,plotClass] of [['temperature','trend-legend','ensemble-temp-plot'],['precipitation','rain-legend','ensemble-rain-plot'],['wind','wind-legend','ensemble-wind-plot']]){
+ await page.setViewportSize({width,height:1000});
+ await page.setContent(`<html data-mid-design='next' data-theme='${theme}'><meta name='viewport' content='width=device-width,initial-scale=1'><style>${css}</style><body><div id='ensemble-root'></div></body></html>`);
+ await page.addScriptTag({content:result.outputFiles.find(file=>file.path.endsWith('.js')).text});
+ const expected=await page.evaluate(keys=>keys.map(key=>getComputedStyle(document.documentElement).getPropertyValue(key).trim()),keys);
+ await page.evaluate(([metric,theme])=>window.renderEnsemble(metric,theme),[metric,theme]);
+ const chart=page.locator('.weatherwidget .ensemble-chart-'+metric);
+ await chart.locator('.'+plotClass+' svg.recharts-surface').first().waitFor({state:'visible',timeout:15000});
+ await page.evaluate(theme=>document.documentElement.dataset.theme=theme==='light'?'dark':'light',theme);
+ const measured=await chart.evaluate((node,{keys,legendClass,plotClass})=>{
+  const widget=node.closest('.weatherwidget'),legend=node.querySelector('.'+legendClass),plot=node.querySelector('.'+plotClass),box=legend.getBoundingClientRect(),sty=getComputedStyle(legend),wsty=getComputedStyle(widget);
+  const items=[...legend.children].filter(e=>e.getBoundingClientRect().width>0).map(e=>{const r=e.getBoundingClientRect(),i=e.querySelector('i');return{left:r.left,right:r.right,top:r.top,gap:getComputedStyle(e).columnGap,swatch:i&&getComputedStyle(i).backgroundColor}});
+  const paintedBars=[...plot.querySelectorAll('.recharts-bar-rectangle path,.recharts-bar-rectangle rect')].map(e=>getComputedStyle(e).fill);
+  return{tokens:keys.map(key=>wsty.getPropertyValue(key).trim()),background:wsty.backgroundColor,below:box.top>=plot.getBoundingClientRect().bottom-1,wrap:sty.flexWrap,display:sty.display,left:box.left,right:box.right,items,barSwatch:legend.querySelector('i.bar')&&getComputedStyle(legend.querySelector('i.bar')).backgroundColor,paintedBars};
+ },{keys,legendClass,plotClass});
+ if(JSON.stringify(measured.tokens)!==JSON.stringify(expected)||measured.background!==(theme==='light'?'rgb(255, 255, 255)':'rgb(11, 23, 39)'))throw Error('Ensemble independent full theme '+width+' '+theme+' '+metric+' '+JSON.stringify(measured));
+ if(!measured.below||measured.wrap!=='wrap'||measured.display!=='flex'||measured.items.length<2||measured.items.some(item=>item.left<measured.left-1||item.right>measured.right+1||parseFloat(item.gap)!==5))throw Error('Ensemble legend geometry '+width+' '+theme+' '+metric+' '+JSON.stringify(measured));
+ if(measured.right-measured.left>=400&&!measured.items.some((item,index)=>index>0&&Math.abs(item.top-measured.items[index-1].top)<2))throw Error('Ensemble legend must use available width '+width+' '+theme+' '+metric);
+ if(metric==='precipitation'&&(!measured.barSwatch||!measured.paintedBars.includes(measured.barSwatch)))throw Error('Ensemble actual precipitation bar/legend mismatch '+width+' '+theme+' '+JSON.stringify(measured));
+ console.log(`Ensemble ${metric} ${width}px ${theme}: actual plot, independent theme, wrapped legend, swatch spacing`);
+}
+if(errors.length)throw Error(errors.join('\n'));}finally{await browser.close()}

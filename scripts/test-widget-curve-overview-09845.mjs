@@ -1,5 +1,6 @@
 import {readAppFeatureSources} from './lib/appFeatureSources.mjs';
 import assert from 'node:assert/strict';
+import postcss from 'postcss';
 import {readFile,mkdtemp,rm} from 'node:fs/promises';
 import {build} from 'esbuild';
 import {createRequire} from 'node:module';
@@ -62,6 +63,24 @@ need('Rain legend uses the actual ensemble rain series',foundation,'.rain-legend
 need('Ensemble plot precedes its legend at every widget width',foundation,'.widget-view-ensemble :is(.trend-legend,.rain-legend,.wind-legend){order:1;display:flex;flex-flow:row wrap!important;');
 need('Ensemble mode switches stay above the plot',foundation,'.widget-view-ensemble :is(.rain-cumulative-toggle,.wind-mode-switch){order:-1;');
 need('Ensemble legend swatch gap is explicit',foundation,'.widget-view-ensemble :is(.trend-legend,.rain-legend,.wind-legend)>:is(span,button){display:inline-flex;align-items:center;gap:5px;');
+// The actual EnsemblePanel uses inherited chart surfaces/text/parameter tokens.
+// An explicitly selected widget light/dark theme must own them, not mix the
+// opposite surrounding app surface with the widget phase palette.
+const themeRules=postcss.parse(foundation).nodes.filter(node=>node.type==='rule');
+const tokensFor=selector=>Object.fromEntries(themeRules.filter(rule=>rule.selectors.includes(selector)).flatMap(rule=>rule.nodes.filter(decl=>decl.type==='decl'&&decl.prop.startsWith('--')).map(decl=>[decl.prop,decl.value])));
+const luma=hex=>{assert.match(hex,/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i);const color=hex.length===4?hex.slice(1).split('').map(c=>c+c).join(''):hex.slice(1);return [0,2,4].map(i=>parseInt(color.slice(i,i+2),16)/255).reduce((sum,c,i)=>sum+[.2126,.7152,.0722][i]*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4),0)};
+const ratio=(a,b)=>(Math.max(luma(a),luma(b))+.05)/(Math.min(luma(a),luma(b))+.05);
+for(const theme of ['light','dark']){
+ const root={...tokensFor(':root'),...(theme==='light'?tokensFor(':root[data-theme=light]'):{})};
+ const widget={...tokensFor('.weatherwidget.'+theme),...tokensFor('.weatherwidget.widget-view-ensemble.'+theme)};
+ for(const name of ['--bg','--surface','--s2','--s3','--text','--muted','--border','--primary','--accent','--param-temperature','--param-temperature-min','--param-temperature-max','--param-wind','--param-gust','--param-sunshine','--param-precipitation','--param-precipitation-snow','--param-precipitation-mixed','--param-precipitation-freezing','--param-precipitation-storm']){
+  assert.ok(widget[name],'Ensemble '+theme+' independently owns '+name);
+  assert.equal(widget[name],root[name],'Ensemble '+theme+' matches the regular '+name);
+ }
+ assert.ok(ratio(widget['--text'],widget['--surface'])>=4.5,'Ensemble text contrast '+theme);
+ assert.ok(ratio(widget['--param-precipitation'],widget['--surface'])>=3,'Ensemble rain bar contrast '+theme);
+}
+
 
 for(const [theme,color] of [['dark','#2f86ee'],['light','#1258b4']]){
  const rule=foundation.match(new RegExp('(?:^|\\n)[^{}]*\\.weatherwidget\\.'+theme+'\\s*\\{([^{}]*)\\}'))?.[1]??'';
