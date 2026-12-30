@@ -1,3 +1,9 @@
+## MID v2026.12.30.3 · 2026-12-30 · Niederschlag: verlässliche Mengen und eindeutige Datenverfügbarkeit
+
+- Exakter Transfer des vollständigen, fachlich abgegebenen #1589-Produkttrees (10 Blobs) auf unveränderter promovierter Stable; keine Produktcodeänderung im LC-Target-Commit. Teilstunden als separate optionale weatherFallbackHours mit feldbezogener Herkunft/Verfügbarkeit; weatherHours-Vollbündelvertrag bleibt unverändert. Tages-DTO bewahrt fehlende optionale Felder, echte Nullen bleiben erhalten.
+- RUC-native Viertel nur bei exaktem Intervallbezug und erhaltener Provenienz; keine globale Umgewichtung, Warnlogik, RUC-Pin-, Daten-, Partnerzulassungs- oder Rx-Änderung. #1536 separat und nach Promotion auf tatsächlicher Stable erneut qualifizieren.
+- Keine historische Source-/A/B-Laufevidenz wiederverwenden. Vor Ready vollständige native Qualifikation des endgültigen Target-Heads, formelle Review-/Pfad-/Queue-/Provenienzprüfung und ungemergter Abschluss des QA-only Begleiters. #1045 weiterhin offener Gesamtscope; neue P1-Befunde #422 getrennt.
+
 ## MID v2026.12.30.2 · 2026-12-30 · Widget-Diagramme: klare Niederschlagsphasen und Legenden
 
 - Exakter Transfer aus #1584 auf die promovierte .1, anschließend Gegen-Theme-, Legendenkontrast- und Tastaturkorrekturen im bestehenden #1587 mit kanonischen CSS-Tokens und konsistenten generierten CSS-Spiegeln. Keine neuen Requests, keine Daten-/Worker-/Rx-Änderung.

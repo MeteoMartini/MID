@@ -1,3 +1,9 @@
+# MID v2026.12.30.3
+
+- Bekannte Regen-, Schauer- und Schneemengen bleiben erhalten, wenn die Niederschlagswahrscheinlichkeit fehlt. Tatsächlich gemeldete Nullwerte werden weiterhin berücksichtigt.
+- Stunden- und Viertelstundenwerte werden nur bei passendem Zeitbezug durch qualifizierte Wetterdaten ergänzt. Fehlende Teilmengen werden nicht als vollständige Aufteilung interpretiert.
+- Die Anzeige von Niederschlagsphasen und Wettercharakter berücksichtigt jetzt die Verfügbarkeit der tatsächlich vorliegenden Komponenten. Wetterdaten werden nicht anhand einer bloßen Abweichung von Bewölkung und Sonnenscheindauer ausgetauscht.
+
 # MID v2026.12.30.2
 
 - Die Niederschlagsbalken der Widget-Diagramme zeigen die fünf Phasen durch konsistente Farben – auch wenn das Widget und die App unterschiedliche helle oder dunkle Darstellungen verwenden.

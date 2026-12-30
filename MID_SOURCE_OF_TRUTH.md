@@ -1,3 +1,10 @@
+# MID v2026.12.30.3 · Niederschlag: verlässliche Mengen und eindeutige Datenverfügbarkeit
+
+- Promovierte Stable 2026.12.30.2: Main=mid-stable=Tag 3d7288a0298a850355cff207678334187685939f / Tree eed8e1915e6a754d02ca12788ebecf5f4d4fa77d, Katalog504021712; Installer52764064377/1, Stable-Vollrevision52766474089/1, Postqual52766568252/1 SUCCESS.
+- Donor #1589 Head36c6f02143f569e76ea33f3e5a40cc32e371b5fc / Tree cd6448f9162101c3b84ac1840b54b65e76a65804; Fachowner-Abschluss #1589/8226357203 und #8226416812, LC-Gegenprobe #8226087028 (7/7 unabhängige Kontrollen). Intake52781483435/1, Draft52781483407/1 (2469 Unit PASS/3 SKIP), RUC52781483676/1 SUCCESS. Lokal 51/51 Browseraufrufe dokumentiert, neun historische Zusatzdiagnosen auf Stable ebenfalls fehlgeschlagen, kein Waiver.
+- Originale vollständige lesende Revision #1590 52794679515/1 terminal SUCCESS 16:53:28Z, 10/10 Pflichtshards, 1101 registrierte Ausführungen / 1097 Basisprogramme, CodeQL, Revisions-SHA und MID CI verify einschließlich Buildbudget (1.936.444 B gzip, 4.593.259 B Medien), kein HIGH/CRITICAL-Befund verfügbarer Advisory-Pfad. RUC52794679519/1 SUCCESS; synthetischer Revisionscommit 3c4b04ae2538f6142f052efba224680b713f73c7 mit exakt Stable/Donor als Eltern und identischem Produkttree. QA-only #1590 danach nachweislich ungemergt geschlossen (#8228172940). Keine Freigabe aus der QA.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8; LC-Claim #1589/8228152113. Physische Geräte, WidgetKit/VoiceOver, Partner-/Produktiv-/Live-Abnahme noch nicht durchgeführt. Vorbestehender Widget-Tagesgangbefund #422/8228125933 separat.
+
 # MID v2026.12.30.2 · Widget-Diagramme: klare Niederschlagsphasen und Legenden
 
 - Promovierte Stable 2026.12.30.1: Main=mid-stable=Tag 1bfddfebabbfb01cf9018e4a502aad144a33f038 / Tree 4b9dac617c847a4c66651c4934d5a34491dcff08; Katalog503773539, Installer52730291526/1, Stable-Vollrevision52732330087/1, Postqual52732403342/1 SUCCESS.
