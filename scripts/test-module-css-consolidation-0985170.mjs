@@ -1032,4 +1032,10 @@ if(process.env.GITHUB_ACTIONS==='true'){
  execFileSync('python3',['-c',code],{cwd:root,stdio:'inherit',timeout:20000});
 }
 if(process.env.GITHUB_ACTIONS==='true')execFileSync(process.execPath,['scripts/verify-module-css-browser-0985170.mjs'],{cwd:root,stdio:'inherit',timeout:360000});
-else if(process.env.MID_BROWSER_QA==='1')execFileSync(process.execPath,['scripts/verify-module-css-browser-0985170.mjs'],{cwd:root,stdio:'inherit',timeout:360000});
+else if(process.env.MID_BROWSER_QA==='1'){
+ // The existing draft CSS preflight selects this aggregate gate, not the
+ // standalone widget wrapper. Execute its actual geometry/paint QA here too,
+ // without doubling the test in the full source/installer gate.
+ execFileSync(process.execPath,['scripts/verify-widget-curve-spacing-browser-0985191.mjs'],{cwd:root,stdio:'inherit',timeout:300000});
+ execFileSync(process.execPath,['scripts/verify-module-css-browser-0985170.mjs'],{cwd:root,stdio:'inherit',timeout:360000});
+}
