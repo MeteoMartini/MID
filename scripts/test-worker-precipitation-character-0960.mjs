@@ -87,7 +87,13 @@ for(const [missing,present,original,opposite] of [['rain','showers',61,80],['sho
   for(const [key,value] of Object.entries(fields))hourly[key]=Array(8).fill(value);
   if(missing)hourly[missing][2]=null;
   const payload={timezone:'UTC',utc_offset_seconds:0,hourly,daily:{time:['2026-12-30'],temperature_2m_max:[10],temperature_2m_min:[5]}};
+  // A genuine dry day and unavailable components must survive the final
+  // day DTO separately, including the independent modelDays representation.
+  if(!missing)Object.assign(payload.daily,{rain_sum:[0],showers_sum:[0],snowfall_sum:[0],precipitation_hours:[0],weather_code:[0]});
   const [parsed,body]=await forecast(payload);
+  for(const day of [body.days[0],body.modelDays[0]]){
+   for(const field of ['rain','showers','snowfall','precipitationHours','code'])assert.equal(day[field],missing?undefined:0,field);
+  }
   assert.equal(parsed.length,8);
   assert.equal(body.weatherHours.length,missing?7:8);
   const fallback=body.weatherFallbackHours??[];
