@@ -15,8 +15,14 @@ const ensembleSource=await readFile('tests/visual/ensemble-geometry-qa.tsx','utf
 const fixtureStart=ensembleSource.indexOf('const start='),fixtureEnd=ensembleSource.indexOf('const theme=');
 if(fixtureStart<0||fixtureEnd<=fixtureStart)throw Error('Missing deterministic EnsemblePanel fixture');
 const ensembleFixtureSource=ensembleSource.slice(fixtureStart,fixtureEnd);
+const foundationText=await readFile('src/styles-src/00-foundation.css','utf8');
+const designFixture=await readFile('tests/visual/design-recoding.tsx','utf8');
+const previewStart=designFixture.indexOf('const foundationSheet ='),previewEnd=designFixture.indexOf('const values =');
+if(previewStart<0||previewEnd<=previewStart)throw Error('Missing design preview parameter-token reader');
+const previewThemeSource=designFixture.slice(previewStart,previewEnd);
 const result=await build({stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import{SevenDayCurveOverview}from'./src/ForecastCockpit';import{Widget}from'./src/WidgetGenerator';import EnsemblePanel from'./src/EnsemblePanel';import type{Day,EnsembleDay,Hour}from'./src/weather';const hours=${JSON.stringify(hours)},days=${JSON.stringify(days)};function QA({reference=false}){const[unit,setUnit]=React.useState('kn');if(!reference)window.setUnit=setUnit;return <SevenDayCurveOverview days={days} hours={hours} timezone='UTC' selectedDate={days[0].date} onSelectedDate={()=>{}} presentationReady showWind unit={unit}/>};if(document.getElementById('root')){createRoot(document.getElementById('root')).render(<QA/>);createRoot(document.getElementById('reference')).render(<QA reference/>);}
 ${ensembleFixtureSource}
+window.previewParameterTokens=(foundationText,theme)=>{${previewThemeSource}return parameterTokens(theme);};
 const location={id:'qa',slug:'qa',name:'MID QA – synthetic',latitude:50,longitude:7,timezone:'UTC'};
 const rainDays=dayFixture.map((day,i)=>({...day,precipitation:(i%4+1)*.7,probability:70}));
 const rainEnsemble=ensembleFixture.map((day,i)=>({...day,precipitationMean:rainDays[i].precipitation,precipitationLow:.1,precipitationHigh:5,precipitationQ25:.3,precipitationQ75:3,precipitationProbability:70,precipitationProbabilitySignificant:60}));
@@ -34,6 +40,13 @@ const metrics=()=>page.evaluate(()=>{const root=document.querySelector('#root'),
 });
 const before=await metrics(),legendColors=before.items.filter(x=>x.phase).map(x=>x.swatch);
 if(new Set(before.widget).size!==5||JSON.stringify(before.widget)!==JSON.stringify(before.reference)||legendColors.length!==5||legendColors.some(color=>!before.widget.includes(color)))throw Error('Phase parity '+width+' '+theme+' '+JSON.stringify(before));
+if(width===360){
+ // The separate, non-product design preview reads canonical colors from the
+ // same CSSOM, without adopting application layout rules.
+ const preview=await page.evaluate(({foundationText,theme})=>{const tokens=window.previewParameterTokens(foundationText,theme),root=getComputedStyle(document.documentElement);const names=['--param-precipitation','--param-precipitation-snow','--param-precipitation-mixed','--param-precipitation-freezing','--param-precipitation-storm','--param-temperature-min','--param-temperature-max','--param-wind','--param-gust'];return {count:Object.keys(tokens).length,mismatches:names.filter(key=>!tokens[key]||tokens[key]!==root.getPropertyValue(key).trim())};},{foundationText,theme});
+ if(preview.count<9||preview.mismatches.length)throw Error('Design preview canonical parameter tokens '+theme+' '+JSON.stringify(preview));
+ console.log('Design preview '+theme+': canonical phase and parameter tokens');
+}
 if(before.layout!=='flex'||before.wrap!=='wrap'||before.font<10||!before.below||before.items.some(item=>item.left<before.left-1||item.right>before.right+1||(item.gap!==null&&(item.gap<3||item.gap>9))))throw Error('Legend geometry '+width+' '+theme+' '+JSON.stringify(before));
 // Narrow previews intentionally scroll the export canvas (min-width:640px); use the actual footer width.
 if(before.right-before.left>=500&&!before.items.some((item,index)=>index>0&&Math.abs(item.top-before.items[index-1].top)<2))throw Error('Legend does not use available horizontal space '+width+' '+theme);

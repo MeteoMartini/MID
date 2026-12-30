@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {describe,expect,it} from 'vitest';
+import postcss from 'postcss';
 import type {EnsembleDay} from '../../src/weather';
 import {adaptiveForecastRanges,forecastRangeScaleDomains,ForecastRangeGuide,ForecastRangeLegend} from '../../src/ForecastRangeGuide';
 
@@ -122,10 +123,17 @@ describe('MID Design112 ensemble range scale and responsive model legend',()=>{
   expect(forecastRangeScaleDomains(inputs.slice(0,2)).get('rain')?.high).toBe(130);
  });
  it('retains at least 3:1 token contrast for the keyboard outline on both MID theme surfaces',()=>{
-  const themes=[foundation.match(/:root\{([^}]+)\}/)?.[1],foundation.match(/:root\[data-theme=light\]\{([^}]+)\}/)?.[1]];
+  const rootRules=postcss.parse(foundation).nodes.filter(node=>node.type==='rule');
+  const tokensFor=(selector:string)=>rootRules.filter(rule=>rule.selectors.includes(selector))
+   .flatMap(rule=>rule.nodes.filter(decl=>decl.type==='decl').map(decl=>[decl.prop,decl.value] as const));
+  // Match exact selectors (not their descendants), including grouped selectors.
+  // Light inherits the root defaults; later declarations win at equal specificity.
+  const rootTokens=tokensFor(':root');
+  const themes=[rootTokens,[...rootTokens,...tokensFor(':root[data-theme=light]')]]
+   .map(tokens=>Object.entries(Object.fromEntries(tokens)).map(([key,value])=>`${key}:${value};`).join(''));
   expect(themes).toHaveLength(2);
-  expect(cssToken('--surface:#fff;','surface')).toBe('#ffffff');
-  expect(cssToken('--surface:#0b1727;','surface')).toBe('#0b1727');
+  expect(cssToken(themes[0],'surface')).toBe('#0b1727');
+  expect(cssToken(themes[1],'surface')).toBe('#ffffff');
   for(const theme of themes){
    expect(theme).toBeTruthy();
    const block=theme!;
