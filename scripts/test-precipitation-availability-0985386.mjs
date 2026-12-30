@@ -48,7 +48,7 @@ console.log('MID .386: Niederschlag/PoP NoData, Trace, Raten und 24h-/Ensemble-C
 // #1045: a missing PoP must survive mapping, both finalizers and the end-stamp shift.
 const bundle=await build({stdin:{resolveDir:process.cwd(),contents:`
  export {mapMinutely15} from './src/weather';
- export {finalizeForecastHours,finalizeForecastMinute15} from './src/forecastFusion';
+ export {applyHyperlocalForecastHours,finalizeForecastHours,finalizeForecastMinute15} from './src/forecastFusion';
  export {precipitationPresentationMinutes15,precipitationPresentationProvenance} from './src/precipitationIntervals';
  export {classifyPrecipitationCharacter} from './src/precipitation';
 `},write:false,bundle:true,platform:'node',format:'esm'});
@@ -125,4 +125,37 @@ for(const sample of [mapped[1],final[1],visible]){
  assert.equal(sample.code,sample===visible?63:61);
  assert.equal(sample.showers,.2);
  assert.equal(api.classifyPrecipitationCharacter(sample).directPartition,false);
+}
+
+// A station wind correction and a probability-only radar transition cannot
+// discard a valid accumulation just because its probability is unknown.
+{
+ const clock=Date.now;
+ try{
+  Date.now=()=>epoch;
+  const wet={...missing,precipitation:.8,precipitationAvailable:true,rain:.8,code:61,wind:6,gust:15,
+   cloud:100,lowCloud:80,temperature:9,apparent:8,humidity:85,pressure:1010,dewPoint:6,direction:150};
+  const station={active:true,wind:9,observed:{wind:true}};
+  const radar={source:'dwd',provider:'DWD',coverage:true,quality:'high',radarProbability:0,
+   currentRate:0,peakRate:0,observedAt:new Date(epoch).toISOString(),
+   nowcastSeries:Array.from({length:36},(_,i)=>({time:new Date(epoch+(i+1)*300000).toISOString(),rate:0,hitClass:'dry',future:true}))};
+  for(const [known,pop,expected] of [[false,0,.8],[false,NaN,.8],[true,0,0],[true,80,.8]]){
+   const hour={...wet,probabilityAvailable:known,probability:pop};
+   const [local]=api.applyHyperlocalForecastHours([hour],station,epoch);
+   assert.equal(local.wind,9);
+   assert.equal(local.precipitation,expected,'wind-only station correction');
+   assert.equal(local.probabilityAvailable,known);
+   const target={...hour,epoch:epoch+150*60000};
+   const [transition]=api.finalizeForecastHours([target],[],{radar}).hours;
+   assert.equal(transition.precipitation,expected,'radar beyond direct amount horizon');
+   assert.equal(transition.probabilityAvailable,known);
+   if(known&&pop===80)assert.ok(transition.probability<80);
+   if(!known){
+    const short={...hour,epoch:epoch+3600000,precipitation:.5,rain:.5};
+    const [direct]=api.finalizeForecastHours([short],[],{radar}).hours;
+    assert.ok(direct.precipitation>0&&direct.precipitation<.5,'direct dry radar still dampens the amount');
+    assert.equal(direct.probabilityAvailable,false);
+   }
+  }
+ }finally{Date.now=clock}
 }
