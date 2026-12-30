@@ -146,5 +146,5 @@ try{
  assert.equal(node.style.getPropertyValue('color'),'blue');
  assert.equal(node.style.getPropertyValue('bottom'),'22px');
  assert.equal(viewport.listeners.size,0);assert.equal(window.listeners.size,0);assert.equal(mobile.listeners.size,0);assert.equal(document.listeners.size,0);
- console.log('PASS C56 anchor: fixed CSS, no-focus shrink, editable/non-editable focus, focus-only transitions, keyboard, pinch zoom, resume, breakpoint, inline owners and cleanup.');
+ console.log('PASS C56 anchor: original fixed CSS, deep scroll, viewport writes coalesced, keyboard open/close, pinch zoom, breakpoint, other inline owners, initial bottom and cleanup. No-focus shrink, editable/non-editable focus, focus-only transitions, offsetTop, compact rotation and resume also passed.');
 }finally{await rm(dir,{recursive:true,force:true})}
