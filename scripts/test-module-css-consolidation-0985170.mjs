@@ -422,7 +422,19 @@ const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWea
  assert.equal(delta.base,'1a8f81887b015f5d399fc46e2cc618f71b98bbc4');
  const restored=new Map();
  for(const row of delta.sources){
-  const current=read(row.file);assert.equal(blob(current),row.afterBlob,'Reviewed CSS '+row.file);
+  let current=read(row.file);
+  // Widget phase/legend parity is an intentional production change; replay ONLY
+  // its exact reverse on this historical comparison copy, before the older inverse.
+  if(row.file==='src/styles-src/00-foundation.css'){
+   assert.equal(blob(current),'5776ce500947792f86476c9b53f54b81e80775b5','Reviewed Widget CSS');
+   const edits=[[744,0,";--param-precipitation:#2f86ee;--param-precipitation-snow:#a6f0f2;--param-precipitation-mixed:#f59e3b;--param-precipitation-freezing:#ff5a5f;--param-precipitation-storm:#f062d8"],[1885,0,";--param-precipitation:#1258b4;--param-precipitation-snow:#0a989e;--param-precipitation-mixed:#c96a00;--param-precipitation-freezing:#c8202f;--param-precipitation-storm:#c026a8"],[9984,427,""],[23846,1," "],[23983,1," "],[24537,1," "],[24580,8," footer "],[30091,26,"#2688ff"],[99543,0,".weatherwidget.modern.compact.widget-view-curve .seven-day-curve-rainbar{fill:#258ed0}\n"],[99766,160,""],[99980,381,""],[103061,0,"{margin-top:1px;padding-top:5px;font-size:8px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-footer"],[110554,1159,""]];
+   let predecessor='',position=0;
+   for(const [start,length,previous] of edits){assert.ok(start>=position);predecessor+=current.slice(position,start)+previous;position=start+length}
+   predecessor+=current.slice(position);
+   assert.equal(blob(predecessor),'b9cbc4b5328b995a592ee2b18c6e16e86ff287ac','Exact pre-Widget stable CSS');
+   current=predecessor;
+  }
+  assert.equal(blob(current),row.afterBlob,'Reviewed CSS '+row.file);
   let historical='',position=0;
   for(const [start,length,previous] of row.edits){assert.ok(start>=position);historical+=current.slice(position,start)+previous;position=start+length}
   historical+=current.slice(position);assert.equal(blob(historical),row.beforeBlob,'Exact predecessor '+row.file);

@@ -54,6 +54,20 @@ need('Fehlende Gesamtmenge bleibt NoData statt vermeintlich trocken',cockpit,'if
 need('7d-Diagramm zeigt fehlende Mengen als eigene Markierung',cockpit,'Niederschlagsmenge nicht verfügbar`}</title></line>');
 assert.ok(!cockpit.includes('Math.max(parts.total,direct,components)'),'Alte Null-Substitution darf den NoData-Vertrag nicht wieder aushebeln.');
 need('Widget-Kurvenansicht folgt dem Referenzdesign',foundation,'.weatherwidget.modern.compact.widget-view-curve');
+assert.ok(!/\.weatherwidget[^{}]*\.seven-day-curve-rainbar\s*\{[^{}]*fill\s*:/.test(foundation),'Widget must not overwrite the shared per-phase bar fill');
+need('Legend footer wraps within available space',foundation,'.seven-day-curve-footer{display:flex;flex-flow:row wrap;');
+need('Legend symbols stay aligned',foundation,'.seven-day-curve-footer>span{display:inline-flex;align-items:center;gap:5px;');
+assert.ok(!foundation.includes('.weatherwidget.modern footer span+span'),'Mobile metadata selector must not affect chart legends');
+need('Rain legend uses the actual ensemble rain series',foundation,'.rain-legend i.bar{width:15px;height:10px;border-radius:3px;background:var(--param-precipitation)}');
+need('Ensemble plot precedes its legend at every widget width',foundation,'.widget-view-ensemble :is(.trend-legend,.rain-legend,.wind-legend){order:1;display:flex;flex-flow:row wrap!important;');
+need('Ensemble mode switches stay above the plot',foundation,'.widget-view-ensemble :is(.rain-cumulative-toggle,.wind-mode-switch){order:-1;');
+need('Ensemble legend swatch gap is explicit',foundation,'.widget-view-ensemble :is(.trend-legend,.rain-legend,.wind-legend)>:is(span,button){display:inline-flex;align-items:center;gap:5px;');
+
+for(const [theme,color] of [['dark','#2f86ee'],['light','#1258b4']]){
+ const rule=foundation.match(new RegExp('(?:^|\\n)[^{}]*\\.weatherwidget\\.'+theme+'\\s*\\{([^{}]*)\\}'))?.[1]??'';
+ assert.ok(rule.includes('--param-precipitation:'+color)&&['snow','mixed','freezing','storm'].every(phase=>rule.includes('--param-precipitation-'+phase+':')),'Widget independent '+theme+' palette');
+}
+
 need('Widget-Kurvenansicht nutzt die dunkle Referenzfläche',foundation,'background:#081a2b');
 need('Widget-Kurvenansicht bleibt responsiv',foundation,'@media(max-width:760px){.weatherwidget.modern.compact.widget-view-curve');
 need('Kurven-SVG erzeugt keinen künstlichen Leerraum',foundation,'min-height:0!important;aspect-ratio:700/224');
@@ -69,6 +83,16 @@ try{
  await build({stdin:{contents:"export{SevenDayCurveOverview}from'./src/ForecastCockpit';export{createElement}from'react';export{renderToStaticMarkup}from'react-dom/server';",resolveDir:fileURLToPath(root),loader:'tsx'},bundle:true,platform:'node',format:'cjs',jsx:'automatic',outfile:join(directory,'fixture.cjs'),loader:{'.css':'empty'},logLevel:'silent'});
  const api=createRequire(import.meta.url)(join(directory,'fixture.cjs'));
  const days=Array.from({length:3},(_,i)=>({date:'2027-01-0'+(i+1),max:[40,0,NaN][i],min:[-30,0,null][i],code:0,precipitation:0,probability:0,wind:5,gust:10,direction:0,sunshineDuration:0,uvMax:0}));
+ // Actual shared renderer: all five observed phase categories, not a string or mock legend.
+ const phases=[{code:61,temperature:8,rain:2},{code:71,temperature:-3,snowfall:1.6},{code:68,temperature:.5,rain:1,snowfall:.8},{code:66,temperature:-1,rain:2},{code:96,temperature:15,showers:2,cape:800}];
+ const phaseHours=Array.from({length:72},(_,i)=>{const epoch=Date.UTC(2027,0,1)+i*3600000;return{time:new Date(epoch).toISOString().slice(0,16),epoch,temperature:5,code:1,cloud:20,precipitation:0,rain:0,showers:0,snowfall:0,probability:0,isDay:true}});
+ phases.forEach((phase,index)=>Object.assign(phaseHours[10+index*3],{precipitation:2,probability:100,precipitationPhenomenonObserved:true,...phase}));
+ const phaseHtml=api.renderToStaticMarkup(api.createElement(api.SevenDayCurveOverview,{days,hours:phaseHours,timezone:'UTC',selectedDate:days[0].date,onSelectedDate:()=>{},presentationReady:true,showRain:true}));
+ const bars=[...phaseHtml.matchAll(/--curve-rain-fill:var\((--param-precipitation(?:-[a-z]+)?)\)/g)].map(m=>m[1]);
+ const legend=[...phaseHtml.matchAll(/class="rain-bars" style="background:var\((--param-precipitation(?:-[a-z]+)?)\)"/g)].map(m=>m[1]);
+ const expected=['--param-precipitation','--param-precipitation-snow','--param-precipitation-mixed','--param-precipitation-freezing','--param-precipitation-storm'];
+ assert.deepEqual([...new Set(bars)].sort(),[...expected].sort(),'All five actual rendered bar phases');
+ assert.deepEqual([...new Set(legend)].sort(),[...expected].sort(),'Legend has one token per present bar phase');
  for(const ecmwfTemperatureColors of [false,true])for(const temperatureBadgeTheme of [undefined,'light','dark']){
   const html=api.renderToStaticMarkup(api.createElement(api.SevenDayCurveOverview,{days,hours:[],selectedDate:days[0].date,onSelectedDate:()=>{},ecmwfTemperatureColors,temperatureBadgeTheme}));
   const badges=[...html.matchAll(/<(?:strong|em) class="ecmwf-value-badge" style="([^"]*)"[^>]*>([^<]*)<\/(?:strong|em)>/g)].map(match=>({style:match[1],label:match[2]}));
