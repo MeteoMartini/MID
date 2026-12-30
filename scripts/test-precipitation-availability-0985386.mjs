@@ -48,7 +48,7 @@ console.log('MID .386: Niederschlag/PoP NoData, Trace, Raten und 24h-/Ensemble-C
 // #1045: a missing PoP must survive mapping, both finalizers and the end-stamp shift.
 const bundle=await build({stdin:{resolveDir:process.cwd(),contents:`
  export {mapMinutely15} from './src/weather';
- export {applyHyperlocalForecastHours,finalizeForecastHours,finalizeForecastMinute15} from './src/forecastFusion';
+ export {applyForecastFusionHours,applyHyperlocalForecastHours,finalizeForecastHours,finalizeForecastMinute15} from './src/forecastFusion';
  export {precipitationPresentationMinutes15,precipitationPresentationProvenance} from './src/precipitationIntervals';
  export {classifyPrecipitationCharacter} from './src/precipitation';
 `},write:false,bundle:true,platform:'node',format:'esm'});
@@ -135,6 +135,14 @@ for(const sample of [mapped[1],final[1],visible]){
   Date.now=()=>epoch;
   const wet={...missing,precipitation:.8,precipitationAvailable:true,rain:.8,code:61,wind:6,gust:15,
    cloud:100,lowCloud:80,temperature:9,apparent:8,humidity:85,pressure:1010,dewPoint:6,direction:150};
+  // The receiving client must not import a shifted hourly accumulation either.
+  for(const minutes of [-30,0,30]){
+   const donor={...wet,epoch:epoch+minutes*60000,sourceId:'gem_global',sourceRole:'repair',
+    precipitation:0,rain:0,probabilityAvailable:true,probability:5,code:3,sunshineDuration:0};
+   const [row]=api.applyForecastFusionHours([wet],[],[],{active:true,weatherHours:[donor]});
+   assert.equal(row.precipitation,minutes===0?0:.8);
+   assert.equal(row.probabilityAvailable,minutes===0);
+  }
   const station={active:true,wind:9,observed:{wind:true}};
   const radar={source:'dwd',provider:'DWD',coverage:true,quality:'high',radarProbability:0,
    currentRate:0,peakRate:0,observedAt:new Date(epoch).toISOString(),

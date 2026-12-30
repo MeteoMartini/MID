@@ -898,7 +898,8 @@ export function applyForecastFusionHours(hours:Hour[],baseDays:Day[],fusedDays:D
  const now=Date.now(),result=hours.map(hour=>{
   if(hour.epoch<now-3600000)return hour;
   const date=hour.time.slice(0,10);let next=hour;
-  const weather=nearestFusionHour(weatherHours,hour.epoch);
+  // A weather bundle carries hour-ending amounts, unlike instantaneous MOS fields.
+  const weather=weatherHours.find(row=>row.epoch===hour.epoch);
   if(fusionWeatherBundleAdmissible(weather)){
    const signal=reconcileForecastPrecipitation({precipitation:weather.precipitation,rain:weather.rain,showers:weather.showers,snowfall:weather.snowfall,probability:weather.probability,code:weather.code,cloud:weather.cloud,lowCloud:weather.lowCloud,humidity:Number.isFinite(weather.humidity)?Number(weather.humidity):hour.humidity,cape:weather.cape,liftedIndex:Number.isFinite(weather.liftedIndex)?Number(weather.liftedIndex):hour.liftedIndex,convectiveInhibition:Number.isFinite(weather.convectiveInhibition)?Number(weather.convectiveInhibition):hour.convectiveInhibition,sunshineDuration:weather.sunshineDuration,isDay:hour.isDay,leadHours:(hour.epoch-now)/3600000});
    const repaired=weather.sourceRole==='repair'||weather.sourceId!=='best_match';

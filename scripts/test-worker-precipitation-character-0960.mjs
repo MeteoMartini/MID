@@ -5,7 +5,7 @@ assert.ok(worker.includes('async function pushForecastState(favorite,env)')&&wor
 for(const token of ['function precipitationCharacter','directPartition','relative_humidity_2m,cape,lifted_index,convective_inhibition','rain_sum,showers_sum,snowfall_sum,precipitation_hours','rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall','currentSignal=reconcileForecastPrecipitation','pushForecastState'])assert.ok(worker.includes(token),`Worker-Niederschlagsvertrag fehlt: ${token}`);
 assert.ok(worker.includes("FORECAST_FUSION_HOURLY='temperature_2m,dew_point_2m,pressure_msl,wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,precipitation_probability,rain,showers,snowfall"));
 const code=worker.replace(/^export \{[^\n]*\};?\s*$/gm,'').replace(/^export default/m,'const midWorkerDefault =');
-const api=runInNewContext(code+'\n;({coherentWeatherHours,precipitationCharacter,reconcileForecastPrecipitation,fusionDailyPrecipitation,nativeWidgetDailyPrecipitation,nativeWidgetHourlyPrecipitation})',{TextEncoder},{timeout:5000});
+const api=runInNewContext(code+'\n;({applyRucEpsProbabilityHours,applyRucRapidUpdateWeatherHours,coherentWeatherHours,precipitationCharacter,reconcileForecastPrecipitation,fusionDailyPrecipitation,nativeWidgetDailyPrecipitation,nativeWidgetHourlyPrecipitation})',{TextEncoder},{timeout:5000});
 for(const [missing,present,original,opposite] of [['rain','showers',61,80],['showers','rain',80,61]]){
  for(const value of [null,undefined,NaN,-1,0]){
   const context={[missing]:value,[present]:.2,snowfall:0};
@@ -56,6 +56,13 @@ for(const [missing,present,original,opposite] of [['rain','showers',61,80],['sho
  const icy=resolve({...wet,code:66,rain:null},{...wet,temperature:-1,code:61,cloud:80});
  assert.equal(icy.code,66);
  assert.equal(icy.sourceRole,'repair');
+ const run=new Date(epoch-3600000).toISOString();
+ const eps={successful:true,run,hours:[{epoch,probability:15}]};
+ const ruc={successful:true,run,id:'icon_d2_ruc',hours:[dry]};
+ const shifted={...wet,epoch:epoch-1800000};
+ assert.notEqual(api.applyRucEpsProbabilityHours([wet],eps)[0].probability,wet.probability);
+ assert.equal(api.applyRucEpsProbabilityHours([shifted],eps)[0],shifted);
+ assert.equal(api.applyRucRapidUpdateWeatherHours([shifted],[ruc])[0],shifted);
  assert.equal(resolve({...wet,rain:null},{...dry,epoch:epoch+1800000}),undefined);
 }
 console.log('Worker-Niederschlagsklassifikation geprüft: rain/showers, Instabilitätsfelder, Widgets, Push und Mehrmodell-Bündel sind gekoppelt.');
