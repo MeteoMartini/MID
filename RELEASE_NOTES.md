@@ -1,3 +1,8 @@
+# MID v2026.12.29.10
+
+- Die technischen Qualitätsprüfungen der Ensemble-Diagramme erkennen den tatsächlich veröffentlichten Quellstand zuverlässiger. Wetterberechnungen und Darstellungen bleiben unverändert.
+- Eine Sicherheitsaktualisierung der Archiv-Verarbeitung in der Entwicklungs- und Build-Werkzeugkette schließt einen neu gemeldeten Abhängigkeitsbefund; Wetterfunktion und Benutzeroberfläche bleiben unverändert.
+
 # MID v2026.12.29.9
 
 - Seltene, aber markante Niederschlagsformen wie Hagelschauer, Eiskörner und Gefrierphasen werden bei der Auswahl der Tages- und Stundenwettersymbole vollständig berücksichtigt, statt durch gewöhnlichen Regen verdrängt zu werden. Die Vorhersagemengen und amtlichen Warnungen bleiben unverändert.
