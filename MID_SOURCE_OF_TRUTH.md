@@ -1,3 +1,9 @@
+# MID v2026.12.30.6 · Mobile Navigation: stabiler Abstand zum unteren Bildschirmrand
+
+- Promovierte Stable 2026.12.30.5 Main=mid-stable=Tag acef030931e2f0277ce128092bcf93a10fbcf4be / 3f82529496abe0277326d58d97f6265cd2d2f538, Katalog504552557; Source52842237382/1, Bot52843683328/1, Installer52843928093/1, Stable-Vollrevision52845678022/1, Postqual52845750700/1 SUCCESS.
+- Ursprungsbefund #422/8217605682, exklusiver LC-Claim #422/8236115394. Originalblobs 72e17ed18ebb64ade5e5e2c628d26f5d2151202c (Hook) und ef90e15c0fc0510b745c587334ba2f086783e3aa (Test). Kandidatenblobs 6e4d61bb4856924749e177b331e4ecb3b3a2a512 und a54e8ad4e2264edec3f5b609306fddd3987fbd51. Kein Pfadkonflikt mit den 18 offenen PRs; #1536 separat.
+- Data main 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, Full52847162939 SUCCESS; unabhängige Datenpipeline unverändert. Native Vollrevision und echte Produktiv-/Geräte-/VoiceOver-QA bleiben vor bzw. nach Veröffentlichung getrennt zu belegen.
+
 # MID v2026.12.30.5 · Niederschlag: konsistente Intensität in Stundenansicht und Wetterpiktogrammen
 
 - Promovierte Stable 2026.12.30.4 Main=mid-stable=Tag 6ffb5ce4d5cc83b8861e0ee13f74d2a0f10b2e0e / dc6b91cf54d6b7b9f230035bb36633eae572147a, Katalog504453610; Source52823735984/1, Bot52825110254/1, Installer52825278428/2 SUCCESS. Recovery getrennt. #1593 nach verifiziertem Transfer geschlossen.

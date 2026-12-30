@@ -1,3 +1,7 @@
+# MID v2026.12.30.6
+
+- Die schwebende Hauptnavigation bleibt auch bei Scrollen und wechselnder Browserhöhe am vorgesehenen unteren Rand. Ein zusätzlicher Abstand wird nur bei tastaturfähigem Eingabefokus und passender Viewport-Geometrie verwendet; beim Fokusverlust wird der normale Abstand wiederhergestellt.
+
 # MID v2026.12.30.5
 
 - Stundendetails, Wetterpiktogramme und Niederschlagstexte beziehen sich konsistent auf die tatsächliche Akkumulationsdauer. Mäßiger Regen wird nicht mehr allein durch seine Position in einer Stundenreihe fälschlich als stark angezeigt. Die prognostizierten Niederschlagsmengen und amtlichen Warnungen werden dadurch nicht geändert.
