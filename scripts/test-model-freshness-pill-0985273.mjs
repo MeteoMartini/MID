@@ -55,7 +55,40 @@ assert.equal(modelRunFreshness(row(1,21600,{availabilityTime:'invalid'}),now),'u
 assert.equal(assessModelFreshness([delivery(7),row(.5)],now).band,'current');
 assert.equal(assessModelFreshness([delivery(7),row(.5,3600,{metadataUnavailable:true})],now).band,'partial');
 
-assert.ok(ui.includes('Date.parse(source.initialisationTime)!==Date.parse(meta.initialisationTime))?undefined:meta?.availabilityTime'),'Latest inventory delivery must not be attributed to a different actually used run');
+// Execute the actual cockpit mapping and freshness assessment, not a string match.
+const cockpitFunctions=ui.slice(ui.indexOf('function modelStatusKey('),ui.indexOf('function modelUsageLabel('));
+const cockpitJs=ts.transpileModule(cockpitFunctions+'\nexport {fusionBestRows};',{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const {fusionBestRows}=await import('data:text/javascript;base64,'+Buffer.from(cockpitJs).toString('base64'));
+const providerRun={id:'icon_global',label:'ICON global',kind:'forecast',initialisationTime:'2026-10-16T07:00:00Z',availabilityTime:'2026-10-16T07:30:00Z',updateIntervalSeconds:3600,usageStatus:'active'};
+const usedSource={id:'icon_global',label:'ICON global',family:'dwd',tier:'global',provider:'open-meteo',successful:true,usedInCanonical:true,usedDays:2,usedHours:30,updateHours:1};
+const map=(source,meta=providerRun,scope='seven')=>fusionBestRows({runs:[meta]}, {sources:[source]},scope)[0];
+for(const scope of ['short','seven']){
+ const unknown=map(usedSource,providerRun,scope);
+ assert.equal(unknown.initialisationTime,undefined,'An independent provider cycle must never become the used forecast cycle');
+ assert.equal(unknown.availabilityTime,undefined,'Provider availability cannot certify an unidentified forecast run');
+ assert.equal(unknown.usedInCanonical,true,'Keep a numerically contributing model visible');
+ assert.equal(unknown.usedHours,30);
+ assert.equal(unknown.metadataUnavailable,true);
+ assert.equal(assessModelFreshness([unknown],now).band,'unknown');
+ assert.match(unknown.statusNote,/Anbieter/);
+ assert.match(unknown.statusNote,/nicht.*verwendet|nicht.*zugeordnet/i);
+}
+const old=map({...usedSource,initialisationTime:'2026-10-16T03:00:00Z'});
+assert.equal(old.initialisationTime,'2026-10-16T03:00:00Z');
+assert.equal(old.availabilityTime,undefined);
+assert.equal(modelRunFreshness(old,now),'stale');
+const same=map({...usedSource,initialisationTime:'2026-10-16T07:00:00Z'});
+assert.equal(same.availabilityTime,'2026-10-16T07:30:00Z','Availability may be joined only on model and actual cycle');
+assert.equal(modelRunFreshness(same,now),'current');
+const other=map({...usedSource,initialisationTime:'2026-10-16T07:00:00Z'},{...providerRun,id:'different_grid'});
+assert.equal(other.availabilityTime,undefined,'Matching labels and timestamps are not matching model identities');
+const own=map({...usedSource,initialisationTime:'2026-10-16T06:00:00Z',availabilityTime:'2026-10-16T06:30:00Z'});
+assert.equal(own.availabilityTime,'2026-10-16T06:30:00Z','Retain the actual source delivery time');
+const inventory=fusionBestRows({runs:[providerRun]},null,'seven');
+assert.equal(inventory[0].initialisationTime,providerRun.initialisationTime,'Provider-only inventory remains visible');
+assert.equal(assessModelFreshness(inventory,now).band,'unknown','Inventory alone cannot certify the current forecast');
+assert.equal(modelRunFreshness(inventory[0],now),'unknown','Inventory-only row must not be labelled as an actually current forecast');
+
 
 const screenshotRows=[...Array.from({length:12},(_,i)=>row(.3,3600,{id:'known'+i})),...Array.from({length:5},(_,i)=>row(.3,3600,{id:'missing'+i,label:'Missing '+i,metadataUnavailable:true})),row(.3,3600,{id:'best_match',initialisationTime:undefined,metadataUnavailable:true})];
 const partial=assessModelFreshness(screenshotRows,now);
