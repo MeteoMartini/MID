@@ -1,3 +1,10 @@
+# MID v2026.12.30.4 · Temperatur: konsistenter Stundenverlauf bei unveränderten Tagesextrema
+
+- Promovierte Stable 2026.12.30.3: Main=mid-stable=Tag 9cc06e3ecee04dbc06d7841f2b9359161b28ddef / Tree c9f27815d20c35ee0cec225ce654b93c807548b4, Katalog504328816; Source52804968637/1, Installer52806697651/1, Stable-Vollrevision52809319847/1, Postqual52809421661/1 SUCCESS. #1589 nach verifiziertem Transfer geschlossen.
+- Donor #1593 Head 56be831f3f7aef2ca8da1cf1fe43b8a79e7ccad6 / Tree 2bc4b74403608c7658f93846ba3685feed8ff423, alleiniger Parent Stable. Fachübergaben #1593/8230826848, 8230885044, 8230938721; LC-Übernahme 8231307251, interaktiver Claim 8231608167. Intake52814291590/1, Vitest52814291739/1: 2475 PASS, 3 SKIP; 87/87 spezifische Tests. LC-Gegenprobe: 3024 Identitätsfälle, 12096 geänderte Extrema, 6048 Wind-/Böenvergleiche und zwei fehlende Eingaben unverändert korrekt. Copilot ohne Quote; Pilot-Diagnose Findings-or-failure, keine pauschale Scanner-Freigabe.
+- Originale vollständige lesende Vor-Target-Revision #1594 52817687795/1 terminal SUCCESS 19:04:26Z, 10/10 Pflichtshards, 1101 registrierte Ausführungen, Chromium/WebKit, SHA, CodeQL und MID CI verify inkl. Buildbudget (1.936.551 B gzip, 4.593.259 B Medien); signierter synthetischer Revisionscommit 0132cf97fbb89beeedca14b3b03470aa9e94c422 mit exakt Stable/Donor als Eltern und Donortree. QA-only #1594 danach ungemergt geschlossen (#8231637186). Drei separat ereignisabhängige Jobs SKIP; keine Freigabe aus der QA.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8. Physische Geräte, WidgetKit/VoiceOver, Partner-/Produktiv-/Live-Abnahme des neuen Stands noch offen.
+
 # MID v2026.12.30.3 · Niederschlag: verlässliche Mengen und eindeutige Datenverfügbarkeit
 
 - Promovierte Stable 2026.12.30.2: Main=mid-stable=Tag 3d7288a0298a850355cff207678334187685939f / Tree eed8e1915e6a754d02ca12788ebecf5f4d4fa77d, Katalog504021712; Installer52764064377/1, Stable-Vollrevision52766474089/1, Postqual52766568252/1 SUCCESS.

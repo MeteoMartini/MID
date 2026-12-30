@@ -1,3 +1,7 @@
+# MID v2026.12.30.4
+
+- Bei unveränderten Tageshöchst- und Tiefsttemperaturen wird der stündliche Temperaturverlauf nicht mehr allein wegen einer kleinen Tagesamplitude künstlich geglättet. Echte Tageskorrekturen sowie die bestehende stündliche MOSMIX-Verarbeitung bleiben erhalten.
+
 # MID v2026.12.30.3
 
 - Bekannte Regen-, Schauer- und Schneemengen bleiben erhalten, wenn die Niederschlagswahrscheinlichkeit fehlt. Tatsächlich gemeldete Nullwerte werden weiterhin berücksichtigt.

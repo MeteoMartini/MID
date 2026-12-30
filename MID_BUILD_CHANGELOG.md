@@ -1,3 +1,8 @@
+## MID v2026.12.30.4 · 2026-12-30 · Temperatur: konsistenter Stundenverlauf bei unveränderten Tagesextrema
+
+- Exakter Transfer von #1593 (zwei Produkt-/Testblobs), keine weitere Produktcodeänderung im LC-Target-Commit. Identitätszweig in dayFusionAdjustment; keine Änderung von Gewichten, Fusionsankern, Wind/Böen, Nachbartagesblendung, amtlichen Warnungen, RUC-Pin, MID-Data, Partnerschnittstelle oder Rx. Keine globale Verbesserung der Prognosegüte behauptet: Proxy-Resultate gemischt. #422 (weitere Widget-/RUC-Tagesgangparität) bleibt getrennt; #1536 separat auf späterer tatsächlicher Stable erneut qualifizieren.
+- Keine historische Source-/A/B-Laufevidenz wiederverwenden. Vor Ready vollständige native Revision des endgültigen Target-Heads und formelle Review-, Pfad-, Queue- und Provenienzprüfung; QA-only Begleiter ungemergt schließen. Verbindliche Source-/Installer-/Signer-/Consumer-/Promotion-/Katalog-Gates bleiben unverändert.
+
 ## MID v2026.12.30.3 · 2026-12-30 · Niederschlag: verlässliche Mengen und eindeutige Datenverfügbarkeit
 
 - Exakter Transfer des vollständigen, fachlich abgegebenen #1589-Produkttrees (10 Blobs) auf unveränderter promovierter Stable; keine Produktcodeänderung im LC-Target-Commit. Teilstunden als separate optionale weatherFallbackHours mit feldbezogener Herkunft/Verfügbarkeit; weatherHours-Vollbündelvertrag bleibt unverändert. Tages-DTO bewahrt fehlende optionale Felder, echte Nullen bleiben erhalten.
