@@ -32,6 +32,13 @@ export default defineConfig({
       const roots=Object.values(bundle).filter(chunk=>chunk.type==='chunk'&&chunk.facadeModuleId?.endsWith('/src/ForecastWeatherPhases.tsx'));
       if(roots.length!==1)throw new Error('Expected exactly one deferred weather phase module');
       visit(roots[0].fileName);
+      // Keep lazy cockpit disclosures usable from an already installed shell,
+      // including persisted-open radar, without eagerly executing their code.
+      for(const moduleName of ['ForecastChangePanel','ForecastRangeGuide','PrognoseRadar']){
+        const matches=Object.values(bundle).filter(chunk=>chunk.type==='chunk'&&chunk.facadeModuleId?.endsWith('/src/'+moduleName+'.tsx'));
+        if(matches.length!==1)throw new Error('Expected exactly one deferred forecast cockpit module: '+moduleName);
+        visit(matches[0].fileName);
+      }
       // The shared 7/14-day workspace is deferred, but remains part of the verified offline shell.
       const forecastRoots=Object.values(bundle).filter(chunk=>chunk.type==='chunk'&&chunk.facadeModuleId?.endsWith('/src/design-recoding/ForecastWorkspace.tsx'));
       if(forecastRoots.length!==1)throw new Error('Expected exactly one deferred shared forecast workspace');

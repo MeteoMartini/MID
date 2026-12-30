@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "2026.12.30.7",
+  "date": "2026-12-30",
+  "title": "Prognose-Cockpit: zuverlässige Detailansichten bei Offlinebetrieb und Updates",
+  "external": [
+    "Nach der Installation dieser Version bleiben die verzögert geladenen Prognoseänderungen, der Unsicherheitsbereich und das Prognose-Radar einschließlich der benötigten Ressourcen im geprüften App-Cache verfügbar. Die Detailansichten werden weiterhin bedarfsgerecht angezeigt; ihre Dateien werden beim Vorbereiten der App-Shell für die Offline-Nutzung gesichert."
+  ],
+  "internal": [
+    "Nur die bestehende Vite-Offline-Shell und der vorhandene 14-Tage-Regressionstest werden erweitert: drei Cockpit-Lazy-Wurzeln, rekursiv vorhandene JS-/CSS-Abhängigkeiten; keine eager Ausführung, kein neuer Testjob, keine Änderung an SW, Fusion, Worker, Datenautoritäten, Rx oder Budgets.",
+    "TDD RED am echten .5-Build-HTML; GREEN mit tatsächlichem Vite-Transform in kontrollierter Bundle-Fixture, tatsächlichem .5 Service-Worker cacheShell/fetch mit kontrollierter Bulk-Netzgrenze: 47→52 Shell-URLs, fünf 404/5 Netzwerkrequests→fünf 200/0. Auf .5 geschätzte +23.329B roh, im tatsächlichen Build zu bestätigen; unabhängiger Review und zwei Mutationen eager Script/einfach quotierter Preload erkannt, keine fest codierten Hashes; echter Vite-/Browser-/Native-Volltest vor Ready verpflichtend. Bereits installierte alte Caches werden nicht rückwirkend ergänzt."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Stable 2026.12.30.6 Main=mid-stable=Tag 1de5f551a4d7c741ff20040b5161f99b4f61e80c / ad97b888dc8a77ae4a27d9725e2901670b68f802, publizierter Katalog504634041 23:15:33Z; Source52854765349/1 und Bot52856003559/1 SUCCESS, Installer52856196035/1 FAIL isolierter Watchdog, einmaliger Self-Heal52857980558/1 und vollständiger Installer52856196035/2 SUCCESS, eigener Live-HTTP200 Version .6, Worker .3 unverändert und Smoke OK. Folge-Vollrevision/Postqual beim Targetset noch im Lauf.",
+    "Originalbefund #422/8236350444, Claim #422/8237196559, aktualisierte Neuqualifikation #422/8237736094, geprüfter Patch #422/8237483553. .6 Originalblobs b9215d5c840adbf4deac7bf345db1d66ebf8157c / 7c0d8a7d912f435f64a32a875ce98d5e3a6ef75f; Kandidatenblobs 714c2eb69ba4395a78489a6a0ec7e09b9029102f / 40f5b6a1d4a59814b4af0502932aedb81c4a1744. Alle 18 offenen PR-Headinventare unverändert, andere Prep #1536 separat.",
+    "Data main 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, unveränderte unabhängige Datenpipeline. Vollständige Native-, Source-, Installer-, Signer-, Consumer-, Worker-, Pages-, Stable- und Katalogpflichtgates bleiben verbindlich; physische Geräte-/VoiceOver-QA getrennt ausweisen."
+  ]
+}
