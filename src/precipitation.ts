@@ -486,10 +486,11 @@ function representativePrecipitationCode(type:PrecipType,intensity:Precipitation
  * Stratuslage, eine sehr niedrige Wolkenbasis und eine schwache nicht-konvektive
  * Rate, wird innerhalb derselben Phase zu Regen bzw. Schnee verallgemeinert.
  */
-export function precipitationParts(h:PrecipSample,verifiedIntervalSeconds?:number):PrecipitationParts{
+export function precipitationParts(h:PrecipSample,options?:{verifiedIntervalSeconds:number}):PrecipitationParts{
  // Optional verified visual slot duration avoids inconsistent 60m fallback
  // in the Skybar when the provider supplied only one original epoch edge.
- // All other consumers continue using their existing source interval contract.
+ // A named override prevents Array.map indices from being read as seconds.
+ const verifiedIntervalSeconds=options?.verifiedIntervalSeconds;
  const intervalSeconds=Number.isFinite(verifiedIntervalSeconds)&&Number(verifiedIntervalSeconds)>0
   ?Math.min(6*3600,Math.max(60,Number(verifiedIntervalSeconds)))
   :precipitationSampleIntervalSeconds(h);
