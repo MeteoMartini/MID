@@ -1,3 +1,8 @@
+## MID v2026.12.30.1 · 2026-12-30 · Modellstand: klare Herkunft der Wetterprognose
+
+- Exakter Transfer aus #1581 auf .10 und gezielte Statuskorrektur in #1585: Modell-Freshness nur aus zugeordnetem Init/Verfügbarkeit; numerisch eingeflossene Modelle, unbekannte Provenienz, Anbieterinventar und Quellfehler getrennt. Bestehende ausführbare Regression erweitert, keine zusätzlichen Requests oder Produktpfade. Keine Aktivierung von C-LAEF, kein Worker-/Data-/Rx-Scope.
+- Vor Ready vollständige native Browser- und weitere Pflichtqualifikation des endgültigen Target-Heads, QA-only #1586 ungemergt schließen und jede Source-/A/B-Assoziation anschließend exakt auf #1585/main prüfen. Keine alte QA wiederanrechnen. Geschützte Source-/Installer-/Live-Kette unverändert.
+
 ## MID v2026.12.29.10 · 2026-12-29 · Verlässliche Browser-Prüfungen für Ensemble-Diagramme
 
 - Exakter Zwei-Pfad-Transfer aus #1580 (#1560) auf .9: gemeinsamer fail-closed Stable-/Event-Reader statt duplizierter Browser-Identitätslogik; Quellpin und erneute Identitätsprüfung vor Abschluss der realen Browser-QA. Git-Fixture prüft gültige Revisionsidentität sowie abweichende Pins und ungültige Kontexte. Keine Änderung der eigentlichen Wetterlogik, Oberfläche, Pflichtgates, Reuse-Autorität oder Publisher. Frische vollständige native Draft-, Source-, Signer-, Installer- und Live-/Nightly-Qualifikation auf dem finalen Head bleibt zwingend.

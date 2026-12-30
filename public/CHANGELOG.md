@@ -1,3 +1,8 @@
+# MID v2026.12.30.1
+
+- Die Modellstandanzeige unterscheidet den tatsächlich verwendeten Prognoselauf von separat verfügbaren Anbieterzyklen. Verfügbare, aber noch nicht nachweislich verwendete Modelle werden neutral gekennzeichnet.
+- Fehlende oder nicht eindeutig zuordenbare Laufmetadaten bleiben als unverifiziert erkennbar. Die Wetterwerte und Modellgewichtung ändern sich nicht.
+
 # MID v2026.12.29.10
 
 - Die technischen Qualitätsprüfungen der Ensemble-Diagramme erkennen den tatsächlich veröffentlichten Quellstand zuverlässiger. Wetterberechnungen und Darstellungen bleiben unverändert.

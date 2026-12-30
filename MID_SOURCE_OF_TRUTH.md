@@ -1,3 +1,9 @@
+# MID v2026.12.30.1 · Modellstand: klare Herkunft der Wetterprognose
+
+- Promovierte Stable 2026.12.29.10: Main=mid-stable=Tag 05d95ac9b6ad5e2ff275f09f8bc3004d73eab210 / Tree 9f62726479b718f66b0b96547607296c00a626f8; Katalog503652437, Installer52713051519/1, Stable-Vollrevision52714769150/1, Postqual52714850296/1 SUCCESS.
+- Donor #1581 Head58b0983c2f1493f2d0784be14ccc6d68c81b6b51/ae85733ecd00f0eaec088f993aa6d100348ab54c; originaler Transfer bb0562be35b1cb349875d07a755773568fe5ee67/2877ca5b857cc1909e1002b9b0bea83d2d273bad, anschließend #1585 Head0595eba2ee4fc9a1f49fd9dc4bfc63d4d19be1f7/dfcce3ec75d819d5fe12f7d07d85ecdf9b76bceb. Lokale/Remote-Blobgleichheit, RED→GREEN und Nachweis #1585/8216751550; frische Native Draft52723190168/1, Intake52723190150/1 SUCCESS. Original-Vollrevision52723192613/1 terminal SUCCESS: 10/10 Pflichtshards, CodeQL, exakter Revisions-SHA und abschließendes MID CI verify einschließlich Produktionsbuild und Größenbudget grün. Synthetischer Revisionscommit105137de2b35f0a037e310a7b8cb844d7bef8ab8, Eltern 05d95ac9b6ad5e2ff275f09f8bc3004d73eab210 und 0595eba2ee4fc9a1f49fd9dc4bfc63d4d19be1f7, identischer Tree dfcce3ec75d819d5fe12f7d07d85ecdf9b76bceb.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, keine Release- oder Datenpublisheränderung. LC-Claim #1585/8216954422.
+
 # MID v2026.12.29.10 · Verlässliche Browser-Prüfungen für Ensemble-Diagramme
 
 - Promovierte Stable 2026.12.29.9: Main=mid-stable=Tag 5281b740dc35bc0ea7d447d738735be25303d78c / Tree ea16379fac29442bf3c07f8e9316f14c95e07d6e; Katalog502992969, Source52604174120/1, Bot52605673890/1, Installer52605903873/1, Stable-Revision52608279681/1 und Postqual52608380580/1 SUCCESS. Live-Abnahme #1578/8199127812.
