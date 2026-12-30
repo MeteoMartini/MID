@@ -1,5 +1,5 @@
 import {precipitationParts} from './precipitation';
-import type {Hour,Minute15} from './weather';
+import type {Hour,MappedMinute15 as Minute15} from './weather';
 
 const HOUR_MS=60*60000;
 const MIN_GAP_MS=45*60000;
@@ -77,7 +77,7 @@ export function precipitationPresentationMinutes15(minutes:Minute15[]):Minute15[
  for(let index=0;index<sorted.length;index++){
   const state=sorted[index]!,next=sorted[index+1],gap=next?next.epoch-state.epoch:NaN;
   if(!next||!Number.isFinite(gap)||gap<QUARTER_MIN_GAP_MS||gap>QUARTER_MAX_GAP_MS){mapped.set(state.epoch,traced({...state,precipitationIntervalStartEpoch:state.epoch,precipitationIntervalEndEpoch:state.epoch+15*60000,precipitation:0,precipitationAvailable:false,probabilityAvailable:false,rain:0,showers:0,snowfall:0,probability:0,sunshineDuration:null,code:0},{startEpoch:state.epoch,endEpoch:state.epoch+15*60000,sourceEndEpoch:null,inputCode:null,displayCode:0,amountMm:null,sourceLabel:null,origin:'missing'}));continue}
-  const sample={...state,precipitationIntervalStartEpoch:state.epoch,precipitationIntervalEndEpoch:next.epoch,precipitation:Math.max(0,Number(next.precipitation)||0),precipitationAvailable:next.precipitationAvailable!==false&&typeof next.precipitation==='number'&&Number.isFinite(next.precipitation)&&next.precipitation>=0,probabilityAvailable:next.probabilityAvailable!==false&&typeof next.probability==='number'&&Number.isFinite(next.probability),rain:Math.max(0,Number(next.rain)||0),showers:Math.max(0,Number(next.showers)||0),snowfall:Math.max(0,Number(next.snowfall)||0),probability:Math.max(0,Math.min(100,Number(next.probability)||0)),sunshineDuration:next.sunshineDuration??null,code:Number(next.code)};
+  const sample={...state,precipitationIntervalStartEpoch:state.epoch,precipitationIntervalEndEpoch:next.epoch,precipitationComponentsAvailable:next.precipitationComponentsAvailable,precipitation:Math.max(0,Number(next.precipitation)||0),precipitationAvailable:next.precipitationAvailable!==false&&typeof next.precipitation==='number'&&Number.isFinite(next.precipitation)&&next.precipitation>=0,probabilityAvailable:next.probabilityAvailable!==false&&typeof next.probability==='number'&&Number.isFinite(next.probability),rain:Math.max(0,Number(next.rain)||0),showers:Math.max(0,Number(next.showers)||0),snowfall:Math.max(0,Number(next.snowfall)||0),probability:Math.max(0,Math.min(100,Number(next.probability)||0)),sunshineDuration:next.sunshineDuration??null,code:Number(next.code)};
   const parts=precipitationParts(sample);
   const code=parts.type==='none'?0:parts.displayCode;
   mapped.set(state.epoch,traced({...sample,code},{startEpoch:state.epoch,endEpoch:next.epoch,sourceEndEpoch:next.epoch,inputCode:inputCode(next.code),displayCode:code,amountMm:sample.precipitationAvailable?sample.precipitation:null,sourceLabel:inputSourceLabel(next),origin:!sample.precipitationAvailable?'missing':parts.type==='none'?'dry-sky':inputCode(next.code)===code?'retained':'derived'}));

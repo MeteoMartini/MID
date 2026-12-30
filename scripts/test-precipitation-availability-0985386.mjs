@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {transformSync} from 'esbuild';
+import {build,transformSync} from 'esbuild';
 const source=readFileSync(new URL('../src/precipitationAvailability.ts',import.meta.url),'utf8');
 const js=transformSync(source,{loader:'ts',format:'esm',target:'es2022'}).code;
 const {isAvailablePrecipitation,isAvailableProbability,sumCompletePrecipitation,maxCompleteProbability,scaleAvailablePrecipitation,precipitationRateIfAvailable,inactivePrecipitationLabel,contiguousFinitePrecipitationSegments,completePrecipitationIntervalCoverage}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
@@ -44,3 +44,46 @@ assert.ok(ensemble.includes("?'unknown' as const:'none' as const"),'fehlende Ens
 assert.ok(ensemble.includes('type===\'unknown\'?<g aria-hidden="true">'),'NoData-Symbol muss einen neutralen kontrastreichen Zustand besitzen');
 assert.ok(ensemble.includes("precipVisualType:'none'|'unknown'"),'14d TrendRow muss NoData explizit typisieren');
 console.log('MID .386: Niederschlag/PoP NoData, Trace, Raten und 24h-/Ensemble-Consumer geprüft');
+
+// #1045: a missing PoP must survive mapping, both finalizers and the end-stamp shift.
+const bundle=await build({stdin:{resolveDir:process.cwd(),contents:`
+ export {mapMinutely15} from './src/weather';
+ export {finalizeForecastHours,finalizeForecastMinute15} from './src/forecastFusion';
+ export {precipitationPresentationMinutes15} from './src/precipitationIntervals';
+ export {classifyPrecipitationCharacter} from './src/precipitation';
+`},write:false,bundle:true,platform:'node',format:'esm'});
+const api=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+const time=['2026-03-29T00:45','2026-03-29T01:00'],epoch=Date.parse(time[1]+'Z');
+for(const pop of [null,undefined,0,80]){
+ const data={latitude:50,longitude:7,timezone:'Europe/Berlin',utc_offset_seconds:0,hourly:{time:[]},
+  minutely_15:{time,precipitation:[null,.8],rain:[null,.8],showers:[null,0],snowfall:[null,0],weather_code:[3,61],precipitation_probability:[80,pop]}};
+ const rows=api.mapMinutely15(data),result=api.finalizeForecastMinute15(rows,[],[],{now:epoch-900000});
+ const slot=api.precipitationPresentationMinutes15(result)[0];
+ assert.equal(rows[0].precipitationAvailable,false);
+ assert.equal(slot.probabilityAvailable,pop!=null);
+ assert.equal(slot.precipitation,pop===0?0:.8);
+ const [hour]=api.finalizeForecastHours([{...rows[1],precipitation:.8,rain:.8,code:61,cloud:100}],[],{applyOperationalRadar:false}).hours;
+ assert.equal(hour.precipitation,pop===0?0:.8);
+}
+for(const rain of [undefined,null,NaN,-1,0]){
+ assert.equal(api.classifyPrecipitationCharacter({rain,showers:.2,code:61}).directPartition,rain===0);
+}
+const missing={epoch,time:time[1],timezone:'UTC',precipitation:0,precipitationAvailable:false,probability:0,probabilityAvailable:false,rain:0,showers:0,snowfall:0,code:3};
+for(const [offset,seconds,amount,expected] of [[0,900,.6,.6],[0,300,0,0],[60000,900,.6,null],[0,undefined,.6,null]]){
+ const rapid={epoch:epoch+offset,time:time[1],source:'DWD ICON-D2-RUC',precipitation:amount,nativePrecipitationSeconds:seconds};
+ const [result]=api.finalizeForecastMinute15([missing],[],[],{now:epoch-900000,rucRapidMinutes15:[rapid]});
+ assert.equal(result.precipitationAvailable,expected!==null);
+ assert.equal(result.precipitation,expected??0);
+ assert.equal(result.probabilityAvailable,false);
+}
+const partial={latitude:50,longitude:7,timezone:'UTC',utc_offset_seconds:0,hourly:{time:[]},
+ minutely_15:{time,precipitation:[0,.8],rain:[0,null],showers:[0,.2],snowfall:[0,0],weather_code:[3,61],precipitation_probability:[0,80]}};
+const mapped=api.mapMinutely15(partial);
+const final=api.finalizeForecastMinute15(mapped,[],[],{now:epoch-900000});
+const visible=api.precipitationPresentationMinutes15(final)[0];
+for(const sample of [mapped[1],final[1],visible]){
+ // The display rescales 0.8 mm/15 min to 3.2 mm/h, still stratiform.
+ assert.equal(sample.code,sample===visible?63:61);
+ assert.equal(sample.showers,.2);
+ assert.equal(api.classifyPrecipitationCharacter(sample).directPartition,false);
+}
