@@ -501,12 +501,14 @@ export function precipitationParts(h:PrecipSample,verifiedIntervalSeconds?:numbe
  const rawCodedType=WMO_PRECIP_TYPE[code],frozenSignal=['freezingDrizzle','freezingRain','sleet','sleetShowers','snow','snowGrains','snowStars','iceCrystals','icePellets','snowShowers'].includes(String(rawCodedType))||rawSnowCm>=.05,warmPhaseProtected=[76,77,78,79,87,88,89,90,93,94,96,99].includes(code),warmPhaseAdjusted=!h.precipitationPhenomenonObserved&&frozenSignal&&!warmPhaseProtected&&warmSurfaceRejectsPrecipitationPhase(h,code),showeryWarmPhase=['sleetShowers','snowShowers'].includes(String(rawCodedType))||showerValue>Math.max(.02,rainValue),effectiveCode=warmPhaseAdjusted?warmLiquidEquivalentCode(code,total,showeryWarmPhase,intervalSeconds):mixedForecastPrecipitationCode(total,rainValue,showerValue,rawSnowCm,code,Boolean(h.precipitationPhenomenonObserved),intervalSeconds),snowCm=warmPhaseAdjusted?0:rawSnowCm;
  const codedType=WMO_PRECIP_TYPE[effectiveCode],observedCharacter=Boolean(h.precipitationPhenomenonObserved);
  const hasRain=rainValue>=.05;
- const hasShowers=showerValue>=.05;
+ const hasShowerAmount=showerValue>=.05;
  const hasSnow=snowCm>=.05;
  let type:PrecipType;
 
  const character=classifyPrecipitationCharacter(h);
- const convectiveLean=character.character==='convective'||(showerValue>=.02&&liquidComponentsKnown(h))||((Number(h.cape)||0)>=200&&(Number(h.lowCloud)||0)<75&&total>=.1);
+ // A partial liquid split can describe a reported amount without overriding a rain code.
+ const hasShowers=showerValue>=.02&&liquidComponentsKnown(h);
+ const convectiveLean=character.character==='convective'||hasShowers||((Number(h.cape)||0)>=200&&(Number(h.lowCloud)||0)<75&&total>=.1);
  if(codedType==='drizzle'){
   type=observedCharacter?'drizzle':drizzlePlausible(h,total)?'drizzle':convectiveLean?'showers':'rain';
  }else if(codedType==='freezingDrizzle'){
@@ -523,10 +525,10 @@ export function precipitationParts(h:PrecipSample,verifiedIntervalSeconds?:numbe
   // Flüssig, gefrierend, gemischt oder fest bleibt phasentreu. Lediglich der
   // objektiv gestützte Charakter Schauer versus großräumig wird korrigiert.
   type=codedType;
- }else if(hasSnow&&hasShowers)type='sleetShowers';
+ }else if(hasSnow&&hasShowerAmount)type='sleetShowers';
  else if(hasSnow&&hasRain)type='sleet';
  else if(hasSnow)type='snow';
- else if(hasShowers)type='showers';
+ else if(hasShowerAmount)type='showers';
  else if(hasRain||total>=.01)type='rain';
  else type='none';
 
