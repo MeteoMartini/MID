@@ -65,4 +65,53 @@ for(const [missing,present,original,opposite] of [['rain','showers',61,80],['sho
  assert.equal(api.applyRucRapidUpdateWeatherHours([shifted],[ruc])[0],shifted);
  assert.equal(resolve({...wet,rain:null},{...dry,epoch:epoch+1800000}),undefined);
 }
+
+// Only the transport is stubbed. Exercise parser, bundle selection, rapid stages,
+// response serialization and v1 widget decoding with the same station hour.
+{
+ const forecast=runInNewContext(code+`
+  let anchor,donor;
+  fetchForecastFusionModels=async()=>({results:donor?[anchor,donor]:[anchor]});
+  fetchMosmixForecast=async()=>({successful:false});
+  (async (payload,replacement)=>{
+   anchor=parseForecastFusionModelPayload(payload,FORECAST_FUSION_MODELS.find(m=>m.anchor),'best_match');
+   donor=replacement&&parseForecastFusionModelPayload(replacement,FORECAST_FUSION_MODELS.find(m=>m.id==='gem_global'),'gem_global');
+   const response=await forecastFusionResponse(new URL('https://example.test/?lat=-0.13&lon=-78.35&country=EC'),{});
+   return [anchor.hours,await response.json()];
+  })`,{TextEncoder,URL,Response},{timeout:5000});
+ const time=Array.from({length:8},(_,i)=>new Date(Date.UTC(2026,11,30,16+i)).toISOString());
+ const fields={temperature_2m:9,dew_point_2m:6,relative_humidity_2m:85,pressure_msl:1010,wind_speed_10m:6,wind_gusts_10m:10,wind_direction_10m:180,
+  precipitation:.8,precipitation_probability:80,rain:.8,showers:0,snowfall:0,weather_code:61,cloud_cover:90,cloud_cover_low:80,sunshine_duration:0,is_day:1};
+ for(const missing of [null,'precipitation_probability','rain','showers','snowfall','precipitation']){
+  const hourly={time};
+  for(const [key,value] of Object.entries(fields))hourly[key]=Array(8).fill(value);
+  if(missing)hourly[missing][2]=null;
+  const payload={timezone:'UTC',utc_offset_seconds:0,hourly,daily:{time:['2026-12-30'],temperature_2m_max:[10],temperature_2m_min:[5]}};
+  const [parsed,body]=await forecast(payload);
+  assert.equal(parsed.length,8);
+  assert.equal(body.weatherHours.length,missing?7:8);
+  const fallback=body.weatherFallbackHours??[];
+  assert.equal(fallback.length,missing?1:0);
+  assert.equal(new Set([...body.weatherHours,...fallback].map(h=>h.epoch)).size,8);
+  if(!missing)continue;
+  const h=fallback[0];
+  assert.equal(h.epoch,Date.parse(time[2]));
+  assert.equal(h.temperature,9);
+  assert.equal(h.sourceId,'best_match');
+  assert.equal(h.sourceRole,'partial');
+  assert.equal(h.precipitation,missing==='precipitation'?null:.8);
+  assert.equal(h.probability,missing==='precipitation_probability'?null:80);
+  for(const key of ['rain','showers','snowfall'])assert.equal(h.precipitationComponentsAvailable[key],key!==missing);
+  const widget=api.nativeWidgetHourlyPrecipitation(h.precipitation,h.probability,h.code,h.cloud,h,h);
+  assert.equal(widget.precipitationAvailable,missing!=='precipitation');
+  assert.equal(widget.probabilityAvailable,missing!=='precipitation_probability');
+  if(widget.precipitationAvailable)assert.equal(widget.precipitation,.8);
+  const complete=structuredClone(payload);
+  complete.hourly[missing][2]=fields[missing];
+  const [,repaired]=await forecast(payload,complete);
+  assert.equal(repaired.weatherHours.length,8);
+  assert.equal(repaired.weatherHours[2].sourceRole,'repair');
+  assert.equal(repaired.weatherFallbackHours,undefined);
+ }
+}
 console.log('Worker-Niederschlagsklassifikation geprüft: rain/showers, Instabilitätsfelder, Widgets, Push und Mehrmodell-Bündel sind gekoppelt.');

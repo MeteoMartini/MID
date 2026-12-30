@@ -898,9 +898,11 @@ export function applyForecastFusionHours(hours:Hour[],baseDays:Day[],fusedDays:D
  const now=Date.now(),result=hours.map(hour=>{
   if(hour.epoch<now-3600000)return hour;
   const date=hour.time.slice(0,10);let next=hour;
-  // A weather bundle carries hour-ending amounts, unlike instantaneous MOS fields.
-  const weather=weatherHours.find(row=>row.epoch===hour.epoch);
-  if(fusionWeatherBundleAdmissible(weather)){
+  const weather=nearestFusionHour(weatherHours,hour.epoch),admissible=fusionWeatherBundleAdmissible(weather);
+  // A shifted bundle cannot supply hourly amounts or corroborate optional cloud layers.
+  if(admissible&&weather.epoch!==hour.epoch){
+   if(next.midCloud!==undefined||next.highCloud!==undefined){next={...next,midCloud:undefined,highCloud:undefined};changed=true}
+  }else if(admissible){
    const signal=reconcileForecastPrecipitation({precipitation:weather.precipitation,rain:weather.rain,showers:weather.showers,snowfall:weather.snowfall,probability:weather.probability,code:weather.code,cloud:weather.cloud,lowCloud:weather.lowCloud,humidity:Number.isFinite(weather.humidity)?Number(weather.humidity):hour.humidity,cape:weather.cape,liftedIndex:Number.isFinite(weather.liftedIndex)?Number(weather.liftedIndex):hour.liftedIndex,convectiveInhibition:Number.isFinite(weather.convectiveInhibition)?Number(weather.convectiveInhibition):hour.convectiveInhibition,sunshineDuration:weather.sunshineDuration,isDay:hour.isDay,leadHours:(hour.epoch-now)/3600000});
    const repaired=weather.sourceRole==='repair'||weather.sourceId!=='best_match';
    // Der Wetter-/Niederschlagszustand bleibt vollständig: Menge, Phase, Wahrscheinlichkeit, Code und relevante Wolken-/Konvektionsfelder wechseln nur als kohärentes Bündel.
