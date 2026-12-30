@@ -1,3 +1,9 @@
+# MID v2026.12.30.2
+
+- Die Niederschlagsbalken der Widget-Diagramme zeigen die fünf Phasen durch konsistente Farben – auch wenn das Widget und die App unterschiedliche helle oder dunkle Darstellungen verwenden.
+- Diagrammlegenden sind kompakter, passen sich der verfügbaren Breite an und bleiben auch bei inaktiven Serien klar lesbar. Ensemble-Diagramme unterstützen die Tastaturnavigation mit sichtbarem Fokus und verständlichen Tooltip-Wechseln.
+- Die meteorologische Klassifikation, Vorhersagewerte, Warnungen und Datenversorgung bleiben unverändert.
+
 # MID v2026.12.30.1
 
 - Die Modellstandanzeige unterscheidet den tatsächlich verwendeten Prognoselauf von separat verfügbaren Anbieterzyklen. Verfügbare, aber noch nicht nachweislich verwendete Modelle werden neutral gekennzeichnet.

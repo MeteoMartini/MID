@@ -1,3 +1,10 @@
+# MID v2026.12.30.2 · Widget-Diagramme: klare Niederschlagsphasen und Legenden
+
+- Promovierte Stable 2026.12.30.1: Main=mid-stable=Tag 1bfddfebabbfb01cf9018e4a502aad144a33f038 / Tree 4b9dac617c847a4c66651c4934d5a34491dcff08; Katalog503773539, Installer52730291526/1, Stable-Vollrevision52732330087/1, Postqual52732403342/1 SUCCESS.
+- Donor #1584 Head171fd19f97033f641cdcd77e008b8a0d18df0d8b/Tree c153415c940bd5f9a95df901740d9215b66d74bc; LC-Transfer 473d7c05df03376154ee59d46871ab9c45cd4518/06659c7b1c1d2e05485ad76763643fc00d9970a0; korrigierter Produkt-Head #1587 21c285afc8cce74948ecc954801bd13fce522a90/3530a8743831a53ab67c74d8dffb39176d419293. Native Intake52753056859/1 und Draft52753056834/1 SUCCESS; Original-Job163274574520 18 reale Keyboard-Plotprofile und 12 echte Legendenkontrollen, 5.948:1 minimaler Text-/3.395:1 minimaler Fokuskontrast.
+- Original-Vollrevision52756557116/1 terminal SUCCESS 13:18:21Z: alle 10 Pflichtshards, CodeQL, exakter Revisions-SHA und abschließendes MID CI verify einschließlich Produktionsbuild, Dependency Audit ohne HIGH/CRITICAL-Befund und Größenbudget grün. Synthetischer Revisionscommit e30fc7312a8a8c7a9a261ea7b481bb74bf7ce8b8, Eltern 1bfddfebabbfb01cf9018e4a502aad144a33f038 und 21c285afc8cce74948ecc954801bd13fce522a90, identischer Tree 3530a8743831a53ab67c74d8dffb39176d419293; gezielte QA und tatsächliche Browser-Matrix, kein Ersatz der abschließenden Finalhead- oder Live-Prüfung.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, keine Release- oder Datenpublisheränderung. LC-Claim #1587/8221877948. Live-/physische Geräte-/WidgetKit-/VoiceOver-QA noch nicht durchgeführt.
+
 # MID v2026.12.30.1 · Modellstand: klare Herkunft der Wetterprognose
 
 - Promovierte Stable 2026.12.29.10: Main=mid-stable=Tag 05d95ac9b6ad5e2ff275f09f8bc3004d73eab210 / Tree 9f62726479b718f66b0b96547607296c00a626f8; Katalog503652437, Installer52713051519/1, Stable-Vollrevision52714769150/1, Postqual52714850296/1 SUCCESS.

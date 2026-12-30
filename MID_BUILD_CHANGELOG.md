@@ -1,3 +1,8 @@
+## MID v2026.12.30.2 · 2026-12-30 · Widget-Diagramme: klare Niederschlagsphasen und Legenden
+
+- Exakter Transfer aus #1584 auf die promovierte .1, anschließend Gegen-Theme-, Legendenkontrast- und Tastaturkorrekturen im bestehenden #1587 mit kanonischen CSS-Tokens und konsistenten generierten CSS-Spiegeln. Keine neuen Requests, keine Daten-/Worker-/Rx-Änderung.
+- Vor Ready vollständige native Pflichtqualifikation des endgültigen Target-Heads, QA-only #1588 ungemergt schließen und jede Source-/A/B-Assoziation anschließend exakt auf #1587/main prüfen. Keine alte QA wiederanrechnen. Geschützte Source-/Installer-/Live-Kette unverändert.
+
 ## MID v2026.12.30.1 · 2026-12-30 · Modellstand: klare Herkunft der Wetterprognose
 
 - Exakter Transfer aus #1581 auf .10 und gezielte Statuskorrektur in #1585: Modell-Freshness nur aus zugeordnetem Init/Verfügbarkeit; numerisch eingeflossene Modelle, unbekannte Provenienz, Anbieterinventar und Quellfehler getrennt. Bestehende ausführbare Regression erweitert, keine zusätzlichen Requests oder Produktpfade. Keine Aktivierung von C-LAEF, kein Worker-/Data-/Rx-Scope.
