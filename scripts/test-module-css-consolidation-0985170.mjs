@@ -422,7 +422,19 @@ const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWea
  assert.equal(delta.base,'1a8f81887b015f5d399fc46e2cc618f71b98bbc4');
  const restored=new Map();
  for(const row of delta.sources){
-  const current=read(row.file);assert.equal(blob(current),row.afterBlob,'Reviewed CSS '+row.file);
+  let current=read(row.file);
+  // Widget phase/legend parity is an intentional production change; replay ONLY
+  // its exact reverse on this historical comparison copy, before the older inverse.
+  if(row.file==='src/styles-src/00-foundation.css'){
+   assert.equal(blob(current),'5ef10a456a94d1753ae6adab7ef1a7b5cbfd6931','Reviewed Widget CSS');
+   const edits=[[338,0,";color-scheme:dark;--bg:#06101d;--surface:#0b1727;--s2:#102136;--s3:#152a42;--text:#eef6ff;--muted:#bcd0de;--border:rgba(151,179,206,.16);--primary:#2e91ff;--accent:#55d5ff;--param-temperature:#df4b3f;--param-temperature-min:#3f86d9;--param-temperature-max:#df4b3f;--param-temperature-max-climate:var(--param-temperature-max);--param-temperature-mean-climate:#f3f6fa;--param-temperature-min-climate:#4f7fc6;--param-precipitation:#2f86ee;--param-precipitation-snow:#a6f0f2;--param-precipitation-mixed:#f59e3b;--param-precipitation-freezing:#ff5a5f;--param-precipitation-storm:#f062d8;--param-pressure:#8469be;--param-wind:#2f9a6c;--param-gust:#8a9f45;--param-cloud:#748596;--param-sunshine:#d6a500;--param-humidity:#2f9e91;--param-dewpoint:#5c8f66;--param-snow:#79a8c6"],[893,0,"color-scheme:light;--bg:#f3f7fb;--surface:#fff;--s2:#f5f8fb;--s3:#eaf1f7;--text:#132238;--muted:#526678;--border:rgba(39,74,111,.14);--primary:#087cef;--accent:#00739f;--param-temperature:#d64236;--param-temperature-min:#2879cc;--param-temperature-max:#d64236;--param-temperature-max-climate:var(--param-temperature-max);--param-temperature-mean-climate:#111827;--param-temperature-min-climate:#174f9e;--param-precipitation:#1258b4;--param-precipitation-snow:#0a989e;--param-precipitation-mixed:#c96a00;--param-precipitation-freezing:#c8202f;--param-precipitation-storm:#c026a8;--param-pressure:#7653ad;--param-wind:#24885d;--param-gust:#718f39;--param-cloud:#667788;--param-sunshine:#a77c00;--param-humidity:#218b7f;--param-dewpoint:#4f7e59;--param-snow:#658fa9;"],[8806,1722,""],[23963,1," "],[24100,1," "],[24654,1," "],[24697,8," footer "],[30208,26,"#2688ff"],[99660,0,".weatherwidget.modern.compact.widget-view-curve .seven-day-curve-rainbar{fill:#258ed0}\n"],[99883,160,""],[100097,381,""],[103178,0,"{margin-top:1px;padding-top:5px;font-size:8px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-footer"],[110671,1159,""]];
+   let predecessor='',position=0;
+   for(const [start,length,previous] of edits){assert.ok(start>=position);predecessor+=current.slice(position,start)+previous;position=start+length}
+   predecessor+=current.slice(position);
+   assert.equal(blob(predecessor),'b9cbc4b5328b995a592ee2b18c6e16e86ff287ac','Exact pre-Widget stable CSS');
+   current=predecessor;
+  }
+  assert.equal(blob(current),row.afterBlob,'Reviewed CSS '+row.file);
   let historical='',position=0;
   for(const [start,length,previous] of row.edits){assert.ok(start>=position);historical+=current.slice(position,start)+previous;position=start+length}
   historical+=current.slice(position);assert.equal(blob(historical),row.beforeBlob,'Exact predecessor '+row.file);
@@ -671,7 +683,7 @@ const entries=loadCssCascade(root),removed=consolidateCssCascade(entries);
 const atmosphericBlobSha=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
 // Normal-text contrast for the canonical opaque light-theme root roles.
 // This is a source-token regression, not computed-style or WCAG conformance evidence.
-const atmosphericLightRules=postcss.parse(read('src/styles-src/00-foundation.css')).nodes.filter(node=>node.type==='rule'&&node.selector===':root[data-theme=light]');
+const atmosphericLightRules=postcss.parse(read('src/styles-src/00-foundation.css')).nodes.filter(node=>node.type==='rule'&&node.selectors.includes(':root[data-theme=light]'));
 const atmosphericLightRoles=['--text','--muted','--accent','--bg','--surface','--s2','--s3'];
 const atmosphericLightDeclarations=atmosphericLightRules.flatMap(rule=>rule.nodes.filter(node=>node.type==='decl'&&atmosphericLightRoles.includes(node.prop)));
 for(const role of atmosphericLightRoles)assert.equal(atmosphericLightDeclarations.filter(node=>node.prop===role).length,1,`Exactly one canonical light ${role}`);
@@ -1020,4 +1032,10 @@ if(process.env.GITHUB_ACTIONS==='true'){
  execFileSync('python3',['-c',code],{cwd:root,stdio:'inherit',timeout:20000});
 }
 if(process.env.GITHUB_ACTIONS==='true')execFileSync(process.execPath,['scripts/verify-module-css-browser-0985170.mjs'],{cwd:root,stdio:'inherit',timeout:360000});
-else if(process.env.MID_BROWSER_QA==='1')execFileSync(process.execPath,['scripts/verify-module-css-browser-0985170.mjs'],{cwd:root,stdio:'inherit',timeout:360000});
+else if(process.env.MID_BROWSER_QA==='1'){
+ // The existing draft CSS preflight selects this aggregate gate, not the
+ // standalone widget wrapper. Execute its actual geometry/paint QA here too,
+ // without doubling the test in the full source/installer gate.
+ execFileSync(process.execPath,['scripts/verify-widget-curve-spacing-browser-0985191.mjs'],{cwd:root,stdio:'inherit',timeout:300000});
+ execFileSync(process.execPath,['scripts/verify-module-css-browser-0985170.mjs'],{cwd:root,stdio:'inherit',timeout:360000});
+}
