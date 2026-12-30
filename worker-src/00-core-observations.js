@@ -1425,13 +1425,14 @@ function weatherBundleIssues(hour){
  if(Number.isFinite(sunshine)&&(sunshine<0||sunshine>3600))issues.push('Sonnenscheindauer außerhalb Stundenintervall');if(!isDay&&Number.isFinite(sunshine)&&sunshine>60)issues.push('Sonnenscheindauer außerhalb Tageslicht');
  if(precipitation>.15&&parts>.01&&Math.abs(parts-precipitation)>Math.max(.18,precipitation*.55))issues.push('Niederschlagsarten widersprechen Gesamtmenge');
  if(wet&&precipitation>=.1&&Number.isFinite(probability)&&probability<=5)issues.push('Niederschlag ohne probabilistische Stützung');
- if(isDay&&Number.isFinite(sunshine)&&Number.isFinite(cloud)&&sunshine>=3000&&cloud>=88)issues.push('Sonne und Gesamtbewölkung widersprüchlich');
+ // Bewölkung am Stundenende widerlegt keine Sonnensumme der vorangegangenen Stunde.
  if(isDay&&[51,53,55,61,63,65].includes(code)&&precipitation>=.1&&sunshine>=2400&&cloud<45&&(Number.isFinite(lowCloud)?lowCloud<35:true)&&showers<.05&&cape<180)issues.push('stratiformer Regen ohne tragfähige Bewölkung');
  if([0,1].includes(code)&&cloud>=88)issues.push('Himmelszustand widerspricht Bewölkung');if(code===3&&cloud<=15&&sunshine>=2400)issues.push('Bedeckt-Code widerspricht Sonnenschein');
  return issues;
 }
 function weatherRepairDistance(anchor,candidate,rank){const phase=value=>FORECAST_PRECIPITATION_CODES.has(Math.round(number(value)||0))?1:0;return rank*2+Math.abs((number(candidate.cloud)??50)-(number(anchor.cloud)??50))/25+Math.abs((number(candidate.probability)??0)-(number(anchor.probability)??0))/30+Math.abs((number(candidate.sunshineDuration)??0)-(number(anchor.sunshineDuration)??0))/1800+Math.abs((number(candidate.precipitation)??0)-(number(anchor.precipitation)??0))*2+Math.abs(phase(candidate.code)-phase(anchor.code))*1.5}
-function selectWeatherRepair(successful,anchor,epoch,country){const leadHours=(epoch-Date.now())/3600000,candidates=[];for(const[result,rank]of repairAuthorityCandidates(successful,leadHours,country).map((result,index)=>[result,index])){const hour=forecastHourAt(result,epoch);if(!hour||weatherBundleIssues(hour).length)continue;candidates.push({result,hour,score:weatherRepairDistance(anchor,hour,rank)})}return candidates.sort((a,b)=>a.score-b.score)[0]}
+// Ein Ersatz enthält Stundensummen. Nur dasselbe Intervallende ist zulässig.
+function selectWeatherRepair(successful,anchor,epoch,country){const leadHours=(epoch-Date.now())/3600000,candidates=[];for(const[result,rank]of repairAuthorityCandidates(successful,leadHours,country).map((result,index)=>[result,index])){const hour=result.hours?.find(row=>row.epoch===epoch);if(!hour||weatherBundleIssues(hour).length)continue;candidates.push({result,hour,score:weatherRepairDistance(anchor,hour,rank)})}return candidates.sort((a,b)=>a.score-b.score)[0]}
 // Open-Meteo kennt gefrierenden Niederschlag nur bei Modellen mit eigenem Feld. Allen anderen fehlt der Code:
 // Ihr „Regen“ bei Frost widerlegt das Glatteissignal der Basisstunde nicht.
 const FREEZING_CODE_MODELS=new Set(['icon_d2','icon_eu','icon_global','italiameteo_icon2i','geosphere_arome','gfs','hrrr','nam']);
