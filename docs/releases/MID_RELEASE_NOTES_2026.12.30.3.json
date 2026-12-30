@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "version": "2026.12.30.3",
+  "date": "2026-12-30",
+  "title": "Niederschlag: verlässliche Mengen und eindeutige Datenverfügbarkeit",
+  "external": [
+    "Bekannte Regen-, Schauer- und Schneemengen bleiben erhalten, wenn die Niederschlagswahrscheinlichkeit fehlt. Tatsächlich gemeldete Nullwerte werden weiterhin berücksichtigt.",
+    "Stunden- und Viertelstundenwerte werden nur bei passendem Zeitbezug durch qualifizierte Wetterdaten ergänzt. Fehlende Teilmengen werden nicht als vollständige Aufteilung interpretiert.",
+    "Die Anzeige von Niederschlagsphasen und Wettercharakter berücksichtigt jetzt die Verfügbarkeit der tatsächlich vorliegenden Komponenten. Wetterdaten werden nicht anhand einer bloßen Abweichung von Bewölkung und Sonnenscheindauer ausgetauscht."
+  ],
+  "internal": [
+    "Exakter Transfer des vollständigen, fachlich abgegebenen #1589-Produkttrees (10 Blobs) auf unveränderter promovierter Stable; keine Produktcodeänderung im LC-Target-Commit. Teilstunden als separate optionale weatherFallbackHours mit feldbezogener Herkunft/Verfügbarkeit; weatherHours-Vollbündelvertrag bleibt unverändert. Tages-DTO bewahrt fehlende optionale Felder, echte Nullen bleiben erhalten.",
+    "RUC-native Viertel nur bei exaktem Intervallbezug und erhaltener Provenienz; keine globale Umgewichtung, Warnlogik, RUC-Pin-, Daten-, Partnerzulassungs- oder Rx-Änderung. #1536 separat und nach Promotion auf tatsächlicher Stable erneut qualifizieren.",
+    "Keine historische Source-/A/B-Laufevidenz wiederverwenden. Vor Ready vollständige native Qualifikation des endgültigen Target-Heads, formelle Review-/Pfad-/Queue-/Provenienzprüfung und ungemergter Abschluss des QA-only Begleiters. #1045 weiterhin offener Gesamtscope; neue P1-Befunde #422 getrennt."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Stable 2026.12.30.2: Main=mid-stable=Tag 3d7288a0298a850355cff207678334187685939f / Tree eed8e1915e6a754d02ca12788ebecf5f4d4fa77d, Katalog504021712; Installer52764064377/1, Stable-Vollrevision52766474089/1, Postqual52766568252/1 SUCCESS.",
+    "Donor #1589 Head36c6f02143f569e76ea33f3e5a40cc32e371b5fc / Tree cd6448f9162101c3b84ac1840b54b65e76a65804; Fachowner-Abschluss #1589/8226357203 und #8226416812, LC-Gegenprobe #8226087028 (7/7 unabhängige Kontrollen). Intake52781483435/1, Draft52781483407/1 (2469 Unit PASS/3 SKIP), RUC52781483676/1 SUCCESS. Lokal 51/51 Browseraufrufe dokumentiert, neun historische Zusatzdiagnosen auf Stable ebenfalls fehlgeschlagen, kein Waiver.",
+    "Originale vollständige lesende Revision #1590 52794679515/1 terminal SUCCESS 16:53:28Z, 10/10 Pflichtshards, 1101 registrierte Ausführungen / 1097 Basisprogramme, CodeQL, Revisions-SHA und MID CI verify einschließlich Buildbudget (1.936.444 B gzip, 4.593.259 B Medien), kein HIGH/CRITICAL-Befund verfügbarer Advisory-Pfad. RUC52794679519/1 SUCCESS; synthetischer Revisionscommit 3c4b04ae2538f6142f052efba224680b713f73c7 mit exakt Stable/Donor als Eltern und identischem Produkttree. QA-only #1590 danach nachweislich ungemergt geschlossen (#8228172940). Keine Freigabe aus der QA.",
+    "MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8; LC-Claim #1589/8228152113. Physische Geräte, WidgetKit/VoiceOver, Partner-/Produktiv-/Live-Abnahme noch nicht durchgeführt. Vorbestehender Widget-Tagesgangbefund #422/8228125933 separat."
+  ]
+}
