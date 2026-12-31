@@ -2,20 +2,20 @@
   "schema": "mid.release-identity.v2",
   "repository": "MeteoMartini/MID",
   "repositoryId": 1305110795,
-  "version": "2026.12.31.2",
-  "pr": 1612,
-  "baseSha": "9897bb885dac02e87114c4a7e5ff14f10cbce685",
-  "headSha": "ea946aeb496ce1d223e9f6de53505e4039aa1d7b",
-  "mergeSha": "3e40a6d62be9642a574c5b3853db07981166215c",
-  "mergeTreeSha": "25dc96460603b0d654c289adda06e2a19a8199a6",
-  "workflowSha": "9897bb885dac02e87114c4a7e5ff14f10cbce685",
-  "sourceRunId": 52982947654,
+  "version": "2026.12.31.3",
+  "pr": 1615,
+  "baseSha": "b29772120b425c45d76a857bd35fd914bd802d68",
+  "headSha": "696af6faa312243707240bfa0bf0a1695656109f",
+  "mergeSha": "23203b561cf89c6540dc93a6923bdd13f4053d56",
+  "mergeTreeSha": "021d4ea0178d5a445c4a5c386ebe4746d5058d57",
+  "workflowSha": "b29772120b425c45d76a857bd35fd914bd802d68",
+  "sourceRunId": 52988309106,
   "sourceAttempt": 1,
   "transport": {
     "kind": "git-tree-v2",
-    "eventSha": "3e40a6d62be9642a574c5b3853db07981166215c",
+    "eventSha": "23203b561cf89c6540dc93a6923bdd13f4053d56",
     "projection": "mid.prebuild-source.v1",
-    "sourceInventorySha256": "b0b9fbb91c004125c4feee7473e22b729e0841ee7abec22053347a296d4cace5",
-    "sourcePaths": 5019
+    "sourceInventorySha256": "51533a6cba3a88d43d1e2687bbbc6eea2e3099b535800dc8b85ad07cd2f131e7",
+    "sourcePaths": 5020
   }
 }

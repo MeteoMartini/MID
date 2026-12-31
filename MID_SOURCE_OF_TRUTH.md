@@ -1,3 +1,9 @@
+# MID v2026.12.31.3 · Wetter im Umfeld: aktuelle, nachvollziehbare Wolkenbilder und robuste Karten-Fallbacks
+
+- Promovierte Main=Stable=Tag v2026.12.31.2 b29772120b425c45d76a857bd35fd914bd802d68 / 6791e64f8a322b157b54ec1d3874b2617057e256; Katalog505493101 publiziert 14:57:57Z. Source52982947654/1 SUCCESS, Bot52984152136/1 SUCCESS, Installer52984298243/1 SUCCESS inkl. 10/10 unabhängige Regressionen, Worker/Pages2/Finalizer/Katalog. Separate .31.2-Vollrevision/Postqual und Live-Smoke zum Targetset separat zu prüfen.
+- #1610 ursprüngliche Fachübernahme #8248736905 / #8248872892, native Fixture-Ergänzungen #8249029100/#8249069604, Stable-Anschluss #8251861254, LC-Übernahme #8252081237, Frühqualifikation #8256984772, interaktiver Doppelclaim #8257259910. Donor a02323779d9776d9c484963d17e4ea50f11aca85 / 470fd308de1079588ed9818fe6971eb7032aaed5. Vor Target neu geprüft: 7/7 Ausgangsblobs/Modes gleich im promovierten Tree; 19 vollständige andere offene PR-Inventare, keine Überschneidungen. Donor verbleibt bis Stabletransfer.
+- MID-Data unabhängig 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, kein neuer Publisher und keine Autoritätsänderung. UTC-Zielvorschlag, keine Versionsreservierung/Queue/Ready; #1536 separat gesichert geparkt.
+
 # MID v2026.12.31.2 · Flugwetter: aktuelle, historische und unvollständige Gefahrenlagen klar unterscheiden
 
 - Promovierte Main=Stable=Tag v2026.12.31.1 9897bb885dac02e87114c4a7e5ff14f10cbce685 / d5af70ed378c52da3bebcfb517647f780c77fb39 Katalog505112848 publiziert 08:43:07Z. Source52930223965/1, Bot52931555616/1, Installer52931719353/1 SUCCESS, natürliche Vollrevision52953194837/1 SUCCESS. Separate Postqual52933509340/1 FAILURE wegen OIDC/JWKS, keine Replay-Autorisierung.

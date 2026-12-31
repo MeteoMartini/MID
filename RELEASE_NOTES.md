@@ -1,3 +1,8 @@
+# MID v2026.12.31.3
+
+- Die Umfeldkarte bevorzugt aktuelle, verifizierte RUC-Wolkenoriginale, sofern verfügbar. Bei veralteten oder fehlenden Originalen verwendet MID passende bestätigte Ersatzquellen statt ungesicherter Zwischenbilder.
+- Wolkenbilder behalten Modell- und Laufzeitangabe; beim Wechsel und bei verzögertem Laden verhindert die Karte unklare oder überalterte Anzeige. Die bestehende Ladezeitgrenze bleibt erhalten.
+
 # MID v2026.12.31.2
 
 - Amtliche Flugwettersignale werden unabhängig von lokalen Modellschätzungen ausgewiesen. Fehlende oder zeitlich unvollständige Wetterinformationen werden nicht als Entwarnung dargestellt.
