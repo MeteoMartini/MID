@@ -75,8 +75,10 @@ function evaluateEvent(summary:EventSummary,environment:EventEnvironment,activit
  if(activity==='concert'||activity==='city')behavior.push('Dauer und Lage von Außenaufenthalten an die aktuelle Wetterentwicklung anpassen.')
  if(activity==='gym'||activity==='yoga'||environment==='indoor')behavior.push('Wetterbedingte Einschränkungen betreffen hier vor allem An- und Abreise.')
  if(activity==='watersports')behavior.push('Wassertemperatur, Gewässerstatus und lokale Hinweise ergänzend prüfen.')
+ if(activity==='flight'&&!summary.flightHazards){severity=Math.max(severity,4);tips.unshift('Flugwetterdiagnose nicht verfügbar; keine belastbare Entwarnung.')}
  if(activity==='flight'&&summary.flightHazards){
   const flight=summary.flightHazards
+  if(flight.officialEvidenceState!=='current'||!flight.available||flight.assessmentComplete!==true){severity=Math.max(severity,4);tips.unshift('Amtliche Flugwetterdaten oder Flugprofildaten nicht aktuell bestätigt; keine belastbare Entwarnung.')}
   if(flight.overall==='caution')severity=Math.max(severity,7)
   else if(flight.overall==='watch')severity=Math.max(severity,4)
   for(const item of flight.items.filter(item=>item.level!=='none').slice(0,3))tips.push(`${item.label}: ${item.detail}.`)
