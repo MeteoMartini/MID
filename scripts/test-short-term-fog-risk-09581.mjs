@@ -126,7 +126,7 @@ assert.ok(riskOnly.score>=20,'Nahe Sättigung in schwachwindiger Nacht muss als 
  const profile=shortTermProfileHourlyPoints([],dense.map((p,i)=>({...p,id:String(i),source:'15-min',timeLabel:'05:'+String(i*15).padStart(2,'0'),precipitation:0,rain:0,showers:0,snowfall:0,probability:0,gust:14,direction:180,weatherLabel:'Wetter',localAdjustment:0})), 'UTC',now);
  assert.equal(profile.length,1);assert.equal(profile[0].visibility,12000,'Profile state still represents the slot start, not a synthetic minimum');
  assert.equal(window(dense).peak.point.epoch,start+q,'Fog signal separately retains later quarter evidence');
- 
+
 const pkg=JSON.parse(await readFile(new URL('package.json',root),'utf8')),baseline=JSON.parse(await readFile(new URL('MID_BASELINE.json',root),'utf8')),test='scripts/test-short-term-fog-risk-09581.mjs';
 assert.equal(pkg.scripts?.['test:short-term-fog-risk'],'node '+test);
 assert.ok(baseline.requiredRegressionTests?.includes(test));
