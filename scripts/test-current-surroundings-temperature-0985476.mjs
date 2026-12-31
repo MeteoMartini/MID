@@ -80,8 +80,13 @@ assert.ok(component.includes("cloudForecast.unavailable&&<small>"),'Failed model
 assert.ok(component.includes("mode==='cloud'?forecastSiteTemperature:radarAtNow&&Number.isFinite(temperature)")&&component.includes("temperatureCandidate?.validTime!==temperatureTarget")&&component.includes("cloudPaintStatus!=='ready'"),'Present observed/MID site value cannot masquerade as a future model value');
 const compiledCloud=ts.transpileModule(cloudSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
 assert.equal(compiledCloud.diagnostics?.length??0,0);
+const cloudGuardSource=await read('src/surroundingsCloudOriginalGuard.ts');
+const cloudGuardCompiled=ts.transpileModule(cloudGuardSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
+assert.equal(cloudGuardCompiled.diagnostics?.length??0,0);
+const cloudGuardExports={};
+runInNewContext(cloudGuardCompiled.outputText,{exports:cloudGuardExports,Date,Number});
 const cloudExports={};
-runInNewContext(compiledCloud.outputText,{exports:cloudExports,require:()=>({}),Date,Number,Math,Array,Object,String,JSON,Set},{timeout:1000});
+runInNewContext(compiledCloud.outputText,{exports:cloudExports,require:id=>id==='./surroundingsCloudOriginalGuard'?cloudGuardExports:{},Date,Number,Math,Array,Object,String,JSON,Set},{timeout:1000});
 const {admissibleSurroundingsCloudTime:validCloudTime,chooseSurroundingsCloudFrame:chooseCloud}=cloudExports;
 const modelNow=Date.parse('2026-11-14T20:00:00Z'),modelRun=new Date(modelNow-3600000).toISOString(),modelTime=new Date(modelNow).toISOString();
 const modelRef={hour:1,time:modelTime,file:'icon-d2-cw-001.bin',sha256:'a'.repeat(64),bytes:123,decodedBytes:321,encoding:'gzip-json'};
@@ -106,12 +111,13 @@ const insideEu={model:'icon-eu',run:modelRun,time:modelTime,lats:[40,50],lons:[1
 runInNewContext(compiledCloud.outputText,{
  exports:mockedModule,
  require:(id)=>{
+  if(id==='./surroundingsCloudOriginalGuard')return cloudGuardExports;
   if(id==='./cloudWeatherData')return {
    loadCloudWeatherField:async(_base,modelId)=>{accessedModels.push(modelId);return modelId==='icon-d2'?outsideD2:insideEu},
    cloudWeatherRaster:()=> 'data:image/png;base64,verified-mock'
   };
   if(id==='./nativeSynopticFields')return {loadSynopticIndex:async()=>({index:{models:euCatalog},base:'https://example.invalid/'})};
-  if(id==='./nativeModelFields')return {loadNativeIndex:async()=>{attemptedNativeFallback++;throw Error('Unnecessary native fallback')}};
+  if(id==='./nativeModelFields')return {loadNativeIndex:async()=>{attemptedNativeFallback++;throw Error('Native fallback inventory unavailable')}};
   return {};
  },
  Date,Number,Math,Array,Object,String,JSON,Set,Error,Promise
@@ -119,12 +125,12 @@ runInNewContext(compiledCloud.outputText,{
 const euImage=await mockedModule.loadVerifiedSurroundingsCloud(45,20,modelNow,{aborted:false});
 assert.equal(euImage.model,'DWD ICON-EU','The out-of-ICON-D2 location must use the valid EU field');
 assert.equal(accessedModels.join(','),'icon-d2,icon-eu','Only confirmed SHA-bound fields may be retried in declared priority order');
-assert.equal(attemptedNativeFallback,0,'Do not discard an available EU field in favor of a D2-only fallback');
+assert.equal(attemptedNativeFallback,1,'Attempt verified native ICON-D2 once before coarser EU; missing native inventory cannot discard a valid EU original');
 
 // A paired composite needs BOTH fields locally. True 0/0 is valid.
 for(const [cloud,weather,accepted] of [[0,0,true],[null,0,false],[0,null,false],[null,null,false]]){
  const paired={};runInNewContext(compiledCloud.outputText,{
-  exports:paired,require:id=>id==='./cloudWeatherData'?{
+  exports:paired,require:id=>id==='./surroundingsCloudOriginalGuard'?cloudGuardExports:id==='./cloudWeatherData'?{
    loadCloudWeatherField:async()=>({...insideEu,cloud:Array(4).fill(cloud),weather:Array(4).fill(weather)}),
    cloudWeatherRaster:()=> 'data:image/png;base64,verified-zero'
   }:id==='./nativeSynopticFields'?{loadSynopticIndex:async()=>({index:{models:euCatalog},base:'https://example.invalid/'})}
@@ -168,7 +174,8 @@ const makeCloudOriginalTester=(models,reads)=>{
  runInNewContext(compiledCloud.outputText,{
   exports:mock,
   require:id=>{
-   if(id==='./cloudWeatherData')return {
+   if(id==='./surroundingsCloudOriginalGuard')return cloudGuardExports;
+  if(id==='./cloudWeatherData')return {
     loadCloudWeatherField:async(_base,modelId,_model,ref)=>{
      reads.push(`${modelId}:${ref.time}`);
      return {...insideEu,model:modelId,run:modelRun,time:ref.time};
@@ -223,7 +230,7 @@ for(const enabled of [false,true])for(const loading of [false,true])for(const un
 assert.ok(!cloudSource.includes('setRejected('),'Unclassified fetch failure must not start another time slot automatically');
 // Preserve the promoted distinction: a frame retry keeps its catalogue/UTC;
 // only a missing catalogue is rediscovered. Normal hour/location transitions remain independent.
-assert.ok(cloudSource.includes('JSON.stringify([catalogueKey,target,frameRetry])')&&cloudSource.includes('Math.floor(now/HOUR),catalogueRetry]')&&cloudSource.includes("if(retryScope==='catalogue')setCatalogueRetry(value=>value+1)")&&cloudSource.includes('else setFrameRetry(value=>value+1)'),'Frame retry cannot replace the selected original UTC by a newly discovered slot');
+assert.ok(cloudSource.includes('JSON.stringify([catalogueKey,target,frameRetry,rucFresh])')&&cloudSource.includes('Math.floor(now/HOUR),catalogueRetry]')&&cloudSource.includes("if(retryScope==='catalogue')setCatalogueRetry(value=>value+1)")&&cloudSource.includes('else setFrameRetry(value=>value+1)'),'Frame retry cannot replace the selected original UTC by a newly discovered slot');
 assert.ok(cloudSource.includes('useMemo(()=>createSurroundingsCloudImageCache(),[inventory,lat,lon])')&&cloudSource.includes('cached&&validPrevious(cached)'),'Prepared originals cannot cross a fresh catalogue, location or validity guard');
 assert.ok(component.includes('onClick={cloudForecast.retry??(')&&component.includes('cloudPendingText'),'Selected but unconfirmed time remains visible and explicitly retryable');
 const hour=3600000,firstHour=Math.floor(utcAt/hour)*hour;
