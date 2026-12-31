@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
-import {applyEc46Week,gefsCorroboration} from '../../src/travelForecastFusion';
-import type {TravelClimateDataset,TravelClimateDay} from '../../src/travelPlanner';
+import {applyEc46Week,gefsCorroboration,loadTravelForecastFusion} from '../../src/travelForecastFusion';
+import {daysBetween,dateRange,type TravelClimateDataset,type TravelClimateDay} from '../../src/travelPlanner';
 import {aggregateGefsUtcDays,consecutiveUtcWeek,ec46DailyApplicability,nativeFinite,seasonalTemperatureScenario,ec46DailyTemperatureScenario,isNativeDailyForecastSource,NATIVE_DAILY_FORECAST_SOURCE} from '../../src/travelForecastPeriodEvidence';
 
 const HOUR=3600000;
@@ -241,5 +241,42 @@ describe('GEFS native climate period and field-specific corroboration',()=>{
   const cloudOnly=structuredClone(dataset.days);for(const d of Object.values(cloudOnly))d.maxMean=NaN;
   const z=applyEc46Week(cloudOnly,dataset,week,week.start,week.end,gefs,'2026-12-01');
   expect(z.familyCount).toBe(1);expect(z.covered).toBe(7);expect(cloudOnly['12-20'].forecastShare).toBe(b['12-20'].forecastShare);
+ });
+});
+
+describe('partner analysis day and native UTC validity',()=>{
+ it('preserves Gregorian year boundaries and rejects normalized invalid dates',()=>{
+  expect(daysBetween('0099-12-31','0100-01-01')).toBe(1);
+  expect(dateRange('0099-12-31','0100-01-01')).toEqual(['0099-12-31','0100-01-01']);
+  expect(dateRange('2024-02-28','2024-03-01')).toEqual(['2024-02-28','2024-02-29','2024-03-01']);
+  expect(daysBetween('2026-02-29','2026-03-02')).toBeNaN();
+  expect(dateRange('2026-02-29','2026-03-02')).toEqual([]);
+ });
+ const dates=dateRange('2026-02-09','2026-02-15');
+ const week={start:dates[0],end:dates[6],tempMeanAnomaly:2};
+ function setup(){
+  const days=Object.fromEntries(dates.map(date=>[date.slice(5),{key:date.slice(5),maxMean:10,minMean:0,meanMean:5,maxP25:8,maxP75:12,minP25:-2,minP75:2,precipitationMean:2,wetProbability:40,sunshineMeanHours:3,daylightMeanHours:8,windMaxMean:10,windMean:5,snowfallMean:0,cloudMean:40,weatherCode:3,years:30} satisfies TravelClimateDay]));
+  const dataset:TravelClimateDataset={createdAt:0,latitude:0,longitude:0,timezone:'America/Los_Angeles',source:'fixture',referencePeriod:'1991–2020',snowDepthIncluded:false,days};
+  return dataset;
+ }
+ it('keeps the native UTC week but clips its locally ineligible final day',()=>{
+  const dataset=setup(),days=structuredClone(dataset.days);
+  expect(applyEc46Week(days,dataset,week,week.start,week.end,[],'2025-12-31','2026-01-01').covered).toBe(6);
+  expect(days['02-14'].meanMean).toBeGreaterThan(5);
+  expect(days['02-15'].meanMean).toBe(5);
+  expect(days['02-14'].precipitationMean).toBe(2);
+ });
+ it('does not use a week beyond the native UTC horizon',()=>{
+  const dataset=setup(),days=structuredClone(dataset.days);
+  expect(applyEc46Week(days,dataset,week,week.start,week.end,[],'2026-01-01','2025-12-31').covered).toBe(0);
+  expect(days).toEqual(dataset.days);
+ });
+ it('keeps the legacy single-day reference behavior',()=>{
+  const dataset=setup(),days=structuredClone(dataset.days);
+  expect(applyEc46Week(days,dataset,week,week.start,week.end,[],'2026-01-01').covered).toBe(7);
+ });
+ it('rejects invalid explicit timezone before any source can be requested',async()=>{
+  const location={latitude:0,longitude:0,timezone:'Not/AZone'} as Parameters<typeof loadTravelForecastFusion>[0];
+  await expect(loadTravelForecastFusion(location,setup(),week.start,week.end,new AbortController().signal,false,Date.parse('2026-01-01T00:30:00Z'))).rejects.toBeInstanceOf(RangeError);
  });
 });

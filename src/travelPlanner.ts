@@ -424,7 +424,7 @@ export async function fetchTravelWaterClimatology(location:{latitude:number;long
  const result=await loadTravelWaterPeriod(location,start,end,signal);if(!result.available||result.temperature===null)return null;return{temperature:result.temperature,gridDistanceKm:result.gridDistanceKm,referencePeriod:result.referencePeriod,days:result.days,source:result.source};
 }
 
-function parseIsoDate(value:string){const match=String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);return match?new Date(Date.UTC(Number(match[1]),Number(match[2])-1,Number(match[3]),12)):new Date(Number.NaN)}
+function parseIsoDate(value:string){if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return new Date(Number.NaN);const date=new Date(value+'T12:00:00Z');return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value?date:new Date(Number.NaN)}
 function isoDate(date:Date){return date.toISOString().slice(0,10)}
 export function addDays(value:string,days:number){const date=parseIsoDate(value);if(!Number.isFinite(date.getTime()))return value;date.setUTCDate(date.getUTCDate()+days);return isoDate(date)}
 export function daysBetween(start:string,end:string){const a=parseIsoDate(start),b=parseIsoDate(end);if(!Number.isFinite(a.getTime())||!Number.isFinite(b.getTime()))return Number.NaN;return Math.round((b.getTime()-a.getTime())/86400000)}
