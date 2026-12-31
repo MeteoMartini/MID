@@ -172,7 +172,14 @@ test('route rollback deletes only this runner receipt, rejects ownership drift a
  }finally{rmSync(dir,{recursive:true,force:true})}
 });
 test('independent shipped Worker executes signed native point transport and legacy countercases',()=>{
- execFileSync(process.execPath,['--test',new URL('../tests/unit/mid-ruc-fast-pages-worker-point.test.mjs',import.meta.url).pathname],{stdio:'pipe',timeout:120000,env:childEnvironment});
+ try{
+  execFileSync(process.execPath,['--test',new URL('../tests/unit/mid-ruc-fast-pages-worker-point.test.mjs',import.meta.url).pathname],{stdio:'pipe',encoding:'utf8',timeout:120000,env:childEnvironment});
+ }catch(error){
+  // GitHub's Node test reporter abbreviates Buffer contents; preserve the actual failing assertions.
+  if(error?.stdout)process.stdout.write(error.stdout);
+  if(error?.stderr)process.stderr.write(error.stderr);
+  throw error;
+ }
 });
 
 test('new RUC route intent precedes POST and malformed/unknown receipts retain verified rollback ownership',()=>{
