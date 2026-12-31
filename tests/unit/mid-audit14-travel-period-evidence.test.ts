@@ -1,4 +1,5 @@
-import {describe,it,expect} from 'vitest';
+import {describe,it,expect,vi} from 'vitest';
+import * as weather from '../../src/weather';
 import {readFileSync} from 'node:fs';
 import {applyEc46Week,gefsCorroboration,loadTravelForecastFusion} from '../../src/travelForecastFusion';
 import {daysBetween,dateRange,type TravelClimateDataset,type TravelClimateDay} from '../../src/travelPlanner';
@@ -116,7 +117,7 @@ describe('MID Audit 1.4 · native GEFS daily coverage and full EC46 weeks',()=>{
   expect(source).toContain('aggregateGefsUtcDays(payload.hourly,payload.hourly_units,payload.utc_offset_seconds)');
   expect(source).not.toContain('utc_offset_seconds??0');
   expect(source).toContain('consecutiveUtcWeek(dates)');
-  expect(source).toContain('const lead=mean(dates.map(date=>daysBetween(today,date)))');
+  expect(source).toContain('const lead=mean(dates.map(date=>daysBetween(utcToday,date)))');
   expect(source).not.toContain('scalePositiveRows(');
   expect(source).not.toContain('probabilityFactor=base');
   expect(source).toContain('if(maxFamilies>1){sourceLabels.add');
@@ -278,5 +279,37 @@ describe('partner analysis day and native UTC validity',()=>{
  it('rejects invalid explicit timezone before any source can be requested',async()=>{
   const location={latitude:0,longitude:0,timezone:'Not/AZone'} as Parameters<typeof loadTravelForecastFusion>[0];
   await expect(loadTravelForecastFusion(location,setup(),week.start,week.end,new AbortController().signal,false,Date.parse('2026-01-01T00:30:00Z'))).rejects.toBeInstanceOf(RangeError);
+ });
+});
+
+// The real Best-Match request must retain the target dimensions, including
+// zero and negative elevations; absent height must not become sea level.
+describe('travel Best-Match request dimensions',()=>{
+ const day='2026-01-13';
+ const dayClimate={key:'01-13',maxMean:10,minMean:0,meanMean:5,maxP25:8,maxP75:12,minP25:-2,minP75:2,precipitationMean:2,wetProbability:40,sunshineMeanHours:3,daylightMeanHours:8,windMaxMean:10,windMean:5,snowfallMean:0,cloudMean:40,weatherCode:3,years:30} satisfies TravelClimateDay;
+ const cases:[string,number|undefined|null,string|null][]=[['Europe/Berlin',1500,'1500'],['UTC',0,'0'],['Pacific/Auckland',-32,'-32'],['America/Los_Angeles',undefined,null],['Europe/Berlin',null,null]];
+ it.each(cases)('passes timezone %s and elevation %s to the actual Forecast-Core request',async(timezone,elevation,wantHeight)=>{
+  const requests:URL[]=[];
+  // The ensemble provider is intentionally unavailable for this boundary test;
+  // keep forecast(), workerClient and mapDays real, and stub only external I/O.
+  const ensemble=vi.spyOn(weather,'ensembles').mockRejectedValue(new Error('controlled ensemble outage'));
+  vi.stubEnv('VITE_WORKER_SAME_ORIGIN_PATH','https://mid.test/');
+  vi.stubGlobal('fetch',async(input:RequestInfo|URL)=>{
+   const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url);
+   requests.push(url);
+   if(url.searchParams.get('mode')!=='forecast-core')throw new Error('unexpected network route');
+   return Response.json({latitude:50,longitude:7,elevation:0,timezone:'Europe/Berlin',utc_offset_seconds:3600,current:{},hourly:{time:[]},daily:{time:[day],temperature_2m_max:[18],temperature_2m_min:[8],weather_code:[3],precipitation_sum:[1],precipitation_probability_max:[30],wind_speed_10m_max:[12],wind_gusts_10m_max:[18],sunrise:[day+'T08:00'],sunset:[day+'T17:00']},_mid_core_proxy:{fallback:false,ageMs:0,provider:'Open-Meteo'}});
+  });
+  try{
+   const location={id:1,name:'Fixture',latitude:50,longitude:7,timezone,elevation} as weather.Location;
+   const climate:TravelClimateDataset={createdAt:0,latitude:50,longitude:7,timezone,source:'fixture',referencePeriod:'1991–2020',snowDepthIncluded:false,days:{'01-13':{...dayClimate}}};
+   const result=await loadTravelForecastFusion(location,climate,day,day,new AbortController().signal,true,Date.parse('2026-01-01T10:00:00Z'));
+   const core=requests.find(url=>url.searchParams.get('mode')==='forecast-core');
+   expect(result.sourceStatuses.find(row=>row.id==='medium-ensemble')?.state).toBe('used');
+   expect(core).toBeDefined();
+   expect(core?.searchParams.get('timezone')).toBe(timezone);
+   expect(core?.searchParams.get('elevation')).toBe(wantHeight);
+   expect(result.dataset.days['01-13'].wetProbability).toBe(40);
+  }finally{ensemble.mockRestore();vi.unstubAllEnvs();vi.unstubAllGlobals()}
  });
 });
