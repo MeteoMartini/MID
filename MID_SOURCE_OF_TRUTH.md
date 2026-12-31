@@ -1,3 +1,10 @@
+# MID v2026.12.30.7 · Prognose-Cockpit: zuverlässige Detailansichten bei Offlinebetrieb und Updates
+
+- Promovierte Stable 2026.12.30.6 Main=mid-stable=Tag 1de5f551a4d7c741ff20040b5161f99b4f61e80c / ad97b888dc8a77ae4a27d9725e2901670b68f802, publizierter Katalog504634041 23:15:33Z; Source52854765349/1 und Bot52856003559/1 SUCCESS, Installer52856196035/1 FAIL isolierter Watchdog, einmaliger Self-Heal52857980558/1 und vollständiger Installer52856196035/2 SUCCESS, eigener Live-HTTP200 Version .6, Worker .3 unverändert und Smoke OK. Folge-Vollrevision/Postqual beim Targetset noch im Lauf.
+- Originalbefund #422/8236350444, Claim #422/8237196559, aktualisierte Neuqualifikation #422/8237736094, geprüfter Patch #422/8237483553. .6 Originalblobs b9215d5c840adbf4deac7bf345db1d66ebf8157c / 7c0d8a7d912f435f64a32a875ce98d5e3a6ef75f; Kandidatenblobs 714c2eb69ba4395a78489a6a0ec7e09b9029102f / 40f5b6a1d4a59814b4af0502932aedb81c4a1744. Alle 18 offenen PR-Headinventare unverändert, andere Prep #1536 separat.
+- Data main 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, unveränderte unabhängige Datenpipeline. Vollständige Native-, Source-, Installer-, Signer-, Consumer-, Worker-, Pages-, Stable- und Katalogpflichtgates bleiben verbindlich; physische Geräte-/VoiceOver-QA getrennt ausweisen.
+- Scope-Ergänzung am #1605/8237915542, Originalblob 25b1a9b25a0b9ba74ac1a5382ceee01f89f35883, neuer Fixtureblob 180f4b4e365727e0af631708865007c819914267; 18 vollständige Fremd-PR-Inventare inkl. Renames ohne Konflikt.
+
 # MID v2026.12.30.6 · Mobile Navigation: stabiler Abstand zum unteren Bildschirmrand
 
 - Promovierte Stable 2026.12.30.5 Main=mid-stable=Tag acef030931e2f0277ce128092bcf93a10fbcf4be / 3f82529496abe0277326d58d97f6265cd2d2f538, Katalog504552557; Source52842237382/1, Bot52843683328/1, Installer52843928093/1, Stable-Vollrevision52845678022/1, Postqual52845750700/1 SUCCESS.

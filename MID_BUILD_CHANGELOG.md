@@ -1,3 +1,9 @@
+## MID v2026.12.30.7 · 2026-12-30 · Prognose-Cockpit: zuverlässige Detailansichten bei Offlinebetrieb und Updates
+
+- Nur die bestehende Vite-Offline-Shell und zwei bereits vorhandene Regressionstests werden erweitert: drei Cockpit-Lazy-Wurzeln, rekursiv vorhandene JS-/CSS-Abhängigkeiten; keine eager Ausführung, kein neuer Testjob, keine Änderung an SW, Fusion, Worker, Datenautoritäten, Rx oder Budgets.
+- TDD RED am echten .5-Build-HTML; GREEN mit tatsächlichem Vite-Transform in kontrollierter Bundle-Fixture, tatsächlichem .5 Service-Worker cacheShell/fetch mit kontrollierter Bulk-Netzgrenze: 47→52 Shell-URLs, fünf 404/5 Netzwerkrequests→fünf 200/0. Auf .5 geschätzte +23.329B roh, im tatsächlichen Build zu bestätigen; unabhängiger Review und zwei Mutationen eager Script/einfach quotierter Preload erkannt, keine fest codierten Hashes; echter Vite-/Browser-/Native-Volltest vor Ready verpflichtend. Bereits installierte alte Caches werden nicht rückwirkend ergänzt.
+- Erster Draft52860762621/1: 2474 PASS, 3 SKIP, 1 FAIL ausschließlich echte Rollup-Fixture mid-ventilation-on-demand.test.ts (fehlende drei neue Pflichtwurzeln). Ergänzung der drei Roots, statische gemeinsame/radar-spezifische JS- und CSS-Closure, deduplizierte Ausgabe und fehlende Roots/JS-Abhängigkeit, alle bestehenden Ventilation-/Workspace-Tests erhalten. Lokale exakte Fixture RED→GREEN via Node24 TS-Strip und tatsächlichem Vite-Hook; neuer Head muss vollständig frisch nativ qualifizieren, alter Lauf keine Freigabe.
+
 ## MID v2026.12.30.6 · 2026-12-30 · Mobile Navigation: stabiler Abstand zum unteren Bildschirmrand
 
 - Nur der gemeinsame mobile iOS-/PWA-Runtime-Anker und die bestehende C56-Regression werden geändert; keine Wetterdaten, Warnungen, CSS/Rx, Layout- oder Safe-Area-Verträge. Fokuswechsel werden über denselben requestAnimationFrame coalesced, normale CSS-Position und fremde Inline-Stile bleiben erhalten.

@@ -1,3 +1,7 @@
+# MID v2026.12.30.7
+
+- Nach der Installation dieser Version bleiben die verzögert geladenen Prognoseänderungen, der Unsicherheitsbereich und das Prognose-Radar einschließlich der benötigten Ressourcen im geprüften App-Cache verfügbar. Die Detailansichten werden weiterhin bedarfsgerecht angezeigt; ihre Dateien werden beim Vorbereiten der App-Shell für die Offline-Nutzung gesichert.
+
 # MID v2026.12.30.6
 
 - Die schwebende Hauptnavigation bleibt auch bei Scrollen und wechselnder Browserhöhe am vorgesehenen unteren Rand. Ein zusätzlicher Abstand wird nur bei tastaturfähigem Eingabefokus und passender Viewport-Geometrie verwendet; beim Fokusverlust wird der normale Abstand wiederhergestellt.
