@@ -6,6 +6,8 @@ These rules are binding for repository changes.
 - Read `MID_SOURCE_OF_TRUTH.md`, `MID_BASELINE.json` and `package.json` before modifying MID.
 - Start from the current `mid-stable` commit. Compare `main` with `mid-stable` first; do not silently continue from an older archive, Replit workspace state or chat copy.
 - `mid-stable` is the canonical released source only after the existing build, deploy and release gates have succeeded.
+- **Gemeinsamer GitHub-Navigationsindex (ChatGPT und Claude):** Vor Kontextrekonstruktion zuerst [MID-Navigationsindex #1598](https://github.com/MeteoMartini/MID/issues/1598) (§0/§1 und relevante Fachzeile; Historie nur gezielt) lesen. Der Index ist ausschließlich Navigation, kein Vertrag, Statusnachweis oder Freigabe. GitHub-Originale und promovierte Verträge bleiben Source of Truth; alle vorgeschriebenen Live-Prüfungen/Gates bleiben Pflicht. Bei fehlendem Indexzugriff direkt auf Originale zurückgreifen.
+- **Verbindliche Pflege:** Nur die aktuell zuständige Leitkoordination (ChatGPT oder Claude) pflegt den einen GitHub-Issue-Body bei belegtem relevantem Wechsel im bestehenden Leitlauf gemäß §0: Originale, Leitabgabe, Body/updated_at vor dem Write erneut prüfen; bei Drift oder aktiver fremder Leitung nur lesen; Änderungen anschließend verifizieren. Fachchats hinterlegen Originale am bestehenden Owner-PR/Issue, ohne eigene Indexwrites. Kein Write ohne materielle Änderung, keine parallelen Indexkopien, kein neuer Scheduler, keine App-Releases allein für Statuspflege. Verbindliche Doppelmarker, Vertrauenszonen und Release-/Prep-Grenzen bleiben unverändert.
 
 ## Trust zones and safe write workflow
 - Never push agent changes directly to `main` or `mid-stable`.

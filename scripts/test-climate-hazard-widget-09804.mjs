@@ -48,7 +48,8 @@ need('Referenzjahre pro Feld qualifizieren',travel,'const admitted=(values:numbe
 need('Schneefalltage nur aus qualifizierten Referenzjahren',travel,'snow=admitted(bucket.snowfall)');
 need('Böen nur aus qualifizierten Referenzjahren',travel,'gust=admitted(bucket.gust)');
 need('Schneefalltag-Schwelle transparent',travel,'snowfall>=.1');
-need('Klima-Cache wegen Schemaänderung erneuert',travel,"BASE_CACHE_PREFIX='mid:travel-climate:1991-2020:v10:'");
+need('Klima-Cache wegen Schemaänderung erneuert',travel,"BASE_CACHE_PREFIX='mid:travel-climate:1991-2020:v11:'");
+need('Alter Klimacache bleibt nur in der Legacy-Purge-Liste',travel,"TRAVEL_CACHE_PREFIXES=[BASE_CACHE_PREFIX,'mid:travel-climate:1991-2020:v10:'");
 need('Windrose benennt Tagesbasis',climate,'Armlänge = Häufigkeit der Windrichtung');
 need('Windrose behauptet keine Stundenstatistik',climate,'keine stündliche Häufigkeitsverteilung');
 need('Richtungsreferenz erfordert gleichzeitigen positiven Tagesmittelwind und Einheiten',travel,'pairedDailyWindDirection(windDirection,windMean,payload.daily_units)');

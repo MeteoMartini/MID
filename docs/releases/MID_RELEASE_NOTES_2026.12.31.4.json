@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "version": "2026.12.31.4",
+  "date": "2026-12-31",
+  "title": "Reisewetter und Best Match: belastbare Höhen- und Zeitbezüge",
+  "external": [
+    "Reiseprognosen berücksichtigen die Zielhöhe und die lokale Tagesgrenze getrennt. Nur fachlich gültige, passende Modellzeiträume werden verwendet; außerhalb ihrer Reichweite übernimmt die nächstgeeignete qualifizierte Prognosequelle oder die klimatologische Referenz.",
+    "Best Match und Ensembles verwenden ausdrücklich gewählte Höhen einschließlich 0 m und negativer Höhen, wenn die Quelle diese tatsächlich bestätigt. Nicht zuordenbare Antworten und alte Cache-Einträge werden nicht als höhengenaue Wetterdaten angezeigt; der letzte geeignete Wetterstand bleibt als solcher erkennbar."
+  ],
+  "internal": [
+    "Unabhängig nutzbarer Reise-/Core-Teil aus #1536 Task2. Kalender-/EC46-Grenzen, Höhenidentität in Klima-/Schneecache und EPS, explizite Zielhöhe in Core-Anfrage, Antwort und Worker-/Clientcache, verifizierter stale fallback. Keine Aktivierung des unvollständigen Partnerzeitraumprodukts, keine neue Datenautorität oder wissenschaftliche Gewichtskalibrierung, keine Schwellen-, Releaseworkflow-, Schutz- oder Budgetänderung.",
+    "Codeprovenienz: Task2 voriger Head 3d5fba2f37357f0e24687a43c35c7f1636073ec3 / 1de9c46482916dd3f5961eb770085f83d8e2ae9b; sicherer Stable-Anschluss c524cdfe85868ec8ce740d26d79d5cf86621207f / 97fbb6b9fc43720ade1916f2233bbbec5d020d0f exakt 12 Pfade. Lokale isolierte RED→GREEN 17 Fehler→22/22 PASS; native 2559 PASS, 5 SKIP, TypeScript/Vite PASS. Zwei historische statische Altvertragtests gezielt an v11 und stärkere Höhenprüfung gebunden, beide PASS; ursprünglicher vollständiger lokaler Durchlauf auf dem Vorläufer wegen Host-Browser und rsync nicht zur Freigabe geeignet. Vollständige frische native Draft-, Browser-, Source-, Installer-, Signer-, Consumer-, Worker-, Pages-, Stable- und Kataloggates bleiben verpflichtend.",
+    "Zusätzlich ausschließlich exakter freigegebener AGENTS.md-Blob 96058d8815a2424831692ff1245b73633a6cb903 aus #1599 (2 Zeilen Navigation/Pflege; keine Änderung von Gate oder Autorität). #1599 erst nach Stable-Transfer schließen; #1598 Index bleibt offen. #1536 bleibt zur vollständigen Partnerprodukt- und Feldprovenienz-Integration offen.",
+    "Keine empirische globale Verbesserung der Prognosegüte, native Geräte-/WidgetKit-/VoiceOver-QA oder Partnerverbraucher-Live-Abnahme aus kontrollierten Fixtures behaupten."
+  ],
+  "sourceOfTruth": [
+    "Main=Stable=Tag v2026.12.31.3 839902975ef226d7889cb66f56d39ca86fd33d6b / efa8c8791fc64b72fddad02eafa5d1e1bd1b4eab; Katalog 505530919, Installer 52989661963/1, Stable 52991457545/1, Postqual 52991530249/1 SUCCESS, Controller NO_QUEUED_SUCCESSOR.",
+    "LC-Scope #1536/8258761955, interaktiver Doppelclaim #8258905760, Nachtrag #8259283044. Spezialbelege Quellhöhe #8254508570 und sichere Git-CA #8258959535. Neue unabhängige Druck-Feldprovenienz #8258876838 bleibt getrennt offen.",
+    "AGENTS-Donor #1599 5bcee0d4530a122f64f15304ace56220c4a8db02 / 7080d870c528a376fb5934ea791ae044ffee570d, SHA 52994541943/1 SUCCESS und Draft 52994542074/1 SUCCESS; tatsächlicher kompletter Git-Tree-Diff zur .31.3 allein AGENTS.md +2/−0. Alter PR-Base-Readback inkonsistent, deshalb kein Ready dort, nur SHA-exakter Transfer in neue Source-PR.",
+    "MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, keine Daten-Publikation durch diesen Release; keine Rechte oder Kosten."
+  ]
+}
