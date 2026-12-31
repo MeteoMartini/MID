@@ -213,6 +213,9 @@ function fogAnchorField(anchor:ShortTermAnchor,key:ShortTermAnchorField,minimum=
  const value=anchor[key];
  return actualWithin(value,minimum,maximum)?value:undefined;
 }
+// A malformed requested thermal observation cannot prove that a fallback
+// retained its original thermal state, even when its adjustment was rejected.
+function thermalAnchorRequested(anchor:ShortTermAnchor,key:ShortTermAnchorField){return anchor.active!==false&&(anchor.observed?Boolean(anchor.observed[key]):anchor[key]!==undefined)}
 function adjustmentWeight(offsetMinutes:number,horizonMinutes:number){return clampValue(1-offsetMinutes/Math.max(1,horizonMinutes),0,1)}
 function assimilatedValue(observed:number|undefined,modelNow:number|undefined,base:number,offsetMinutes:number,horizonMinutes:number,minimum:number,maximum:number,maxCorrection=Infinity){
  const anchor=Number(observed),model=Number(modelNow);if(!Number.isFinite(anchor))return clampValue(base,minimum,maximum);if(!Number.isFinite(model))return clampValue(bridgeThermalValue(anchor,base,base,Math.min(60,offsetMinutes)),minimum,maximum);const correction=clampValue(anchor-model,-maxCorrection,maxCorrection);return clampValue(base+correction*adjustmentWeight(offsetMinutes,horizonMinutes),minimum,maximum);
@@ -284,7 +287,7 @@ export function buildShortTermForecast(minutes15:Minute15[],hours:Hour[],timezon
   // Check selected source values before the existing local assimilation can
   // clamp/coerce them. This cannot recover values already defaulted upstream.
   const rawThermalState={temperature:quarterSourceValue(quarter,'temperature',base.temperature),humidity:quarterSourceValue(quarter,'humidity',base.humidity),wind:quarterSourceValue(quarter,'wind',base.wind),cloud:quarterSourceValue(quarter,'cloud',base.cloud),uvIndex:base.uvIndex,isDay:targetIsDay,elevation:base.elevation};
-  const temperatureAnchorUsed=anchorTemperature!==undefined&&((!canonicalLocal&&offsetMinutes<120)||offsetMinutes<=90),humidityAnchorUsed=!canonicalLocal&&anchorHumidity!==undefined&&offsetMinutes<120,windAnchorUsed=!canonicalLocal&&anchorWind!==undefined&&offsetMinutes<90,cloudAnchorUsed=!canonicalLocal&&anchorCloud!==undefined&&offsetMinutes<90;
+  const temperatureAnchorUsed=thermalAnchorRequested(anchor,'temperature')&&((!canonicalLocal&&offsetMinutes<120)||offsetMinutes<=90),humidityAnchorUsed=!canonicalLocal&&thermalAnchorRequested(anchor,'humidity')&&offsetMinutes<120,windAnchorUsed=!canonicalLocal&&thermalAnchorRequested(anchor,'wind')&&offsetMinutes<90,cloudAnchorUsed=!canonicalLocal&&thermalAnchorRequested(anchor,'cloud')&&offsetMinutes<90;
   const anchorsAdmitted=(!temperatureAnchorUsed||actualWithin(anchor.temperature,-50,50))&&(!humidityAnchorUsed||actualWithin(anchor.humidity,0,100))&&(!windAnchorUsed||actualWithin(anchor.wind,0,17*3600/1852))&&(!cloudAnchorUsed||actualWithin(anchor.cloud,0,100));
   // Keep failed raw admission through the later temperature adjustment; an
   // already clamped display field must not restore the rejected UTCI.

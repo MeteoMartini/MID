@@ -91,8 +91,10 @@ assert.ok(riskOnly.score>=20,'Nahe Sättigung in schwachwindiger Nacht muss als 
 
  // Real production adapters, not copied algorithms. The existing native
  // profile regression uses the same ESM bundle / CSS-empty loader.
- const adapter=await build({stdin:{contents:"export {buildShortTermForecast} from './src/ShortTermForecast'; export {shortTermProfileHourlyPoints} from './src/ForecastCockpit';",resolveDir:new URL('../',import.meta.url).pathname,loader:'ts'},bundle:true,platform:'node',format:'esm',target:'node22',write:false,loader:{'.css':'empty'},define:{'import.meta.env':'{}'},logLevel:'silent'});
- const {buildShortTermForecast,shortTermProfileHourlyPoints}=await import('data:text/javascript;base64,'+Buffer.from(adapter.outputFiles[0].text).toString('base64'));
+ const adapter=await build({stdin:{contents:"export {buildShortTermForecast} from './src/ShortTermForecast'; export {shortTermProfileHourlyPoints} from './src/ForecastCockpit';",resolveDir:new URL('../',import.meta.url).pathname,loader:'ts'},bundle:true,platform:'node',format:'esm',target:'node22',outfile:'/tmp/mid-fog-adapter.mjs',write:false,loader:{'.css':'empty'},define:{'import.meta.env':'{}'},logLevel:'silent'});
+ const executable=adapter.outputFiles.filter(file=>file.path.endsWith('.mjs'));
+ assert.equal(executable.length,1,'CSS module output must not become the executable test module');
+ const {buildShortTermForecast,shortTermProfileHourlyPoints}=await import('data:text/javascript;base64,'+Buffer.from(executable[0].text).toString('base64'));
  const H=4*q,now=start;
  const hour=(i,patch={})=>({...clear,time:new Date(now+i*H).toISOString(),epoch:now+i*H,timezone:'UTC',elevation:0,apparent:4,pressure:1010,probability:0,rain:0,showers:0,snowfall:0,gust:14,direction:180,uvIndex:0,cape:0,weatherSourceId:'best_match',...patch});
  const hours=patch=>Array.from({length:27},(_,i)=>hour(i,patch));
