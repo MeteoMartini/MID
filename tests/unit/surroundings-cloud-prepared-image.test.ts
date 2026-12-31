@@ -1,9 +1,10 @@
 import {afterEach,describe,expect,it,vi} from 'vitest';
-import {createSurroundingsCloudImageCache,selectSurroundingsCloudTime,surroundingsCloudRetryScope,type SurroundingsCloudImage} from '../../src/currentSurroundingsCloudImage';
+import {chooseSurroundingsCloudFrames,chooseSurroundingsCloudTimeline,createSurroundingsCloudImageCache,selectSurroundingsCloudTime,surroundingsCloudRetryScope,type SurroundingsCloudImage} from '../../src/currentSurroundingsCloudImage';
 import {cloudWeatherAt,cloudWeatherPixel,cloudWeatherRaster,significantWeatherStyle,type CloudWeatherData} from '../../src/cloudWeatherData';
 import {MID_MAP_CACHE_MAX_BYTES} from '../../src/verifiedMapFrameCache';
+import type {SynopticModel} from '../../src/nativeSynopticFields';
 import {mercatorY} from '../../src/precipitationTotals';
-const frame=(hour:number,url='data:image/png;base64,verified'):SurroundingsCloudImage=>({url,bounds:[[45,5],[55,15]],model:'DWD ICON-D2-RUC',run:'2026-12-21T12:00:00Z',validTime:`2026-12-21T${hour}:00:00Z`,temporalMethod:'original'});
+const frame=(hour:number,url='data:image/png;base64,verified'):SurroundingsCloudImage=>({url,bounds:[[45,5],[55,15]],model:'DWD ICON-D2-RUC',modelId:'icon-d2-ruc',run:'2026-12-21T12:00:00Z',validTime:`2026-12-21T${hour}:00:00Z`,temporalMethod:'original'});
 afterEach(()=>vi.unstubAllGlobals());
 describe('promoted selection and retry scopes remain distinct',()=>{
  it('retains the frame scope at 14UTC while ordinary new catalogues keep their original fallback',()=>{
@@ -12,6 +13,20 @@ describe('promoted selection and retry scopes remain distinct',()=>{
   expect(selectSurroundingsCloudTime(old,t)).toBe(t);
   expect(selectSurroundingsCloudTime(fresh,t)).toBe(t+3600000);
   expect(surroundingsCloudRetryScope(true,false,true,false,undefined)).toBe('catalogue');
+ });
+});
+describe('surroundings original RUC selection',()=>{
+ const hour=3600000,run=Date.parse('2026-12-31T06:00:00Z'),time=run+5*hour;
+ const make=(label:string,init:number):SynopticModel=>({label,run:new Date(init).toISOString(),resolutionKm:2.2,license:'CC BY 4.0',frames:[{hour:(time-init)/hour,time:new Date(time).toISOString(),file:'fixture.bin',sha256:'a'.repeat(64),bytes:1,decodedBytes:1,encoding:'gzip-json',cloudWeather:true}]});
+ const ruc=make('RUC',run),d2=make('D2',run-6*hour);
+ it('uses the exact fresh RUC original before ICON-D2, even for a future target',()=>{
+  expect(chooseSurroundingsCloudFrames({'icon-d2':d2,'icon-d2-ruc':ruc},time,run+4*hour).map(c=>c.modelId)).toEqual(['icon-d2-ruc','icon-d2']);
+ });
+ it('expires RUC against wall time, preserving the original D2 fallback and no invented slots',()=>{
+  const now=run+4*hour+1;
+  expect(chooseSurroundingsCloudFrames({'icon-d2':d2,'icon-d2-ruc':ruc},time,now).map(c=>c.modelId)).toEqual(['icon-d2']);
+  expect(chooseSurroundingsCloudTimeline({'icon-d2-ruc':ruc},null,now)).toEqual([]);
+  expect(chooseSurroundingsCloudTimeline({'icon-d2':d2,'icon-d2-ruc':ruc},null,now)).toEqual([time]);
  });
 });
 describe('prepared surroundings images are a bounded local optimization',()=>{
