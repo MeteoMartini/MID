@@ -169,7 +169,6 @@ type EnsembleLoadAttempt<T>={model:EnsembleModel;status:'active'|'fallback'|'una
 function ensembleRequestUnits(models:EnsembleModel[]){const units:EnsembleRequestUnit[]=[],byGroup=new Map<string,EnsembleRequestUnit>();for(const model of models){if(model.variantGroup){const existing=byGroup.get(model.variantGroup);if(existing){existing.models.push(model);continue}const unit={models:[model]};byGroup.set(model.variantGroup,unit);units.push(unit)}else units.push({models:[model]})}return units}
 function adapterNotConfigured(error:unknown){return /adapter.+nicht konfiguriert|point adapter.+not configured|numerischer punktadapter nicht konfiguriert/i.test(String(error instanceof Error?error.message:error??''))}
 async function loadEnsembleUnits<T>(models:EnsembleModel[],target:number,loader:(model:EnsembleModel)=>Promise<T|null>,signal?:AbortSignal,concurrency=2){const units=ensembleRequestUnits(models),attempts:EnsembleLoadAttempt<T>[]=[],successes:{model:EnsembleModel;value:T;status:'active'|'fallback'}[]=[];let cursor=0;const worker=async()=>{while(cursor<units.length&&successes.length<target){const unit=units[cursor++];for(let variantIndex=0;variantIndex<unit.models.length;variantIndex++){if(signal?.aborted)throw new DOMException('Abgebrochen','AbortError');const model=unit.models[variantIndex];try{const value=await loader(model);if(value){if(successes.length>=target){attempts.push({model,status:'reserve',value});break}const status=variantIndex>0?'fallback':'active';attempts.push({model,status,value});successes.push({model,value,status});break}attempts.push({model,status:'unavailable'})}catch(error){if(signal?.aborted)throw error;attempts.push({model,status:adapterNotConfigured(error)?'adapter-not-configured':'unavailable',error})}}}};await Promise.all(Array.from({length:Math.min(Math.max(1,Math.round(concurrency)),units.length)},worker));return{successes:successes.slice(0,target),attempts,units}}
-function ensembleRequestElevation(value:unknown){return typeof value==='number'&&Number.isFinite(value)?Math.max(-500,Math.min(9000,Math.round(value))):undefined}
 function ensembleCacheKey(lat:number,lon:number,elevation?:number){return`${ENSEMBLE_CACHE_PREFIX}${(Math.round(lat*20)/20).toFixed(2)}:${(Math.round(lon*20)/20).toFixed(2)}:native-six-hour-end-v1:members-only${elevation===undefined?'':':e'+elevation}`}
 // Versioned cache admission: reject pre-integrity daily amounts; JSON null must not become 0.
 const ENSEMBLE_DAILY_RAIN_INTEGRITY=1;
@@ -374,9 +373,11 @@ type ForecastCoreCache={time:number;value:Weather;timeBasis?:'acquired-v1';origi
 type ForecastCoreDimensions={timeZone:string;elevation?:number;elevationKey:string};
 function primaryCoreForecast(value:unknown):value is Weather{const row=value as Partial<Weather>|null,meta=row?._mid_core_proxy;return Boolean(row&&typeof row==='object'&&row.current&&row.hourly&&row.daily&&Array.isArray(row.hourly.time)&&Array.isArray(row.daily.time)&&meta?.fallback!==true&&!/MET Norway/i.test(String(meta?.provider||'')))}
 function forecastCoreTimeZone(value?:string){const candidate=String(value||'').trim();if(!candidate)return'auto';try{new Intl.DateTimeFormat('en-US',{timeZone:candidate}).format(new Date(0));return candidate}catch{return'auto'}}
-function forecastCoreDimensions(options:ForecastRequestOptions={}):ForecastCoreDimensions{const raw=options.elevation,elevation=typeof raw==='number'&&Number.isFinite(raw)?Math.max(-500,Math.min(9000,Math.round(raw))):undefined;return{timeZone:forecastCoreTimeZone(options.timeZone),elevation,elevationKey:elevation===undefined?'auto':String(elevation)}}
+function ensembleRequestElevation(value:unknown){return typeof value==='number'&&Number.isFinite(value)?Math.max(-500,Math.min(9000,Math.round(value))):undefined}
+function providerElevationMatches(actual:unknown,requested:number|undefined){return requested===undefined||(typeof actual==='number'&&Number.isFinite(actual)&&Math.round(actual)===requested)}
+function forecastCoreDimensions(options:ForecastRequestOptions={}):ForecastCoreDimensions{const elevation=ensembleRequestElevation(options.elevation);return{timeZone:forecastCoreTimeZone(options.timeZone),elevation,elevationKey:elevation===undefined?'auto':String(elevation)}}
 /** A request/receipt or cache key is not proof of the actual provider height. */
-function matchesCoreForecastElevation(value:Weather,options:ForecastRequestOptions={}):boolean{const requested=forecastCoreDimensions(options).elevation,actual=value.elevation;return requested===undefined||(typeof actual==='number'&&Number.isFinite(actual)&&Math.round(actual)===requested)}
+function matchesCoreForecastElevation(value:Weather,options:ForecastRequestOptions={}):boolean{return providerElevationMatches(value.elevation,ensembleRequestElevation(options.elevation))}
 function forecastCoreDimensionSuffix(options:ForecastRequestOptions={}){const dimensions=forecastCoreDimensions(options);return`e${dimensions.elevationKey}:tz${encodeURIComponent(dimensions.timeZone)}`}
 function forecastCoreCacheKey(lat:number,lon:number,options:ForecastRequestOptions={}){return`${FORECAST_CORE_CACHE_PREFIX}${Number(lat).toFixed(3)}:${Number(lon).toFixed(3)}:${forecastCoreDimensionSuffix(options)}`}
 // Older snapshots may have reset their acquisition time on a cached Worker response.
@@ -409,7 +410,7 @@ function cachedForecastResult(entry:ForecastCoreCache&{age:number},reason:'offli
  * be shown while a new forecast request runs. No cross-place warm start. */
 export function instantCachedCoreForecast(lat:number,lon:number,options:ForecastRequestOptions={}):Weather|null{
  try{
-  const key=forecastCoreCacheKey(lat,lon,options),exact=classifyForecastCoreEntry(parseForecastCoreCache(localStorage.getItem(forecastCoreCacheKey(lat,lon,options))),lat,lon,key,options);
+  const key=forecastCoreCacheKey(lat,lon,options),exact=classifyForecastCoreEntry(parseForecastCoreCache(localStorage.getItem(key)),lat,lon,key,options);
   if(!exact||exact.age>45*60*1000)return null;
   if(exact.spatialMatch!=='exact')return null;
   return cachedForecastResult(exact,'network-fallback-local-cache');

@@ -76,7 +76,7 @@ let directRequests=0,workerRequests=0,sharedDeletionRejections=0;
 for(const testCase of cases){
  const directPayload=fixture(testCase.value,testCase.present),originalDirect=structuredClone(directPayload),directCalls=[];
  let cleanups=0;
- const direct=runtime(weather,'weather.ts',['forecastCoreTimeZone','forecastCoreDimensions','forecastQuery','primaryCoreForecast','matchesCoreForecastElevation','directOpenMeteoCoreForecast'],{
+ const direct=runtime(weather,'weather.ts',['forecastCoreTimeZone','ensembleRequestElevation','providerElevationMatches','forecastCoreDimensions','forecastQuery','primaryCoreForecast','matchesCoreForecastElevation','directOpenMeteoCoreForecast'],{
   linkedTimeoutSignal:()=>({signal:new AbortController().signal,cleanup:()=>{cleanups++;}}),
   guardedOpenMeteoJson:async(url,init,options)=>{
    assert.equal(directCalls.length,0,'Direct path must make one outbound request');
