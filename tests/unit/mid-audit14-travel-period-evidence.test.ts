@@ -298,7 +298,7 @@ describe('travel Best-Match request dimensions',()=>{
    const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url);
    requests.push(url);
    if(url.searchParams.get('mode')!=='forecast-core')throw new Error('unexpected network route');
-   return Response.json({latitude:50,longitude:7,elevation:url.searchParams.has('elevation')?Number(url.searchParams.get('elevation')):581,timezone:'Europe/Berlin',utc_offset_seconds:3600,current:{},hourly:{time:[]},daily:{time:[day],temperature_2m_max:[18],temperature_2m_min:[8],weather_code:[3],precipitation_sum:[1],precipitation_probability_max:[30],wind_speed_10m_max:[12],wind_gusts_10m_max:[18],sunrise:[day+'T08:00'],sunset:[day+'T17:00']},_mid_core_proxy:{fallback:false,ageMs:0,provider:'Open-Meteo'}});
+   return Response.json({latitude:50,longitude:7,elevation:url.searchParams.has('elevation')?Number(url.searchParams.get('elevation')):581,timezone,utc_offset_seconds:({'UTC':0,'Europe/Berlin':3600,'Pacific/Auckland':46800,'America/Los_Angeles':-28800} as Record<string,number>)[timezone],current:{},hourly:{time:[]},daily:{time:[day],temperature_2m_max:[18],temperature_2m_min:[8],weather_code:[3],precipitation_sum:[1],precipitation_probability_max:[30],wind_speed_10m_max:[12],wind_gusts_10m_max:[18],sunrise:[day+'T08:00'],sunset:[day+'T17:00']},_mid_core_proxy:{fallback:false,ageMs:0,provider:'Open-Meteo'}});
   });
   try{
    const location={id:1,name:'Fixture',latitude:50,longitude:7,timezone,elevation} as weather.Location;
@@ -464,13 +464,13 @@ describe('travel ensemble elevation support (actual Worker and cache)',()=>{
 // A response receipt or a height-keyed cache cannot establish the source's
 // real vertical support. Exercise the shipped Worker and app at their I/O boundary.
 describe('Best Match source elevation provenance (real Worker)',()=>{
- async function setup(z:unknown){
+ async function setup(z:unknown,extra:Record<string,unknown>={}){
   // @ts-expect-error The generated Worker entry is plain JavaScript.
   const {default:worker}=await import('../../worker.js');
   const edge=new Map<string,Response>(),calls:URL[]=[];
   const data=(elevation:unknown)=>({latitude:50,longitude:7,elevation,timezone:'UTC',utc_offset_seconds:0,current:{temperature_2m:0},hourly:{time:[],temperature_2m:[]},daily:{time:[],precipitation_sum:[]}});
   vi.stubGlobal('caches',{default:{match:async(r:Request)=>edge.get(r.url)?.clone(),put:async(r:Request,v:Response)=>{edge.set(r.url,v.clone())}}});
-  vi.stubGlobal('fetch',async(input:RequestInfo|URL)=>{calls.push(new URL(input instanceof Request?input.url:String(input)));return Response.json(data(z))});
+  vi.stubGlobal('fetch',async(input:RequestInfo|URL)=>{calls.push(new URL(input instanceof Request?input.url:String(input)));return Response.json({...data(z),...extra})});
   const get=(height:string|undefined,refresh=true)=>worker.fetch(new Request('https://mid.test/?mode=forecast-core&lat=50&lon=7&timezone=UTC'+(height===undefined?'':'&elevation='+encodeURIComponent(height))+(refresh?'&refresh=1':'')),{},{waitUntil(){}});
   return{data,edge,calls,get};
  }
@@ -496,6 +496,16 @@ describe('Best Match source elevation provenance (real Worker)',()=>{
    const r=await get('1500'),body=await r.json();expect(r.status).toBe(200);expect(body.elevation).toBe(1500);expect(body._mid_core_proxy.stale).toBe(true);expect(body._mid_core_proxy.upstreamReason).toMatch(/Quellhöhe/);
    expect((await edge.get(cacheKey)!.json()).payload.elevation).toBe(1500);
   }finally{vi.unstubAllGlobals()}
+ });
+ it.each([{timezone:'Europe/Berlin',utc_offset_seconds:3600},{timezone:'no/such-zone'},{timezone:null},{timezone:undefined},{timezone:0},... [undefined,null,'0',0.5,86400].map(utc_offset_seconds=>({utc_offset_seconds}))])('rejects incompatible source time identity %j on cold and seeded Worker cache',async(extra)=>{
+  const {get,edge,data,calls}=await setup(1500,extra);try{
+   const fresh=await get('1500');expect(fresh.status).toBe(502);expect(edge.size).toBe(0);
+   edge.set(cacheKey,Response.json({storedAt:Date.now(),payload:{...data(1500),...extra}}));
+   const cached=await get('1500',false);expect(cached.status).toBe(502);expect(calls).toHaveLength(2);
+  }finally{vi.unstubAllGlobals()}
+ });
+ it('accepts a source UTC alias without relabeling its timestamps',async()=>{
+  const {get}=await setup(1500,{timezone:'Etc/UTC'});try{const r=await get('1500');expect(r.status).toBe(200);expect((await r.json()).timezone).toBe('Etc/UTC')}finally{vi.unstubAllGlobals()}
  });
  it.each([581,'1500'])('app rejects old Worker source height %s and accepts matching direct source',async(z)=>{
   const store=new Map<string,string>(),requests:URL[]=[];

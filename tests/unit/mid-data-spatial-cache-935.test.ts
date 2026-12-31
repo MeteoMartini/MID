@@ -35,7 +35,7 @@ describe('MID #935 GPS-cache provenance, exact-vs-nearby-vs-unknown',()=>{
   vm.createContext(ctx);
   vm.runInContext(code+';globalThis.cacheApi={readForecastCoreCache,writeForecastCoreCache,instantCachedCoreForecast,cachedForecastResult,forecastCoreCacheKey};',ctx);
   const api=ctx.cacheApi as {readForecastCoreCache:(lat:number,lon:number,opts?:Record<string,unknown>,allowNearby?:boolean)=>any;writeForecastCoreCache:(lat:number,lon:number,value:unknown,time?:number,opts?:Record<string,unknown>)=>void;instantCachedCoreForecast:(lat:number,lon:number,opts?:Record<string,unknown>)=>any;cachedForecastResult:(entry:any,reason:string)=>any;forecastCoreCacheKey:(lat:number,lon:number,opts?:Record<string,unknown>)=>string};
-  const weather={latitude:50,longitude:7,utc_offset_seconds:0,current:{temperature_2m:7},hourly:{time:[]},daily:{time:[],precipitation_sum:[null]},_mid_core_proxy:{provider:'Open-Meteo Best Match',fallback:false}};
+  const weather={latitude:50,longitude:7,timezone:"Europe/Berlin",utc_offset_seconds:3600,current:{temperature_2m:7},hourly:{time:[]},daily:{time:[],precipitation_sum:[null]},_mid_core_proxy:{provider:'Open-Meteo Best Match',fallback:false}};
   api.writeForecastCoreCache(50,7,weather);
   expect(api.readForecastCoreCache(50,7)?.spatialMatch).toBe('exact');
   expect(api.instantCachedCoreForecast(50,7)).not.toBeNull();
@@ -82,7 +82,7 @@ describe('MID #935 GPS-cache provenance, exact-vs-nearby-vs-unknown',()=>{
   expect(part).not.toContain('sourceLatitude:');
   expect(part).not.toContain('sourceLongitude:');
   expect(part).toContain('if(!allowNearby)return null');
-  expect(part).toContain('const nearby=readForecastCoreCache(lat,lon,options,true)');
+  expect(part).toContain('const fallback=readForecastCoreCache(lat,lon,options,true)');
  });
 
 });

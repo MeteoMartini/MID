@@ -34,7 +34,7 @@ function deepFreeze(value:any){if(value&&typeof value==='object'){Object.freeze(
 type Handler=(url:string,init:RequestInit)=>Response|Promise<Response>;
 function createHarness(){
  const entries=new Map<string,string>(),calls:{url:string;init:RequestInit;at:number}[]=[];
- const state={now:T0,online:true,cooldown:0,handler:((url:string)=>{const z=new URL(url).searchParams.get('elevation');return new Response(JSON.stringify(weather({},z===null?581:Number(z))),{headers:{'content-type':'application/json'}})}) as Handler};
+ const state={now:T0,online:true,cooldown:0,handler:((url:string)=>{const params=new URL(url).searchParams,z=params.get('elevation'),timezone=params.get('timezone')==='UTC'?'UTC':'Europe/Berlin';return new Response(JSON.stringify({...weather({},z===null?581:Number(z)),timezone,utc_offset_seconds:timezone==='UTC'?0:3600}),{headers:{'content-type':'application/json'}})}) as Handler};
  class Clock extends Date{constructor(value?:string|number){super(value===undefined?state.now:value)}static now(){return state.now}}
  const storage={getItem:(key:string)=>entries.get(key)??null,setItem:(key:string,value:string)=>entries.set(key,String(value)),removeItem:(key:string)=>entries.delete(key),key:(index:number)=>[...entries.keys()][index]??null,get length(){return entries.size}};
  const context=vm.createContext({Date:Clock,URL,URLSearchParams,Response,Request,Headers,AbortController,AbortSignal,DOMException,Error,TypeError,setTimeout,clearTimeout,localStorage:storage,location:new URL('https://www.midwx.app/'),navigator:{get onLine(){return state.online}},fetch:(url:string,init:RequestInit)=>{calls.push({url:String(url),init,at:state.now});return state.handler(String(url),init)}});
@@ -259,6 +259,29 @@ describe('MID original Worker → Core → persistent cache acquisition age',()=
   expect(new URL(h.calls[0].url).searchParams.get('elevation')).toBe(typeof z==='number'?String(z):null);
  });
 
+ it.each([
+  {timezone:'UTC',utc_offset_seconds:0},{timezone:'Africa/Algiers'},
+  {timezone:'Pacific/Auckland'},{timezone:undefined},{timezone:null},{timezone:42},{timezone:'invalid/zone'},
+  ...[undefined,null,'3600',NaN,Infinity,3600.5,86400].map(utc_offset_seconds=>({utc_offset_seconds}))
+ ])('rejects incompatible or malformed source time identity %j in live and old local cache',async(extra)=>{
+  const h=createHarness(),wrong={...weather(),...extra},key='mid:forecast-core:v5:52.520:13.405:e35:tzEurope%2FBerlin';
+  h.entries.set(key,JSON.stringify({time:T0,value:wrong,origin:{lat:LAT,lon:LON},timeBasis:'acquired-v1'}));
+  expect(h.core.instantCachedCoreForecast(LAT,LON,options)).toBeNull();
+  const before=h.entries.get(key);h.respond(wrong);await expect(h.forecast()).rejects.toThrow();expect(h.entries.get(key)).toBe(before);
+ });
+ it('retains the qualified original zone on an invalid refreshed payload',async()=>{
+  const h=createHarness();await h.forecast();h.now(T0+10*MINUTE);h.respond({...weather(),timezone:'Africa/Algiers'});
+  const result=await h.forecast(undefined,{forceFresh:true});expect(result.timezone).toBe('Europe/Berlin');expect(result._mid_core_proxy.stale).toBe(true);expect(h.entry().time).toBe(T0);
+ });
+
+ it('rejects incorrect direct source time identity instead of displaying it or caching it',async()=>{
+  const h=createHarness();h.fail();Object.assign(h.context,{guardedOpenMeteoJson:async()=>({...weather(),timezone:'Africa/Algiers'})});
+  await expect(h.forecast(undefined,{priority:'foreground',forceFresh:true})).rejects.toThrow();expect(h.entry()).toBeUndefined();
+ });
+ it('admits UTC aliases and retains requested and returned identities separately',async()=>{
+  const h=createHarness();h.respond({...weather(),timezone:'Etc/UTC',utc_offset_seconds:0});
+  const opts={...options,timeZone:'UTC'};const value=await h.forecast(undefined,opts);expect(value.timezone).toBe('Etc/UTC');expect(h.core.instantCachedCoreForecast(LAT,LON,opts).timezone).toBe('Etc/UTC');
+ });
  it('preserves the canonical generated weather mirror',()=>{
   const fragments=['00-types-models-search.tsfrag','10-observations-specialized.tsfrag','20-mapping-day-character.tsfrag','30-ensemble-climate-hazards.tsfrag'];
   expect(read('src/weather.ts')).toBe(fragments.map(path=>read('src/weather-src/'+path)).join(''));

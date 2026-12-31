@@ -27,7 +27,9 @@ assert.doesNotMatch(app,/unabhängigen Ersatzmodell|unabhängige Kernvorhersage/
 
 // Foreground is direct Best Match first, while all requests still share the app-wide guard.
 assert.match(weather,/const useDirectFirst=priority==='foreground'/);
-assert.match(weather,/if\(useDirectFirst\)\{try\{const value=await directOpenMeteoCoreForecast/);
+assert.match(weather,/const direct=async\(\)=>\{try\{const value=await directOpenMeteoCoreForecast/);
+assert.match(weather,/if\(useDirectFirst\)\{const value=await direct\(\);if\(value\)return value\}const proxied=await workerForecastCore/);
+assert.match(weather,/if\(!useDirectFirst&&!cooldownActive\)\{const value=await direct\(\);if\(value\)return value\}/);
 assert.match(weather,/guardedOpenMeteoJson<Weather>\(url,\{signal:request\.signal,cache:'no-store'\},\{priority,maxRetries:/);
 assert.match(guard,/const MAX_ACTIVE=2/);
 assert.match(guard,/PRIORITY_WEIGHT:Record<OpenMeteoPriority,number>=\{foreground:0,normal:1,background:2\}/);
@@ -36,7 +38,7 @@ assert.match(guard,/PRIORITY_WEIGHT:Record<OpenMeteoPriority,number>=\{foregroun
 assert.match(weather,/FORECAST_CORE_CACHE_PREFIX='mid:forecast-core:v5:'/);
 assert.match(weather,/FORECAST_CORE_LEGACY_CACHE_PREFIXES=\['mid:forecast-core:v4:','mid:forecast-core:v3:','mid:forecast-core:v2:','mid:forecast-core:v1:'\]/);
 assert.match(weather,/meta\?\.fallback!==true&&!\/MET Norway\/i/);
-assert.match(weather,/if\(!primaryCoreForecast\(value\)\|\|!matchesCoreForecastElevation\(value,options\)\)return/);
+assert.match(weather,/if\(!primaryCoreForecast\(value\)\|\|!matchesCoreForecastDimensions\(value,options\)\)return/);
 
 // Worker is only an Open-Meteo Best Match resilience/cache path for the core forecast. Schema v5 retains lunar fields and adds full current-day hourly coverage.
 assert.match(worker,/CORE_FORECAST_EDGE_CACHE_VERSION='v5'/,'Worker-Core-Cache muss nach der Erweiterung des Daily-Schemas um Mondfelder auf v5 invalidiert sein.');
@@ -44,8 +46,8 @@ assert.match(worker,/coreForecastCacheRequest\(lat,lon,elevation,timeZone/);
 assert.match(worker,/rawElevation=url\.searchParams\.get\('elevation'\),elevation=coreForecastElevation\(rawElevation\)/);
 assert.match(worker,/rawElevation!==null&&\(rawElevation\.trim\(\)===''\|\|elevation===undefined\)/);
 assert.match(worker,/timeZone=coreForecastTimeZone\(url\.searchParams\.get\('timezone'\)\)/);
-assert.match(worker,/validCoreForecastPayload\(row\?\.payload,elevation\)/);
-assert.match(worker,/response\.ok&&validCoreForecastPayload\(payload,elevation\)/);
+assert.match(worker,/validCoreForecastPayload\(row\?\.payload,elevation,timeZone\)/);
+assert.match(worker,/response\.ok&&validCoreForecastPayload\(payload,elevation,timeZone\)/);
 const core=worker.slice(worker.indexOf('async function openMeteoCoreForecast'),worker.indexOf('async function openMeteoEnsembleProxy'));
 assert.match(core,/provider:'Open-Meteo Best Match',fallback:false/);
 assert.doesNotMatch(core,/metNorwayCoreForecast|independentFallback|fallback:true/);
