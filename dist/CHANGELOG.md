@@ -1,3 +1,8 @@
+# MID v2026.12.31.1
+
+- Fehlende Wind-, Wolken-, Feuchte- oder Sichtweitendaten werden nicht fälschlich als bekannte Wetterbedingungen dargestellt. Nebel- und Sichttrübungsrisiken werden mit ihrer tatsächlichen zeitlichen Datenbasis angegeben; bei Datenlücken wird die Beurteilung explizit als unvollständig gekennzeichnet.
+- Sehr geringe gültige Sichtweiten einschließlich 0 m bleiben erhalten. Die stärkste prognostizierte Sichttrübung wird an der Zeit des zugrunde liegenden Viertelstunden- oder Stundenwerts ausgewiesen; die Sichtweitenzahl im Stundenprofil bezeichnet weiterhin dessen Intervallbeginn.
+
 # MID v2026.12.30.7
 
 - Nach der Installation dieser Version bleiben die verzögert geladenen Prognoseänderungen, der Unsicherheitsbereich und das Prognose-Radar einschließlich der benötigten Ressourcen im geprüften App-Cache verfügbar. Die Detailansichten werden weiterhin bedarfsgerecht angezeigt; ihre Dateien werden beim Vorbereiten der App-Shell für die Offline-Nutzung gesichert.
