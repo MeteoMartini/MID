@@ -313,3 +313,72 @@ describe('travel Best-Match request dimensions',()=>{
   }finally{ensemble.mockRestore();vi.unstubAllEnvs();vi.unstubAllGlobals()}
  });
 });
+
+// Real archive chain: provider requests, bounded memory/storage and shared
+// promises must use the same normalized x/y/z support, including snow.
+describe('travel climatology cache support identity',()=>{
+ const time=Array.from({length:10958},(_,i)=>new Date(Date.UTC(1991,0,1)+i*86400000).toISOString().slice(0,10));
+ const snowTime=Array.from({length:30*24},(_,i)=>String(1991+Math.floor(i/24))+'-01-01T'+String(i%24).padStart(2,'0')+':00');
+ const dailyUnits={time:'iso8601',weather_code:'wmo code',temperature_2m_max:'°C',temperature_2m_min:'°C',precipitation_sum:'mm',sunshine_duration:'s',daylight_duration:'s',wind_speed_10m_max:'kn',snowfall_sum:'cm',wind_speed_10m_mean:'kn',wind_direction_10m_dominant:'°',cloud_cover_mean:'%',wind_gusts_10m_max:'kn'};
+ const location=(elevation?:number)=>({latitude:50,longitude:7,elevation});
+ const fresh=async()=>{vi.resetModules();return import('../../src/travelPlanner')};
+ function fixture(){
+  const storage=new Map<string,string>(),calls:[string,string|null][]=[];
+  vi.stubGlobal('localStorage',{get length(){return storage.size},key:(i:number)=>[...storage.keys()][i]??null,getItem:(k:string)=>storage.get(k)??null,setItem:(k:string,v:string)=>storage.set(k,String(v)),removeItem:(k:string)=>storage.delete(k)});
+  vi.stubGlobal('fetch',async(input:RequestInfo|URL)=>{
+   const u=new URL(String(input)),h=u.searchParams.get('elevation'),elevation=h===null?581:Number(h),snow=u.searchParams.has('hourly');
+   expect(u.hostname).toBe('archive-api.open-meteo.com');
+   calls.push([snow?'snow':'daily',h]);
+   return Response.json(snow?{timezone:'Europe/Berlin',utc_offset_seconds:3600,hourly_units:{time:'iso8601',snow_depth:'m'},hourly:{time:snowTime,snow_depth:snowTime.map(()=>elevation===0?0:0.25)}}:{
+    latitude:50,longitude:7,elevation,timezone:'Europe/Berlin',utc_offset_seconds:3600,daily_units:dailyUnits,daily:{time,...Object.fromEntries(Object.entries({weather_code:3,temperature_2m_max:elevation===0?20:10,temperature_2m_min:5,precipitation_sum:0,sunshine_duration:3600,daylight_duration:28800,wind_speed_10m_max:10,snowfall_sum:0,wind_speed_10m_mean:5,wind_direction_10m_dominant:180,cloud_cover_mean:50,wind_gusts_10m_max:15}).map(([k,v])=>[k,time.map(()=>v)]))}
+   });
+  });
+  return {storage,calls};
+ }
+ for(const mode of ['sequential','concurrent','reload'] as const)for(const pair of [[undefined,0],[0,undefined]]){
+  it(mode+' separates '+String(pair[0])+' from '+String(pair[1])+' in both daily and snow caches',async()=>{
+   const {calls}=fixture();
+   try{
+    const first=await fresh(),a=first.fetchTravelClimatology(location(pair[0]),true);
+    let b:Promise<TravelClimateDataset>;
+    if(mode==='concurrent')b=first.fetchTravelClimatology(location(pair[1]),true);
+    else{await a;const second=mode==='reload'?await fresh():first;b=second.fetchTravelClimatology(location(pair[1]),true)}
+    const results=await Promise.all([a,b]);
+    expect(results.map(x=>[x.elevation,x.days['01-01'].maxMean,x.days['01-01'].snowDepthMean])).toEqual(pair.map(x=>x===0?[0,20,0]:[581,10,25]));
+    expect(calls).toHaveLength(4);
+    expect(calls.map(x=>x[1]).sort()).toEqual([null,null,'0','0'].sort());
+   }finally{vi.unstubAllGlobals()}
+  });
+ }
+ for(const pair of [[undefined,undefined],[0,0],[10,100],[undefined,500],[0,500]]){
+  it('retains normalized grid deduplication for '+pair,async()=>{
+   const {calls}=fixture();
+   try{
+    const mod=await fresh(),results=await Promise.all(pair.map(h=>mod.fetchTravelClimatology(location(h),false)));
+    const expected=pair.map(x=>x===undefined?581:Math.round(x/250)*250);
+    expect(results.map(x=>x.elevation)).toEqual(expected);
+    expect(calls).toHaveLength(new Set(expected).size);
+   }finally{vi.unstubAllGlobals()}
+  });
+ }
+ it('does not reclassify ambiguous legacy daily/snow caches as sea-level measurements',async()=>{
+  const {storage,calls}=fixture();
+  try{
+   const a=await fresh();await a.fetchTravelClimatology(location(undefined),true);
+   const daily=[...storage].find(([k])=>k.startsWith('mid:travel-climate:'));
+   const snow=[...storage].find(([k])=>k.startsWith('mid:travel-snow-depth:'));
+   expect(daily).toBeDefined();expect(snow).toBeDefined();
+   storage.clear();
+   storage.set('mid:travel-climate:1991-2020:v10:50.0:7.0:0',daily![1]);
+   storage.set('mid:travel-snow-depth:1991-2020:v4:50.0:7.0:0:Europe%2FBerlin:3600',snow![1]);calls.length=0;
+   const b=await fresh(),result=await b.fetchTravelClimatology(location(0),true);
+   expect([result.elevation,result.days['01-01'].maxMean,result.days['01-01'].snowDepthMean]).toEqual([0,20,0]);
+   expect(calls).toEqual([['daily','0'],['snow','0']]);
+  }finally{vi.unstubAllGlobals()}
+ });
+ it('retains finite provider elevation but does not coerce missing/null to sea level',async()=>{
+  const {aggregateTravelClimate}=await fresh();
+  for(const h of [null,undefined,'0',false,NaN])expect(aggregateTravelClimate({elevation:h as number}).elevation).toBeUndefined();
+  for(const h of [0,-32,581])expect(aggregateTravelClimate({elevation:h}).elevation).toBe(h);
+ });
+});

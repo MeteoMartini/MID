@@ -186,8 +186,8 @@ type Bucket={
  codes:Map<number,number>;
 };
 
-const BASE_CACHE_PREFIX='mid:travel-climate:1991-2020:v10:';
-const SNOW_CACHE_PREFIX='mid:travel-snow-depth:1991-2020:v4:';
+const BASE_CACHE_PREFIX='mid:travel-climate:1991-2020:v11:';
+const SNOW_CACHE_PREFIX='mid:travel-snow-depth:1991-2020:v5:';
 const WATER_CACHE_PREFIX='mid:travel-water-climate:noaa-oisst-1991-2020:v5:';
 const CACHE_MAX_AGE=3*365*86400000;
 const CLIMATE_GRID_DEGREES=.1;
@@ -202,13 +202,14 @@ const memoryCache=new Map<string,unknown>();
 const inFlightRequests=new Map<string,Promise<unknown>>();
 const TRAVEL_MEMORY_CACHE_LIMIT=32;
 const TRAVEL_STORAGE_CACHE_LIMIT=24;
-const TRAVEL_CACHE_PREFIXES=[BASE_CACHE_PREFIX,'mid:travel-climate:1991-2020:v9:','mid:travel-climate:1991-2020:v8:','mid:travel-climate:1991-2020:v7:',SNOW_CACHE_PREFIX,'mid:travel-snow-depth:1991-2020:v3:',WATER_CACHE_PREFIX];
+const TRAVEL_CACHE_PREFIXES=[BASE_CACHE_PREFIX,'mid:travel-climate:1991-2020:v10:','mid:travel-climate:1991-2020:v9:','mid:travel-climate:1991-2020:v8:','mid:travel-climate:1991-2020:v7:',SNOW_CACHE_PREFIX,'mid:travel-snow-depth:1991-2020:v4:','mid:travel-snow-depth:1991-2020:v3:',WATER_CACHE_PREFIX];
 let storagePruned=false;
 
 function rounded(value:number,step:number){return Math.round(value/step)*step}
 function normalizedClimateLocation(location:{latitude:number;longitude:number;elevation?:number}){return{latitude:rounded(location.latitude,CLIMATE_GRID_DEGREES),longitude:rounded(location.longitude,CLIMATE_GRID_DEGREES),elevation:Number.isFinite(location.elevation)?rounded(Number(location.elevation),CLIMATE_ELEVATION_STEP):undefined}}
 function normalizedWaterLocation(location:{latitude:number;longitude:number}){return{latitude:rounded(location.latitude,WATER_GRID_DEGREES),longitude:rounded(location.longitude,WATER_GRID_DEGREES)}}
-function cacheKey(prefix:string,latitude:number,longitude:number,elevation?:number){return`${prefix}${latitude.toFixed(1)}:${longitude.toFixed(1)}:${Math.round(Number(elevation??0))}`}
+// Auto uses provider terrain; known zero requests sea-level support. Versioned keys isolate ambiguous legacy entries.
+function cacheKey(prefix:string,latitude:number,longitude:number,elevation?:number){return`${prefix}${latitude.toFixed(1)}:${longitude.toFixed(1)}:${Number.isFinite(elevation)?'known:'+Math.round(Number(elevation)):'auto'}`}
 function waterCacheKey(prefix:string,latitude:number,longitude:number){return`${prefix}${latitude.toFixed(2)}:${longitude.toFixed(2)}`}
 function prepareStorage(){if(storagePruned||typeof localStorage==='undefined')return;storagePruned=true;try{pruneStorageEntries(localStorage,TRAVEL_CACHE_PREFIXES,TRAVEL_STORAGE_CACHE_LIMIT,CACHE_MAX_AGE)}catch{}}
 function readCache<T>(key:string):T|null{prepareStorage();const memory=touchMapEntry(memoryCache,key) as ({createdAt?:number}&T)|undefined;if(memory&&Number.isFinite(memory.createdAt)&&Date.now()-Number(memory.createdAt)<=CACHE_MAX_AGE)return memory;if(memory)memoryCache.delete(key);try{const raw=localStorage.getItem(key);if(!raw)return null;const parsed=JSON.parse(raw) as {createdAt?:number}&T;if(!Number.isFinite(parsed.createdAt)||Date.now()-Number(parsed.createdAt)>CACHE_MAX_AGE){localStorage.removeItem(key);return null}writeBoundedMapEntry(memoryCache,key,parsed,TRAVEL_MEMORY_CACHE_LIMIT);return parsed}catch{return null}}
@@ -287,7 +288,7 @@ export function aggregateTravelClimate(payload:HistoricalDailyPayload):TravelCli
   const years=Math.max(...Object.values(valid));
   days[key]={key,maxMean:mean(max),minMean:mean(min),meanMean:mean(admitted(bucket.mean)),maxP25:quantile(max,.25),maxP75:quantile(max,.75),minP25:quantile(min,.25),minP75:quantile(min,.75),precipitationMean:mean(amount),wetProbability:amount.length?bucket.wet/amount.length*100:NaN,sunshineMeanHours:mean(admitted(bucket.sunshine)),daylightMeanHours:mean(admitted(bucket.daylight)),windMaxMean:mean(admitted(bucket.wind)),windMean:mean(admitted(bucket.windMean)),gustMaxMean:gust.length?mean(gust):undefined,gustRecordMax:gust.length?Math.max(...gust):undefined,windDirection:circularMean(admitted(bucket.windDirection)),snowfallMean:mean(snow),snowProbability:snow.length?bucket.snow/snow.length*100:NaN,cloudMean:mean(admitted(bucket.cloud)),weatherCode:codeYears>=minimumYears?mode(bucket.codes):NaN,years,referenceCoverage:{expectedYears,minimumYears,duplicateYears:duplicates.get(key)??0,valid}};
  }
- return{createdAt:Date.now(),latitude:Number(payload.latitude),longitude:Number(payload.longitude),elevation:Number.isFinite(Number(payload.elevation))?Number(payload.elevation):undefined,timezone:String(payload.timezone||'auto'),source:'Open-Meteo ERA5-Seamless · ERA5-Land + ERA5',referencePeriod:'1991–2020',dailyReferenceSchema:'mid-reference-years-v1',dailyTimeBasis:dailySnowBasis(payload),days,dayFrequencies,snowDepthIncluded:false};
+ return{createdAt:Date.now(),latitude:Number(payload.latitude),longitude:Number(payload.longitude),elevation:typeof payload.elevation==='number'&&Number.isFinite(payload.elevation)?payload.elevation:undefined,timezone:String(payload.timezone||'auto'),source:'Open-Meteo ERA5-Seamless · ERA5-Land + ERA5',referencePeriod:'1991–2020',dailyReferenceSchema:'mid-reference-years-v1',dailyTimeBasis:dailySnowBasis(payload),days,dayFrequencies,snowDepthIncluded:false};
 }
 
 type SnowTimeBasis={convention:'fixed-offset-iso8601-v1';timezone:string;utcOffsetSeconds:number};
