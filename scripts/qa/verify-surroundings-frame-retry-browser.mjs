@@ -17,9 +17,9 @@ if(process.env.GITHUB_ACTIONS==='true'&&!executablePath)execFileSync(process.exe
 const synoptic=[
 "export async function loadEstablishedSynopticIndex(){window.__indexReads++;if(window.__mode==='catalogue'&&window.__phase===0)return null;const hours=window.__phase===1?[15,16]:[14,15,16];return {base:'controlled/',index:{models:{'icon-d2':{label:'DWD controlled fixture',run:'2026-12-21T12:00:00Z',frames:[],cloudWeatherFrames:hours.map(hour=>({time:'2026-12-21T'+hour+':00:00Z',file:hour+'.json'}))}}}};}",
 "export const loadSynopticIndex=loadEstablishedSynopticIndex;",
-"export async function loadSynopticField(base,id,model,ref){if(id!=='icon-d2-ruc')throw Error('unexpected composite fallback');window.__fields.push(Date.parse(ref.time));return {model:id,run:model.run,time:ref.time,lats:[49,52],lons:[6,8],cloud:[50,50,50,50],weather:[3,3,3,3]};}"
+"export async function loadSynopticField(base,id,model,ref,signal){if(id!=='icon-d2-ruc')throw Error('unexpected composite fallback');window.__fields.push(Date.parse(ref.time));if(window.__mode==='ruc-stall')await new Promise((_,reject)=>signal.addEventListener('abort',()=>{window.__rucAborted=true;reject(signal.reason)},{once:true}));return {model:id,run:model.run,time:ref.time,lats:[49,52],lons:[6,8],cloud:[50,50,50,50],weather:[3,3,3,3]};}"
 ].join('\n');
-const ruc="export async function loadRucSynopticIndex(){if(window.__mode!=='ruc')return null;return {base:'ruc-controlled/',label:'DWD ICON-D2-RUC',run:'2026-12-21T12:00:00Z',frames:[14,15,16].map(hour=>({time:'2026-12-21T'+hour+':00:00Z',file:hour+'.json',cloudWeather:true}))}}";
+const ruc="export async function loadRucSynopticIndex(){if(window.__mode!=='ruc'&&window.__mode!=='ruc-stall')return null;return {base:'ruc-controlled/',label:'DWD ICON-D2-RUC',run:'2026-12-21T12:00:00Z',frames:[14,15,16].map(hour=>({time:'2026-12-21T'+hour+':00:00Z',file:hour+'.json',cloudWeather:true}))}}";
 const native="export async function loadNativeIndex(){return null} export async function loadNativeField(){throw Error('unexpected native fallback')}";
 const clouds=[
 "export async function loadCloudWeatherField(base,id,model,ref){const time=Date.parse(ref.time);window.__fields.push(time);if(window.__mode==='abort'&&time===window.__t14)await new Promise(resolve=>window.__release14=resolve);if(window.__mode==='retirement'&&time===window.__t14)throw Error('controlled retired original');return {model:id,run:model.run,time:ref.time,lats:[49,52],lons:[6,8],cloud:[50,50,50,50],weather:[3,3,3,3]};}",
@@ -66,6 +66,11 @@ try{
  await missing.evaluate(()=>window.__phase=1);await missing.getByRole('button',{name:'Retry',exact:true}).click();await missing.waitForFunction(()=>window.__indexReads===2&&window.__hook.imageTime==='2026-12-21T15:00:00Z');await missing.close();
  const late=await open('abort');await late.waitForFunction(()=>typeof window.__release14==='function');await late.getByRole('button',{name:'Choose 15UTC',exact:true}).click();await late.waitForFunction(()=>window.__hook.imageTime==='2026-12-21T15:00:00Z');await late.evaluate(()=>window.__release14());await late.waitForTimeout(100);assert.equal((await state(late)).value.imageTime,'2026-12-21T15:00:00Z');await late.close();
  const rucPage=await open('ruc');await rucPage.waitForFunction(()=>window.__hook.imageModel==='icon-d2-ruc');const rapid=await state(rucPage);assert.equal(rapid.value.imageTime,'2026-12-21T14:00:00Z');assert.equal(rapid.value.imageRun,'2026-12-21T12:00:00Z');assert.deepEqual(rapid.fields,[t14]);await rucPage.close();
+ const stalled=await open('ruc-stall');
+ await stalled.waitForFunction(()=>window.__fields.length===1&&window.__hook.loading);
+ assert.equal((await state(stalled)).value.imageTime,null);
+ await stalled.waitForFunction(()=>window.__hook.imageModel==='icon-d2'&&window.__rucAborted,{},{timeout:20000});
+ const fallback=await state(stalled);assert.equal(fallback.value.imageTime,'2026-12-21T14:00:00Z');assert.equal(fallback.value.imageRun,'2026-12-21T12:00:00Z');assert.deepEqual(fallback.fields,[t14,t14]);assert.equal(fallback.indexReads,1);await stalled.close();
  assert.deepEqual(errors,[]);
- console.log('PASS actual React surroundings retry: retired14 stays unavailable14; explicit15 choice, normal fresh catalogue/hour/location, missing-catalogue retry and late-abort guards. Browser '+browser.version()+'. Controlled boundaries; no GPU/PNG/live-field claim.');
+ console.log('PASS actual React surroundings retry: retired14 stays unavailable14; explicit15 choice, normal fresh catalogue/hour/location, missing-catalogue retry, late-abort guards, actual RUC and bounded raster fallback. Browser '+browser.version()+'. Controlled boundaries; no GPU/PNG/live-field claim.');
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

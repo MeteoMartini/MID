@@ -113,47 +113,86 @@ function displayCloudFrame(data:CloudWeatherData,label:string,lat:number,lon:num
  if(!url.startsWith('data:image/png'))throw new Error('Modellbild nicht bereit.');
  return {url,bounds:[[data.lats[0],data.lons[0]],[data.lats.at(-1)!,data.lons.at(-1)!]],model:label,modelId:data.model,run:data.run,validTime:data.time,temporalMethod:'original'};
 }
+const SURROUNDINGS_CLOUD_READ_TIMEOUT_MS=18000;
+
+function nativePairAt(native:CloudInventory['native'],now:number,referenceNow:number){
+ if(!native)return null;
+ const {index,base}=native;
+ const cloudRefs=index.products.cloud?.frames??[],weatherRefs=index.products.sigwx?.frames??[];
+ const ref=cloudRefs.find(ref=>Date.parse(ref.time)===now&&weatherRefs.some(other=>other.time===ref.time)&&admissibleSurroundingsCloudTime(ref.time,index.run,now,referenceNow));
+ const weather=ref&&weatherRefs.find(other=>other.time===ref.time);
+ return ref&&weather?{index,base,ref,weather}:null;
+}
+
 export async function loadVerifiedSurroundingsCloud(lat:number,lon:number,now:number,signal:AbortSignal,inventory?:CloudInventory,referenceNow=now,cloudsOnly=false):Promise<SurroundingsCloudImage>{
+ if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
+ const deadline=performance.now()+SURROUNDINGS_CLOUD_READ_TIMEOUT_MS;
+ const knownNative=inventory?nativePairAt(inventory.native,now,referenceNow):null;
+ let remainingAttempts=inventory?Number(Boolean(knownNative)):1;
+ // Reserve time for each remaining exact, admitted alternative inside the
+ // existing shared deadline. No overlapping provider downloads; abort only
+ // this attempt on expiry. A real request abort must cancel the whole chain.
+ const attempt=async<T>(work:(childSignal:AbortSignal)=>Promise<T>):Promise<T>=>{
+  if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
+  const budget=(deadline-performance.now())/Math.max(1,remainingAttempts--);
+  if(budget<=0)throw Error('Modellfeld-Abruffrist überschritten.');
+  const controller=new AbortController(),child=controller.signal;
+  const abort=()=>controller.abort(signal.reason);
+  const timeout=setTimeout(()=>controller.abort(new DOMException('Modellfeld-Abruffrist überschritten.','TimeoutError')),budget);
+  signal.addEventListener('abort',abort,{once:true});
+  try{
+   if(signal.aborted)abort();
+   if(child.aborted)throw child.reason;
+   const stopped=new Promise<never>((_,reject)=>child.addEventListener('abort',()=>reject(child.reason),{once:true}));
+   const value=await Promise.race([stopped,work(child)]);
+   if(child.aborted)throw child.reason;
+   return value;
+  }finally{
+   clearTimeout(timeout);signal.removeEventListener('abort',abort);
+   // Also cancel a still-pending native partner after its peer rejects.
+   controller.abort();
+  }
+ };
  let nativeTried=false;
  const nativeFallback=async()=>{
   nativeTried=true;
-  // Retain the established SHA-validated ICON-D2 paired original fields as a fallback.
-  const native=inventory?inventory.native:await loadNativeIndex(signal);
-  if(!native)throw Error('Kein verifizierter nativer Kartenindex.');
-  const {index,base}=native;
-  const cloudRefs=index.products.cloud?.frames??[],weatherRefs=index.products.sigwx?.frames??[];
-  const paired=cloudRefs.filter(ref=>Date.parse(ref.time)===now&&weatherRefs.some(other=>other.time===ref.time)&&admissibleSurroundingsCloudTime(ref.time,index.run,now,referenceNow))
-   .sort((a,b)=>Math.abs(Date.parse(a.time)-now)-Math.abs(Date.parse(b.time)-now));
-  const ref=paired[0],weather=ref&&weatherRefs.find(other=>other.time===ref.time);
-  if(!ref||!weather)throw new Error('Kein originales Wolken- und SigWx-Feld für genau diesen Termin vorhanden.');
-  const [cloudField,weatherField]=await Promise.all([
-   loadNativeField(index,base,ref,'cloud',signal),loadNativeField(index,base,weather,'sigwx',signal)
-  ]);
-  if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
-  return displayCloudFrame(nativeCloudWeatherPair(cloudField,weatherField),'DWD ICON-D2',lat,lon,now,referenceNow,cloudsOnly);
+  if(inventory&&!knownNative)throw Error('Kein originales Wolken- und SigWx-Feld für genau diesen Termin vorhanden.');
+  return attempt(async signal=>{
+   const paired=inventory?knownNative:nativePairAt(await loadNativeIndex(signal),now,referenceNow);
+   if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
+   if(!paired)throw Error('Kein originales Wolken- und SigWx-Feld für genau diesen Termin vorhanden.');
+   const {index,base,ref,weather}=paired;
+   const [cloudField,weatherField]=await Promise.all([
+    loadNativeField(index,base,ref,'cloud',signal),loadNativeField(index,base,weather,'sigwx',signal)
+   ]);
+   if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
+   return displayCloudFrame(nativeCloudWeatherPair(cloudField,weatherField),'DWD ICON-D2',lat,lon,now,referenceNow,cloudsOnly);
+  });
  };
  try{
   const established=inventory?inventory.established:await loadSynopticIndex(signal);
   if(!established)throw Error('Kein verifizierter Synoptik-Katalog.');
   const {index,base}=established;
+  const candidates=chooseSurroundingsCloudFrames(index.models,now,referenceNow);
+  remainingAttempts+=candidates.filter(selected=>Date.parse(selected.ref.time)===now).length;
   // A time-valid ICON-D2 field may be geographically invalid at the user's site.
-  // Try the next SHA-verified model instead of falling back directly to native D2.
-  for(const selected of chooseSurroundingsCloudFrames(index.models,now,referenceNow)){
+  for(const selected of candidates){
    const {modelId,model,ref,independent}=selected;
+   // A 15-minute selector is not a native 15-minute dataset.
+   // Render only exact SHA-bound source frames.
+   if(Date.parse(ref.time)!==now)continue;
    // Exact native ICON-D2 precedes the coarser regional/global alternatives.
    if(!nativeTried&&(modelId==='icon-eu'||modelId==='icon')){
     try{return await nativeFallback()}catch(error){if(signal.aborted)throw error}
    }
    try{
-    // A 15-minute selector is not a native 15-minute dataset.
-    // Render only exact SHA-bound source frames. Missing slots remain NoData:
-    // never create temporal cloud animation or borrow a WMO SigWx category.
-    if(Date.parse(ref.time)!==now)continue;
-    const exact=independent
-     ?await loadCloudWeatherField(base,modelId,model,ref,signal)
-     :synopticCloudWeather(await loadSynopticField(base,modelId,model,ref,signal));
-    if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
-    return displayCloudFrame(exact,model.label,lat,lon,now,referenceNow,cloudsOnly);
+    return await attempt(async signal=>{
+     const exact=independent
+      ?await loadCloudWeatherField(base,modelId,model,ref,signal)
+      :synopticCloudWeather(await loadSynopticField(base,modelId,model,ref,signal));
+     if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
+     return displayCloudFrame(exact,model.label,lat,lon,now,referenceNow,cloudsOnly);
+    });
    }catch(error){if(signal.aborted)throw error}
   }
  }catch(error){if(signal.aborted)throw error}
@@ -263,7 +302,7 @@ export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,
    if(controller.signal.aborted)return;
    requestTimeout=window.setTimeout(()=>{
     if(!controller.signal.aborted){fail();controller.abort()}
-   },18000);
+   },SURROUNDINGS_CLOUD_READ_TIMEOUT_MS);
    void loadVerifiedSurroundingsCloud(lat,lon,target,controller.signal,inventory,referenceNow,cloudsOnly).then(image=>{
     if(controller.signal.aborted)return;
     const next={...image,requestLatitude:lat,requestLongitude:lon};
