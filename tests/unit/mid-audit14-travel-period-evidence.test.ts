@@ -1,7 +1,8 @@
-import {describe,it,expect} from 'vitest';
+import {describe,it,expect,vi} from 'vitest';
+import * as weather from '../../src/weather';
 import {readFileSync} from 'node:fs';
-import {applyEc46Week,gefsCorroboration} from '../../src/travelForecastFusion';
-import type {TravelClimateDataset,TravelClimateDay} from '../../src/travelPlanner';
+import {applyEc46Week,gefsCorroboration,loadTravelForecastFusion} from '../../src/travelForecastFusion';
+import {daysBetween,dateRange,type TravelClimateDataset,type TravelClimateDay} from '../../src/travelPlanner';
 import {aggregateGefsUtcDays,consecutiveUtcWeek,ec46DailyApplicability,nativeFinite,seasonalTemperatureScenario,ec46DailyTemperatureScenario,isNativeDailyForecastSource,NATIVE_DAILY_FORECAST_SOURCE} from '../../src/travelForecastPeriodEvidence';
 
 const HOUR=3600000;
@@ -116,7 +117,7 @@ describe('MID Audit 1.4 · native GEFS daily coverage and full EC46 weeks',()=>{
   expect(source).toContain('aggregateGefsUtcDays(payload.hourly,payload.hourly_units,payload.utc_offset_seconds)');
   expect(source).not.toContain('utc_offset_seconds??0');
   expect(source).toContain('consecutiveUtcWeek(dates)');
-  expect(source).toContain('const lead=mean(dates.map(date=>daysBetween(today,date)))');
+  expect(source).toContain('const lead=mean(dates.map(date=>daysBetween(utcToday,date)))');
   expect(source).not.toContain('scalePositiveRows(');
   expect(source).not.toContain('probabilityFactor=base');
   expect(source).toContain('if(maxFamilies>1){sourceLabels.add');
@@ -241,5 +242,267 @@ describe('GEFS native climate period and field-specific corroboration',()=>{
   const cloudOnly=structuredClone(dataset.days);for(const d of Object.values(cloudOnly))d.maxMean=NaN;
   const z=applyEc46Week(cloudOnly,dataset,week,week.start,week.end,gefs,'2026-12-01');
   expect(z.familyCount).toBe(1);expect(z.covered).toBe(7);expect(cloudOnly['12-20'].forecastShare).toBe(b['12-20'].forecastShare);
+ });
+});
+
+describe('partner analysis day and native UTC validity',()=>{
+ it('preserves Gregorian year boundaries and rejects normalized invalid dates',()=>{
+  expect(daysBetween('0099-12-31','0100-01-01')).toBe(1);
+  expect(dateRange('0099-12-31','0100-01-01')).toEqual(['0099-12-31','0100-01-01']);
+  expect(dateRange('2024-02-28','2024-03-01')).toEqual(['2024-02-28','2024-02-29','2024-03-01']);
+  expect(daysBetween('2026-02-29','2026-03-02')).toBeNaN();
+  expect(dateRange('2026-02-29','2026-03-02')).toEqual([]);
+ });
+ const dates=dateRange('2026-02-09','2026-02-15');
+ const week={start:dates[0],end:dates[6],tempMeanAnomaly:2};
+ function setup(){
+  const days=Object.fromEntries(dates.map(date=>[date.slice(5),{key:date.slice(5),maxMean:10,minMean:0,meanMean:5,maxP25:8,maxP75:12,minP25:-2,minP75:2,precipitationMean:2,wetProbability:40,sunshineMeanHours:3,daylightMeanHours:8,windMaxMean:10,windMean:5,snowfallMean:0,cloudMean:40,weatherCode:3,years:30} satisfies TravelClimateDay]));
+  const dataset:TravelClimateDataset={createdAt:0,latitude:0,longitude:0,timezone:'America/Los_Angeles',source:'fixture',referencePeriod:'1991–2020',snowDepthIncluded:false,days};
+  return dataset;
+ }
+ it('keeps the native UTC week but clips its locally ineligible final day',()=>{
+  const dataset=setup(),days=structuredClone(dataset.days);
+  expect(applyEc46Week(days,dataset,week,week.start,week.end,[],'2025-12-31','2026-01-01').covered).toBe(6);
+  expect(days['02-14'].meanMean).toBeGreaterThan(5);
+  expect(days['02-15'].meanMean).toBe(5);
+  expect(days['02-14'].precipitationMean).toBe(2);
+ });
+ it('does not use a week beyond the native UTC horizon',()=>{
+  const dataset=setup(),days=structuredClone(dataset.days);
+  expect(applyEc46Week(days,dataset,week,week.start,week.end,[],'2026-01-01','2025-12-31').covered).toBe(0);
+  expect(days).toEqual(dataset.days);
+ });
+ it('keeps the legacy single-day reference behavior',()=>{
+  const dataset=setup(),days=structuredClone(dataset.days);
+  expect(applyEc46Week(days,dataset,week,week.start,week.end,[],'2026-01-01').covered).toBe(7);
+ });
+ it('rejects invalid explicit timezone before any source can be requested',async()=>{
+  const location={latitude:0,longitude:0,timezone:'Not/AZone'} as Parameters<typeof loadTravelForecastFusion>[0];
+  await expect(loadTravelForecastFusion(location,setup(),week.start,week.end,new AbortController().signal,false,Date.parse('2026-01-01T00:30:00Z'))).rejects.toBeInstanceOf(RangeError);
+ });
+});
+
+// The real Best-Match request must retain the target dimensions, including
+// zero and negative elevations; absent height must not become sea level.
+describe('travel Best-Match request dimensions',()=>{
+ const day='2026-01-13';
+ const dayClimate={key:'01-13',maxMean:10,minMean:0,meanMean:5,maxP25:8,maxP75:12,minP25:-2,minP75:2,precipitationMean:2,wetProbability:40,sunshineMeanHours:3,daylightMeanHours:8,windMaxMean:10,windMean:5,snowfallMean:0,cloudMean:40,weatherCode:3,years:30} satisfies TravelClimateDay;
+ const cases:[string,number|undefined|null,string|null][]=[['Europe/Berlin',1500,'1500'],['UTC',0,'0'],['Pacific/Auckland',-32,'-32'],['America/Los_Angeles',undefined,null],['Europe/Berlin',null,null]];
+ it.each(cases)('passes timezone %s and elevation %s to the actual Forecast-Core request',async(timezone,elevation,wantHeight)=>{
+  const requests:URL[]=[];
+  // The ensemble provider is intentionally unavailable for this boundary test;
+  // keep forecast(), workerClient and mapDays real, and stub only external I/O.
+  const ensemble=vi.spyOn(weather,'ensembles').mockRejectedValue(new Error('controlled ensemble outage'));
+  vi.stubEnv('VITE_WORKER_SAME_ORIGIN_PATH','https://mid.test/');
+  vi.stubGlobal('fetch',async(input:RequestInfo|URL)=>{
+   const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url);
+   requests.push(url);
+   if(url.searchParams.get('mode')!=='forecast-core')throw new Error('unexpected network route');
+   return Response.json({latitude:50,longitude:7,elevation:url.searchParams.has('elevation')?Number(url.searchParams.get('elevation')):581,timezone:'Europe/Berlin',utc_offset_seconds:3600,current:{},hourly:{time:[]},daily:{time:[day],temperature_2m_max:[18],temperature_2m_min:[8],weather_code:[3],precipitation_sum:[1],precipitation_probability_max:[30],wind_speed_10m_max:[12],wind_gusts_10m_max:[18],sunrise:[day+'T08:00'],sunset:[day+'T17:00']},_mid_core_proxy:{fallback:false,ageMs:0,provider:'Open-Meteo'}});
+  });
+  try{
+   const location={id:1,name:'Fixture',latitude:50,longitude:7,timezone,elevation} as weather.Location;
+   const climate:TravelClimateDataset={createdAt:0,latitude:50,longitude:7,timezone,source:'fixture',referencePeriod:'1991–2020',snowDepthIncluded:false,days:{'01-13':{...dayClimate}}};
+   const result=await loadTravelForecastFusion(location,climate,day,day,new AbortController().signal,true,Date.parse('2026-01-01T10:00:00Z'));
+   const core=requests.find(url=>url.searchParams.get('mode')==='forecast-core');
+   expect(result.sourceStatuses.find(row=>row.id==='medium-ensemble')?.state).toBe('used');
+   expect(core).toBeDefined();
+   expect(core?.searchParams.get('timezone')).toBe(timezone);
+   expect(core?.searchParams.get('elevation')).toBe(wantHeight);
+   expect(result.dataset.days['01-13'].wetProbability).toBe(40);
+  }finally{ensemble.mockRestore();vi.unstubAllEnvs();vi.unstubAllGlobals()}
+ });
+});
+
+// Real archive chain: provider requests, bounded memory/storage and shared
+// promises must use the same normalized x/y/z support, including snow.
+describe('travel climatology cache support identity',()=>{
+ const time=Array.from({length:10958},(_,i)=>new Date(Date.UTC(1991,0,1)+i*86400000).toISOString().slice(0,10));
+ const snowTime=Array.from({length:30*24},(_,i)=>String(1991+Math.floor(i/24))+'-01-01T'+String(i%24).padStart(2,'0')+':00');
+ const dailyUnits={time:'iso8601',weather_code:'wmo code',temperature_2m_max:'°C',temperature_2m_min:'°C',precipitation_sum:'mm',sunshine_duration:'s',daylight_duration:'s',wind_speed_10m_max:'kn',snowfall_sum:'cm',wind_speed_10m_mean:'kn',wind_direction_10m_dominant:'°',cloud_cover_mean:'%',wind_gusts_10m_max:'kn'};
+ const location=(elevation?:number)=>({latitude:50,longitude:7,elevation});
+ const fresh=async()=>{vi.resetModules();return import('../../src/travelPlanner')};
+ function fixture(){
+  const storage=new Map<string,string>(),calls:[string,string|null][]=[];
+  vi.stubGlobal('localStorage',{get length(){return storage.size},key:(i:number)=>[...storage.keys()][i]??null,getItem:(k:string)=>storage.get(k)??null,setItem:(k:string,v:string)=>storage.set(k,String(v)),removeItem:(k:string)=>storage.delete(k)});
+  vi.stubGlobal('fetch',async(input:RequestInfo|URL)=>{
+   const u=new URL(String(input)),h=u.searchParams.get('elevation'),elevation=h===null?581:Number(h),snow=u.searchParams.has('hourly');
+   expect(u.hostname).toBe('archive-api.open-meteo.com');
+   calls.push([snow?'snow':'daily',h]);
+   return Response.json(snow?{timezone:'Europe/Berlin',utc_offset_seconds:3600,hourly_units:{time:'iso8601',snow_depth:'m'},hourly:{time:snowTime,snow_depth:snowTime.map(()=>elevation===0?0:0.25)}}:{
+    latitude:50,longitude:7,elevation,timezone:'Europe/Berlin',utc_offset_seconds:3600,daily_units:dailyUnits,daily:{time,...Object.fromEntries(Object.entries({weather_code:3,temperature_2m_max:elevation===0?20:10,temperature_2m_min:5,precipitation_sum:0,sunshine_duration:3600,daylight_duration:28800,wind_speed_10m_max:10,snowfall_sum:0,wind_speed_10m_mean:5,wind_direction_10m_dominant:180,cloud_cover_mean:50,wind_gusts_10m_max:15}).map(([k,v])=>[k,time.map(()=>v)]))}
+   });
+  });
+  return {storage,calls};
+ }
+ for(const mode of ['sequential','concurrent','reload'] as const)for(const pair of [[undefined,0],[0,undefined]]){
+  it(mode+' separates '+String(pair[0])+' from '+String(pair[1])+' in both daily and snow caches',async()=>{
+   const {calls}=fixture();
+   try{
+    const first=await fresh(),a=first.fetchTravelClimatology(location(pair[0]),true);
+    let b:Promise<TravelClimateDataset>;
+    if(mode==='concurrent')b=first.fetchTravelClimatology(location(pair[1]),true);
+    else{await a;const second=mode==='reload'?await fresh():first;b=second.fetchTravelClimatology(location(pair[1]),true)}
+    const results=await Promise.all([a,b]);
+    expect(results.map(x=>[x.elevation,x.days['01-01'].maxMean,x.days['01-01'].snowDepthMean])).toEqual(pair.map(x=>x===0?[0,20,0]:[581,10,25]));
+    expect(calls).toHaveLength(4);
+    expect(calls.map(x=>x[1]).sort()).toEqual([null,null,'0','0'].sort());
+   }finally{vi.unstubAllGlobals()}
+  });
+ }
+ for(const pair of [[undefined,undefined],[0,0],[10,100],[undefined,500],[0,500]]){
+  it('retains normalized grid deduplication for '+pair,async()=>{
+   const {calls}=fixture();
+   try{
+    const mod=await fresh(),results=await Promise.all(pair.map(h=>mod.fetchTravelClimatology(location(h),false)));
+    const expected=pair.map(x=>x===undefined?581:Math.round(x/250)*250);
+    expect(results.map(x=>x.elevation)).toEqual(expected);
+    expect(calls).toHaveLength(new Set(expected).size);
+   }finally{vi.unstubAllGlobals()}
+  });
+ }
+ it('does not reclassify ambiguous legacy daily/snow caches as sea-level measurements',async()=>{
+  const {storage,calls}=fixture();
+  try{
+   const a=await fresh();await a.fetchTravelClimatology(location(undefined),true);
+   const daily=[...storage].find(([k])=>k.startsWith('mid:travel-climate:'));
+   const snow=[...storage].find(([k])=>k.startsWith('mid:travel-snow-depth:'));
+   expect(daily).toBeDefined();expect(snow).toBeDefined();
+   storage.clear();
+   storage.set('mid:travel-climate:1991-2020:v10:50.0:7.0:0',daily![1]);
+   storage.set('mid:travel-snow-depth:1991-2020:v4:50.0:7.0:0:Europe%2FBerlin:3600',snow![1]);calls.length=0;
+   const b=await fresh(),result=await b.fetchTravelClimatology(location(0),true);
+   expect([result.elevation,result.days['01-01'].maxMean,result.days['01-01'].snowDepthMean]).toEqual([0,20,0]);
+   expect(calls).toEqual([['daily','0'],['snow','0']]);
+  }finally{vi.unstubAllGlobals()}
+ });
+ it('retains finite provider elevation but does not coerce missing/null to sea level',async()=>{
+  const {aggregateTravelClimate}=await fresh();
+  for(const h of [null,undefined,'0',false,NaN])expect(aggregateTravelClimate({elevation:h as number}).elevation).toBeUndefined();
+  for(const h of [0,-32,581])expect(aggregateTravelClimate({elevation:h}).elevation).toBe(h);
+ });
+});
+
+// Successful members, not merely a rejected Ensemble stub: exercise the
+// canonical app and actual shipped Worker with an external provider fixture.
+describe('travel ensemble elevation support (actual Worker and cache)',()=>{
+ const analysisTime=Date.now(),firstDay=new Date(analysisTime).toISOString().slice(0,10),day=new Date(Date.parse(firstDay+'T00:00:00Z')+2*86400000).toISOString().slice(0,10),key=day.slice(5);
+ const time=Array.from({length:15*24+1},(_,i)=>new Date(Date.parse(firstDay+'T00:00:00Z')+i*3600000).toISOString().slice(0,16));
+ const climateDay={key,maxMean:10,minMean:0,meanMean:5,maxP25:8,maxP75:12,minP25:-2,minP75:2,precipitationMean:2,wetProbability:40,sunshineMeanHours:3,daylightMeanHours:8,windMaxMean:10,windMean:5,snowfallMean:0,cloudMean:40,weatherCode:3,years:30} satisfies TravelClimateDay;
+ const location=(elevation?:number)=>({id:1,name:'Fixture',latitude:50,longitude:7,timezone:'UTC',elevation});
+ const climate=(elevation?:number):TravelClimateDataset=>({createdAt:analysisTime,latitude:50,longitude:7,elevation,timezone:'UTC',source:'fixture',referencePeriod:'1991–2020',snowDepthIncluded:false,days:{[key]:{...climateDay}}});
+ const run=(elevation:number|undefined,fresh:boolean)=>loadTravelForecastFusion(location(elevation),climate(elevation),day,day,new AbortController().signal,fresh,analysisTime);
+ const coreTemp=(elevation:number)=>elevation===1500?2:elevation===0?18:12;
+ async function setup(kind:'verified'|'missing'|'wrong'|'old-proxy'='verified'){
+  // @ts-expect-error The generated Worker entry is plain JavaScript.
+  const {default:worker}=await import('../../worker.js');
+  const storage=new Map<string,string>(),requests:URL[]=[];
+  vi.stubGlobal('localStorage',{get length(){return storage.size},key:(i:number)=>[...storage.keys()][i]??null,getItem:(k:string)=>storage.get(k)??null,setItem:(k:string,v:string)=>storage.set(k,String(v)),removeItem:(k:string)=>storage.delete(k)});
+  vi.stubEnv('VITE_WORKER_SAME_ORIGIN_PATH','https://mid.test/');
+  vi.stubGlobal('fetch',async(input:RequestInfo|URL)=>{
+   const u=new URL(input instanceof Request?input.url:String(input)),mode=u.searchParams.get('mode'),z=u.searchParams.get('elevation'),elevation=z===null?581:Number(z),t=coreTemp(elevation);
+   requests.push(u);
+   if(mode==='forecast-core')return Response.json({latitude:50,longitude:7,elevation,timezone:'UTC',utc_offset_seconds:0,current:{},hourly:{time:[]},daily:{time:[day],temperature_2m_max:[t],temperature_2m_min:[t-5],weather_code:[3],precipitation_sum:[1],precipitation_probability_max:[30],wind_speed_10m_max:[12],wind_gusts_10m_max:[18],sunrise:[day+'T08:00'],sunset:[day+'T17:00']},_mid_core_proxy:{fallback:false,ageMs:0,provider:'Open-Meteo'}});
+   if(mode==='model-meta'||mode==='rapid-model-meta'||u.pathname.endsWith('/meta.json'))return Response.json({last_run_initialisation_time:Math.floor(analysisTime/1000)-3600,last_run_availability_time:Math.floor(analysisTime/1000)-1800,update_interval_seconds:21600,temporal_resolution_seconds:3600});
+   if(mode==='ensemble-proxy'){
+    if(kind==='old-proxy')return Response.json({latitude:50,longitude:7,elevation,timezone:'UTC',hourly:{time}});
+    return worker.fetch(new Request(u),{},{waitUntil(){}});
+   }
+   if(u.hostname==='ensemble-api.open-meteo.com'){
+    const hourly:Record<string,string[]|number[]>={time};
+    for(let m=1;m<=3;m++){const suffix='_member'+String(m).padStart(2,'0');for(const [field,val] of Object.entries({temperature_2m:t+m-2,precipitation:0.1,wind_speed_10m:12,wind_gusts_10m:18,cloud_cover:50,cloud_cover_low:20,cloud_cover_mid:20,cloud_cover_high:20}))hourly[field+suffix]=time.map(()=>val);}
+    return Response.json({latitude:50,longitude:7,elevation:kind==='missing'?null:kind==='wrong'?581:elevation,timezone:'UTC',utc_offset_seconds:0,hourly});
+   }
+   return Response.json({configured:false});
+  });
+  return{worker,requests,storage};
+ }
+ function assertMemberResult(result:Awaited<ReturnType<typeof run>>){expect(result.modelFamilyCount).toBeGreaterThanOrEqual(2);expect(result.modelCoveredDays).toBe(1);expect(result.dataset.days[key].wetProbability).toBe(40)}
+ function teardown(){vi.unstubAllEnvs();vi.unstubAllGlobals()}
+ it('does not collapse explicit zero and mountain levels, including cache hits and auto support',async()=>{
+  const {requests}=await setup();
+  try{
+   const a=await run(0,true),b=await run(1500,true),auto=await run(undefined,false);
+   for(const result of [a,b,auto])assertMemberResult(result);
+   expect(a.dataset.days[key].maxMean).toBeGreaterThan(16);expect(b.dataset.days[key].maxMean).toBeLessThan(4);expect(auto.dataset.days[key].maxMean).toBeGreaterThan(10);expect(auto.dataset.days[key].maxMean).toBeLessThan(14);
+   const nativeRequests=()=>requests.filter(u=>u.hostname==='ensemble-api.open-meteo.com'&&u.searchParams.has('models'));
+   expect(new Set(nativeRequests().map(u=>u.searchParams.get('elevation')))).toEqual(new Set(['0','1500',null]));
+   const count=nativeRequests().length;const again=await run(0,false);assertMemberResult(again);
+   expect(again.dataset.days[key].maxMean).toBe(a.dataset.days[key].maxMean);expect(nativeRequests()).toHaveLength(count);
+  }finally{teardown()}
+ },25000);
+ it('binds signed metre transport identity and rejects malformed/unsupported regional requests without upstream traffic',async()=>{
+  const {worker,requests}=await setup(),base='https://mid.test/?mode=ensemble-proxy&lat=50&lon=7&model=';
+  try{
+   for(const [suffix,code] of [['icon_seamless_eps&elevation=NaN',400],['icon_seamless_eps&elevation=',400],['icon_d2_ruc_eps&elevation=0',422]] as const)expect((await worker.fetch(new Request(base+suffix),{},{waitUntil(){}})).status).toBe(code);
+   expect(requests).toHaveLength(0);
+   const r=await worker.fetch(new Request(base+'icon_seamless_eps&elevation=-32'),{},{waitUntil(){}});expect(r.status).toBe(200);
+   expect((await r.json())._mid_ensemble_elevation).toEqual({requestedElevation:-32,reportedElevation:-32,source:'Open-Meteo Ensemble API'});
+  }finally{teardown()}
+ });
+ it.each(['missing','wrong'] as const)('rejects %s source elevation in actual Worker without cacheable response',async(kind)=>{
+  const {worker}=await setup(kind);try{
+   const r=await worker.fetch(new Request('https://mid.test/?mode=ensemble-proxy&lat=50&lon=7&model=icon_seamless_eps&elevation=0'),{},{waitUntil(){}});
+   expect(r.status).toBe(502);expect(r.headers.get('cache-control')).toBe('no-store');
+  }finally{teardown()}
+ });
+ it('does not substitute an unqualified default grid; Best Match stays usable',async()=>{
+  await setup('missing');try{
+   const result=await run(1500,true);expect(result.modelFamilyCount).toBe(1);expect(result.modelCoveredDays).toBe(1);
+   expect(result.sourceStatuses.find(x=>x.id==='medium-ensemble')?.detail).toContain('Best Match');expect(result.dataset.days[key].maxMean).toBeLessThan(5);
+  }finally{teardown()}
+ },25000);
+ it('falls back from old Worker lacking height receipt to explicit direct support',async()=>{
+  const {requests}=await setup('old-proxy');try{
+   const result=await run(1500,true);assertMemberResult(result);expect(result.dataset.days[key].maxMean).toBeLessThan(5);
+   const direct=requests.filter(u=>u.hostname==='ensemble-api.open-meteo.com'&&u.searchParams.has('models'));
+   expect(direct.length).toBeGreaterThan(0);expect(direct.every(u=>u.searchParams.get('elevation')==='1500')).toBe(true);
+  }finally{teardown()}
+ },25000);
+});
+
+// A response receipt or a height-keyed cache cannot establish the source's
+// real vertical support. Exercise the shipped Worker and app at their I/O boundary.
+describe('Best Match source elevation provenance (real Worker)',()=>{
+ async function setup(z:unknown){
+  // @ts-expect-error The generated Worker entry is plain JavaScript.
+  const {default:worker}=await import('../../worker.js');
+  const edge=new Map<string,Response>(),calls:URL[]=[];
+  const data=(elevation:unknown)=>({latitude:50,longitude:7,elevation,timezone:'UTC',utc_offset_seconds:0,current:{temperature_2m:0},hourly:{time:[],temperature_2m:[]},daily:{time:[],precipitation_sum:[]}});
+  vi.stubGlobal('caches',{default:{match:async(r:Request)=>edge.get(r.url)?.clone(),put:async(r:Request,v:Response)=>{edge.set(r.url,v.clone())}}});
+  vi.stubGlobal('fetch',async(input:RequestInfo|URL)=>{calls.push(new URL(input instanceof Request?input.url:String(input)));return Response.json(data(z))});
+  const get=(height:string|undefined,refresh=true)=>worker.fetch(new Request('https://mid.test/?mode=forecast-core&lat=50&lon=7&timezone=UTC'+(height===undefined?'':'&elevation='+encodeURIComponent(height))+(refresh?'&refresh=1':'')),{},{waitUntil(){}});
+  return{data,edge,calls,get};
+ }
+ const cacheKey='https://mid-core-cache.invalid/v5/50.000/7.000/e1500/tzUTC';
+ it.each([undefined,null,'1500',false,581])('rejects source height %s for explicit 1500m without cache write',async(z)=>{
+  const {get,edge}=await setup(z);try{const r=await get('1500');expect(r.status).toBe(502);expect(r.headers.get('cache-control')).toBe('no-store');expect(edge.size).toBe(0)}finally{vi.unstubAllGlobals()}
+ });
+ it.each(['',' ','NaN'])('rejects malformed explicit query %s before source I/O',async(z)=>{
+  const {get,calls}=await setup(1500);try{expect((await get(z)).status).toBe(400);expect(calls).toHaveLength(0)}finally{vi.unstubAllGlobals()}
+ });
+ it.each([['0',0],['-32',-32],['1500',1500],[undefined,581]] as const)('accepts qualified query %s',async(z,actual)=>{
+  const {get,calls,edge}=await setup(actual);try{const r=await get(z);expect(r.status).toBe(200);expect((await r.json()).elevation).toBe(actual);expect(calls[0].searchParams.get('elevation')).toBe(z??null);expect(edge.size).toBe(1)}finally{vi.unstubAllGlobals()}
+ });
+ it('ignores a wrong legacy response under a fresh explicit cache key',async()=>{
+  const {get,edge,data,calls}=await setup(1500);try{
+   edge.set(cacheKey,Response.json({storedAt:Date.now(),payload:data(581)}));
+   const r=await get('1500',false);expect((await r.json()).elevation).toBe(1500);expect(calls).toHaveLength(1);
+  }finally{vi.unstubAllGlobals()}
+ });
+ it('retains the qualified stale response rather than storing a different source height',async()=>{
+  const {get,edge,data}=await setup(581);try{
+   edge.set(cacheKey,Response.json({storedAt:Date.now()-400000,payload:data(1500)}));
+   const r=await get('1500'),body=await r.json();expect(r.status).toBe(200);expect(body.elevation).toBe(1500);expect(body._mid_core_proxy.stale).toBe(true);expect(body._mid_core_proxy.upstreamReason).toMatch(/Quellhöhe/);
+   expect((await edge.get(cacheKey)!.json()).payload.elevation).toBe(1500);
+  }finally{vi.unstubAllGlobals()}
+ });
+ it.each([581,'1500'])('app rejects old Worker source height %s and accepts matching direct source',async(z)=>{
+  const store=new Map<string,string>(),requests:URL[]=[];
+  vi.stubEnv('VITE_WORKER_SAME_ORIGIN_PATH','https://mid.test/');
+  vi.stubGlobal('localStorage',{get length(){return store.size},key:(i:number)=>[...store.keys()][i]??null,getItem:(k:string)=>store.get(k)??null,setItem:(k:string,v:string)=>store.set(k,String(v)),removeItem:(k:string)=>store.delete(k)});
+  vi.stubGlobal('fetch',async(input:RequestInfo|URL)=>{const u=new URL(input instanceof Request?input.url:String(input));requests.push(u);return Response.json({latitude:51,longitude:7,elevation:u.hostname==='api.open-meteo.com'?1500:z,timezone:'UTC',utc_offset_seconds:0,current:{temperature_2m:0},hourly:{time:[]},daily:{time:[]},_mid_core_proxy:{fallback:false,ageMs:0,provider:'Open-Meteo Best Match'}})});
+  try{const lat=typeof z==='number'?51:51.1,r=await weather.forecast(lat,7,undefined,{elevation:1500,timeZone:'UTC',priority:'normal',forceFresh:true});expect(r.elevation).toBe(1500);expect(requests.some(u=>u.hostname==='api.open-meteo.com'&&u.searchParams.get('elevation')==='1500')).toBe(true)}
+  finally{vi.unstubAllEnvs();vi.unstubAllGlobals()}
  });
 });

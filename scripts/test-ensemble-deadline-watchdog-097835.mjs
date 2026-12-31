@@ -24,7 +24,7 @@ for(const source of [weatherSource,weatherAggregate]){
   "timeoutMs:priority==='foreground'?10_000:16_000",
   'const modelDeadline=ensembleDeadline(',
   'const bootstrapDeadline=ensembleDeadline(signal,ENSEMBLE_BOOTSTRAP_TIMEOUT_MS',
-  'memberEnsembleBootstrap(lat,lon,bootstrapSignal,timeZone)',
+  'memberEnsembleBootstrap(lat,lon,bootstrapSignal,timeZone,elevation)',
   'if(signal?.aborted)throw error;return null'
  ])assert.ok(source.includes(token),`Ensemble-Anti-Hang-Vertrag fehlt: ${token}`);
  assert.ok(source.includes("const ENSEMBLE_BOOTSTRAP_MEMBER_ORDER=['ecmwf_ifs025_ensemble','ncep_gefs05','gem_global_ensemble'"),'Bootstrap muss zwei unabhängige globale Mitgliederfamilien vor korrelierten Varianten priorisieren.');
