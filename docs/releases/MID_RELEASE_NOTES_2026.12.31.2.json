@@ -8,13 +8,14 @@
     "Zeitliche Zuordnung von Wolkenuntergrenze und Konvektionshinweisen präzisiert. Ältere amtliche Meldungen sowie nicht erneut verifizierte gespeicherte Flugpläne werden klar gekennzeichnet. Die MID-Flugwetteransicht ergänzt amtliche Flugwetterprodukte und ersetzt sie nicht."
   ],
   "internal": [
-    "Verlustfreier Transfer der neun Blobs aus #1611; lokale RUC-/Decken-Plausibilität vor amtlicher Übernahme, exakte Raum-/Zeitfenster, getrennte aktuelle/partielle/historische Evidenz und 10/60-Minuten-Cache-Provenienz. CAPE/LI/CIN nur zeitgleich, KNMI-Aliasse und unabhängige positive Signals erhalten. Keine Änderung an Fusion, Schwellen, Worker, Datenautoritäten, CI, Kosten oder Rechten; nur Target und Release-Notes neu.",
+    "Transfer der neun Blobs aus #1611; anschließend verlustfreie Entduplizierung in src/eventAviation.ts (native Budgetüberschreitung 193 B, 464 Vorher-/Nachher-Vergleiche, 25 kontrollierte Replays). lokale RUC-/Decken-Plausibilität vor amtlicher Übernahme, exakte Raum-/Zeitfenster, getrennte aktuelle/partielle/historische Evidenz und 10/60-Minuten-Cache-Provenienz. CAPE/LI/CIN nur zeitgleich, KNMI-Aliasse und unabhängige positive Signals erhalten. Keine Änderung an Fusion, Schwellen, Worker, Datenautoritäten, CI, Kosten oder Rechten; Target und Release-Notes neu; ausschließlich genannte Entduplizierung im Produktpfad.",
     "38/38 kontrollierte tatsächliche Quellcode-Replays, 24/24 neue native Unit-Tests; GitHub-Original 52974205653/1: 2499 PASS/3 SKIP, 431 gezielte Regressionen einschließlich Chromium. SHA 52974205676/1 SUCCESS am Donor-Head, nicht finaler Target-Nachweis. Die vollständige native QA-Begleitrevision, unabhängige Prüfung, Source-/Installer-/Signer-/Consumer-/Worker-/Pages-/Stable-/Katalog-/Live-Gates bleiben zwingend; keine empirische Prognose- oder amtliche Vollabnahme aus Fixtures.",
     "Keine tatsächliche Geräte-/WidgetKit-/VoiceOver-QA aus Browser/CI ableiten; #1045 Sammelissue bleibt für weitere Fachaufträge offen."
   ],
   "sourceOfTruth": [
     "Promovierte Main=Stable=Tag v2026.12.31.1 9897bb885dac02e87114c4a7e5ff14f10cbce685 / d5af70ed378c52da3bebcfb517647f780c77fb39 Katalog505112848 publiziert 08:43:07Z. Source52930223965/1, Bot52931555616/1, Installer52931719353/1 SUCCESS, natürliche Vollrevision52953194837/1 SUCCESS. Separate Postqual52933509340/1 FAILURE wegen OIDC/JWKS, keine Replay-Autorisierung.",
     "#1045/8254654137 ursprüngliche Übernahme, #1045/8254545659 RED, #1045/8255198461 Coverage-RED, #1045/8255427071 Testvertrag. Donor #1611 061ec3dd0cc0db25f2fafe2aa62a2299094476b2 / 9cab6f99cfcf582a7f4cdb0c39e07aacaa6d8da3, original QA 52974205653/1 und SHA52974205676/1. LC-Claim #1611/8256169615; #1610 unverändert Prep1; #1611 Donor bleibt bis Stable-Transfer.",
-    "MID-Data unabhängig: 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8. UTC-Zielvorschlag, keine Reservierung oder Ready."
+    "MID-Data unabhängig: 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8. UTC-Zielvorschlag, keine Reservierung oder Ready.",
+    "Erste vollständige Target-Revision 52979220514/1, core-3/4 164034045619 RED: Main JS 1.500.193/1.500.000 B. Keine Budgetanhebung. LC-Folgeübernahme #1612/8256494256; erneute native Vollrevision am korrigierten Head erforderlich."
   ]
 }

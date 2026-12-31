@@ -29,11 +29,18 @@ const TTL=15*60*1000
 const OFFICIAL_TTL=10*60*1000
 const OFFICIAL_STALE_LIMIT=60*60*1000
 const EVENT_FLIGHT_CACHE_LIMIT=24
+const BASE_HAZARDS:EventFlightHazardId[]=['thunderstorm','icing','turbulence','cat','ceiling','visibility','wind']
+const HAZARD_ORDER:EventFlightHazardId[]=[...BASE_HAZARDS,'llws','mountain-wave','freezing-rain','volcanic-ash','tropical-cyclone','dust-sand','radiological']
+const OFFICIAL_SOURCE_LABEL='Amtliche Flugwetterquellen'
 function rememberCache<T>(target:Map<string,{at:number;value:T}>,key:string,value:T,ttl:number){const now=Date.now();target.delete(key);target.set(key,{at:now,value});for(const[item,entry]of target)if(now-entry.at>ttl)target.delete(item);while(target.size>EVENT_FLIGHT_CACHE_LIMIT){const oldest=target.keys().next().value;if(!oldest)break;target.delete(oldest)}}
 function finite(value:unknown):number|null{if(value===null||value===undefined||value==='')return null;const n=Number(value);return Number.isFinite(n)?n:null}
 function epoch(value:number|string){if(typeof value==='number')return Math.abs(value)<1e12?value*1000:value;const parsed=Date.parse(value);return Number.isFinite(parsed)?parsed:Number.NaN}
 function valueAt(hourly:HourlyRecord,key:string,index:number){return finite(hourly[key]?.[index])}
-function endpoint(lat:number,lon:number,elevation:number){const url=new URL('https://api.open-meteo.com/v1/forecast');url.searchParams.set('latitude',String(lat));url.searchParams.set('longitude',String(lon));url.searchParams.set('elevation',String(Math.round(elevation)));url.searchParams.set('hourly',HOURLY.join(','));url.searchParams.set('forecast_hours','168');url.searchParams.set('models','best_match');url.searchParams.set('timezone','GMT');url.searchParams.set('timeformat','unixtime');url.searchParams.set('wind_speed_unit','kn');url.searchParams.set('cell_selection','nearest');return url}
+function endpoint(lat:number,lon:number,elevation:number){
+ const url=new URL('https://api.open-meteo.com/v1/forecast')
+ url.search=new URLSearchParams({latitude:String(lat),longitude:String(lon),elevation:String(Math.round(elevation)),hourly:HOURLY.join(','),forecast_hours:'168',models:'best_match',timezone:'GMT',timeformat:'unixtime',wind_speed_unit:'kn',cell_selection:'nearest'}).toString()
+ return url
+}
 async function load(lat:number,lon:number,elevation:number,signal?:AbortSignal):Promise<Response>{
  const key=`${lat.toFixed(3)}:${lon.toFixed(3)}:${Math.round(elevation)}`,cached=cache.get(key)
  if(cached&&Date.now()-cached.at<=TTL)return cached.value
@@ -41,22 +48,21 @@ async function load(lat:number,lon:number,elevation:number,signal?:AbortSignal):
  const response=await guardedOpenMeteoFetch(endpoint(lat,lon,elevation).toString(),{signal},{priority:'background',maxRetries:0}),raw=await response.json().catch(()=>({}));if(!response.ok)throw new Error(raw?.error||raw?.reason||`Flugprofil HTTP ${response.status}`);const value:Response=raw?.data?raw:{data:raw,requestedModel:'best_match',modelLabel:'Best Match',version:VERSION};rememberCache(cache,key,value,TTL);return value
 }
 function unavailableOfficial(detail:string,data?:OfficialResponse,state:OfficialEvidenceState='unavailable',receivedAt?:number):OfficialResponse{
- const sources=data?.sources?.length?data.sources.map(source=>({...source,status:source.status==='not-configured'?'not-configured' as const:'unavailable' as const,detail:[source.detail,detail].filter(Boolean).join(' · ')})):[{id:'official',label:'Amtliche Flugwetterquellen',status:'unavailable' as const,detail}];
+ const sources=data?.sources?.length?data.sources.map(source=>({...source,status:source.status==='not-configured'?'not-configured' as const:'unavailable' as const,detail:[source.detail,detail].filter(Boolean).join(' · ')})):[{id:'official',label:OFFICIAL_SOURCE_LABEL,status:'unavailable' as const,detail}];
  return{signals:[],sources,evidenceState:state,checkedAt:data?.checkedAt,receivedAt,previousSignals:state==='stale'?data?.signals:undefined};
 }
 async function loadOfficial(lat:number,lon:number,startEpoch:number,endEpoch:number,signal?:AbortSignal):Promise<OfficialResponse>{
- if(!workerBaseCandidates('meteogram').length)return{signals:[],sources:[{id:'official',label:'Amtliche Flugwetterquellen',status:'not-configured',detail:'Datenquelle derzeit nicht verfügbar'}],evidenceState:'unavailable'};
+ if(!workerBaseCandidates('meteogram').length)return{signals:[],sources:[{id:'official',label:OFFICIAL_SOURCE_LABEL,status:'not-configured',detail:'Datenquelle derzeit nicht verfügbar'}],evidenceState:'unavailable'};
  // Canonical worker-client keys bind the exact coordinates and ISO window.
  // Do not add a second cache: its new Date.now() would re-age stale payloads.
  try{
   const receipt=await fetchWorkerJsonWithEvidence<OfficialResponse>('aviation-hazards',{lat,lon,start:new Date(startEpoch).toISOString(),end:new Date(endEpoch).toISOString()},{purpose:'meteogram',signal,timeoutMs:18000,maxAgeMs:OFFICIAL_TTL,staleIfErrorMs:OFFICIAL_STALE_LIMIT});
   const now=Date.now(),data=receipt.data,checked=typeof data.checkedAt==='string'?Date.parse(data.checkedAt):Number.NaN,received=receipt.receivedAt;
-  const knownKinds=new Set<EventFlightHazardId>(['thunderstorm','icing','turbulence','cat','ceiling','visibility','wind','mountain-wave','freezing-rain','volcanic-ash','tropical-cyclone','dust-sand','radiological','llws']);
   // Validate before ANY current or historical rendering, including stale-if-error.
   if(!Array.isArray(data.sources)||!Array.isArray(data.signals))return unavailableOfficial('Amtliche Quellen- oder Signalstruktur nicht belastbar');
   const validSources=data.sources.filter(item=>item&&typeof item.id==='string'&&typeof item.label==='string'&&['used','available','unavailable','not-configured'].includes(item.status)&&(item.detail===undefined||typeof item.detail==='string'));
   const checkedSources=validSources.filter(source=>source.status==='used'||(source.status==='available'&&!source.detail));
-  const signals=data.signals.filter(item=>item&&knownKinds.has(item.kind)&&['caution','watch'].includes(item.level)&&typeof item.source==='string'&&Boolean(item.source)&&typeof item.detail==='string'&&typeof item.label==='string'&&(item.value===undefined||(typeof item.value==='number'&&Number.isFinite(item.value)))&&(item.unit===undefined||['kt','m','ft'].includes(item.unit))&&checkedSources.some(source=>source.status==='used'&&(source.label===item.source||(source.id==='knmi-airmet'&&item.source==='KNMI · AIRMET')||(source.id==='knmi-sigmet'&&item.source==='KNMI · SIGMET'))));
+  const signals=data.signals.filter(item=>item&&HAZARD_ORDER.includes(item.kind)&&['caution','watch'].includes(item.level)&&typeof item.source==='string'&&Boolean(item.source)&&typeof item.detail==='string'&&typeof item.label==='string'&&(item.value===undefined||(typeof item.value==='number'&&Number.isFinite(item.value)))&&(item.unit===undefined||['kt','m','ft'].includes(item.unit))&&checkedSources.some(source=>source.status==='used'&&(source.label===item.source||(source.id==='knmi-airmet'&&item.source==='KNMI · AIRMET')||(source.id==='knmi-sigmet'&&item.source==='KNMI · SIGMET'))));
   const sanitized={...data,sources:validSources,signals};
   const rejected=validSources.length!==data.sources.length||signals.length!==data.signals.length;
   if(!checkedSources.length||(data.signals.length>0&&signals.length===0))return unavailableOfficial('Amtliche Quellen- oder Signalherkunft nicht belastbar',sanitized,undefined,received);
@@ -93,7 +99,7 @@ export function normalizeEventFlightHazardSummary(summary:EventFlightHazardSumma
 function maxNumber(values:(number|null)[]){const nums=values.filter((value):value is number=>value!==null&&Number.isFinite(value));return nums.length?Math.max(...nums):null}
 function minNumber(values:(number|null)[]){const nums=values.filter((value):value is number=>value!==null&&Number.isFinite(value));return nums.length?Math.min(...nums):null}
 function profile(hourly:HourlyRecord,index:number):ProfilePoint[]{return LEVELS.map(pressure=>({pressure,height:valueAt(hourly,`geopotential_height_${pressure}hPa`,index),temperature:valueAt(hourly,`temperature_${pressure}hPa`,index),humidity:valueAt(hourly,`relative_humidity_${pressure}hPa`,index),cloud:valueAt(hourly,`cloud_cover_${pressure}hPa`,index),windSpeed:valueAt(hourly,`wind_speed_${pressure}hPa`,index),windDirection:valueAt(hourly,`wind_direction_${pressure}hPa`,index)}))}
-function turbulenceAt(points:ProfilePoint[],index:number){const result=index>0&&index<points.length-1?layerTurbulence(points[index-1],points[index],points[index+1]):null;return!result?{turbulence:0,cat:0,assessed:false,evaluable:false}:result.clearAir?{turbulence:0,cat:result.risk,assessed:points[index].humidity!==null,evaluable:true}:{turbulence:result.risk,cat:0,assessed:points[index].humidity!==null,evaluable:true}}
+function turbulenceAt(points:ProfilePoint[],index:number){const result=index>0&&index<points.length-1?layerTurbulence(points[index-1],points[index],points[index+1]):null;return{turbulence:result&&!result.clearAir?result.risk:0,cat:result?.clearAir?result.risk:0,assessed:!!result&&points[index].humidity!==null,evaluable:!!result}}
 function icingAt(point:ProfilePoint){const t=point.temperature,rh=point.humidity,cloud=point.cloud;if(t===null||rh===null)return 0;if(t>1||t< -20||rh<80||(cloud!==null&&cloud<45))return 0;if(t<=0&&t>=-15&&rh>=90&&(cloud===null||cloud>=70))return 2;return 1}
 function ceilingFor(points:ProfilePoint[],elevation:number){const layer=points.filter(point=>point.height!==null&&point.height!>=elevation&&((point.humidity??0)>=88||(point.cloud??0)>=72)).sort((a,b)=>a.height!-b.height!)[0];if(!layer?.height)return null;return Math.max(0,(layer.height-elevation)*3.28084)}
 function weatherCodeSuggestsLowCeiling(code:number|null){return code!==null&&[45,48,51,53,55,56,57,61,63,65,66,67,80,81,82].includes(Math.round(code))}
@@ -107,18 +113,22 @@ function isDiagnosedCeilingPlausible(value:number|null,lowCloud:number|null,visi
  return moderateLowCloud||reducedVisibility||weatherSignal;
 }
 function hazardLevel(maxRisk:number):EventFlightHazardLevel{return maxRisk>=2?'caution':maxRisk>=1?'watch':'none'}
-function detailLevel(level:EventFlightHazardLevel,none:string,watch:string,caution:string){return level==='caution'?caution:level==='watch'?watch:none}
+function detailLevel(level:EventFlightHazardLevel,watch:string,caution:string){return level==='caution'?caution:level==='watch'?watch:'kein signifikantes Signal'}
 function aviationVisibility(value:number|null){if(value===null||!Number.isFinite(value))return'nicht verfügbar';if(value<1000)return`${Math.max(50,Math.round(value/50)*50)} m`;if(value<10000)return`${new Intl.NumberFormat('de-DE',{minimumFractionDigits:value<3000?1:0,maximumFractionDigits:1}).format(value/1000)} km`;return'≥ 10 km'}
 function sourceLabels(sources:EventFlightSourceStatus[]){return sources.filter(source=>source.status==='used').map(source=>source.label)}
 function mergeOfficial(items:EventFlightHazardItem[],signals:OfficialSignal[]){
  const byId=new Map(items.map(item=>[item.id,item]))
- for(const signal of signals){const current=byId.get(signal.kind);if(current){const level=stronger(current.level,signal.level),officialWins=levelRank(signal.level)>=levelRank(current.level);byId.set(signal.kind,officialWins?{...current,level,detail:signal.detail,source:signal.source,value:signal.value,unit:signal.unit,official:true}:{...current,level})}else byId.set(signal.kind,{id:signal.kind,label:signal.label,level:signal.level,detail:signal.detail,source:signal.source,value:signal.value,unit:signal.unit,official:true})}
- const baseOrder:EventFlightHazardId[]=['thunderstorm','icing','turbulence','cat','ceiling','visibility','wind'],specialOrder:EventFlightHazardId[]=['llws','mountain-wave','freezing-rain','volcanic-ash','tropical-cyclone','dust-sand','radiological']
- return[...baseOrder,...specialOrder].map(id=>byId.get(id)).filter((item):item is EventFlightHazardItem=>Boolean(item)).filter(item=>baseOrder.includes(item.id)||item.level!=='none')
+ for(const signal of signals){
+  const current=byId.get(signal.kind);
+  // A weaker official signal remains in officialSignals, but does not replace a stronger diagnosis.
+  if(current&&levelRank(current.level)>levelRank(signal.level))continue;
+  byId.set(signal.kind,{...current,id:signal.kind,label:current?current.label:signal.label,level:signal.level,detail:signal.detail,source:signal.source,value:signal.value,unit:signal.unit,official:true});
+ }
+ return HAZARD_ORDER.map(id=>byId.get(id)).filter((item):item is EventFlightHazardItem=>Boolean(item&&(BASE_HAZARDS.includes(item.id)||item.level!=='none')))
 }
 function officialOnlySummary(official:OfficialResponse,note:string):EventFlightHazardSummary{
  const signals=official.signals??[],items=mergeOfficial([],signals),sources=official.sources??[],used=sourceLabels(sources)
- return{available:items.length>0,assessmentComplete:false,overall:overall(items),items,freezingLevelMin:null,ceilingMinFt:null,visibilityMinM:null,gustMaxKt:null,source:used.slice(0,4).join(' · ')||'Amtliche Flugwetterquellen',sources,...officialEvidenceFields(official),note:items.length?`${note} Amtliche Hazardprodukte bleiben verfügbar.`:note}
+ return{available:items.length>0,assessmentComplete:false,overall:overall(items),items,freezingLevelMin:null,ceilingMinFt:null,visibilityMinM:null,gustMaxKt:null,source:used.slice(0,4).join(' · ')||OFFICIAL_SOURCE_LABEL,sources,...officialEvidenceFields(official),note:items.length?`${note} Amtliche Hazardprodukte bleiben verfügbar.`:note}
 }
 
 export async function loadEventFlightHazards(lat:number,lon:number,elevation:number,startEpoch:number,endEpoch:number,signal?:AbortSignal,country?:string):Promise<EventFlightHazardSummary>{
@@ -150,10 +160,10 @@ export async function loadEventFlightHazards(lat:number,lon:number,elevation:num
    visibility:complete(visibility.length),wind:complete(gusts.length)
   };
   const diagnosed:EventFlightHazardItem[]=[
-   {id:'thunderstorm',label:'Konvektion / Gewitter',level:thunderLevel,detail:detailLevel(thunderLevel,'kein signifikantes Signal','erhöhtes konvektives Signal','markantes Gewitter-/Konvektionssignal')},
-   {id:'icing',label:'Vereisung',level:icingLevel,detail:detailLevel(icingLevel,'kein signifikantes Signal','Vereisung diagnostisch möglich','markantes Vereisungssignal')},
-   {id:'turbulence',label:'Turbulenz',level:turbulenceLevel,detail:detailLevel(turbulenceLevel,'kein signifikantes Signal','mäßiges Turbulenzsignal','starkes Turbulenzsignal')},
-   {id:'cat',label:'CAT',level:catLevel,detail:detailLevel(catLevel,'kein signifikantes Signal','mäßiges CAT-Signal','starkes CAT-Signal')},
+   {id:'thunderstorm',label:'Konvektion / Gewitter',level:thunderLevel,detail:detailLevel(thunderLevel,'erhöhtes konvektives Signal','markantes Gewitter-/Konvektionssignal')},
+   {id:'icing',label:'Vereisung',level:icingLevel,detail:detailLevel(icingLevel,'Vereisung diagnostisch möglich','markantes Vereisungssignal')},
+   {id:'turbulence',label:'Turbulenz',level:turbulenceLevel,detail:detailLevel(turbulenceLevel,'mäßiges Turbulenzsignal','starkes Turbulenzsignal')},
+   {id:'cat',label:'CAT',level:catLevel,detail:detailLevel(catLevel,'mäßiges CAT-Signal','starkes CAT-Signal')},
    {id:'ceiling',label:'Wolkenuntergrenze',level:ceilingLevel,detail:ceilingMinFt===null?'nicht belastbar':`${ceilingFromRuc?'Modell-Ceiling':'diagnostisch'} min. ca. ${Math.round(ceilingMinFt/100)*100} ft AGL`,source:ceilingMinFt===null?undefined:ceilingSource,value:ceilingMinFt??undefined,unit:'ft'},
    {id:'visibility',label:'Sicht',level:visibilityLevel,detail:aviationVisibility(visibilityMin),value:visibilityMin??undefined,unit:'m'},
    {id:'wind',label:'Böen',level:windLevel,detail:gustMax===null?'nicht verfügbar':`bis ${Math.round(gustMax)} kt`,value:gustMax??undefined,unit:'kt'}
