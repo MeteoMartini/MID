@@ -1,3 +1,10 @@
+# MID v2026.12.31.2 · Flugwetter: aktuelle, historische und unvollständige Gefahrenlagen klar unterscheiden
+
+- Promovierte Main=Stable=Tag v2026.12.31.1 9897bb885dac02e87114c4a7e5ff14f10cbce685 / d5af70ed378c52da3bebcfb517647f780c77fb39 Katalog505112848 publiziert 08:43:07Z. Source52930223965/1, Bot52931555616/1, Installer52931719353/1 SUCCESS, natürliche Vollrevision52953194837/1 SUCCESS. Separate Postqual52933509340/1 FAILURE wegen OIDC/JWKS, keine Replay-Autorisierung.
+- #1045/8254654137 ursprüngliche Übernahme, #1045/8254545659 RED, #1045/8255198461 Coverage-RED, #1045/8255427071 Testvertrag. Donor #1611 061ec3dd0cc0db25f2fafe2aa62a2299094476b2 / 9cab6f99cfcf582a7f4cdb0c39e07aacaa6d8da3, original QA 52974205653/1 und SHA52974205676/1. LC-Claim #1611/8256169615; #1610 unverändert Prep1; #1611 Donor bleibt bis Stable-Transfer.
+- MID-Data unabhängig: 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8. UTC-Zielvorschlag, keine Reservierung oder Ready.
+- Erste vollständige Target-Revision 52979220514/1, core-3/4 164034045619 RED: Main JS 1.500.193/1.500.000 B. Keine Budgetanhebung. LC-Folgeübernahme #1612/8256494256; erneute native Vollrevision am korrigierten Head erforderlich.
+
 # MID v2026.12.31.1 · Sichtweite und Nebel: zuverlässige Angaben bei fehlenden Daten
 
 - Promovierte Main=Stable=Tag v2026.12.30.7 ada8a6d2ffa236fd305489e23138c2693997c28c / 05f37dce0c13391217fa105b93c3b2531a693f84, Katalog504765468 01:32:17Z. Source52874564447/1, Bot52875644741/1, Installer52875851870/2 nach einmaliger automatischer Selbstheilung52877440532/1, Stable-Revision52879286594/1 und Postqual52879344122/1 SUCCESS, aktueller Browser-Smoke 7-Tage-Ansicht und aufklappbare Tagesdetails v2026.12.30.7 bestätigt. Keine vollständige physische QA.

@@ -1,3 +1,8 @@
+# MID v2026.12.31.2
+
+- Amtliche Flugwettersignale werden unabhängig von lokalen Modellschätzungen ausgewiesen. Fehlende oder zeitlich unvollständige Wetterinformationen werden nicht als Entwarnung dargestellt.
+- Zeitliche Zuordnung von Wolkenuntergrenze und Konvektionshinweisen präzisiert. Ältere amtliche Meldungen sowie nicht erneut verifizierte gespeicherte Flugpläne werden klar gekennzeichnet. Die MID-Flugwetteransicht ergänzt amtliche Flugwetterprodukte und ersetzt sie nicht.
+
 # MID v2026.12.31.1
 
 - Fehlende Wind-, Wolken-, Feuchte- oder Sichtweitendaten werden nicht fälschlich als bekannte Wetterbedingungen dargestellt. Nebel- und Sichttrübungsrisiken werden mit ihrer tatsächlichen zeitlichen Datenbasis angegeben; bei Datenlücken wird die Beurteilung explizit als unvollständig gekennzeichnet.
