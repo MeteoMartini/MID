@@ -144,7 +144,7 @@ for(const [cloud,weather,accepted] of [[0,0,true],[null,0,false],[0,null,false],
 // Use exact term fixtures, real AbortSignals and a deterministic transport clock.
 const rucCatalog={'icon-d2-ruc':{...modelCatalog['icon-d2'],label:'DWD ICON-D2-RUC',cloudWeatherFrames:[],frames:[{...modelRef,cloudWeather:true}]},...euCatalog};
 const boundedNative={base:'native/',index:{run:modelRun,products:{cloud:{frames:[modelRef]},sigwx:{frames:[modelRef]}}}};
-async function boundedTransport(models,native,stall,abortAt,releaseLate=false,reject=[]){
+async function boundedTransport(models,native,stall,abortAt,releaseLate=false,reject=[],delay={}){
  const reads=[],aborts=[],timers=new Map(),late=[],parent=new AbortController();
  let tick=0,serial=0,painted=0,outcome;
  const schedule=(fn,ms)=>{const id=++serial;timers.set(id,{fn,at:tick+ms});return id};
@@ -156,6 +156,11 @@ async function boundedTransport(models,native,stall,abortAt,releaseLate=false,re
   if(stall.includes(id))return new Promise((resolve,reject)=>{
    signal.addEventListener('abort',()=>{aborts.push(id);if(!releaseLate)reject(signal.reason)},{once:true});
    if(releaseLate)late.push(()=>resolve(value));
+  });
+  if(delay[id])return new Promise((resolve,reject)=>{
+   const timer=schedule(()=>{signal.removeEventListener('abort',cancel);resolve(value)},delay[id]);
+   const cancel=()=>{clear(timer);aborts.push(id);reject(signal.reason)};
+   signal.addEventListener('abort',cancel,{once:true});
   });
   return Promise.resolve(value);
  };
@@ -195,6 +200,11 @@ async function boundedTransport(models,native,stall,abortAt,releaseLate=false,re
 const twoModels={'icon-d2-ruc':rucCatalog['icon-d2-ruc'],'icon-d2':rucCatalog['icon-d2']};
 const fastRuc=await boundedTransport(twoModels,null,[]);
 assert.equal(fastRuc.model,'icon-d2-ruc');assert.deepEqual(fastRuc.reads,['icon-d2-ruc']);assert.equal(fastRuc.painted,1);
+// A ~1.6 MB original RUC composite needs ~6.4 s at an idealized 2 Mbit/s.
+ // Keep the preferred valid RUC original if possible while reserving fallback time.
+const slowRuc=await boundedTransport({...rucCatalog,icon:{...euCatalog['icon-eu'],label:'DWD ICON Global'}},boundedNative,[],undefined,false,[],{'icon-d2-ruc':6400});
+assert.equal(slowRuc.model,'icon-d2-ruc','A slow but available RUC must not be discarded prematurely solely because several fallback catalogues exist');
+assert.deepEqual(slowRuc.reads,['icon-d2-ruc']);assert.equal(slowRuc.painted,1);assert.equal(slowRuc.timers,0);
 const rucHung=await boundedTransport(twoModels,null,['icon-d2-ruc']);
 assert.equal(rucHung.model,'icon-d2','A stalled RUC raster must leave time for verified D2');
 assert.equal(rucHung.run,modelRun);assert.equal(rucHung.time,modelTime);

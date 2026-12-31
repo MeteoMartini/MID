@@ -131,9 +131,14 @@ export async function loadVerifiedSurroundingsCloud(lat:number,lon:number,now:nu
  // Reserve time for each remaining exact, admitted alternative inside the
  // existing shared deadline. No overlapping provider downloads; abort only
  // this attempt on expiry. A real request abort must cancel the whole chain.
- const attempt=async<T>(work:(childSignal:AbortSignal)=>Promise<T>):Promise<T>=>{
+ const attempt=async<T>(work:(childSignal:AbortSignal)=>Promise<T>,preferredRuc=false):Promise<T>=>{
   if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
-  const budget=(deadline-performance.now())/Math.max(1,remainingAttempts--);
+  const slots=Math.max(1,remainingAttempts--),remaining=deadline-performance.now();
+  // RUC composites are substantially larger than standalone cloud/SigWx
+  // records. When alternatives exist, reserve half for the fallback chain
+  // and give the preferred RUC at least half, rather than starving it as
+  // more (smaller) alternatives become available.
+  const budget=remaining*(preferredRuc?Math.max(.5,1/slots):1/slots);
   if(budget<=0)throw Error('Modellfeld-Abruffrist überschritten.');
   const controller=new AbortController(),child=controller.signal;
   const abort=()=>controller.abort(signal.reason);
@@ -191,7 +196,7 @@ export async function loadVerifiedSurroundingsCloud(lat:number,lon:number,now:nu
       :synopticCloudWeather(await loadSynopticField(base,modelId,model,ref,signal));
      if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
      return displayCloudFrame(exact,model.label,lat,lon,now,referenceNow,cloudsOnly);
-    });
+    },modelId==='icon-d2-ruc');
    }catch(error){if(signal.aborted)throw error}
   }
  }catch(error){if(signal.aborted)throw error}
