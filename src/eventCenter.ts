@@ -132,12 +132,12 @@ export function sortEventCenterRecords(records:EventCenterRecord[],now=Date.now(
  * historical green verdict. The existing refresh replaces this legacy plan. */
 export function normalizeStoredFlightPlan(plan:EventPlan|null,now=Date.now()):EventPlan|null{
  if(!plan||plan.activity!=='flight'||!plan.advice)return plan;
- const flight=plan.summary?.flightHazards,verified=Boolean(flight&&Array.isArray(flight.officialSignals)&&flight.officialEvidenceState==='current'&&typeof flight.officialValidUntil==='number'&&Number.isFinite(flight.officialValidUntil)&&typeof flight.officialReceivedAt==='number'&&Number.isFinite(flight.officialReceivedAt)&&now>=flight.officialReceivedAt&&now<=flight.officialValidUntil);
+ const flight=plan.summary?.flightHazards,verified=Boolean(flight&&Array.isArray(flight.officialSignals)&&flight.officialEvidenceState==='current'&&flight.assessmentComplete===true&&typeof flight.officialValidUntil==='number'&&Number.isFinite(flight.officialValidUntil)&&typeof flight.officialReceivedAt==='number'&&Number.isFinite(flight.officialReceivedAt)&&now>=flight.officialReceivedAt&&now<=flight.officialValidUntil);
  if(verified)return plan;
- const note='Amtliche Flugwetterdaten erneut prüfen: Herkunft oder Aktualität des gespeicherten Screenings ist nicht vollständig belegt.';
+ const note='Flugwetterdaten erneut prüfen: Herkunft, Aktualität oder diagnostische Abdeckung des gespeicherten Screenings ist nicht vollständig belegt.';
  const tips=Array.isArray(plan.advice.tips)?plan.advice.tips:[];
  if(tips.includes(note)&&plan.advice.status!=='good')return plan;
- const advice=plan.advice.status==='good'?{...plan.advice,status:'watch' as const,headline:'Amtliche Flugwetterdaten erneut prüfen',summary:'Gespeicherter Flugwettercheck ohne vollständig aktuelle amtliche Herkunft. Aktualisierung erforderlich.'}:plan.advice;
+ const advice=plan.advice.status==='good'?{...plan.advice,status:'watch' as const,headline:'Flugwetterdaten erneut prüfen',summary:'Gespeicherter Flugwettercheck ohne vollständig belegte Herkunft, Aktualität bzw. Abdeckung. Aktualisierung erforderlich.'}:plan.advice;
  return{...plan,advice:{...advice,tips:[note,...tips.filter(tip=>tip!==note)].slice(0,4)}};
 }
 
