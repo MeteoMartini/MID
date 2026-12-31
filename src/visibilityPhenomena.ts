@@ -55,6 +55,12 @@ function finite(value:unknown){
  }
  return undefined;
 }
+/** Shared scalar admission for the visibility risk consumer; zero stays valid. */
+export {finite as finiteVisibilityScalar};
+export function admittedVisibility(value:unknown){
+ const parsed=finite(value);
+ return parsed!==undefined&&parsed>=0?parsed:undefined;
+}
 function clamp(value:number,min:number,max:number){return Math.min(max,Math.max(min,value))}
 function derivedHumidity(temperature:unknown,dewPoint:unknown){
  const t=finite(temperature),td=finite(dewPoint);if(t===undefined||td===undefined)return undefined;
@@ -105,7 +111,7 @@ function reportFitsVisibility(report:ReportedVisibilityPhenomenon,visibility:num
 }
 
 export function classifyVisibilityPhenomenon(input:VisibilityPhenomenonInput):VisibilityPhenomenonResult{
- const visibility=finite(input.visibility),humidity=effectiveVisibilityHumidity(input),code=Math.round(finite(input.weatherCode)??-1),modelFog=code>=42&&code<=49,modelFreezingFog=code===48||code===49;
+ const visibility=admittedVisibility(input.visibility),humidity=effectiveVisibilityHumidity(input),code=Math.round(finite(input.weatherCode)??-1),modelFog=code>=42&&code<=49,modelFreezingFog=code===48||code===49;
  const report=input.trustPresentWeather?parseReportedVisibilityPhenomenon(input.presentWeather):undefined;
  let visibilityConflict=false;
  if(report){
