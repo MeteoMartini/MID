@@ -32,6 +32,24 @@ assert.equal(riskOnly.kind,'fog-risk','Nahe Sättigung ohne Sichttrübung darf n
 assert.equal(riskOnly.reason,'Nebelrisiko');
 assert.ok(riskOnly.score>=20,'Nahe Sättigung in schwachwindiger Nacht muss als mögliches Nebelrisiko erhalten bleiben.');
 
+
+ // #422: Missing input is not a measured zero. Exercise actual risk production module.
+ const completeNight={code:3,visibility:12000,temperature:4,dewPoint:3.7,humidity:98,wind:0,cloud:0,lowCloud:0,isDay:false,epoch:Date.UTC(2026,11,31,5),precipitation:0};
+ assert.ok(risk(completeNight).score>=60,'Genuine calm clear saturated night must retain positive risk');
+ assert.ok(risk({...completeNight,wind:12}).score<20,'Known strong wind is not calm');
+ for(const patch of [{wind:null},{wind:undefined},{cloud:null,lowCloud:null},{cloud:undefined,lowCloud:undefined}]){
+  const result=risk({...completeNight,...patch});
+  assert.ok(result.score<20,'Missing wind/cloud must not manufacture calm clear fog risk');
+  assert.equal(result.assessmentComplete,false,'Incomplete assessment is not absence of risk');
+ }
+ const noVisibility=risk({...completeNight,visibility:null,wind:12,cloud:100,lowCloud:100});
+ assert.ok(noVisibility.score<20,'Missing visibility must not create extreme fog');
+ assert.equal(noVisibility.assessmentComplete,false);
+ for(const visibility of [0,49]){
+  assert.equal(risk({...completeNight,visibility,wind:12}).score,100,'Measured extreme visibility must survive zero handling');
+ }
+ assert.ok(risk({...completeNight,visibility:700,wind:null}).score>=60,'Known severe visibility must survive incomplete ancillary inputs');
+
 const pkg=JSON.parse(await readFile(new URL('package.json',root),'utf8')),baseline=JSON.parse(await readFile(new URL('MID_BASELINE.json',root),'utf8')),test='scripts/test-short-term-fog-risk-09581.mjs';
 assert.equal(pkg.scripts?.['test:short-term-fog-risk'],'node '+test);
 assert.ok(baseline.requiredRegressionTests?.includes(test));
