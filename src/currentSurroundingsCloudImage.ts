@@ -115,19 +115,18 @@ function displayCloudFrame(data:CloudWeatherData,label:string,lat:number,lon:num
 }
 const SURROUNDINGS_CLOUD_READ_TIMEOUT_MS=18000;
 
-function nativePairAt(native:CloudInventory['native'],now:number,referenceNow:number){
- if(!native)return null;
- const {index,base}=native;
- const cloudRefs=index.products.cloud?.frames??[],weatherRefs=index.products.sigwx?.frames??[];
- const ref=cloudRefs.find(ref=>Date.parse(ref.time)===now&&weatherRefs.some(other=>other.time===ref.time)&&admissibleSurroundingsCloudTime(ref.time,index.run,now,referenceNow));
- const weather=ref&&weatherRefs.find(other=>other.time===ref.time);
- return ref&&weather?{index,base,ref,weather}:null;
-}
-
 export async function loadVerifiedSurroundingsCloud(lat:number,lon:number,now:number,signal:AbortSignal,inventory?:CloudInventory,referenceNow=now,cloudsOnly=false):Promise<SurroundingsCloudImage>{
  if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
  const deadline=performance.now()+SURROUNDINGS_CLOUD_READ_TIMEOUT_MS;
- const knownNative=inventory?nativePairAt(inventory.native,now,referenceNow):null;
+ const nativePairAt=(native:CloudInventory['native'])=>{
+  if(!native)return null;
+  const {index,base}=native;
+  const cloudRefs=index.products.cloud?.frames??[],weatherRefs=index.products.sigwx?.frames??[];
+  const ref=cloudRefs.find(ref=>Date.parse(ref.time)===now&&weatherRefs.some(other=>other.time===ref.time)&&admissibleSurroundingsCloudTime(ref.time,index.run,now,referenceNow));
+  const weather=ref&&weatherRefs.find(other=>other.time===ref.time);
+  return ref&&weather?{index,base,ref,weather}:null;
+ };
+ const knownNative=inventory?nativePairAt(inventory.native):null;
  let remainingAttempts=inventory?Number(Boolean(knownNative)):1;
  // Reserve time for each remaining exact, admitted alternative inside the
  // existing shared deadline. No overlapping provider downloads; abort only
@@ -158,7 +157,7 @@ export async function loadVerifiedSurroundingsCloud(lat:number,lon:number,now:nu
   nativeTried=true;
   if(inventory&&!knownNative)throw Error('Kein originales Wolken- und SigWx-Feld für genau diesen Termin vorhanden.');
   return attempt(async signal=>{
-   const paired=inventory?knownNative:nativePairAt(await loadNativeIndex(signal),now,referenceNow);
+   const paired=inventory?knownNative:nativePairAt(await loadNativeIndex(signal));
    if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
    if(!paired)throw Error('Kein originales Wolken- und SigWx-Feld für genau diesen Termin vorhanden.');
    const {index,base,ref,weather}=paired;
