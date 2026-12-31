@@ -77,6 +77,7 @@ function evaluateEvent(summary:EventSummary,environment:EventEnvironment,activit
  if(activity==='watersports')behavior.push('Wassertemperatur, Gewässerstatus und lokale Hinweise ergänzend prüfen.')
  if(activity==='flight'&&summary.flightHazards){
   const flight=summary.flightHazards
+  if(flight.officialEvidenceState!=='current'||!flight.available){severity=Math.max(severity,4);tips.unshift('Amtliche Flugwetterdaten oder Flugprofildaten nicht aktuell bestätigt; keine belastbare Entwarnung.')}
   if(flight.overall==='caution')severity=Math.max(severity,7)
   else if(flight.overall==='watch')severity=Math.max(severity,4)
   for(const item of flight.items.filter(item=>item.level!=='none').slice(0,3))tips.push(`${item.label}: ${item.detail}.`)

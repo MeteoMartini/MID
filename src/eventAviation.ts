@@ -1,5 +1,5 @@
 import {aboveGround,layerTurbulence} from './verticalProfileDiagnostics'
-import {fetchWorkerJson,workerBaseCandidates} from './workerClient'
+import {fetchWorkerJson,fetchWorkerJsonWithEvidence,workerBaseCandidates} from './workerClient'
 import {MID_VERSION as VERSION} from './version'
 import {guardedOpenMeteoFetch} from './openMeteoGuard'
 import {loadForecastFusion} from './forecastFusion'
@@ -15,18 +15,19 @@ type Raw={hourly?:HourlyRecord;timezone?:string;utc_offset_seconds?:number}
 type Response={data:Raw;requestedModel?:string;modelLabel?:string;version?:string;error?:string}
 export type EventFlightHazardLevel='none'|'watch'|'caution'
 export type EventFlightHazardId='thunderstorm'|'icing'|'turbulence'|'cat'|'ceiling'|'visibility'|'wind'|'mountain-wave'|'freezing-rain'|'volcanic-ash'|'tropical-cyclone'|'dust-sand'|'radiological'|'llws'
-export type EventFlightHazardItem={id:EventFlightHazardId;label:string;level:EventFlightHazardLevel;detail:string;source?:string;value?:number;unit?:'kt'|'m'|'ft'}
+export type EventFlightHazardItem={id:EventFlightHazardId;label:string;level:EventFlightHazardLevel;detail:string;source?:string;value?:number;unit?:'kt'|'m'|'ft';official?:true}
 export type EventFlightSourceStatus={id:string;label:string;status:'used'|'available'|'unavailable'|'not-configured';detail?:string}
-export type EventFlightHazardSummary={available:boolean;overall:EventFlightHazardLevel;items:EventFlightHazardItem[];freezingLevelMin:number|null;ceilingMinFt:number|null;visibilityMinM?:number|null;gustMaxKt?:number|null;source:string;sources?:EventFlightSourceStatus[];officialSignalCount?:number;note?:string}
+export type EventFlightHazardSummary={available:boolean;overall:EventFlightHazardLevel;items:EventFlightHazardItem[];freezingLevelMin:number|null;ceilingMinFt:number|null;visibilityMinM?:number|null;gustMaxKt?:number|null;source:string;sources?:EventFlightSourceStatus[];officialSignalCount?:number;officialSignals?:OfficialSignal[];officialEvidenceState?:OfficialEvidenceState;officialCheckedAt?:string;officialReceivedAt?:number;officialValidUntil?:number;previousOfficialSignals?:OfficialSignal[];note?:string}
 
 type OfficialSignal={kind:EventFlightHazardId;label:string;level:Exclude<EventFlightHazardLevel,'none'>;detail:string;source:string;issuer?:string;validFrom?:string;validTo?:string;distanceKm?:number;value?:number;unit?:'kt'|'m'|'ft'}
-type OfficialResponse={signals?:OfficialSignal[];sources?:EventFlightSourceStatus[];error?:string}
+type OfficialEvidenceState='current'|'partial'|'stale'|'unavailable'
+type OfficialResponse={signals?:OfficialSignal[];sources?:EventFlightSourceStatus[];checkedAt?:string;error?:string;evidenceState?:OfficialEvidenceState;receivedAt?:number;validUntil?:number;previousSignals?:OfficialSignal[]}
 type ProfilePoint={pressure:number;height:number|null;temperature:number|null;humidity:number|null;cloud:number|null;windSpeed:number|null;windDirection:number|null}
 
 const cache=new Map<string,{at:number;value:Response}>()
-const officialCache=new Map<string,{at:number;value:OfficialResponse}>()
 const TTL=15*60*1000
 const OFFICIAL_TTL=10*60*1000
+const OFFICIAL_STALE_LIMIT=60*60*1000
 const EVENT_FLIGHT_CACHE_LIMIT=24
 function rememberCache<T>(target:Map<string,{at:number;value:T}>,key:string,value:T,ttl:number){const now=Date.now();target.delete(key);target.set(key,{at:now,value});for(const[item,entry]of target)if(now-entry.at>ttl)target.delete(item);while(target.size>EVENT_FLIGHT_CACHE_LIMIT){const oldest=target.keys().next().value;if(!oldest)break;target.delete(oldest)}}
 function finite(value:unknown):number|null{if(value===null||value===undefined||value==='')return null;const n=Number(value);return Number.isFinite(n)?n:null}
@@ -39,11 +40,35 @@ async function load(lat:number,lon:number,elevation:number,signal?:AbortSignal):
  if(workerBaseCandidates('meteogram').length){try{const value=await fetchWorkerJson<Response>('meteogram',{lat,lon,elevation:Math.round(elevation),model:'best_match'},{purpose:'meteogram',signal,timeoutMs:16000,maxAgeMs:TTL,staleIfErrorMs:3*60*60*1000,cacheKey:`event-flight:v2:${key}`});rememberCache(cache,key,value,TTL);return value}catch(error){if(signal?.aborted)throw error}}
  const response=await guardedOpenMeteoFetch(endpoint(lat,lon,elevation).toString(),{signal},{priority:'background',maxRetries:0}),raw=await response.json().catch(()=>({}));if(!response.ok)throw new Error(raw?.error||raw?.reason||`Flugprofil HTTP ${response.status}`);const value:Response=raw?.data?raw:{data:raw,requestedModel:'best_match',modelLabel:'Best Match',version:VERSION};rememberCache(cache,key,value,TTL);return value
 }
+function unavailableOfficial(detail:string,data?:OfficialResponse,state:OfficialEvidenceState='unavailable',receivedAt?:number):OfficialResponse{
+ const sources=data?.sources?.length?data.sources.map(source=>({...source,status:source.status==='not-configured'?'not-configured' as const:'unavailable' as const,detail:[source.detail,detail].filter(Boolean).join(' · ')})):[{id:'official',label:'Amtliche Flugwetterquellen',status:'unavailable' as const,detail}];
+ return{signals:[],sources,evidenceState:state,checkedAt:data?.checkedAt,receivedAt,previousSignals:state==='stale'?data?.signals:undefined};
+}
 async function loadOfficial(lat:number,lon:number,startEpoch:number,endEpoch:number,signal?:AbortSignal):Promise<OfficialResponse>{
- if(!workerBaseCandidates('meteogram').length)return{signals:[],sources:[{id:'official',label:'Amtliche Flugwetterquellen',status:'not-configured',detail:'Datenquelle derzeit nicht verfügbar'}]}
- const key=`${lat.toFixed(2)}:${lon.toFixed(2)}:${Math.round(startEpoch/3600000)}:${Math.round(endEpoch/3600000)}`,cached=officialCache.get(key)
- if(cached&&Date.now()-cached.at<=OFFICIAL_TTL)return cached.value
- try{const value=await fetchWorkerJson<OfficialResponse>('aviation-hazards',{lat,lon,start:new Date(startEpoch).toISOString(),end:new Date(endEpoch).toISOString()},{purpose:'meteogram',signal,timeoutMs:18000,maxAgeMs:OFFICIAL_TTL,staleIfErrorMs:60*60*1000,cacheKey:`event-aviation-official:${key}`});rememberCache(officialCache,key,value,OFFICIAL_TTL);return value}catch(error){if(signal?.aborted)throw error;return{signals:[],sources:[{id:'official',label:'Amtliche Flugwetterquellen',status:'unavailable',detail:error instanceof Error?error.message:'nicht erreichbar'}]}}
+ if(!workerBaseCandidates('meteogram').length)return{signals:[],sources:[{id:'official',label:'Amtliche Flugwetterquellen',status:'not-configured',detail:'Datenquelle derzeit nicht verfügbar'}],evidenceState:'unavailable'};
+ // Canonical worker-client keys bind the exact coordinates and ISO window.
+ // Do not add a second cache: its new Date.now() would re-age stale payloads.
+ try{
+  const receipt=await fetchWorkerJsonWithEvidence<OfficialResponse>('aviation-hazards',{lat,lon,start:new Date(startEpoch).toISOString(),end:new Date(endEpoch).toISOString()},{purpose:'meteogram',signal,timeoutMs:18000,maxAgeMs:OFFICIAL_TTL,staleIfErrorMs:OFFICIAL_STALE_LIMIT});
+  const now=Date.now(),data=receipt.data,checked=typeof data.checkedAt==='string'?Date.parse(data.checkedAt):Number.NaN,received=receipt.receivedAt;
+  const knownKinds=new Set<EventFlightHazardId>(['thunderstorm','icing','turbulence','cat','ceiling','visibility','wind','mountain-wave','freezing-rain','volcanic-ash','tropical-cyclone','dust-sand','radiological','llws']);
+  // Validate before ANY current or historical rendering, including stale-if-error.
+  if(!Array.isArray(data.sources)||data.sources.some(item=>!item||typeof item.id!=='string'||typeof item.label!=='string'||!['used','available','unavailable','not-configured'].includes(item.status)||(item.detail!==undefined&&typeof item.detail!=='string'))||!Array.isArray(data.signals)||data.signals.some(item=>!item||!knownKinds.has(item.kind)||!['caution','watch'].includes(item.level)||typeof item.source!=='string'||!item.source||typeof item.detail!=='string'||typeof item.label!=='string'||(item.value!==undefined&&(typeof item.value!=='number'||!Number.isFinite(item.value)))||(item.unit!==undefined&&!['kt','m','ft'].includes(item.unit))))return unavailableOfficial('Amtliche Quellen- oder Signalstruktur nicht belastbar');
+  if(!Number.isFinite(checked)||!Number.isFinite(received)||checked>now||received>now)return unavailableOfficial('Originale Aktualitätsangabe nicht belastbar',data,undefined,received);
+  const oldest=Math.min(checked,received),age=now-oldest;
+  if(age>OFFICIAL_STALE_LIMIT)return unavailableOfficial('Amtliche Quellen außerhalb der zulässigen Altersgrenze',data,undefined,received);
+  if(receipt.cache==='stale-if-error'||age>OFFICIAL_TTL)return unavailableOfficial('Veralteter amtlicher Datenstand; erneute Prüfung erforderlich',data,'stale',received);
+  // A configured but out-of-horizon WAFS placeholder is not a successful check.
+  // Keep valid positive signals from current checked sources even if another
+  // applicable source failed, but never turn partial coverage into clearance.
+  const checkedSources=Array.isArray(data.sources)?data.sources.filter(source=>source.status==='used'||(source.status==='available'&&!source.detail)):[];
+  if(!checkedSources.length)return unavailableOfficial('Keine amtliche Quelle aktuell bestätigt',data,undefined,received);
+  const partial=data.sources?.some(source=>source.status==='unavailable')??false;
+  return{...data,evidenceState:partial?'partial':'current',receivedAt:received,validUntil:oldest+OFFICIAL_TTL};
+ }catch(error){if(signal?.aborted)throw error;return unavailableOfficial(error instanceof Error?error.message:'nicht erreichbar')}
+}
+function officialEvidenceFields(official:OfficialResponse){
+ return{officialSignalCount:official.signals?.length??0,officialSignals:official.signals??[],officialEvidenceState:official.evidenceState??'unavailable' as const,officialCheckedAt:official.checkedAt,officialReceivedAt:official.receivedAt,officialValidUntil:official.validUntil,previousOfficialSignals:official.previousSignals};
 }
 function levelRank(level:EventFlightHazardLevel){return level==='caution'?2:level==='watch'?1:0}
 function stronger(a:EventFlightHazardLevel,b:EventFlightHazardLevel){return levelRank(b)>levelRank(a)?b:a}
@@ -52,7 +77,12 @@ export function coherentEventFlightCeiling(ceilingFt:number|null|undefined,visib
 export function normalizeEventFlightHazardSummary(summary:EventFlightHazardSummary|null|undefined):EventFlightHazardSummary|null|undefined{
  if(!summary)return summary;
  const ceiling=coherentEventFlightCeiling(summary.ceilingMinFt,summary.visibilityMinM),suppressed=summary.ceilingMinFt!==null&&summary.ceilingMinFt!==undefined&&ceiling===null;
- const items=suppressed?summary.items.map(item=>item.id==='ceiling'?{...item,level:'none' as const,detail:'nicht belastbar',value:undefined,source:undefined}:item):summary.items;
+ // Only the local diagnostic is subject to local visibility/ceiling coherence.
+ // Explicit official provenance, or a recoverable legacy official-source label,
+ // is independent of the local aggregate and must not be erased by it.
+ const officialCeiling=(item:EventFlightHazardItem)=>item.official===true||Boolean((summary.officialSignalCount??0)>0&&item.source&&summary.sources?.some(source=>source.status==='used'&&source.label===item.source&&source.id!=='model-profile'&&source.id!=='dwd-ruc-ceiling'));
+ const localItems=suppressed?summary.items.map(item=>item.id==='ceiling'&&!officialCeiling(item)?{...item,level:'none' as const,detail:'nicht belastbar',value:undefined,source:undefined}:item):summary.items;
+ const items=suppressed&&summary.officialSignals?.length?mergeOfficial(localItems,summary.officialSignals):localItems;
  return{...summary,ceilingMinFt:ceiling,items,overall:overall(items)};
 }
 function maxNumber(values:(number|null)[]){const nums=values.filter((value):value is number=>value!==null&&Number.isFinite(value));return nums.length?Math.max(...nums):null}
@@ -77,13 +107,13 @@ function aviationVisibility(value:number|null){if(value===null||!Number.isFinite
 function sourceLabels(sources:EventFlightSourceStatus[]){return sources.filter(source=>source.status==='used').map(source=>source.label)}
 function mergeOfficial(items:EventFlightHazardItem[],signals:OfficialSignal[]){
  const byId=new Map(items.map(item=>[item.id,item]))
- for(const signal of signals){const current=byId.get(signal.kind);if(current){const level=stronger(current.level,signal.level),officialWins=levelRank(signal.level)>=levelRank(current.level);byId.set(signal.kind,officialWins?{...current,level,detail:signal.detail,source:signal.source,value:signal.value,unit:signal.unit}:{...current,level})}else byId.set(signal.kind,{id:signal.kind,label:signal.label,level:signal.level,detail:signal.detail,source:signal.source,value:signal.value,unit:signal.unit})}
+ for(const signal of signals){const current=byId.get(signal.kind);if(current){const level=stronger(current.level,signal.level),officialWins=levelRank(signal.level)>=levelRank(current.level);byId.set(signal.kind,officialWins?{...current,level,detail:signal.detail,source:signal.source,value:signal.value,unit:signal.unit,official:true}:{...current,level})}else byId.set(signal.kind,{id:signal.kind,label:signal.label,level:signal.level,detail:signal.detail,source:signal.source,value:signal.value,unit:signal.unit,official:true})}
  const baseOrder:EventFlightHazardId[]=['thunderstorm','icing','turbulence','cat','ceiling','visibility','wind'],specialOrder:EventFlightHazardId[]=['llws','mountain-wave','freezing-rain','volcanic-ash','tropical-cyclone','dust-sand','radiological']
  return[...baseOrder,...specialOrder].map(id=>byId.get(id)).filter((item):item is EventFlightHazardItem=>Boolean(item)).filter(item=>baseOrder.includes(item.id)||item.level!=='none')
 }
 function officialOnlySummary(official:OfficialResponse,note:string):EventFlightHazardSummary{
  const signals=official.signals??[],items=mergeOfficial([],signals),sources=official.sources??[],used=sourceLabels(sources)
- return{available:items.length>0,overall:overall(items),items,freezingLevelMin:null,ceilingMinFt:null,visibilityMinM:null,gustMaxKt:null,source:used.slice(0,4).join(' · ')||'Amtliche Flugwetterquellen',sources,officialSignalCount:signals.length,note:items.length?`${note} Amtliche Hazardprodukte bleiben verfügbar.`:note}
+ return{available:items.length>0,overall:overall(items),items,freezingLevelMin:null,ceilingMinFt:null,visibilityMinM:null,gustMaxKt:null,source:used.slice(0,4).join(' · ')||'Amtliche Flugwetterquellen',sources,...officialEvidenceFields(official),note:items.length?`${note} Amtliche Hazardprodukte bleiben verfügbar.`:note}
 }
 
 export async function loadEventFlightHazards(lat:number,lon:number,elevation:number,startEpoch:number,endEpoch:number,signal?:AbortSignal,country?:string):Promise<EventFlightHazardSummary>{
@@ -95,7 +125,7 @@ export async function loadEventFlightHazards(lat:number,lon:number,elevation:num
   let icing=0,turbulence=0,cat=0
   const ceilings:number[]=[],freezing:number[]=[],visibility:number[]=[],gusts:number[]=[],capes:number[]=[],codes:number[]=[],lifted:number[]=[],cin:number[]=[]
   for(const index of indices){const points=aboveGround(profile(hourly,index),elevation);for(let row=0;row<points.length;row++){icing=Math.max(icing,icingAt(points[row]));const risk=turbulenceAt(points,row);turbulence=Math.max(turbulence,risk.turbulence);cat=Math.max(cat,risk.cat)}const vis=valueAt(hourly,'visibility',index),code=valueAt(hourly,'weather_code',index),lowCloud=valueAt(hourly,'cloud_cover_low',index),ceiling=ceilingFor(points,elevation);if(isDiagnosedCeilingPlausible(ceiling,lowCloud,vis,code))ceilings.push(Number(ceiling));const fz=valueAt(hourly,'freezing_level_height',index);if(fz!==null)freezing.push(fz);if(vis!==null)visibility.push(vis);const gust=valueAt(hourly,'wind_gusts_10m',index);if(gust!==null)gusts.push(gust);const cape=valueAt(hourly,'cape',index);if(cape!==null)capes.push(cape);if(code!==null)codes.push(code);const li=valueAt(hourly,'lifted_index',index);if(li!==null)lifted.push(li);const inhibition=valueAt(hourly,'convective_inhibition',index);if(inhibition!==null)cin.push(inhibition)}
-  const rucCeilingsFt=(fusion?.weatherHours??[]).filter(hour=>Number.isFinite(Number(hour.epoch))&&Number(hour.epoch)>=startEpoch-30*60*1000&&Number(hour.epoch)<=endEpoch+30*60*1000&&Number.isFinite(Number(hour.rucCeilingM))&&Number(hour.rucCeilingM)>=0&&Number(hour.rucCeilingM)<=15240).map(hour=>Number(hour.rucCeilingM)*3.28084),ceilingBasis=rucCeilingsFt.length?rucCeilingsFt:ceilings,ceilingMinFt=minNumber(ceilingBasis),ceilingSource=rucCeilingsFt.length?'DWD ICON-D2-RUC · CEILING':'MID-Druckniveau-Diagnose',visibilityMin=minNumber(visibility),gustMax=maxNumber(gusts),capeMax=maxNumber(capes),liMin=minNumber(lifted),cinMax=maxNumber(cin),thunderStrong=codes.some(code=>[95,96,97,98,99].includes(Math.round(code)))||(capeMax??0)>=1400||((capeMax??0)>=800&&(liMin??0)<=-2&&(cinMax??0)<100),thunderWatch=!thunderStrong&&((capeMax??0)>=500||(liMin??0)<=-1)
+  const rucCeilingsFt=(fusion?.weatherHours??[]).filter(hour=>Number.isFinite(Number(hour.epoch))&&Number(hour.epoch)>=startEpoch-30*60*1000&&Number(hour.epoch)<=endEpoch+30*60*1000&&typeof hour.rucCeilingM==='number'&&Number.isFinite(hour.rucCeilingM)&&hour.rucCeilingM>=0&&hour.rucCeilingM<=15240).map(hour=>Number(hour.rucCeilingM)*3.28084),ceilingBasis=rucCeilingsFt.length?rucCeilingsFt:ceilings,visibilityMin=minNumber(visibility),ceilingMinFt=coherentEventFlightCeiling(minNumber(ceilingBasis),visibilityMin),ceilingSource=rucCeilingsFt.length?'DWD ICON-D2-RUC · CEILING':'MID-Druckniveau-Diagnose',gustMax=maxNumber(gusts),capeMax=maxNumber(capes),liMin=minNumber(lifted),cinMax=maxNumber(cin),thunderStrong=codes.some(code=>[95,96,97,98,99].includes(Math.round(code)))||(capeMax??0)>=1400||((capeMax??0)>=800&&(liMin??0)<=-2&&(cinMax??0)<100),thunderWatch=!thunderStrong&&((capeMax??0)>=500||(liMin??0)<=-1)
   const icingLevel=hazardLevel(icing),turbulenceLevel=hazardLevel(turbulence),catLevel=hazardLevel(cat),ceilingLevel:EventFlightHazardLevel=ceilingMinFt!==null&&ceilingMinFt<1000?'caution':ceilingMinFt!==null&&ceilingMinFt<3000?'watch':'none',visibilityLevel:EventFlightHazardLevel=visibilityMin!==null&&visibilityMin<1500?'caution':visibilityMin!==null&&visibilityMin<5000?'watch':'none',windLevel:EventFlightHazardLevel=(gustMax??0)>=35?'caution':(gustMax??0)>=25?'watch':'none',thunderLevel:EventFlightHazardLevel=thunderStrong?'caution':thunderWatch?'watch':'none'
   const diagnosed:EventFlightHazardItem[]=[
    {id:'thunderstorm',label:'Konvektion / Gewitter',level:thunderLevel,detail:detailLevel(thunderLevel,'kein signifikantes Signal','erhöhtes konvektives Signal','markantes Gewitter-/Konvektionssignal')},
@@ -107,6 +137,6 @@ export async function loadEventFlightHazards(lat:number,lon:number,elevation:num
    {id:'wind',label:'Böen',level:windLevel,detail:gustMax===null?'nicht verfügbar':`bis ${Math.round(gustMax)} kt`,value:gustMax??undefined,unit:'kt'}
   ]
   const officialSignals=official.signals??[],items=mergeOfficial(diagnosed,officialSignals),sources:EventFlightSourceStatus[]=[{id:'model-profile',label:`${response.modelLabel||'Best Match'} / MID-Druckniveau`,status:'used'},{id:'dwd-ruc-ceiling',label:'DWD ICON-D2-RUC · CEILING',status:rucCeilingsFt.length?'used':'unavailable',detail:rucCeilingsFt.length?'Operatives Modell-Ceiling für das Event-Zeitfenster':'für das Event-Zeitfenster nicht verfügbar'},...(official.sources??[])],used=sourceLabels(sources),source=[response.modelLabel||'Best Match',...used.filter(label=>!label.startsWith(response.modelLabel||'Best Match'))].filter(Boolean).slice(0,4).join(' · '),resolvedCeilingMinFt=ceilingMinFt,resolvedVisibilityMinM=visibilityMin,resolvedGustMaxKt=gustMax
-  return normalizeEventFlightHazardSummary({available:true,overall:overall(items),items,freezingLevelMin:minNumber(freezing),ceilingMinFt:resolvedCeilingMinFt,visibilityMinM:resolvedVisibilityMinM,gustMaxKt:resolvedGustMaxKt,source,sources,officialSignalCount:officialSignals.length})!
+  return normalizeEventFlightHazardSummary({available:true,overall:overall(items),items,freezingLevelMin:minNumber(freezing),ceilingMinFt:resolvedCeilingMinFt,visibilityMinM:resolvedVisibilityMinM,gustMaxKt:resolvedGustMaxKt,source,sources,...officialEvidenceFields(official)})!
  }catch(error){if(signal?.aborted)throw error;const official=await loadOfficial(lat,lon,startEpoch,endEpoch,signal);return officialOnlySummary(official,error instanceof Error?`Druckniveau-Diagnose nicht verfügbar: ${error.message}`:'Druckniveau-Diagnose nicht verfügbar.')}
 }
