@@ -6,9 +6,9 @@ MID zeigt Niederschlagsart, Intensität und Tag-/Nachtcharakter appweit über de
 ## Niederschlagsintensität
 - Zentrale Quelle ist `src/precipitation.ts`; `WeatherPictogram` visualisiert nur den dort bestimmten Zustand.
 - Visuelle Stufen: `light`, `moderate`, `heavy`, `very-heavy`.
-- Dauerregen: DWD-orientiert ≤ 0,5 mm/h leicht, > 0,5–4 mm/h mäßig, > 4 mm/h stark.
-- Schnee: DWD-orientiert nach Schneezuwachs ≤ 0,5 cm/h leicht, > 0,5–4 cm/h mäßig, > 4 cm/h stark.
-- Regenschauer: DWD-orientiert auf 10-Minuten-Mengen: <0,4 mm/10 min leicht, 0,7–<2 mm/10 min mäßig, 2–8 mm/10 min stark, >8 mm/10 min sehr stark. Der in der DWD-Mengentabelle nicht eindeutig zugeordnete Bereich 0,4–<0,7 mm/10 min bleibt bei reiner Mengenableitung konservativ leicht; ein expliziter WMO-Code 81/92 hebt mindestens auf mäßig an. Längere Forecast-Akkumulationen dürfen nicht als tatsächlich gemessene 10-Minuten-Rate ausgegeben werden; die normierte Menge ist dort nur eine konservative Untergrenze.
+- Maßgeblich ist die DWD-Tabelle je Niederschlagsart in `precipitationLevels` (01.01.2027): Regen ab 2,5 / 10 / 50 mm/h mäßig / stark / sehr stark.
+- Schnee, Schneeregen und Eiskörner ab 1 / 5 mm/h Wasser mäßig / stark; ohne Wassermenge gilt der Neuschnee mit 0,7 cm je mm.
+- Regen-, Graupel- und Hagelschauer ab 0,5 / 1,7 / 8,3 mm je 10 min, Schnee- und Schneeregenschauer ab 0,2 / 0,9 mm je 10 min. Ein expliziter WMO-Code bleibt Mindeststufe. Längere Forecast-Akkumulationen dürfen nicht als tatsächlich gemessene 10-Minuten-Rate ausgegeben werden; die normierte Menge ist dort nur eine konservative Untergrenze.
 - WMO 82 bleibt `very-heavy`; eine gröbere Stundenmenge darf diesen Code nicht auf `moderate` oder `light` herabsetzen.
 - WMO-/SYNOP-Sammelcodes, die mehrere Intensitäten umfassen, werden ohne belastbare Zusatzinformation nicht künstlich in eine genauere Stufe aufgeteilt.
 

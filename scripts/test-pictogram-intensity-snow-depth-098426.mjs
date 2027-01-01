@@ -30,7 +30,7 @@ assert.ok(pictogram.includes('function graupelRadius')&&pictogram.includes('func
 assert.ok(pictogram.includes('<circle cx={x} cy={y} r={r}/>')&&pictogram.includes('<polygon points={hailStonePoints(x,y,r)}/>'),'Graupel muss rund und Hagel facettiert gerendert werden.');
 assert.ok(pictogram.includes("if(intensity==='very-heavy')return[12,21,30,39,48,58]")&&pictogram.includes("if(intensity==='heavy')return[15,26,37,48,59]"),'Sehr starke und starke Niederschlagsgeometrie müssen unterscheidbar sein.');
 assert.ok(precipitation.includes("const codeFloor=code===82?4"),'Schauerklassifikation muss WMO 82 als Intensitäts-Mindeststufe schützen.');
-assert.ok(precipitation.includes('Untergrenze aus ${minutes} min'),'Längere Schauerakkumulationen dürfen nicht als gemessene 10-min-Intensität ausgegeben werden.');
+assert.ok(precipitation.includes('Untergrenze aus ${Math.round(seconds/60)} min'),'Längere Schauerakkumulationen dürfen nicht als gemessene 10-min-Intensität ausgegeben werden.');
 assert.ok(precipitation.includes("87:'graupelShowers',88:'graupelShowers'")&&precipitation.includes("89:'hailShowers',90:'hailShowers'"));
 assert.ok(precipitation.includes("91:'showers',92:'showers'")&&precipitation.includes("93:'wintryAfterThunder',94:'wintryAfterThunder'"));
 assert.ok(precipitation.includes("[91,92].includes(Math.round(Number(sourceCode)||0))")&&precipitation.includes("[91,92].includes(effectiveCode)?'showers'"),'WMO 91/92 dürfen bei Repräsentanz oder Plausibilitätskorrektur nicht zu Dauerregen verflachen.');
