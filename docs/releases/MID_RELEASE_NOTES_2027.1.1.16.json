@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.16",
+  "date": "2027-01-01",
+  "title": "Wind an kanadischen Flugplätzen",
+  "external": [
+    "An kanadischen Flugplatzstationen, die nur 2- oder 1-Minuten-Mittel melden, wird der Wind jetzt angezeigt."
+  ],
+  "internal": [
+    "SWOB-Wind: Perioden pst10mts, pst2mts und pst1mt in dieser Reihenfolge; Richtung aus derselben Periode.",
+    "Die Mittelungsdauer wird je Periode mit 10, 2 oder 1 Minute ausgewiesen statt pauschal mit 10 Minuten."
+  ],
+  "sourceOfTruth": [
+    "ECCC SWOB-GeoMet: Feldnamen avg_wnd_spd_10m_pst10mts, pst2mts, pst1mt. Fehlende Werte bleiben fehlend."
+  ]
+}
