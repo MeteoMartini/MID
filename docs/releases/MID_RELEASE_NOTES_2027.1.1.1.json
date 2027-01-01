@@ -8,7 +8,7 @@
   ],
   "internal": [
     "tools/ruc/build_flight_area_fields.py: wind_shear und icing behandeln fehlende und vertauschte Schichthöhen als Lücke. Nur eine bekannte Höhe oberhalb der Auswertungsgrenze beendet den Bereich. Befund aus MID-Data #32; neuer Test zuerst rot, danach grün (17/17).",
-    "Build-Werkzeuge aus #1512 übernommen: Vite 8.4.6, @vitejs/plugin-react 6.4.0. Keine Änderung an Kartenleser, Gewichten, Schwellen, Budgets oder Workflows."
+    "Keine Änderung an Kartenleser, Abhängigkeiten, Gewichten, Schwellen, Budgets oder Workflows. #1512 bleibt ein eigenes Paket, weil es den Bündler Rolldown von 1.5 auf 1.6 hebt."
   ],
   "sourceOfTruth": [
     "Promovierte Main=Stable v2026.12.31.3 839902975ef226d7889cb66f56d39ca86fd33d6b / efa8c8791fc64b72fddad02eafa5d1e1bd1b4eab.",
