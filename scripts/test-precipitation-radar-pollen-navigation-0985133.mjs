@@ -99,13 +99,13 @@ const temp=mkdtempSync(join(tmpdir(),'mid-precip-character-')),modulePath=join(t
 try{
  const mod=await import(`${pathToFileURL(modulePath).href}?v=${Date.now()}`);
  const start=Date.UTC(2026,9,1,7,30),end=start+15*60*1000;
- const base={epoch:start,time:'2026-10-01T09:30',precipitationIntervalStartEpoch:start,precipitationIntervalEndEpoch:end,precipitation:.6,rain:.6,showers:0,snowfall:0,probability:98,code:51,temperature:18,dewPoint:17,humidity:97,cloud:100,lowCloud:100,isDay:true};
+ const base={epoch:start,time:'2026-10-01T09:30',precipitationIntervalStartEpoch:start,precipitationIntervalEndEpoch:end,precipitation:.7,rain:.7,showers:0,snowfall:0,probability:98,code:51,temperature:18,dewPoint:17,humidity:97,cloud:100,lowCloud:100,isDay:true};
  const stratiform=mod.precipitationParts(base);
- assert.notEqual(stratiform.type,'drizzle','0,6 mm in 15 min (=2,4 mm/h) darf nicht als Sprühregen fortgeschrieben werden.');
- assert.notEqual(stratiform.intensity,'light','2,4 mm/h darf nicht als leichter Niederschlag klassifiziert werden.');
- const showery=mod.precipitationParts({...base,rain:0,showers:.6,code:51});
+ assert.notEqual(stratiform.type,'drizzle','0,7 mm in 15 min (=2,8 mm/h) darf nicht als Sprühregen fortgeschrieben werden.');
+ assert.notEqual(stratiform.intensity,'light','2,8 mm/h darf nicht als leichter Niederschlag klassifiziert werden.');
+ const showery=mod.precipitationParts({...base,rain:0,showers:.7,code:51});
  assert.equal(showery.type,'showers','Expliziter Schaueranteil muss einen widersprüchlichen schwachen Sprühregen-Code überstimmen.');
- const observedSignal=mod.reconcileForecastPrecipitation({...base,code:81,rain:.6,showers:0,observed:true,intervalSeconds:15*60});
+ const observedSignal=mod.reconcileForecastPrecipitation({...base,code:81,rain:.7,showers:0,observed:true,intervalSeconds:15*60});
  assert.equal(observedSignal.code,81,'Beobachteter Schauercode darf trotz älterem stratiformem Modellanteil nicht zu Regen umklassifiziert werden.');
  const observedParts=mod.precipitationParts({...base,code:observedSignal.code,rain:observedSignal.rain,showers:observedSignal.showers,precipitationPhenomenonObserved:true});
  assert.equal(observedParts.type,'showers','Beobachtete Schauerart muss auch in Piktogramm/Text erhalten bleiben.');

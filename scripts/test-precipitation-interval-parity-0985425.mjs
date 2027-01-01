@@ -9,7 +9,7 @@ try{
  const cockpit=readFileSync('src/ForecastCockpit.tsx','utf8').split('\n').find(line=>line.startsWith('function shortTermPrecipitationParts('));
  await build({stdin:{contents:`import {precipitationParts} from './precipitation';export {precipitationParts,precipitationIntensityDescriptor} from './precipitation';export {precipitationPresentationHours,precipitationPresentationMinutes15,precipitationPresentationProvenance} from './precipitationIntervals';export {detailSkyBarHourCells} from './detailSkyBar';${cockpit};export {shortTermPrecipitationParts};`,resolveDir:resolve('src'),loader:'ts'},bundle:true,platform:'node',format:'esm',outfile:join(dir,'module.mjs'),logLevel:'silent'});
  const m=await import(pathToFileURL(join(dir,'module.mjs'))),epoch=Date.parse('2026-11-04T10:00Z');
- const base={epoch,time:'2026-11-04T10:00',precipitation:.2,rain:.2,showers:0,snowfall:0,probability:80,code:61,temperature:10,cloud:90,isDay:true};
+ const base={epoch,time:'2026-11-04T10:00',precipitation:.8,rain:.8,showers:0,snowfall:0,probability:80,code:61,temperature:10,cloud:90,isDay:true};
  const levels={none:null,light:1,moderate:2,heavy:3,'very-heavy':4};
  for(const [minutes,amount,code,snow] of [[15,.2,61,0],[60,.2,61,0],[180,1.2,61,0],[15,.01,82,0],[60,.01,82,0],[180,.01,82,0],[15,.2,71,.2],[60,.2,68,.1],[15,0,0,0]]){
   const sample={...base,precipitation:amount,rain:snow?0:amount,showers:code===82?amount:0,snowfall:snow,code,temperature:code===71?-3:code===68?0:10,precipitationIntervalStartEpoch:epoch,precipitationIntervalEndEpoch:epoch+minutes*60000};
@@ -28,7 +28,7 @@ try{
   const input=[base,{...base,epoch:epoch+minutes*60000}],before=JSON.stringify(input);
   const shown=(minutes===15?m.precipitationPresentationMinutes15:m.precipitationPresentationHours)(input)[0];
   assert.equal(shown.precipitationIntervalStartEpoch,epoch);assert.equal(shown.precipitationIntervalEndEpoch,epoch+minutes*60000);
-  const trace=m.precipitationPresentationProvenance(shown);assert.equal(trace.sourceEndEpoch,epoch+minutes*60000);assert.equal(trace.inputCode,61);assert.equal(trace.amountMm,.2);
+  const trace=m.precipitationPresentationProvenance(shown);assert.equal(trace.sourceEndEpoch,epoch+minutes*60000);assert.equal(trace.inputCode,61);assert.equal(trace.amountMm,.8);
   assert.equal(m.shortTermPrecipitationParts(shown).intensity,minutes===15?'moderate':'light');
   assert.equal(m.detailSkyBarHourCells([shown])[0].precip.thicknessLevel,minutes===15?2:1);
   assert.equal(JSON.stringify(input),before);

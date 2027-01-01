@@ -26,7 +26,7 @@ assert.equal(intervalSky.drySkyCode({code:61,cloud:null,visibility:10000,humidit
 for(const sky of [shortTermSky,anchorSky,fusionSky])assert.equal(sky.observedSkyCode?sky.observedSkyCode(61,null,null,10000,50,18):sky.localObservedSkyCode(61,null,null,10000,50,18),2,'Ohne Wolkendaten muss die kurzfristige Trockenableitung neutral bleiben.');
 assert.equal(fusionSky.drySkyCode({code:61,cloud:null,isDay:true}),2,'Der zentrale Nowcast-/RUC-Pfad darf fehlende Wolken nicht als 0 % bewerten.');
 const sky=load('src/detailSkyBar.ts',['clamp','clamp01','sunVisualShare','SKYBAR_THICKNESS_STEPS','skybarThickness','skybarThicknessLevel','skybarAboveHalfLevel','cloudBandWidth','sunBandWidth','baseSkyVisual']);
-const precipIntensity=load('src/precipitation.ts',['precipitationIntensityDescriptor']);
+const precipIntensity=load('src/precipitation.ts',['RAIN_RATE_LEVELS','rainRateLevel','precipitationIntensityDescriptor']);
 assert.ok(Number.isNaN(sky.sunVisualShare(null,NaN)));
 assert.equal(sky.cloudBandWidth(NaN),0);
 assert.equal(sky.sunVisualShare(0,0),0);
@@ -42,7 +42,7 @@ const sunnyBase=sky.baseSkyVisual(20,true,.7);assert.ok(sunnyBase);assert.equal(
 assert.equal(sky.baseSkyVisual(20,false,null),null,'Klare Nacht unter 50 % Bewölkung darf weiterhin ohne Grundband bleiben.');
 assert.equal(sky.baseSkyVisual(NaN,true,.4),null,'Bei unbekannter Bewölkung bleibt ein Sonnenscheinanteil <=50 % unterhalb der Skybar-Sichtbarkeitsschwelle.');
 assert.ok(sky.baseSkyVisual(NaN,true,.7),'Bei unbekannter Bewölkung darf ausreichend hohe direkte Sonnenscheindauer das gelbe Fallback-Grundband liefern.');
-assert.deepEqual([.1,.8,5,15].map(amount=>precipIntensity.precipitationIntensityDescriptor('rain',amount,0,3600,61)?.level),[1,2,3,3],'Dauerregen besitzt nur die drei DWD-Intensitätsklassen.');
+assert.deepEqual([2.4,2.5,10,50].map(amount=>precipIntensity.precipitationIntensityDescriptor('rain',amount,0,3600,61)?.level),[1,2,3,4],'Regen folgt dem DWD-Wetterlexikon: ab 2,5 / 10 / 50 mm/h.');
 assert.deepEqual([1,6,18,60].map(amount=>precipIntensity.precipitationIntensityDescriptor('showers',amount,0,3600,80)?.level),[1,2,3,4],'Regenschauer bilden leicht/mäßig/stark/sehr stark über 10-min-Intensität ab; ein expliziter Code 81 würde mindestens mäßig erzwingen.');
 assert.deepEqual([.2,1,5].map(snowfall=>precipIntensity.precipitationIntensityDescriptor('snow',.1,snowfall,3600,71)?.level),[1,2,3],'Schneeintensität muss dem Schneezuwachs folgen.');
 // Legacy temperature-index checks are superseded by test-ensemble-multiparameter-097865.mjs.
