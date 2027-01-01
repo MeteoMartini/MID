@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.11",
+  "date": "2027-01-01",
+  "title": "Eigene Wetterstation: nur frische Messwerte",
+  "external": [
+    "Eigene Netatmo-Station: Veraltete Werte einzelner Module gelten nicht mehr als aktuell, und ein Innenraumsensor wird nicht mehr als Außenwert verwendet.",
+    "Eigene Station: Die Regenmenge ist jetzt die Stundensumme, und jeder Wert behält die Zeit und Quelle seines Messgeräts."
+  ],
+  "internal": [
+    "Übernahme von #1656."
+  ],
+  "sourceOfTruth": [
+    "Netatmo-Werte gelten je Modul höchstens 45 Minuten und nur bei erreichbarem Modul; fehlende Werte bleiben fehlend (docs/meteorology/MID_NETATMO_FIELD_TRUTH_2027_01_01.md)."
+  ]
+}
