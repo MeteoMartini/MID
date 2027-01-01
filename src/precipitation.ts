@@ -190,6 +190,17 @@ function warmSurfaceRejectsPrecipitationPhase(input:Pick<ForecastPrecipitationCo
  if([56,57,66,67].includes(code)&&Number.isFinite(surface)&&surface<=.5)return false;
  return warmSurfaceRejectsFrozenPhase(input)||warmSurfaceRejectsFreezingRain(input,code);
 }
+/** Native ICON-D2-RUC phase with the limits of the sleet rule of the MID maps:
+ * graupel counts as snow unless it prevails in mild air. Worker twin: rucNativePhaseMix. */
+export function nativePhaseMix(rain:number,snow:number,graupel:number,temperature:number){
+ if(![rain,snow,graupel,temperature].every(Number.isFinite)||Math.min(rain,snow,graupel)<0)return undefined;
+ const frozen=snow+graupel,total=rain+frozen;if(total<.05)return undefined;
+ const share=frozen/total;if(share<.1)return undefined;
+ if(graupel>snow&&temperature>3)return undefined;
+ if(share<=.9&&temperature<-2)return undefined;
+ return{frozenShare:share,snow:share>.9};
+}
+
 /** Forecast provider weather codes often prioritize snow and do not emit the
  * mixed WMO family. Infer rain/snow only from independent, mass-balanced liquid
  * and snowfall components, never from total water or temperature alone. */
