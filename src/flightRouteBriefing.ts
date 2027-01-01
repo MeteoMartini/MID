@@ -76,6 +76,12 @@ function epoch(value:string,fallback:number){const parsed=Date.parse(value);retu
 function iso(value:number){return new Date(value).toISOString()}
 function routeSpanEpochs(data:CrossSectionData){const startEpoch=epoch(data.startTime,Date.now()),rawEnd=epoch(data.endTime,startEpoch);return{startEpoch,endEpoch:Math.max(startEpoch,rawEnd)}}
 export function routeFractionEpoch(data:CrossSectionData,fraction:number){const {startEpoch,endEpoch}=routeSpanEpochs(data),safeFraction=Math.max(0,Math.min(1,Number.isFinite(fraction)?fraction:0));return startEpoch+(endEpoch-startEpoch)*safeFraction}
+/** Modellwerte liegen stündlich vor und gehören höchstens 60 Minuten neben die Überflugzeit. Alles andere gilt als fehlend. */
+export function timeBoundRoute(data:CrossSectionData):CrossSectionData{
+ const utc=(value:string)=>Date.parse(/(?:Z|[+-]\d\d:?\d\d)$/.test(value)?value:`${value}Z`);
+ const bound=<T extends CrossPoint|CrossCorridorSample>(sample:T,target:number):T=>Math.abs(utc(String(sample.validTime??''))-target)<=3600000?sample:{...sample,precipitation:null,precipitationProbability:null,visibility:null,weatherCode:null,cape:null,freezingLevel:null,gust:null,levels:[]};
+ return{...data,points:data.points.map(point=>{const target=routeFractionEpoch(data,point.fraction);return{...bound(point,target),...(point.corridorSamples?{corridorSamples:point.corridorSamples.map(sample=>bound(sample,target))}:{})}})};
+}
 export function routeTimeAtFraction(data:CrossSectionData,fraction:number){return iso(routeFractionEpoch(data,fraction))}
 export function hazardTransitionWindow(data:CrossSectionData,run:Pick<HazardRun,'startIndex'|'endIndex'>):HazardTransitionWindow{const first=data.points[run.startIndex],last=data.points[run.endIndex],previous=data.points[run.startIndex-1],next=data.points[run.endIndex+1],firstEpoch=routeFractionEpoch(data,first?.fraction??0),lastEpoch=routeFractionEpoch(data,last?.fraction??0),previousMidFraction=previous?Math.max(0,(previous.fraction+(first?.fraction??0))/2):0,nextMidFraction=next?Math.min(1,((last?.fraction??1)+next.fraction)/2):1;return{entryFrom:iso(run.startIndex===0?routeFractionEpoch(data,0):routeFractionEpoch(data,previousMidFraction)),entryTo:iso(firstEpoch),exitFrom:iso(lastEpoch),exitTo:iso(run.endIndex===data.points.length-1?routeFractionEpoch(data,1):routeFractionEpoch(data,nextMidFraction)),fromRouteStart:run.startIndex===0,toRouteEnd:run.endIndex===data.points.length-1}}
 
