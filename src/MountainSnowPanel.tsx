@@ -7,7 +7,7 @@ import {formatWeatherValue} from './weatherValueFormat';
 import {wind,type WindUnit} from './weather';
 import {mountainDayAccumulation,mountainTimeEpoch,type MountainLevelForecast} from './mountainSports';
 import {mountainResortLinks} from './mountainResortLinks';
-import {loadMountainSnowReport,mountainSnowLatest,mountainSnowOutlook,mountainSnowPast,type MountainConditions,type MountainSnowOutlook,type MountainSnowReport,type MountainSnowStation} from './mountainSnowReport';
+import {currentMountainSnowReport,loadMountainSnowReport,mountainSnowLatest,mountainSnowOutlook,mountainSnowPast,type MountainConditions,type MountainSnowOutlook,type MountainSnowReport,type MountainSnowStation} from './mountainSnowReport';
 
 const H=3600000,DAY=24*H,ROLE={summit:'Berg',middle:'Mitte',valley:'Tal'} as const;
 const depth=(value:number|undefined)=>formatWeatherValue(value,'snowDepth');
@@ -63,7 +63,7 @@ function Conditions({rows,unit}:{rows:{level:MountainLevelForecast;measured:Moun
     const cell=(value:string,isModel:boolean,strong=false)=><td className={isModel?styles.model:undefined}>{strong&&!isModel?<b>{value}</b>:value}</td>,station=(value:{name:string;elevation:number;epoch:number})=>`${value.name}, ${value.elevation} m · ${measuredAt(value.epoch,timezone)}`,same=t&&w&&t.name===w.name&&t.elevation===w.elevation;
     return <tbody key={level.role} data-role={level.role}><tr><th scope="row">{ROLE[level.role]}<small>{Math.round(level.elevation)} m</small></th>
      {cell(label(t?.value??model('temperature_2m')),!t,true)}{cell(speed(w?w.value/1.852:model('wind_speed_10m')),!w,true)}{w?cell(w.gust===undefined?'–':speed(w.gust/1.852),false,true):cell(speed(model('wind_gusts_10m')),true)}{t?cell(t.humidity===undefined?'–':`${Math.round(t.humidity)} %`,false):cell(Number.isFinite(model('relative_humidity_2m'))?`${Math.round(model('relative_humidity_2m'))} %`:'–',true)}</tr>
-     <tr className={styles.source}><td colSpan={5}>{t||w?<><b>Gemessen</b> · {t?station(t):null}{w&&!same?<>{t?' · Wind: ':'Wind: '}{station(w)}</>:null}{!t||!w?` · ${t?'Wind':'Temperatur'} aus Modell`:null}</>:'Modellwerte · keine passende Wetterstation in der Nähe'}</td></tr></tbody>})}
+     <tr className={styles.source}><td colSpan={5}>{t||w?<><b>Gemessen</b> · {t?station(t):null}{w&&!same?<>{t?' · Wind: ':'Wind: '}{station(w)}</>:null}{!t||!w?` · ${t?'Wind':'Temperatur'} aus Modell`:null}</>:'Modellwerte · keine aktuelle Messung in der Nähe'}</td></tr></tbody>})}
   </table>
  </section>;
 }
@@ -75,7 +75,7 @@ export function MountainSnowPanel({levels,unit}:{levels:MountainLevelForecast[];
   loadMountainSnowReport(JSON.parse(key),controller.signal).then(report=>{if(!controller.signal.aborted)setState({key,report})}).catch(()=>{if(!controller.signal.aborted)setState({key,failed:true})});
   return()=>controller.abort();
  },[key,nonce]);
- const report=state.key===key?state.report:undefined,loading=state.key!==key,now=Date.now(),timezone=levels[0]?.weather.timezone||'UTC';
+ const now=Date.now(),slot=Math.floor(now/(5*60000)),report=useMemo(()=>state.key===key&&state.report?currentMountainSnowReport(state.report,Date.now()):undefined,[state,key,slot]),loading=state.key!==key,timezone=levels[0]?.weather.timezone||'UTC';
  const rows=useMemo(()=>levels.map((level,index)=>snowRow(level,report?.levels[index]??null,Date.now())).sort((a,b)=>b.level.elevation-a.level.elevation),[levels,report]);
  const sorted=useMemo(()=>[...levels].sort((a,b)=>b.elevation-a.elevation),[levels]),measured=sorted.map(level=>({level,measured:report?.conditions[levels.indexOf(level)]??{}}));
  if(!levels.length)return null;
@@ -86,7 +86,7 @@ export function MountainSnowPanel({levels,unit}:{levels:MountainLevelForecast[];
    <table className={styles.depth}><thead><tr><th scope="col"><span className="sr-only">Höhenstufe</span></th><th scope="col">−7 T</th><th scope="col">Aktuell</th><th scope="col">+1 T</th><th scope="col">+3 T</th><th scope="col">+7 T</th></tr></thead>
     {rows.map(row=>{const latest=mountainSnowLatest(row.station),change=row.past!==undefined&&row.now!==undefined?Math.round(row.now-row.past):undefined;return <tbody key={row.level.role} data-role={row.level.role}>
      <tr><th scope="row">{ROLE[row.level.role]}<small>{Math.round(row.level.elevation)} m</small></th><td>{depth(row.past)}</td><td className={row.model?`${styles.current} ${styles.model}`:styles.current}>{depth(row.now)}</td>{cell(row,1)}{cell(row,3)}{cell(row,7)}</tr>
-     <tr className={styles.source}><td colSpan={6}>{row.station&&latest?<><b>{row.station.kind==='resort'?'Meldung des Skigebiets':'Gemessen'}</b> · {row.station.name}, {row.station.elevation} m · {measuredAt(latest[0],timezone)}{change!==undefined&&change!==0?<> · <b>{change>0?'+':'−'}{Math.abs(change)} cm in 7 Tagen</b></>:null}</>:loading?'Messstation wird gesucht':'Modellwert · keine passende Messstation in der Nähe'}</td></tr>
+     <tr className={styles.source}><td colSpan={6}>{row.station&&latest?<><b>{row.station.kind==='resort'?'Meldung des Skigebiets':'Gemessen'}</b> · {row.station.name}, {row.station.elevation} m · {measuredAt(latest[0],timezone)}{change!==undefined&&change!==0?<> · <b>{change>0?'+':'−'}{Math.abs(change)} cm in 7 Tagen</b></>:null}</>:loading?'Messstation wird gesucht':'Modellwert · keine aktuelle Messung in der Nähe'}</td></tr>
     </tbody>})}
    </table>
    {state.failed&&!loading&&<p className={styles.notice} role="status">Schneemessungen sind gerade nicht erreichbar. <button type="button" onClick={()=>setNonce(value=>value+1)}>Erneut laden</button></p>}

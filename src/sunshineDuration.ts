@@ -84,10 +84,11 @@ export function reconcileSunshineDuration(input:SunshineDurationConsistencyInput
 
 export function coherentSunshineDurationSeconds(input:SunshineDurationConsistencyInput){return reconcileSunshineDuration(input).valueSeconds}
 
+/** Local stamps carry their date: 00:00 to 00:00 is 24 h in polar day (next date) and 0 h in polar night (same date). */
 export function daylightSecondsFromLocalTimes(sunrise?:string|null,sunset?:string|null,fallbackSeconds=12*SUNSHINE_HOUR_SECONDS){
- const seconds=(value?:string|null)=>{const match=String(value??'').match(/T(\d{2}):(\d{2})(?::(\d{2}))?/);return match?Number(match[1])*3600+Number(match[2])*60+Number(match[3]||0):Number.NaN},rise=seconds(sunrise),set=seconds(sunset);
- if(Number.isFinite(rise)&&Number.isFinite(set)){const duration=set>=rise?set-rise:set+24*SUNSHINE_HOUR_SECONDS-rise;if(duration>0)return Math.min(24*SUNSHINE_HOUR_SECONDS,duration)}
- return Math.max(0,Number(fallbackSeconds)||12*SUNSHINE_HOUR_SECONDS);
+ const seconds=(value?:string|null)=>/^20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(value??''))?Date.parse(String(value).slice(0,19).padEnd(19,':00')+'Z')/1000:Number.NaN,duration=seconds(sunset)-seconds(sunrise),day=24*SUNSHINE_HOUR_SECONDS;
+ if(Number.isFinite(duration)&&Math.abs(duration)<=day)return duration<0?duration+day:duration;
+ return Number.isFinite(fallbackSeconds)?Math.max(0,fallbackSeconds):12*SUNSHINE_HOUR_SECONDS;
 }
 
 /** End-stamped native quarters must tile (hourEnd - 1 h, hourEnd] exactly.
