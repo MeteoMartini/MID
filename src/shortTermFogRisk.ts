@@ -19,7 +19,7 @@ export type ShortTermFogRiskResult={
  label:'hoch'|'erhöht'|'gering'|'kein signifikantes'|'nicht beurteilbar';
  reason:string;
  assessmentComplete:boolean;
- kind:'fog'|'mist'|'haze'|'restricted-visibility'|'fog-risk'|'none';
+ kind:'fog'|'mist'|'haze'|'restricted-visibility'|'fog-risk'|'snow'|'precipitation'|'none';
 };
 
 function clamp(value:number,minimum:number,maximum:number){return Math.min(maximum,Math.max(minimum,value))}
@@ -68,6 +68,8 @@ export function shortTermFogRisk(point:ShortTermFogRiskPoint,latitude?:number):S
  const assessmentComplete=Number.isFinite(visibility)&&saturationComplete;
  const phenomenon=classifyVisibilityPhenomenon({visibility,humidity,temperature,dewPoint,weatherCode:code,presentWeather:specialReportedCode?String(code):undefined,trustPresentWeather:specialReportedCode});
  let score=visibilityScore(phenomenon.kind,visibility),reason=phenomenon.label,kind:ShortTermFogRiskResult['kind']=visibilityPhenomenonIsFog(phenomenon.kind)?'fog':phenomenon.kind==='mist'?'mist':phenomenon.kind==='haze'?'haze':phenomenon.kind==='restricted-visibility'?'restricted-visibility':'none';
+ // Falling snow or rain reduces visibility itself; WMO haze and mist mean dry hours.
+ if(kind==='mist'&&Number(point.precipitation)>=.1)kind=(code>=71&&code<=77)||code===85||code===86?'snow':'precipitation';
  const calm=windKt<=5,veryCalm=windKt<=3,nearSaturated=humidity>=97&&spread<=.8,saturated=humidity>=95&&spread<=1.2,borderline=humidity>=92&&spread<=2;
  let saturationScore=0;
  if(kind==='none'&&saturationComplete){
@@ -83,9 +85,13 @@ export function shortTermFogRisk(point:ShortTermFogRiskPoint,latitude?:number):S
   if(saturationScore>score){score=saturationScore;reason='Nebelrisiko';kind='fog-risk'}
  }
  score=Math.round(clamp(score,0,100));
- if(score<20&&!assessmentComplete)reason='Sichttrübungsrisiko nicht vollständig beurteilbar';
- else if(score<20&&kind==='none')reason='Keine signifikante Sichttrübung';
  return{score,label:score>=60?'hoch':score>=38?'erhöht':score>=20?'gering':assessmentComplete?'kein signifikantes':'nicht beurteilbar',reason,kind,assessmentComplete};
+}
+
+/** Short cause beside the visibility class; silent without a finding. */
+export function shortTermFogNote(risk:ShortTermFogRiskResult|undefined):string{
+ if(!risk||risk.score<20)return'';
+ return{fog:'Nebel',mist:'feuchter Dunst',haze:'trockener Dunst','restricted-visibility':'stark eingeschränkt','fog-risk':`Nebelrisiko ${risk.label}`,snow:'durch Schneefall',precipitation:'durch Niederschlag',none:''}[risk.kind];
 }
 
 type FogSlotPoint=ShortTermFogRiskPoint&{precipitationIntervalStartEpoch?:number;precipitationIntervalEndEpoch?:number};

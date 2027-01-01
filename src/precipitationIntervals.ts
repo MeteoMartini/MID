@@ -1,3 +1,4 @@
+import {finiteVisibilityScalar} from './visibilityPhenomena';
 import {precipitationParts} from './precipitation';
 import type {Hour,MappedMinute15 as Minute15} from './weather';
 
@@ -33,11 +34,11 @@ function inputSourceLabel(sample:Hour|Minute15){if('rucQuarterSourceLabel' in sa
  * Sonnenscheindauer), Niederschlagswahrscheinlichkeit sowie der daraus abgeleitete
  * Niederschlags-Wettercode werden auf den sichtbaren Vorwärtsslot normalisiert.
  */
-function precipitationCode(code:number){return [50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,99].includes(Math.round(Number(code)||0))}
+function precipitationCode(code:number){const value=Math.round(Number(code)||0);return value>=50&&value<=99&&value!==98}
 function drySkyCode(hour:Hour){
  const code=Math.round(Number(hour.code)||0);
  if(code===45||code===48||!precipitationCode(code))return code;
- const visibility=Number(hour.visibility),humidity=Number(hour.humidity),temperature=Number(hour.temperature),cloudValue=hour.cloud,cloudRaw=cloudValue===null||cloudValue===undefined||String(cloudValue).trim()===''?Number.NaN:Number(cloudValue),cloud=Number.isFinite(cloudRaw)?Math.max(0,Math.min(100,cloudRaw)):Number.NaN;
+ const visibility=Number(hour.visibility),humidity=Number(hour.humidity),temperature=Number(hour.temperature),cloudValue=hour.cloud,cloudRaw=finiteVisibilityScalar(cloudValue)??Number.NaN,cloud=Number.isFinite(cloudRaw)?Math.max(0,Math.min(100,cloudRaw)):Number.NaN;
  if(Number.isFinite(visibility)&&visibility<=1000&&Number.isFinite(humidity)&&humidity>=92)return Number.isFinite(temperature)&&temperature<=0?48:45;
  // Fehlende Wolkenbeobachtung ist kein Klarhimmel-Signal. Der neutrale
  // Bewölkungs-Code verhindert, dass ein trockener Intervallschutz die Lage
