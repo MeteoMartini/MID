@@ -10,9 +10,10 @@ describe('current model precipitation is a backward sum over current.interval',(
   expect(currentModelIntervalMinutes(900)).toBe(15);expect(currentModelIntervalMinutes(3600)).toBe(60);
   for(const value of [undefined,null,'',0,-900,NaN,86400])expect(currentModelIntervalMinutes(value)).toBe(60);
  });
- it('turns 0.6 mm in 15 minutes into moderate rain of 2.4 mm/h',()=>{
+ it('turns 0.6 mm in 15 minutes into 2.4 mm/h, just below moderate rain',()=>{
   const minutes=currentModelIntervalMinutes(current.interval),intensity=precipitationIntensityDescriptor('rain',.6,0,minutes*60,61);
-  expect(intensity?.rateMmh).toBeCloseTo(2.4);expect(intensity?.label).toBe('mäßig');
+  expect(intensity?.rateMmh).toBeCloseTo(2.4);expect(intensity?.label).toBe('leicht');
+  expect(precipitationIntensityDescriptor('rain',.65,0,minutes*60,61)?.label).toBe('mäßig');
  });
  it('gives the forecast anchor the same interval',()=>{
   const anchor=forecastLocalAnchorFromCurrent(null,current as never,Date.UTC(2026,11,25,12));

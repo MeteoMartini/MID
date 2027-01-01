@@ -23,7 +23,7 @@ for(const file of ['src/precipitation.ts','src/mountainDisplay.ts']){
 for(const [amount,detail,overview] of [[0,'0 cm','0 cm'],[.2,'<1 cm','<1 cm'],[1.3,'1 cm','1 cm'],[6.5,'7 cm','7 cm'],[NaN,'–','–']]){assert.equal(context.formatWeatherAmount(amount,'snowfall'),detail);assert.equal(context.formatWeatherAmount(amount,'snowfall','overview'),overview)}
 const base={precipitation:1.8,rain:1.8,showers:0,snowfall:0,probability:90,code:67,temperature:4,dewPoint:3.5,humidity:96,cloud:100,lowCloud:100};
 assert.equal(context.precipitationParts(base).type,'rain');
-assert.equal(context.reconcileForecastPrecipitation(base).code,63);
+assert.equal(context.reconcileForecastPrecipitation(base).code,61,'1,8 mm/h sind nach DWD-Wetterlexikon leichter Regen');
 for(const overrides of [{temperature:-1,dewPoint:-1.5},{temperature:1,dewPoint:0},{temperature:4,humidity:25,dewPoint:-10},{surfaceTemperature:-2},{precipitationPhenomenonObserved:true}])assert.equal(context.precipitationParts({...base,...overrides}).type,'freezingRain');
 assert.equal(context.reconcileForecastPrecipitation({...base,observed:true}).code,67);
 assert.equal(context.precipitationParts({...base,temperature:12,surfaceTemperature:-2}).type,'freezingRain');

@@ -34,7 +34,7 @@ const cases=[
  ['Warmer Schneeschauercode bleibt gemäß WMO-Phase Schneeschauer',sample({code:85,temperature:5,precipitation:.9,showers:.9}), 'snowShowers'],
  ['Explizite Schneemenge erhält Schnee auch bei leicht positiver Temperatur',sample({code:73,temperature:4,precipitation:.6,snowfall:.4}), 'snow'],
  ['Sprühregen bleibt bei feuchter tiefer Stratuslage Sprühregen',sample({code:53,temperature:8,dewPoint:7.5,precipitation:.3,rain:.3,humidity:96,cloud:100,lowCloud:92}), 'drizzle'],
- ['Sprühregencode wird ohne Stratussignal als Regen plausibilisiert',sample({code:53,precipitation:.8,rain:.8,humidity:72,cloud:55,lowCloud:18}), 'rain'],
+ ['Sprühregencode wird ohne Stratussignal als Regen plausibilisiert',sample({code:53,precipitation:3,rain:3,humidity:72,cloud:55,lowCloud:18}), 'rain'],
  ['Sprühregencode wird bei kräftiger Niederschlagsrate als Regen plausibilisiert',sample({code:55,precipitation:3.2,rain:3.2,humidity:96,cloud:100,lowCloud:95}), 'rain'],
  ['Regencode bleibt Regen',sample({code:63,precipitation:2.4,rain:2.4,snowfall:.1}), 'rain'],
  ['Gefrierender Regen bleibt gefrierender Regen',sample({code:67,precipitation:1.1,rain:1.1}), 'freezingRain'],
@@ -74,7 +74,7 @@ if(!afterThunderText.weatherLabel.includes('nach Gewitter'))failures.push(`WMO 9
 const plausibleDrizzle=precipitationParts(sample({code:53,temperature:8,dewPoint:7.5,precipitation:.3,rain:.3,humidity:96,cloud:100,lowCloud:92}));
 if(plausibleDrizzle.weatherLabel!=='mäßiger Sprühregen')failures.push(`Plausibler Sprühregen erhält falschen Wettertext: ${plausibleDrizzle.weatherLabel}`);
 if(plausibleDrizzle.displayCode!==53)failures.push(`Plausibler Sprühregen erhält falschen Anzeigecode: ${plausibleDrizzle.displayCode}`);
-const implausibleDrizzle=precipitationParts(sample({code:53,precipitation:.8,rain:.8,humidity:72,cloud:55,lowCloud:18}));
+const implausibleDrizzle=precipitationParts(sample({code:53,precipitation:3,rain:3,humidity:72,cloud:55,lowCloud:18}));
 if(implausibleDrizzle.weatherLabel!=='mäßiger Regen')failures.push(`Unplausibler Sprühregen wird nicht phasen- und intensitätsgerecht zu mäßigem Regen: ${implausibleDrizzle.weatherLabel}`);
 if(implausibleDrizzle.displayCode!==63)failures.push(`Unplausibler Sprühregen erhält nicht den zur finalen Menge passenden Regensymbolcode: ${implausibleDrizzle.displayCode}`);
 
@@ -82,7 +82,7 @@ const implausibleSnowGrainsDry=precipitationParts(sample({code:77,temperature:6,
 if(implausibleSnowGrainsDry.type!=='snow')failures.push(`Unplausibler Schneegrieselcode wechselt fälschlich die feste Phase: ${implausibleSnowGrainsDry.type}`);
 if(![71,73,75].includes(implausibleSnowGrainsDry.displayCode))failures.push(`Unplausibler Schneegrieselcode erhält keinen allgemeinen Schneecode: ${implausibleSnowGrainsDry.displayCode}`);
 const implausibleSnowRain=precipitationParts(sample({code:75,temperature:5,precipitation:1.2,rain:1.2,cloud:90}));
-if(implausibleSnowRain.type!=='snow'||implausibleSnowRain.displayCode!==75)failures.push(`Schneecode muss in der festen Phase bleiben und die sichtbare Intensität aus der finalen Menge ableiten: ${implausibleSnowRain.type}/${implausibleSnowRain.displayCode}`);
+if(implausibleSnowRain.type!=='snow'||implausibleSnowRain.displayCode!==73)failures.push(`Schneecode muss in der festen Phase bleiben und die sichtbare Intensität aus der finalen Menge ableiten: ${implausibleSnowRain.type}/${implausibleSnowRain.displayCode}`);
 const implausibleFreezingDrizzle=precipitationParts(sample({code:57,precipitation:1.2,rain:1.2,humidity:70,cloud:40,lowCloud:10}));
 if(implausibleFreezingDrizzle.type!=='freezingRain'||![66,67].includes(implausibleFreezingDrizzle.displayCode))failures.push(`Gefrierender Sprühregen muss innerhalb der gefrierenden Flüssigphase bleiben: ${implausibleFreezingDrizzle.type}/${implausibleFreezingDrizzle.displayCode}`);
 
@@ -94,16 +94,16 @@ if(showerAlternation.type!=='showers')failures.push(`Sprühregencode bei gleichz
 const highBaseSnowGrains=precipitationParts(sample({code:77,temperature:-3,dewPoint:-11,precipitation:.2,snowfall:.2,humidity:90,cloud:100,lowCloud:85}));
 if(highBaseSnowGrains.type!=='snow')failures.push(`Schneegriesel bei hoher Wolkenbasis wird nicht innerhalb der festen Phase zu Schnee verallgemeinert: ${highBaseSnowGrains.type}`);
 
-const fallbackRain=precipitationParts(sample({code:3,precipitation:.8,rain:.8,probability:80}));
+const fallbackRain=precipitationParts(sample({code:3,precipitation:3,rain:3,probability:80}));
 if(fallbackRain.displayCode!==63)failures.push(`Fallback-Regen erhält nicht den zur finalen Menge passenden mäßigen Regensymbolcode: ${fallbackRain.displayCode}`);
 const fallbackSnow=precipitationParts(sample({code:3,precipitation:.8,snowfall:1.2,probability:80}));
 if(![71,73,75].includes(fallbackSnow.displayCode))failures.push(`Fallback-Schnee erhält keinen Schneesymbolcode: ${fallbackSnow.displayCode}`);
 const amountCalibratedRain=precipitationParts(sample({code:61,precipitation:12,rain:12,probability:90}));
 if(amountCalibratedRain.displayCode!==65)failures.push(`Finale starke Regenmenge wird im Piktogramm nicht als starke Intensität dargestellt: ${amountCalibratedRain.displayCode}`);
-const conservativeGapShower=precipitationParts(sample({code:80,precipitation:3.2,showers:3.2,probability:80}));
-if(conservativeGapShower.displayCode!==80||conservativeGapShower.intensity!=='light')failures.push(`DWD-Lücke 0,4–<0,7 mm/10 min muss ohne expliziten Intensitätscode konservativ leicht bleiben: ${conservativeGapShower.displayCode}/${conservativeGapShower.intensity}`);
+const conservativeGapShower=precipitationParts(sample({code:80,precipitation:2.4,showers:2.4,probability:80}));
+if(conservativeGapShower.displayCode!==80||conservativeGapShower.intensity!=='light')failures.push(`Schauer unter 0,5 mm/10 min muss leicht bleiben: ${conservativeGapShower.displayCode}/${conservativeGapShower.intensity}`);
 const amountCalibratedShower=precipitationParts(sample({code:80,precipitation:6,showers:6,probability:80}));
-if(amountCalibratedShower.displayCode!==81||amountCalibratedShower.intensity!=='moderate')failures.push(`Quantitativ mäßiger Schauer ab 0,7 mm/10 min wird nicht als mäßig dargestellt: ${amountCalibratedShower.displayCode}/${amountCalibratedShower.intensity}`);
+if(amountCalibratedShower.displayCode!==81||amountCalibratedShower.intensity!=='moderate')failures.push(`Quantitativ mäßiger Schauer ab 0,5 mm/10 min wird nicht als mäßig dargestellt: ${amountCalibratedShower.displayCode}/${amountCalibratedShower.intensity}`);
 const strongShower=precipitationParts(sample({code:81,precipitation:18,showers:18,probability:95}));
 if(strongShower.displayCode!==81||strongShower.intensity!=='heavy')failures.push(`Starker Regenschauer muss trotz zusammengefasstem WMO-Code 81 geometrisch stark bleiben: ${strongShower.displayCode}/${strongShower.intensity}`);
 const veryStrongShower=precipitationParts(sample({code:82,precipitation:60,showers:60,probability:95}));
@@ -124,12 +124,12 @@ const amountCalibratedSleet=precipitationParts(sample({code:68,precipitation:3.2
 if(amountCalibratedSleet.displayCode!==69)failures.push(`Finale stärkere Schneeregenmenge wird im Piktogramm nicht intensiver dargestellt: ${amountCalibratedSleet.displayCode}`);
 const amountCalibratedThunder=precipitationParts(sample({code:95,precipitation:12,showers:12,probability:90}));
 if(![97,99].includes(amountCalibratedThunder.displayCode))failures.push(`Starker Gewitterniederschlag erhält keine starke geometrische Intensitätsstufe: ${amountCalibratedThunder.displayCode}`);
-const quarterRain=precipitationParts(sample({code:61,precipitation:.2,rain:.2,probability:80,precipitationIntervalStartEpoch:0,precipitationIntervalEndEpoch:15*60000}));
+const quarterRain=precipitationParts(sample({code:61,precipitation:.8,rain:.8,probability:80,precipitationIntervalStartEpoch:0,precipitationIntervalEndEpoch:15*60000}));
 if(quarterRain.displayCode!==63||quarterRain.weatherLabel!=='mäßiger Regen')failures.push(`15-min-Regen wird nicht auf die tatsächliche Intervallintensität normiert: ${quarterRain.displayCode}/${quarterRain.weatherLabel}`);
-const quarterGapShower=precipitationParts(sample({code:80,precipitation:.8,showers:.8,probability:80,precipitationIntervalStartEpoch:0,precipitationIntervalEndEpoch:15*60000}));
-if(quarterGapShower.displayCode!==80)failures.push(`15-min-Schauer im DWD-Zwischenbereich muss konservativ leicht bleiben: ${quarterGapShower.displayCode}`);
+const quarterGapShower=precipitationParts(sample({code:80,precipitation:.6,showers:.6,probability:80,precipitationIntervalStartEpoch:0,precipitationIntervalEndEpoch:15*60000}));
+if(quarterGapShower.displayCode!==80)failures.push(`15-min-Schauer unter 0,5 mm/10 min muss leicht bleiben: ${quarterGapShower.displayCode}`);
 const quarterShower=precipitationParts(sample({code:80,precipitation:1.2,showers:1.2,probability:80,precipitationIntervalStartEpoch:0,precipitationIntervalEndEpoch:15*60000}));
-if(quarterShower.displayCode!==81||quarterShower.intensity!=='moderate')failures.push(`15-min-Schauer >=0,7 mm/10 min wird nicht intervallgerecht auf mäßig normiert: ${quarterShower.displayCode}/${quarterShower.intensity}`);
+if(quarterShower.displayCode!==81||quarterShower.intensity!=='moderate')failures.push(`15-min-Schauer >=0,5 mm/10 min wird nicht intervallgerecht auf mäßig normiert: ${quarterShower.displayCode}/${quarterShower.intensity}`);
 const legend=presentPrecipTypes(cases.slice(0,5).map(([,input])=>precipitationParts(input)));
 for(const expected of ['snow','snowShowers','sleet','sleetShowers'])if(!legend.includes(expected))failures.push(`Legende enthält ${expected} nicht`);
 if(legend.filter(type=>type==='sleet').length!==1)failures.push('Legende enthält Schneeregen mehrfach');

@@ -14,7 +14,7 @@ try{
  const sample=(epoch,duration,fields={})=>({
   epoch,precipitationIntervalStartEpoch:epoch,precipitationIntervalEndEpoch:epoch+duration,
   isDay:true,cloud:null,sunshineDuration:duration*.75/1000,
-  precipitation:1.25,rain:1.25,showers:0,snowfall:0,code:61,probability:100,...fields
+  precipitation:2.5,rain:2.5,showers:0,snowfall:0,code:61,probability:100,...fields
  });
  const weather=segments=>segments.filter(s=>s.layer==='base');
  const precip=segments=>segments.filter(s=>s.layer==='precip');
