@@ -1,0 +1,4 @@
+.source.dwd-precipitation-type-note{display:grid;gap:6px}
+.dwd-precipitation-type-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:600}
+.dwd-precipitation-type-legend span{display:inline-flex;align-items:center;gap:6px}
+.dwd-precipitation-type-legend i{flex:none;width:30px;height:20px;border:1px solid #526575;border-radius:4px;background-color:#57b1f2;background-position:center}
