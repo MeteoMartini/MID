@@ -39,13 +39,12 @@ import {compactPrecipitationAmount} from './forecastAmountFormat';
 import {mapScaleTicks,type MapColorMode} from './modelMapColorScale';
 import {groupedUnifiedParameters,availableUnifiedParameters,nearestUnifiedFrame,missingTermAt,nearestUnifiedTime,readUnifiedMapSettings,UNIFIED_MAP_PARAMETERS,UNIFIED_MAP_SETTINGS_KEY,unifiedModelForParameter,unifiedSources,type UnifiedMapSettings} from './unifiedMapCatalog';
 import {writeDurableStorageValue} from './storageSafety';
-import type {WeatherMapFavoriteLocation} from './PrecipitationTotalsMap';
+import type {WeatherMapFavoriteLocation} from './mapWorkspaceState';
 import type {RadarNowcast,ThunderstormNowcast,WindUnit} from './weather';
 import {unifiedWmsChoices,unifiedWmsProduct} from './unifiedWmsCatalog';
 import {beyondNewestRun,laterRunCatalog,longerRunNote,synopticMapTerms} from './synopticContinuation';
 import {loadWeatherMapMetadata,loadWeatherMapCatalog,weatherMapAvailableTimes,weatherMapFrameReady,weatherMapRunAt,weatherMapWmsProxy,loadWeatherMapPoint,type WeatherMapMetadata,type WeatherMapCatalog,type WeatherMapModelId} from './WeatherMapsData';
 import './UnifiedWeatherMap.css';
-import './weatherMapsTotals.css';
 
 type Props={lat:number;lon:number;timezone:string;locationName:string;analysis:RadarNowcast|null;thunder:ThunderstormNowcast|null;isDay:boolean;actualLocation:boolean;focusMode:boolean;favorites:WeatherMapFavoriteLocation[];unit?:WindUnit;requestedProductId?:string;observationRequest?:{lat:number;lon:number;time?:number;id:number;bounds:SurroundingsBounds}};
 const timeLabel=(time:string,timezone:string)=>new Intl.DateTimeFormat('de-DE',{timeZone:timezone,weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(new Date(time));

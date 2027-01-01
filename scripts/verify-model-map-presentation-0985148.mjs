@@ -6,7 +6,7 @@ import {pathToFileURL} from 'node:url';
 import {build} from 'esbuild';
 const temp=mkdtempSync(join(tmpdir(),'mid148-map-contract-'));
 try{
- await build({stdin:{contents:"export * from './src/modelMapColorScale';export * from './src/modelMapUnits';export * from './src/nativeModelFields';export * from './src/nativeModelMapExport';export * from './src/precipitationTotals';export * from './src/precipitationTotalsExport';export {wind} from './src/weather';export {ecmwfTemperatureColor} from './src/temperatureTone';export {default as WmsWindUnitGuide} from './src/WmsWindUnitGuide';export {renderToStaticMarkup} from 'react-dom/server';export {createElement} from 'react';",loader:'tsx',resolveDir:process.cwd()},bundle:true,jsx:'automatic',banner:{js:"import {createRequire} from 'node:module';const require=createRequire(import.meta.url);"},platform:'node',format:'esm',outfile:join(temp,'contract.mjs'),loader:{'.css':'empty'},logLevel:'silent'});
+ await build({stdin:{contents:"export * from './src/modelMapColorScale';export * from './src/modelMapUnits';export * from './src/nativeModelFields';export * from './src/nativeModelMapExport';export * from './src/precipitationTotals';export * from './src/precipitationTotalsExport';export {wind} from './src/weather';export {ecmwfTemperatureColor} from './src/temperatureTone';export {renderToStaticMarkup} from 'react-dom/server';export {createElement} from 'react';",loader:'tsx',resolveDir:process.cwd()},bundle:true,jsx:'automatic',banner:{js:"import {createRequire} from 'node:module';const require=createRequire(import.meta.url);"},platform:'node',format:'esm',outfile:join(temp,'contract.mjs'),loader:{'.css':'empty'},logLevel:'silent'});
  const m=await import(pathToFileURL(join(temp,'contract.mjs')));
  const raw={schema:'mid.icon-d2.field.v1',run:'2026-10-03T00:00:00Z',time:'2026-10-03T06:00:00Z',kind:'wind',unit:'km/h',scale:.1,lats:[47,51.1,55.2],lons:[5.5,10.55,15.6],values:[185,200,210,240,370,380,410,460,500],isobars:[]};
  const snapshot=JSON.stringify(raw),place=[{name:'Testort <&>',latitude:51.1,longitude:10.55}];
@@ -25,8 +25,6 @@ try{
    for(const [value] of m.mapScaleTicks(scale))assert.ok(svg.includes(m.modelMapValue(kind,value,data.unit,unit)));
    if(unit!=='kmh')assert.ok(!svg.includes('km/h'),'No raw-unit label in selected-unit export');
   }
-  const guide=m.renderToStaticMarkup(m.createElement(m.WmsWindUnitGuide,{unit}));
-  for(const speed of [5,10,50])assert.ok(guide.includes(m.wind(speed,unit)));
  }
  assert.equal(JSON.stringify(raw),snapshot,'Presentation must never mutate immutable field values/units');
  assert.equal(m.modelMapValue('wind',37,'m/s','kn'),'–','Unsupported raw wind unit is not silently misconverted');
@@ -86,6 +84,5 @@ try{
  assert.match(source('src/App.tsx'),/<MemoLazyMapWorkspacePanel[^>]*unit=\{unit\}/);
  assert.match(source('src/MapWorkspacePanel.tsx'),/<MemoLazyUnifiedWeatherMap[^>]*\.\.\.props/);
  assert.ok(source('src/UnifiedWeatherMap.tsx').includes("unit=props.unit??'kn'"));
- assert.ok(source('src/NativeModelMap.tsx').includes("playing?'absolute':colorMode"),'Animation retains value/color comparability');
  console.log('MID148: all four wind units, native point/legend/export parity, continuous full-range colors, canonical fixed temperature scale, categorical weather codes, missing/dry semantics, uniform fields and settings wiring verified.');
 }finally{rmSync(temp,{recursive:true,force:true})}

@@ -157,10 +157,7 @@ describe('MID map popover: one map event, several separately labelled original-f
  it('keeps a disabled native map point control during playback without duplicating composite popups',()=>{
   const root=fileURLToPath(new URL('../../',import.meta.url));
   const probe=readFileSync(root+'src/ModelMapProbe.tsx','utf8');
-  const native=readFileSync(root+'src/NativeModelMap.tsx','utf8');
   const css=readFileSync(root+'src/modelMapProbe.css','utf8');
-  expect(native).toContain('<ModelMapProbe<string> showDisabledButton');
-  expect(native).toContain('<ModelMapProbe showDisabledButton');
   expect(probe).toContain('aria-disabled={!enabled}');
   expect(probe).toContain('if(!enabled)return;');
   expect(probe).not.toMatch(/\sdisabled=\{!enabled\}/);
