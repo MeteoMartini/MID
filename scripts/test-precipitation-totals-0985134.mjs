@@ -41,6 +41,10 @@ for(const observed of [false,true]){
  f.peak={value:17.4,latitude:50.1,longitude:9.9};assert.equal(totalsMaximum(validateTotals(d).frames[0]),17.4,'original 1-km peak');
  for(const peak of [null,{},{...f.peak,value:11},{...f.peak,value:NaN},{...f.peak,value:'17'},{...f.peak,latitude:60},{...f.peak,longitude:null}]){f.peak=peak;assert.throws(()=>validateTotals(d),/Höchstwert/)}
 }
+{
+ const d=totalsAdmissionFixture(true),end=Date.now()-4*3600000,f=d.frames[0];d.run=new Date(end).toISOString();f.validTo=d.run;f.validFrom=new Date(end-f.hours*3600000).toISOString();
+ assert.throws(()=>validateTotals(d),new RegExp(`Messstand ${d.run.slice(11,16)} UTC ist älter als 3 Stunden`),'stale observation names its time');
+}
 const allMissing=totalsAdmissionFixture(true);allMissing.frames[0].values.fill(-1);allMissing.frames[0].maximum=0;assert.throws(()=>validateTotals(allMissing));
 for(const kind of ['observed','forecast',null,false]){
  const d=totalsAdmissionFixture();d.kind=kind;assert.throws(()=>validateTotals(d));
