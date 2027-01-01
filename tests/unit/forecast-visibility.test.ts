@@ -3,7 +3,7 @@ import {classifyVisibilityPhenomenon,forecastVisibility} from '../../src/visibil
 import {formatForecastVisibility} from '../../src/weatherValueFormat';
 import {shortTermFogNote,shortTermFogRisk} from '../../src/shortTermFogRisk';
 import {applyForecastFusionHours,applyHyperlocalForecastHours,finalizeForecastHours} from '../../src/forecastFusion';
-import {currentModelVisibility} from '../../src/forecastLocalAnchor';
+import {forecastLocalAnchorFromCurrent} from '../../src/forecastLocalAnchor';
 import {mapHours,type Hour,type Weather} from '../../src/weather';
 
 const v=(humidity:number,precipitation=0,snowfall=0,provider:unknown=24140)=>forecastVisibility({humidity,precipitation,snowfall,provider});
@@ -55,7 +55,7 @@ describe('Sichtweite, Wetterzustand und Messung passen zusammen',()=>{
 });
 describe('Hinweis neben der Sichtweite',()=>{
  const point={code:3,visibility:30000,temperature:1,dewPoint:-4,humidity:70,wind:8,cloud:50,lowCloud:20,isDay:true,epoch:base,precipitation:0};
- const note=(extra:object)=>shortTermFogNote(shortTermFogRisk({...point,...extra}));
+ const note=(extra:object)=>shortTermFogNote(shortTermFogRisk({...point,...extra}),{...point,...extra});
  it('schweigt ohne Befund und nennt sonst nur die Ursache',()=>{
   expect(note({})).toBe('');
   expect(note({visibility:3000,humidity:96,dewPoint:.5})).toBe('feuchter Dunst');
@@ -69,9 +69,14 @@ describe('Hinweis neben der Sichtweite',()=>{
 describe('Aktuelle Sichtweite ohne Messung',()=>{
  const current={interval:900,relative_humidity_2m:70,temperature_2m:3,dew_point_2m:-2,precipitation:0,snowfall:0,visibility:300} as never;
  it('folgt Feuchte und Niederschlagsrate statt der Anbietersicht',()=>{
-  expect(currentModelVisibility(current)).toBeGreaterThan(20000);
-  expect(currentModelVisibility(current,{humidity:100})).toBeLessThan(1000);
-  expect(currentModelVisibility({...(current as object),relative_humidity_2m:93,temperature_2m:0,precipitation:.25,snowfall:.175} as never)).toBeCloseTo(v(93,1,.7),5);
+  const at=(extra:object)=>forecastLocalAnchorFromCurrent(null,{...(current as object),...extra} as never).visibility;
+  expect(at({})).toBeGreaterThan(20000);expect(at({relative_humidity_2m:100})).toBeLessThan(1000);
+  expect(at({relative_humidity_2m:93,temperature_2m:0,precipitation:.25,snowfall:.175})).toBeCloseTo(v(93,1,.7),5);
+ });
+ it('folgt ohne Sichtmessung der gemessenen Feuchte',()=>{
+  const hours=mapHours(weather()),anchor={active:true,sourceLabel:'Test',observed:{humidity:true},humidity:98} as never;
+  const local=applyHyperlocalForecastHours(hours,anchor,base);
+  expect(hours[0].visibility).toBeGreaterThan(20000);expect(local[0].visibility).toBeLessThan(10000);
  });
  it('hält einen Nebelcode des Modells in gesättigter Luft fest und verwirft ihn in trockener',()=>{
   const at=(humidity:number)=>mapHours(weather({visibility:Array(6).fill(5000),weather_code:Array(6).fill(45),relative_humidity_2m:Array(6).fill(humidity)}))[0];
