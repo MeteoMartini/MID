@@ -11,6 +11,7 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {INSTALLER_BUILD_STEPS} from './installer-build-reuse.mjs';
 import {SOURCE_JOBS} from './attested-reuse-policy.mjs';
+import {REGRESSION_HEAVY_SHARDS} from '../../scripts/regression-shards.mjs';
 import {verifyInstallerSigningChronology,installerReadApi,installerReadFailure,installerPhase,incompleteInstallerInventory} from './installer-reuse-native.mjs';
 const tool=fileURLToPath(new URL('./installer-reuse-native.mjs',import.meta.url));
 const hash=b=>createHash('sha256').update(b).digest('hex'),canonical=v=>JSON.stringify(v,null,2)+'\n';
@@ -55,7 +56,9 @@ const t=JSON.parse(readFileSync('MID_RELEASE_TARGET.json'));
 for(const name of ['package.json','package-lock.json','MID_IOS_STATUS.json']){const p=JSON.parse(readFileSync(name));if(name==='MID_IOS_STATUS.json'){p.releaseVersion=t.toVersion;p.updatedAt='2026-12-05T00:01:00.000Z';}else{p.version=t.toVersion;if(p.packages)p.packages[''].version=t.toVersion;}writeFileSync(name,JSON.stringify(p,null,2)+'\\n');}unlinkSync('MID_RELEASE_TARGET.json');`);
  // Supply the production projection's mandatory inventory, only in the Git-tree fixture.
  if(native){
-  await write('MID_BASELINE.json',{releaseVersion:from});
+  const names=Object.values(REGRESSION_HEAVY_SHARDS).flat(),listed=names.map(name=>'scripts/'+name);
+  await mkdir(path.join(root,'scripts'));for(const name of names)await write('scripts/'+name,'// '+name+'\n');
+  await write('MID_BASELINE.json',{releaseVersion:from,requiredRegressionTests:listed,regressionTests:listed});
   await write('MID_SOURCE_OF_TRUTH.md','# Synthetic MID source fixture\n');
   for(const name of ['src','worker','public','ios']){await mkdir(path.join(root,name));await write(name+'/fixture.txt',name+' fixture\n');}
  }
@@ -220,22 +223,37 @@ test('phase diagnostics preserve integrity failure and never expose subprocess o
  await assert.rejects(installerPhase('PAYLOAD_ACTIVATION',()=>{throw Error('MID_INSTALLER_REUSE_PAYLOAD_ARCHIVE_DIGEST');}),{message:'MID_INSTALLER_REUSE_PAYLOAD_ARCHIVE_DIGEST'});
 });
 
- test('signed Source-gate evidence is credited only after the consumer observes the same gate again',async()=>{
- const repo={id:1305110795,full_name:'MeteoMartini/MID'},at=new Date().toISOString(),names=[...SOURCE_JOBS,'Agent-Quellstand vollständig prüfen'];
- const f=await fixture(true,id=>({
-  'actions/runs/600/attempts/1':{id:600,run_attempt:1,head_sha:id.headSha,workflow_id:358449552,path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',repository:repo,head_repository:repo,status:'completed',conclusion:'success',updated_at:at},
-  'actions/runs/600/attempts/1/jobs?per_page=100':{total_count:names.length,jobs:names.map((name,i)=>({id:900+i,name,run_id:600,run_attempt:1,head_sha:id.headSha,status:'completed',conclusion:'success'}))},
+ test('signed Source-gate evidence is credited only with the same build input, gate and executed tests',async()=>{
+ const repo={id:1305110795,full_name:'MeteoMartini/MID'},at=new Date().toISOString(),names=[...SOURCE_JOBS,'Agent-Quellstand vollständig prüfen'],merge='9'.repeat(40),test='test-mountain-visual-acceptance-18213.mjs',shard='heavy-mountain-visual';
+ assert.deepEqual(REGRESSION_HEAVY_SHARDS[shard],[test]);
+ const attempt='actions/runs/600/attempts/1',workflow='MID-Agent-Quellstand prüfen',step=name=>name.startsWith('Core-')?'Disjunkten Core-Regressionsteil vollständig ausführen':'Isolierten Heavy-Regression-Shard vollständig ausführen';
+ let identity;
+ const f=await fixture(true,id=>{identity=id;return {
+  [attempt]:{id:600,run_attempt:1,name:workflow,head_sha:id.headSha,workflow_id:358449552,path:'.github/workflows/chatgpt-pr-gate.yml',event:'pull_request',repository:repo,head_repository:repo,status:'completed',conclusion:'success',updated_at:at},
+  [attempt+'/jobs?per_page=100']:{total_count:names.length,jobs:names.map((name,i)=>({id:900+i,name,run_id:600,run_attempt:1,head_sha:id.headSha,workflow_name:workflow,runner_group_name:'GitHub Actions',labels:['ubuntu-24.04'],status:'completed',conclusion:'success',steps:[{name:step(name),status:'completed',conclusion:'success'}]}))},
   ['git/commits/'+id.headSha]:{sha:id.headSha,tree:{sha:id.mergeTreeSha}},
-  ['compare/'+id.baseSha+'...'+id.headSha]:{status:'ahead',behind_by:0,base_commit:{sha:id.baseSha},merge_base_commit:{sha:id.baseSha},files:[{filename:'src/App.tsx',status:'modified'}]}}));
+  ['git/commits/'+merge]:{sha:merge,tree:{sha:id.mergeTreeSha},parents:[{sha:id.baseSha},{sha:id.headSha}]},
+  ['compare/'+id.baseSha+'...'+id.headSha]:{status:'ahead',behind_by:0,base_commit:{sha:id.baseSha},merge_base_commit:{sha:id.baseSha},files:[{filename:'src/App.tsx',status:'modified'}]}};});
  try{
-  assert.equal(f.subject.testResultsReused,true);assert.equal(f.subject.sourceGate.runId,600);
-  const receipt=async c=>JSON.parse(await readFile(path.join(c.temp,'mid-installer-consumer-core-1-700-1/receipt.json')));
-  const file=c=>path.join(c.temp,'env');
-  const c=await f.consumer();c.env.GITHUB_ENV=file(c);c.run();
-  assert.equal(await readFile(file(c),'utf8'),'MID_SOURCE_GATE_CREDIT=600/1\n');assert.equal((await receipt(c)).testResultsReused,true);
-  f.api['actions/runs/600/attempts/1/jobs?per_page=100'].jobs[2].conclusion='failure';await writeFile(f.apiFile,canonical(f.api));
-  const changed=await f.consumer();changed.env.GITHUB_ENV=file(changed);changed.run();
-  await assert.rejects(readFile(file(changed)));assert.equal((await receipt(changed)).testResultsReused,false);
+  const record=async exitCode=>{
+   const report={schema:1,eventSha:merge,shard,mapGroup:'',tests:1,failures:0,elapsedMs:2,timings:[{name:test,ms:1}],executionObservation:{schema:'mid.regression-execution-observation.v1',state:'EXECUTION_OBSERVED',signatureVerified:false,reuseAuthorized:false,releaseAuthorized:false,phase:'source',runId:600,attempt:1,eventSha:merge,workflowSha:merge,jobKey:'heavy_regressions',shard,mapGroup:'',checkoutSha:merge,executionPlanSha256:hash(JSON.stringify({shard,mapGroup:'',parallel:[test],serial:[]})),results:[{name:test,sha256:hash('// '+test+'\n'),exitCode}]}};
+   const zip=execFileSync('python3',['-c','import io,sys,zipfile\no=io.BytesIO()\nwith zipfile.ZipFile(o,"w") as z:z.writestr("mid-regression-abc123/timings.json",sys.stdin.buffer.read())\nsys.stdout.buffer.write(o.getvalue())'],{input:canonical(report)});
+   await writeFile(path.join(f.artifactDir,'990.zip'),zip);
+   f.api['actions/runs/600/artifacts?per_page=100']={total_count:1,artifacts:[{id:990,name:'mid-timings-2-600-1',expired:false,size_in_bytes:zip.length,digest:'sha256:'+hash(zip),workflow_run:{id:600,repository_id:repo.id,head_repository_id:repo.id,head_sha:identity.headSha}}]};
+   await writeFile(f.apiFile,canonical(f.api));
+  };
+  await record(0);assert.equal(f.subject.testResultsReused,true);assert.equal(f.subject.sourceGate.runId,600);
+  const consume=async(extra={})=>{
+   const c=await f.consumer({GITHUB_JOB:'verify_heavy',MID_REGRESSION_SHARD:shard,ImageOS:'ubuntu24',...extra}),env=path.join(c.temp,'env');c.env.GITHUB_ENV=env;c.run();
+   return {receipt:JSON.parse(await readFile(path.join(c.temp,'mid-installer-consumer-mountain-visual-700-1/receipt.json'))),credit:await readFile(env,'utf8').catch(()=>null)};
+  };
+  const ok=await consume();assert.equal(ok.credit,'MID_SOURCE_GATE_CREDIT=600/1\n');assert.equal(ok.receipt.testResultsReused,true);assert.equal(ok.receipt.sourceExecution.testCount,1);
+  const refused=async(why,extra)=>{const r=await consume(extra);assert.equal(r.credit,null,why);assert.equal(r.receipt.testResultsReused,false,why);assert.equal(Object.hasOwn(r.receipt,'sourceExecution'),false,why);return r;};
+  // A different build input keeps the complete build AND every regression.
+  assert.equal((await refused('input difference',{ImageVersion:'different-image'})).receipt.state,'VERIFIED_INPUT_DIFFERENCE_REQUIRES_FULL_BUILD');
+  await record(1);await refused('failed execution');
+  delete f.api['actions/runs/600/artifacts?per_page=100'];await writeFile(f.apiFile,canonical(f.api));await refused('missing execution record');
+  await record(0);f.api[attempt+'/jobs?per_page=100'].jobs[2].conclusion='failure';await writeFile(f.apiFile,canonical(f.api));await refused('changed gate');
  }finally{await f.cleanup();}
  });
 

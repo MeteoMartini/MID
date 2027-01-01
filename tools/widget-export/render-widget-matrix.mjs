@@ -24,7 +24,7 @@ if(!publicVersion||publicVersion!==version)throw new Error(`Öffentliche MID-Ver
 const variants=widgetUrlExportVariants('https://www.midwx.app/');
 if(variants.length!==12)throw new Error(`Kanonische Widget-Matrix muss genau 12 Varianten enthalten, gefunden: ${variants.length}.`);
 const ensembleVariants=widgetUrlEnsembleVariants('https://www.midwx.app/');
-if(ensembleVariants.length!==18)throw new Error(`14-Tage-Ensemble-Matrix muss genau 18 Varianten enthalten, gefunden: ${ensembleVariants.length}.`);
+if(ensembleVariants.length!==6)throw new Error(`14-Tage-Ensemble-Matrix muss genau 6 Varianten enthalten, gefunden: ${ensembleVariants.length}.`);
 
 const preferredLocationOrder=new Map([['malatya',0],['kuerecik',1],['amari',2]]);
 variants.sort((a,b)=>{

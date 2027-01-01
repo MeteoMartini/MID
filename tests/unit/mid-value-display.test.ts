@@ -7,7 +7,6 @@ import {precipitationAmountLabel} from '../../src/precipitation';
 import {aprRangeLabel} from '../../src/adaptivePrecipitationRanges';
 import {dailyAmountLabel,dailyRangeLabel,dailyWindLabel} from '../../src/forecastHorizonPrecision';
 import {WindPair} from '../../src/design-recoding/WindPair';
-import {FourteenDayDevelopment} from '../../src/FourteenDayDevelopment';
 import {EnsembleScenarioClusters,roundedWindContext} from '../../src/EnsemblePanel';
 
 /** User decision 24.12.2026: plain values, whole centimetres of new snow, one daily wind resolution. */
@@ -59,11 +58,7 @@ describe('daily wind',()=>{
   expect(roundedWindContext(57.4,'kn',10)).toBe('35 kt');
   expect(roundedWindContext(NaN,'kn',5)).toBe('');
  });
- it('uses the daily resolution in the fourteen-day day tiles',()=>{
-  const row={date:'2099-01-05',bestWind:11.6,bestGust:23.4,bestMin:1,bestMax:5,bestPrecipitation:0,windLow:8.1,windHigh:16.2,gustLow:18.1,gustHigh:31.2,ensembleAvailable:true,weatherLabel:'Bedeckt',regimeText:'',assessment:{}};
-  const html=renderToStaticMarkup(createElement(FourteenDayDevelopment,{series:[row] as never,unit:'kn',timezone:'UTC'}));
-  expect(html).toContain('10 kt · 25 kt');expect(html).not.toContain('23 kt');
- });
+
  it('shows scenario gusts in the selected unit',()=>{
   const cluster=(id:string,gust:number)=>({id,label:id,probability:50,memberCount:10,modelCount:2,summary:'',modelLabels:[],points:[{date:'2099-01-05',min:1,max:5,precipitation:0,gust}]});
   const html=renderToStaticMarkup(createElement(EnsembleScenarioClusters,{scenarios:[cluster('a',23.4),cluster('b',40)] as never,unit:'kmh',open:true,onToggle:()=>{}}));

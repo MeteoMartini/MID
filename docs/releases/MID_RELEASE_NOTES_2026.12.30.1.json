@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "2026.12.30.1",
+  "date": "2026-12-30",
+  "title": "Modellstand: klare Herkunft der Wetterprognose",
+  "external": [
+    "Die Modellstandanzeige unterscheidet den tatsächlich verwendeten Prognoselauf von separat verfügbaren Anbieterzyklen. Verfügbare, aber noch nicht nachweislich verwendete Modelle werden neutral gekennzeichnet.",
+    "Fehlende oder nicht eindeutig zuordenbare Laufmetadaten bleiben als unverifiziert erkennbar. Die Wetterwerte und Modellgewichtung ändern sich nicht."
+  ],
+  "internal": [
+    "Exakter Transfer aus #1581 auf .10 und gezielte Statuskorrektur in #1585: Modell-Freshness nur aus zugeordnetem Init/Verfügbarkeit; numerisch eingeflossene Modelle, unbekannte Provenienz, Anbieterinventar und Quellfehler getrennt. Bestehende ausführbare Regression erweitert, keine zusätzlichen Requests oder Produktpfade. Keine Aktivierung von C-LAEF, kein Worker-/Data-/Rx-Scope.",
+    "Vor Ready vollständige native Browser- und weitere Pflichtqualifikation des endgültigen Target-Heads, QA-only #1586 ungemergt schließen und jede Source-/A/B-Assoziation anschließend exakt auf #1585/main prüfen. Keine alte QA wiederanrechnen. Geschützte Source-/Installer-/Live-Kette unverändert."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Stable 2026.12.29.10: Main=mid-stable=Tag 05d95ac9b6ad5e2ff275f09f8bc3004d73eab210 / Tree 9f62726479b718f66b0b96547607296c00a626f8; Katalog503652437, Installer52713051519/1, Stable-Vollrevision52714769150/1, Postqual52714850296/1 SUCCESS.",
+    "Donor #1581 Head58b0983c2f1493f2d0784be14ccc6d68c81b6b51/ae85733ecd00f0eaec088f993aa6d100348ab54c; originaler Transfer bb0562be35b1cb349875d07a755773568fe5ee67/2877ca5b857cc1909e1002b9b0bea83d2d273bad, anschließend #1585 Head0595eba2ee4fc9a1f49fd9dc4bfc63d4d19be1f7/dfcce3ec75d819d5fe12f7d07d85ecdf9b76bceb. Lokale/Remote-Blobgleichheit, RED→GREEN und Nachweis #1585/8216751550; frische Native Draft52723190168/1, Intake52723190150/1 SUCCESS. Original-Vollrevision52723192613/1 terminal SUCCESS: 10/10 Pflichtshards, CodeQL, exakter Revisions-SHA und abschließendes MID CI verify einschließlich Produktionsbuild und Größenbudget grün. Synthetischer Revisionscommit105137de2b35f0a037e310a7b8cb844d7bef8ab8, Eltern 05d95ac9b6ad5e2ff275f09f8bc3004d73eab210 und 0595eba2ee4fc9a1f49fd9dc4bfc63d4d19be1f7, identischer Tree dfcce3ec75d819d5fe12f7d07d85ecdf9b76bceb.",
+    "MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, keine Release- oder Datenpublisheränderung. LC-Claim #1585/8216954422."
+  ]
+}

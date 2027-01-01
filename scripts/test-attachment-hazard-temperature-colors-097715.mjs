@@ -22,7 +22,7 @@ assert.ok(tone.includes('void climateMin;void climateMax;'),'Stündliche Tempera
 // Temperature pigments and readable text now belong to the shared scoped renderer.
 assert.ok(!cockpit.includes('in 7 Tagen keine Klimaabweichungen'),'Prompt-/Implementierungstext darf nicht in der sichtbaren 7-Tage-UI verbleiben.');
 // Temperature pigments and readable text now belong to the shared scoped renderer.
-assert.ok(modern.includes('.selected-time-value-pill.temperature{color:var(--text)}'),'Auch der ausgewählte stündliche Temperaturwert im 24-h-Profil muss neutral bleiben.');
+assert.ok(modern.includes('.selected-time-value-pill:is(.temperature,.thermal-feel,.impact){color:var(--text)}'),'Auch der ausgewählte stündliche Temperaturwert im 24-h-Profil muss neutral bleiben.');
 assert.ok(contract.includes('Blau/Rot bleibt ausschließlich den Tagesextrema Tmin/Tmax vorbehalten.'),'Verbindlicher Farbvertrag muss aktuelle Temperaturen von Tmin/Tmax trennen.');
 assert.ok(contract.includes('kälter = kräftiger/dunkler')&&contract.includes('wärmer = kräftiger/dunkler')&&contract.includes('±0,5 bis ±1 K'),'Farbvertrag muss beide Klimaskalenrichtungen und die empfindlichere Reaktion kleiner Abweichungen schützen.');
 

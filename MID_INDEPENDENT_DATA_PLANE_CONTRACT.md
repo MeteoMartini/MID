@@ -33,7 +33,7 @@ with MID-Data identities or reactivate legacy producers from an old handoff.
 
 ## Independent identities and authorities
 
-- Application: ordinary promoted `v0.x.y.z`, protected Source → Bot → native
+- Application: ordinary promoted `vJJJJ.M.T.n` (before the switch `v0.9.85.z`), protected Source → Bot → native
   transport → installer → Worker/Pages → Stable → catalog chain, one train.
 - Data delivery: `ruc-schema-v1`, with unchanged `mid.dwd.ruc.grid.v2` wire schema
   and qualified `pages-lossless-v1` codec. Neither name aliases an app version.

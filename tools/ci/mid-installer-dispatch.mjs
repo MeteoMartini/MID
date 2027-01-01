@@ -55,7 +55,13 @@ const SIGNED_NATIVE_INDEPENDENT_DATA_NODE_720_BLOB='82a850599d9645d89a7b62222000
 const SIGNED_NATIVE_DATA_CUTOVER_WORKFLOW_BLOB='a62623978b539c9ae1caf5cbb686459a0a1ce698';
 const SIGNED_NATIVE_WORKER_VISIBILITY_BLOB='a241273f6ec08b3d69c0efcc4c74813ed4f87379';
 const SIGNED_NATIVE_BROWSER_ISOLATION_BLOB='af9cd95a2f5129c87533405a05ff2f97777abeb6';
-export const isRegisteredNativeInstallerWorkflowBlob=blob=>blob===SIGNED_NATIVE_BROWSER_ISOLATION_BLOB||blob===SIGNED_NATIVE_WORKER_VISIBILITY_BLOB||blob===SIGNED_NATIVE_DATA_CUTOVER_WORKFLOW_BLOB||blob===SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB||blob===SIGNED_NATIVE_NODE_720_INSTALLER_WORKFLOW_BLOB||blob===SIGNED_NATIVE_INDEPENDENT_DATA_WORKFLOW_BLOB||blob===SIGNED_NATIVE_INDEPENDENT_DATA_NODE_720_BLOB;
+// #1065: only the six Node 22.23.5 -> 24.24.0 pins; inert until that exact file is promoted.
+const SIGNED_NATIVE_NODE_24_BLOB='6f77e77abc21cdae52cba4e5836bb6e524c80a02';
+// #1513: exact predecessor-only finalizer readback; signed job graph unchanged.
+const SIGNED_NATIVE_FINALIZER_READBACK_BLOB='7850a4e01dbdaf71fb20a779fa582e068285763b';
+// #1561: exact read-only previous-version binding before zero-percent Worker staging; signed job graph unchanged.
+const SIGNED_NATIVE_WORKER_EDGE_PROPAGATION_BLOB='5becf12e420556d2713c3d922cdbf2caedebe5a8';
+export const isRegisteredNativeInstallerWorkflowBlob=blob=>blob===SIGNED_NATIVE_WORKER_EDGE_PROPAGATION_BLOB||blob===SIGNED_NATIVE_FINALIZER_READBACK_BLOB||blob===SIGNED_NATIVE_NODE_24_BLOB||blob===SIGNED_NATIVE_BROWSER_ISOLATION_BLOB||blob===SIGNED_NATIVE_WORKER_VISIBILITY_BLOB||blob===SIGNED_NATIVE_DATA_CUTOVER_WORKFLOW_BLOB||blob===SIGNED_NATIVE_INSTALLER_WORKFLOW_BLOB||blob===SIGNED_NATIVE_NODE_720_INSTALLER_WORKFLOW_BLOB||blob===SIGNED_NATIVE_INDEPENDENT_DATA_WORKFLOW_BLOB||blob===SIGNED_NATIVE_INDEPENDENT_DATA_NODE_720_BLOB;
 const SIGNED_SKIP_JOBS=Object.freeze([...SKIP_JOBS,'Installer-Build unabhängig prüfen und signieren']);
 // Exact immutable workflow identity selects one complete profile, not a union.
 export function installerInertJobNames(blob){
@@ -261,7 +267,7 @@ export function createInstallerApi(env,fetchImpl=globalThis.fetch,{preserveClaim
 const BRIDGE_READ_PATHS=Object.freeze([
  /^branches\/(?:main|mid-stable)$/,
  /^releases\/latest$/,
- /^git\/ref\/tags\/v0(?:\.(?:0|[1-9]\d*)){3}$/,
+ /^git\/ref\/tags\/v(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}$/,
  /^git\/ref\/tags\/mid-cd-claims\/installer-dispatch\/[a-f0-9]{64}$/,
  /^git\/commits\/[a-f0-9]{40}$/,
  /^git\/trees\/[a-f0-9]{40}\?recursive=1$/,
@@ -276,7 +282,7 @@ const BRIDGE_READ_PATHS=Object.freeze([
 const BRIDGE_POLICY_PATHS=Object.freeze([/^rulesets\/(?:28565059|28564924)$/]);
 const BRIDGE_BOOTSTRAP_PATHS=Object.freeze([
  ...BRIDGE_READ_PATHS,...BRIDGE_POLICY_PATHS,
- /^git\/ref\/tags\/mid-cd-claims\/v0(?:\.(?:0|[1-9]\d*)){3}\/[a-f0-9]{64}$/,
+ /^git\/ref\/tags\/mid-cd-claims\/v(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}\/[a-f0-9]{64}$/,
  /^git\/blobs\/[a-f0-9]{40}$/,
  /^contents\/package\.json\?ref=[a-f0-9]{40}$/
 ]);
@@ -285,7 +291,7 @@ function historicalBridgeGet(env,fetchImpl,paths){
  const api=createInstallerApi(env,fetchImpl,{preserveClaim404:true});
  return async path=>{
   if(typeof path!=='string'||!paths.some(re=>re.test(path)))fail('BRIDGE_GET_PATH');
-  const versionPath=/^git\/ref\/tags\/(?:v(0(?:\.[0-9]+){3})$|mid-cd-claims\/v(0(?:\.[0-9]+){3})\/)/.exec(path);
+  const versionPath=/^git\/ref\/tags\/(?:v((?:0|20[0-9]{2})(?:\.[0-9]+){3})$|mid-cd-claims\/v((?:0|20[0-9]{2})(?:\.[0-9]+){3})\/)/.exec(path);
   if(versionPath&&!(versionPath[1]??versionPath[2]).split('.').every(p=>Number.isSafeInteger(Number(p))))fail('BRIDGE_GET_PATH');
   return api('GET',path);
  };

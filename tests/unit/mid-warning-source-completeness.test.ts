@@ -57,6 +57,10 @@ const events=(body:any)=>body.alerts.map((alert:any)=>alert.event).sort();
 
 describe('DWD-Ersatzweg über CAP',()=>{
  beforeEach(()=>{vi.useFakeTimers({toFake:['Date'],now:NOW})});afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals()});
+ it.each([[1,'Deutscher Wetterdienst (DWD)'],[0,'CAP']])('bestimmt ein fehlendes Land über die amtliche Gemeindefläche (%i Treffer)',async(count,provider)=>{
+  const{country:_country,...place}=de,{body}=await warnings(place as Record<string,string>,[[/bigdatacloud/,down],[/Warngebiete_Gemeinden/,data({features:Array(count).fill({})})],[/Warnungen_Gemeinden/,data({features:[]})]]);
+  expect(body.provider).toBe(provider);expect(body.alerts).toEqual([]);
+ });
  it('liest auch Dokumente jenseits der ersten sechzehn',async()=>{
   const documents=[...Array.from({length:20},(_,index)=>cap(index,'DAUERREGEN',away)),cap(20,'SCHWERE STURMBÖEN',here)];
   const{body}=await warnings(de,dwd(documents));expect(events(body)).toEqual(['SCHWERE STURMBÖEN']);expect(body.sourceStatus.complete).toBe(true);

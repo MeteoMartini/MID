@@ -53,18 +53,22 @@ def download_pages(identity, scratch):
 
 
 PUBLIC_MAX_BYTES = 8 * 1024 * 1024
-REQUIRED_PUBLIC_FILES = ('mid-build-identity.json', 'version.json', 'index.html', 'ruc/latest.json')
+WEB_PUBLIC_FILES = ('mid-build-identity.json', 'version.json', 'index.html')
+REQUIRED_PUBLIC_FILES = WEB_PUBLIC_FILES + ('ruc/latest.json',)
 OPTIONAL_PUBLIC_FILES = ('ruc/fast/paged-shadow.json', 'ruc/fast/publisher-proof.v2.json')
 
 
-def public_pages_match(archive, scratch):
+def public_pages_match(archive, scratch, *, independent_app=False):
+    if independent_app and independent_authority() is None:
+        raise ValueError('independent app proof requires qualified data authority')
     configured = os.environ.get('MID_RUC_PAGES_BASE_URL') or 'https://www.midwx.app/ruc/'
     base = urlsplit(configured)
     if (base.scheme != 'https' or not base.hostname or base.username or base.password
             or base.query or base.fragment or base.path not in ('/ruc/', '/ruc')):
         raise ValueError('invalid configured RUC Pages base URL')
     origin = f'https://{base.netloc}'
-    paths = REQUIRED_PUBLIC_FILES + OPTIONAL_PUBLIC_FILES
+    required = WEB_PUBLIC_FILES if independent_app else REQUIRED_PUBLIC_FILES
+    paths = required if independent_app else required + OPTIONAL_PUBLIC_FILES
     expected = {}
     archive_bytes = 0
     with tarfile.open(archive, mode='r:') as tar:
@@ -72,13 +76,15 @@ def public_pages_match(archive, scratch):
             archive_bytes += member.size
             strict_budget(archive_bytes, 0)
             name = member.name.removeprefix('./')
+            if independent_app and (name == 'ruc' or name.startswith('ruc/')):
+                raise ValueError('independent application must not carry a RUC namespace')
             if name not in paths:
                 continue
             if name in expected or not member.isfile() or member.size > PUBLIC_MAX_BYTES:
                 raise ValueError('invalid public proof member in Pages archive')
             with tar.extractfile(member) as stream:
                 expected[name] = stream.read()
-    if any(name not in expected for name in REQUIRED_PUBLIC_FILES):
+    if any(name not in expected for name in required):
         raise ValueError('public proof files missing from Pages archive')
 
     body = scratch / 'public-body'
@@ -102,20 +108,23 @@ def public_pages_match(archive, scratch):
     return True
 
 
-def verify_historical_pages(identity):
+def verify_historical_pages(identity, *, independent_app=False):
     """Authenticate original archive bytes and the public Pages proof files."""
     with tempfile.TemporaryDirectory(prefix='.mid-pages-proof-') as directory:
         proof_dir = Path(directory)
-        return public_pages_match(download_pages(identity, proof_dir), proof_dir)
+        return public_pages_match(download_pages(identity, proof_dir), proof_dir,
+                                  independent_app=independent_app)
 
 
 def active_pages(release, scratch=None):
     stable = gh_api('git/ref/heads/mid-stable')['object']['sha']
+    independent_app = independent_authority() is not None
 
     def check_inactive(identity):
         if scratch is not None:
-            return public_pages_match(download_pages(identity, scratch), scratch)
-        return verify_historical_pages(identity)
+            return public_pages_match(download_pages(identity, scratch), scratch,
+                                      independent_app=independent_app)
+        return verify_historical_pages(identity, independent_app=independent_app)
 
     return resolve_installer_pages(
         stable, pending_release=release, environment=os.environ, verify_inactive=check_inactive,
@@ -144,7 +153,7 @@ def independent_authority():
         import hashlib
         workflow=(path.parents[1]/'ci/github/workflows/install-mid.yml').read_bytes()
         blob=hashlib.sha1(b'blob '+str(len(workflow)).encode()+b'\0'+workflow).hexdigest()
-        if blob not in ('a241273f6ec08b3d69c0efcc4c74813ed4f87379', 'af9cd95a2f5129c87533405a05ff2f97777abeb6'):raise ValueError('independent cutover Installer profile not promoted')
+        if blob not in ('a241273f6ec08b3d69c0efcc4c74813ed4f87379', 'af9cd95a2f5129c87533405a05ff2f97777abeb6', '6f77e77abc21cdae52cba4e5836bb6e524c80a02', '7850a4e01dbdaf71fb20a779fa582e068285763b', '5becf12e420556d2713c3d922cdbf2caedebe5a8'):raise ValueError('independent cutover Installer profile not promoted')
     return value if value['activationQualified'] else None
 
 

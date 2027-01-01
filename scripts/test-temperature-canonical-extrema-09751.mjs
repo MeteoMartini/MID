@@ -37,7 +37,7 @@ for(const token of [
  "Maximum':'Minimum'} im 24-Stunden-Fenster",
  'className={`temperature-extreme ${extreme.kind}`',
  '<circle cx={extreme.item.x} cy={extreme.item.tempY}',
- '<text x={extreme.item.x}'
+ '<text x={clamp(extreme.item.x,chartDataLeft+16,chartDataLeft+chartDataWidth-16)}'
 ])assert.ok(cockpit.includes(token),`24-h-Tmax/Tmin-Kurvenmarkierung fehlt: ${token}`);
 const apparentFunction=source=>source.match(/^export function shortTermApparentChartPath\([\s\S]*?^\}/m)?.[0]??'';
 const apparentGapGuard='if(!Number.isFinite(point.x)||!Number.isFinite(point.y)){connected=false;continue}';
@@ -93,13 +93,8 @@ assert.ok(withoutApparentGuard.includes(apparentGapGuard),'Der allgemeine Kurven
 assert.throws(()=>assertApparentBreaks(withoutApparentGuard),/fehlende Werte/,'Ein Guard in einer anderen Kurvenfunktion darf den Apparent-Guard nicht ersetzen.');
 assert.ok(!cockpit.includes('ProfileResolution')&&!cockpit.includes('selectShortTermPoints('),'Tmax/Tmin dürfen nicht wieder an eine 1h/3h-Darstellungsumschaltung gekoppelt werden.');
 
-for(const token of [
- 'type HourlyDayFusionAdjustment=',
- 'function temporalDayFusionAdjustment(',
- '(hour+12)/24',
- '(hour-12)/24',
- 'temperature=next.temperature*adjustment.temperatureScale+adjustment.temperatureOffset'
-])assert.ok(fusion.includes(token),`Stündliche Tagesfusions-Kontinuität fehlt: ${token}`);
+// Day/hour continuity is exercised on actual output in the existing central
+// fusion integration tests, including adjacent-day model/MOSMIX separation.
 assert.ok(!fusion.includes('temperature=fusedCenter+(next.temperature-baseCenter)*rangeScale'),'Tageskonsens darf Stundenwerte nicht mehr mit einem harten Datumswechsel transformieren.');
 for(const token of ['24-h-Fenster','displayHours','displayDays','kanonische stündliche'])assert.ok(contract.includes(token),`24-h-Vertrag dokumentiert Temperatur-Extrema nicht vollständig: ${token}`);
 assert.ok(!contract.includes('3-h-Anzeigemodus')&&!contract.includes('1-h- und 3-h-Modus'),'Entfernte 3-h-Profilansicht darf im verbindlichen Vertrag nicht fortgeschrieben werden.');

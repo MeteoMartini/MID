@@ -9,8 +9,8 @@ if(!atLeast)failures.push(`Version liegt vor 0.8.30.9: ${pkg.version}`);
 if(baseline.releaseVersion!==pkg.version)failures.push(`Baseline ${baseline.releaseVersion} passt nicht zu ${pkg.version}`);
 for(const token of [
  'height:exporting?300:compact?276:292',
- 'xAxisHeight:compact?70:66',
- 'y={compact?7:9}',
+ 'xAxisHeight:compact?56:66',
+ 'function EnsembleDayTick(',
  'data-mid-ensemble-tooltip="true"',
  'data-mid-ensemble-tooltip-layer="true"',
  'if(insideTooltip)return',

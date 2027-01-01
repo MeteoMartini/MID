@@ -1,0 +1,67 @@
+{
+  "model": "hungaromet_arome",
+  "operationallyQualified": false,
+  "timeSource": "filename",
+  "run": "2026-12-29T06:00:00+00:00",
+  "validAt": "2026-12-30T06:00:00+00:00",
+  "files": {
+    "DT": {
+      "url": "https://odp.met.hu/weather/nwp/AROME/nc/06/AROME-DT-20261229_0600+02400.nc.zip",
+      "sha256": "2558935848a9d9d079e9cbacfb376e4d87b841b94fd82996e17c682d85fdd662"
+    },
+    "T2": {
+      "url": "https://odp.met.hu/weather/nwp/AROME/nc/06/AROME-T2-20261229_0600+02400.nc.zip",
+      "sha256": "7536c7cd2b2c6c5b67b393cc2141a981420bc7b39050e4d6a3ac13c5e547fc5f"
+    },
+    "U10": {
+      "url": "https://odp.met.hu/weather/nwp/AROME/nc/06/AROME-U10-20261229_0600+02400.nc.zip",
+      "sha256": "3acb568b3923bf650fbd5c9e359aa29aec4e766f0192342ea09a8dc57f1788f4"
+    },
+    "V10": {
+      "url": "https://odp.met.hu/weather/nwp/AROME/nc/06/AROME-V10-20261229_0600+02400.nc.zip",
+      "sha256": "885a32b1d64549b4d6804b925fe81138cda159c1cfa68e52821fb64330b4fadf"
+    },
+    "Wgust": {
+      "url": "https://odp.met.hu/weather/nwp/AROME/nc/06/AROME-Wgust-20261229_0600+02400.nc.zip",
+      "sha256": "4c8e7349b5dbb3f05c927a28823b964025a5a18a6d82fbb6f92b47706cf319b8"
+    }
+  },
+  "samples": [
+    {
+      "name": "Wien",
+      "latitude": 48.2082,
+      "longitude": 16.3738,
+      "gridLatitude": 48.2,
+      "gridLongitude": 16.375,
+      "gridElevation": null,
+      "temperatureC": 6.665551757812523,
+      "dewPointC": 0.5055786132812727,
+      "windMs": 3.919025715839871,
+      "gustMs": 8.346634864807129
+    },
+    {
+      "name": "Graz",
+      "latitude": 47.0707,
+      "longitude": 15.4395,
+      "gridLatitude": 47.075,
+      "gridLongitude": 15.45,
+      "gridElevation": null,
+      "temperatureC": 2.2957702636718977,
+      "dewPointC": -1.9576477050781023,
+      "windMs": 0.8264449087229342,
+      "gustMs": 1.1396037340164185
+    },
+    {
+      "name": "Bratislava",
+      "latitude": 48.1486,
+      "longitude": 17.1077,
+      "gridLatitude": 48.15,
+      "gridLongitude": 17.1,
+      "gridElevation": null,
+      "temperatureC": 3.0697875976562727,
+      "dewPointC": 0.46889648437502274,
+      "windMs": 2.0656718498896587,
+      "gustMs": 6.004761219024658
+    }
+  ]
+}

@@ -22,9 +22,10 @@
   --param-temperature-mean-climate: #f3f6fa;
   --param-temperature-min-climate: #6ba8ff;
   --param-precipitation: #3ba3ff;
-  --param-precipitation-snow: #8de0ff;
-  --param-precipitation-mixed: #c89bff;
-  --param-precipitation-storm: #9d8eff;
+  --param-precipitation-snow: #c4fbfc;
+  --param-precipitation-mixed: #ffb454;
+  --param-precipitation-freezing: #ff7a7a;
+  --param-precipitation-storm: #ff8ce8;
   --param-pressure: #a98ce6;
   --param-wind: #4dd6a0;
   --param-gust: #b8d06a;

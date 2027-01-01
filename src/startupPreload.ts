@@ -1,3 +1,4 @@
+import {weatherTwinLocationKey} from './weatherTwinLocationIdentity';
 import {ensembles,forecast,radarNowcast,station,type EnsembleForecastBundle,type Location,type RadarNowcast,type Station,type Weather} from './weather'
 
 const LOCATION_STORAGE_KEY='mid:lastLocation'
@@ -23,7 +24,7 @@ type StartupPreload={
  abort:()=>void;
 }
 let active:StartupPreload|null=null
-function locationKey(location:Location){return`${Number(location.latitude).toFixed(5)}:${Number(location.longitude).toFixed(5)}`}
+function locationKey(location:Location){return weatherTwinLocationKey(location)}
 function readStartupLocation():Location|null{try{const raw=localStorage.getItem(LOCATION_STORAGE_KEY);if(!raw)return null;const location=JSON.parse(raw) as Location;return Number.isFinite(Number(location.latitude))&&Number.isFinite(Number(location.longitude))?location:null}catch{return null}}
 function wantsStartupEnsemble(){try{const settings=JSON.parse(localStorage.getItem(FORECAST_DISPLAY_SETTINGS_KEY)||'{}'),twin=JSON.parse(localStorage.getItem(WEATHER_TWIN_SETTINGS_KEY)||'{}'),cockpit=settings?.presentationMode==='cockpit-tabs'||settings?.presentationMode==='cockpit-ribbons';return twin?.enabled!==false||cockpit||localStorage.getItem(ACTIVE_HORIZON_KEY)==='fourteen-day'||localStorage.getItem(ENSEMBLE_MODULE_KEY)==='1'}catch{return true}}
 function delay(ms:number){return new Promise<void>(resolve=>window.setTimeout(resolve,ms))}

@@ -44,8 +44,7 @@ for(const token of [
 if(app.includes('timers=[0,70,180,360,650].map')||app.includes('timers=[0,70,180,360].map')||app.includes('timers=[0,80,200,420].map'))failures.push('Veraltete Mehrfach-Timer für Favoritenpositionierung sind weiterhin aktiv.');
 
 for(const token of [
-  '.metrics .air-quality-card header>.mode-info,',
-  '.metrics .sun-moon-card header>.mode-info',
+  '.metrics article>header>.mode-info{margin-left:auto}',
   'width:22px;',
   'height:22px;'
 ])need('Aktuelle-Daten-Info und Favoritenmarkierung',styles,token);

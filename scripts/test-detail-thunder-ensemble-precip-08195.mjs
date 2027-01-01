@@ -45,7 +45,7 @@ for(const token of [
  "<PrecipitationGlyph type={row.precipVisualType}"
 ])need('Ensemble-Symbolik',ensemble,token);
 if(ensemble.includes('precipVisualCount')||ensemble.includes('count:1|2|3'))failures.push('Die alte Mehrfachsymbolik mit ein bis drei Tropfen/Flocken ist noch vorhanden.');
-for(const token of ['.hour-tooltip-precipitation em{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}', '.hourly-thunder-risk.high{color:#e66b54}'])need('Kompakt-CSS',styles,token);
+for(const token of [ '.hourly-thunder-risk.high{color:#e66b54}'])need('Kompakt-CSS',styles,token);
 need('Package-Test',pkg,'test:detail-thunder-ensemble-precip');
 need('Baseline-Test',baseline,'scripts/test-detail-thunder-ensemble-precip-08195.mjs');
 

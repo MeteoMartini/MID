@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "0.9.85.703",
+  "date": "2026-12-26",
+  "title": "Vorbereitung auf Versionsnummern nach Datum",
+  "external": [
+    "Ab dem nächsten Release nennt die Versionsnummer das Datum, zum Beispiel 2026.12.26.1. An der App selbst ändert sich dadurch nichts."
+  ],
+  "internal": [
+    "#1446: Die Release-Werkzeuge kennen Datumsversionen JJJJ.M.T.n; einzige Regel ist isNextMidVersion. Dies ist das letzte Release der Reihe 0.9.85.",
+    "Zwei Vergleiche behoben, die Versionen ab 2027.1 als älter eingestuft hätten.",
+    "24 alte Prüfungen auf die Reihe 0.9.85 entfallen, die fachlichen Prüfungen bleiben."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.702: Main = mid-stable = Tag e7987773991458f4dc187adf2c5be564ac2b705e."
+  ]
+}

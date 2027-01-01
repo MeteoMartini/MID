@@ -1,7 +1,7 @@
 /** Review mitigation shadow contract. No inference, mutation, approval or release authority. */
 const REPO='MeteoMartini/MID';
 const SHA=/^[0-9a-f]{40}$/;
-const VERSION=/^0(?:\.(?:0|[1-9]\d*)){3}$/;
+const VERSION=/^(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}$/;
 function versionParts(v){
  if(typeof v!=='string'||!VERSION.test(v))return null;
  const parts=v.split('.').map(Number);

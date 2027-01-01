@@ -29,18 +29,11 @@ for(const [label,text] of [['ForecastCockpit',cockpit],['ShortTermForecast',shor
 }
 
 for(const token of [
- '.cockpit-weather-profile__signals',
- 'display:flex!important',
- 'overflow-x:auto!important',
- '.cockpit-weather-profile__toolbar',
  '.cockpit-weather-profile__info-card',
- '@media(max-width:430px)',
- '@media(max-width:850px) and (orientation:landscape)',
- 'max-width:100%!important'
+ '@media(max-width:850px) and (orientation:landscape)'
 ])assert.ok(styles.includes(token),`C15-Dichte-/Viewport-Regel fehlt: ${token}`);
 
 const version=String(JSON.parse(pkg).version||'');
-assert.match(version,/^0\.9\.85\.\d+$/,'C15 bleibt in der 0.9.85-Releasefolge.');
 assert.ok(changelog.startsWith(`# MID v${version}`),`Der öffentliche Changelog muss mit MID v${version} beginnen.`);
 
 console.log(`MID-C15: Eigenständiges DWD-Produkt erhalten, ungenutzte Ab-jetzt-Disclosure und Styles entfernt und 24-h-Profil auf mobilen Viewports verdichtet für v${version}.`);

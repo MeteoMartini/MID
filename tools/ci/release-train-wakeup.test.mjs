@@ -1,14 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {observePromotionWakeup,promotionGet} from './release-train-wakeup.mjs';
 const repo='MeteoMartini/MID',repoId=1305110795,runId=42,attempt=2,packageSha='a'.repeat(40),checkoutSha='b'.repeat(40),version='0.9.85.531',time='2026-11-29T09:30:22Z';
 const event={runId,attempt,packageSha,checkoutSha},run='actions/runs/42',original=run+'/attempts/2',jobs=original+'/jobs?per_page=100',tag='git/ref/tags/v'+version,commit='git/commits/'+checkoutSha,latest='releases/latest',root='https://api.github.com/repos/'+repo+'/';
 const inventoryPath='actions/runs?head_sha='+packageSha+'&per_page=100';
+const stableTree='f'.repeat(40),treePath='git/trees/'+stableTree+'?recursive=1';
 const names=['Release-ZIP prüfen und immutable Snapshot vorbereiten','Release-Core, Build, Audit und iOS prüfen',...[1,2,3,4].map(n=>'Release-Core-Regression · core-'+n+'/4'),...[1,2,3].map(n=>'Release-Heavy · heavy-unified-map · '+n+'/3'),'Release-Heavy · heavy-mountain-visual ·','Release-Heavy · heavy-native-map ·','Release-Heavy · heavy-browser-state ·','Vollständig geprüften Release sammeln und committen','GitHub-Pages-Artefakt parallel vorbereiten','Geprüften MID-Worker sicher automatisch veröffentlichen','Erfolgreichen Pages-/Worker-Release finalisieren','SHA-verifizierten GitHub Release-Katalog nach Stable aktualisieren',...[1,2,3].map(n=>'MID auf GitHub Pages veröffentlichen · Versuch '+n),...[1,2].map(n=>'Pages-Retry abkühlen · '+n)];
-const base=()=>{const r={id:runId,workflow_id:315863138,name:'MID-Release aus ZIP installieren und veröffentlichen',path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_branch:'main',head_sha:packageSha,run_attempt:attempt,status:'completed',conclusion:'success',repository:{id:repoId,full_name:repo},head_repository:{id:repoId,full_name:repo},created_at:time,run_started_at:time,updated_at:time};return {'branches/main':{name:'main',protected:true,commit:{sha:checkoutSha}},'branches/mid-stable':{name:'mid-stable',protected:true,commit:{sha:checkoutSha}},[run]:structuredClone(r),[original]:structuredClone(r),[inventoryPath]:{total_count:3,workflow_runs:[structuredClone(r),{...structuredClone(r),id:43,event:'push',conclusion:'skipped'},{...structuredClone(r),id:44,workflow_id:999,path:'.github/workflows/other.yml',event:'schedule',conclusion:'failure'}]},[jobs]:{total_count:names.length,jobs:names.map((name,i)=>({id:i+1,name,run_id:runId,run_attempt:attempt,head_sha:packageSha,status:'completed',conclusion:['MID auf GitHub Pages veröffentlichen · Versuch 1','MID auf GitHub Pages veröffentlichen · Versuch 3','Pages-Retry abkühlen · 2','GitHub-Pages-Artefakt parallel vorbereiten'].includes(name)?'skipped':'success'}))},[commit]:{sha:checkoutSha,parents:[{sha:packageSha}]},[latest]:{id:7,tag_name:'v'+version,target_commitish:checkoutSha,draft:false,prerelease:false,published_at:time},[tag]:{ref:'refs/tags/v'+version,object:{type:'commit',sha:checkoutSha}},backlog:{schema:1,repository:repo,mainSha:checkoutSha,stableSha:checkoutSha,state:'ADVISORY_STABLE_SNAPSHOT',blockers:[],releaseAuthorized:false,validForIntegrationReview:false,backlog:[{number:526,priority:1}]}};};
+const base=()=>{const r={id:runId,workflow_id:315863138,name:'MID-Release aus ZIP installieren und veröffentlichen',path:'.github/workflows/install-mid.yml',event:'workflow_dispatch',head_branch:'main',head_sha:packageSha,run_attempt:attempt,status:'completed',conclusion:'success',repository:{id:repoId,full_name:repo},head_repository:{id:repoId,full_name:repo},created_at:time,run_started_at:time,updated_at:time};return {'branches/main':{name:'main',protected:true,commit:{sha:checkoutSha}},'branches/mid-stable':{name:'mid-stable',protected:true,commit:{sha:checkoutSha}},[run]:structuredClone(r),[original]:structuredClone(r),[inventoryPath]:{total_count:3,workflow_runs:[structuredClone(r),{...structuredClone(r),id:43,event:'push',conclusion:'skipped'},{...structuredClone(r),id:44,workflow_id:999,path:'.github/workflows/other.yml',event:'schedule',conclusion:'failure'}]},[jobs]:{total_count:names.length,jobs:names.map((name,i)=>({id:i+1,name,run_id:runId,run_attempt:attempt,head_sha:packageSha,status:'completed',conclusion:['MID auf GitHub Pages veröffentlichen · Versuch 1','MID auf GitHub Pages veröffentlichen · Versuch 3','Pages-Retry abkühlen · 2','GitHub-Pages-Artefakt parallel vorbereiten'].includes(name)?'skipped':'success'}))},[commit]:{sha:checkoutSha,parents:[{sha:packageSha}],tree:{sha:stableTree}},[treePath]:{sha:stableTree,truncated:false,tree:[]},[latest]:{id:7,tag_name:'v'+version,target_commitish:checkoutSha,draft:false,prerelease:false,published_at:time},[tag]:{ref:'refs/tags/v'+version,object:{type:'commit',sha:checkoutSha}},backlog:{schema:1,repository:repo,mainSha:checkoutSha,stableSha:checkoutSha,state:'ADVISORY_STABLE_SNAPSHOT',blockers:[],releaseAuthorized:false,validForIntegrationReview:false,backlog:[{number:526,priority:1}]}};};
 function noAuthority(r){for(const k of ['readyAuthorized','writeAuthorized','releaseAuthorized'])assert.equal(r[k],false,k);}
-async function replay(mutate=()=>{},drift=()=>{},options={}){const data=base(),calls=[];let discoveries=0;mutate(data);const r=await observePromotionWakeup({event,stableVersion:version,get:async p=>{calls.push(p);const v=structuredClone(data[p]);drift(v,p,calls.filter(x=>x===p).length);return v;},discover:async()=>{discoveries++;return data.backlog;},...options});noAuthority(r);assert.ok(calls.length<=16);return {r,calls,discoveries};}
-test('current successful promotion refreshes backlog once with exact 22 jobs; duplicate observation cannot write',async()=>{for(let i=0;i<2;i++){const {r,calls,discoveries}=await replay();assert.equal(r.state,'PROMOTION_OBSERVED_BACKLOG_REFRESHED');assert.equal(r.pagesAttempt,2);assert.equal(r.jobCount,22);assert.equal(r.stableSha,checkoutSha);assert.equal(calls.length,16);assert.equal(discoveries,1);}});
+async function replay(mutate=()=>{},drift=()=>{},options={}){const data=base(),calls=[];let discoveries=0;mutate(data);const r=await observePromotionWakeup({event,stableVersion:version,get:async p=>{calls.push(p);const v=structuredClone(data[p]);drift(v,p,calls.filter(x=>x===p).length);return v;},discover:async()=>{discoveries++;return data.backlog;},...options});noAuthority(r);assert.ok(calls.length<=18);return {r,calls,discoveries};}
+test('current successful promotion refreshes backlog once with exact 22 jobs; duplicate observation cannot write',async()=>{for(let i=0;i<2;i++){const {r,calls,discoveries}=await replay();assert.equal(r.state,'PROMOTION_OBSERVED_BACKLOG_REFRESHED');assert.equal(r.pagesAttempt,2);assert.equal(r.jobCount,22);assert.equal(r.stableSha,checkoutSha);assert.equal(calls.length,17);assert.equal(discoveries,1);}});
 const negatives=[
  ['ambiguous second dispatch',d=>{d[inventoryPath].workflow_runs.push({...d[run],id:45});d[inventoryPath].total_count++},'HOLD_INSTALLER_INVENTORY'],
  ['failed second dispatch',d=>{d[inventoryPath].workflow_runs.push({...d[run],id:45,conclusion:'failure'});d[inventoryPath].total_count++},'HOLD_INSTALLER_INVENTORY'],
@@ -49,7 +51,7 @@ function signedWakeup(d){
 }
 test('modern wakeup accepts exact signed 23-job topology without granting authority',async()=>{
  const {r,calls,discoveries}=await replay(signedWakeup,()=>{},{stableVersion:signedVersion});
- assert.equal(r.state,'PROMOTION_OBSERVED_BACKLOG_REFRESHED');assert.equal(r.jobCount,23);assert.equal(calls.length,16);assert.equal(discoveries,1);
+ assert.equal(r.state,'PROMOTION_OBSERVED_BACKLOG_REFRESHED');assert.equal(r.jobCount,23);assert.equal(calls.length,17);assert.equal(discoveries,1);
 });
 for(const kind of ['missing signer','failed signer','missing consumer','failed consumer','missing receipt','skipped receipt','reordered receipt']){
  test('modern wakeup rejects '+kind+' before backlog discovery',async()=>{
@@ -72,4 +74,61 @@ test('exact .573 bootstrap retains legacy profile while .574 requires signer',as
   const {r}=await replay(d=>{d[latest].tag_name='v'+v;d['git/ref/tags/v'+v]={...d[tag],ref:'refs/tags/v'+v};},()=>{},{stableVersion:v});
   assert.equal(r.state,state);
  }
+});
+
+const nativeVersion='2026.12.29.6';
+function nativeWakeup(d){
+ signedWakeup(d);
+ d[latest].tag_name='v'+nativeVersion;
+ d['git/ref/tags/v'+nativeVersion]={...d[tag],ref:'refs/tags/v'+nativeVersion};
+ for(const r of [d[run],d[original],d[inventoryPath].workflow_runs[0]])r.name='MID-Release installieren und veröffentlichen';
+ for(const j of d[jobs].jobs)if(j.name.startsWith('MID auf GitHub Pages veröffentlichen · Versuch ')){
+  j.steps=j.conclusion==='skipped'?[]:[{number:17,name:'GitHub-Pages-Deployment · Versuch 2',status:'completed',conclusion:'success'},{number:18,name:'Erfolgreichen Pages-Versuch markieren',status:'completed',conclusion:'success'}];
+ }
+ const record={schema:'mid.release-identity.v2',repository:repo,repositoryId:repoId,version:nativeVersion,pr:1570,baseSha:'c'.repeat(40),headSha:'d'.repeat(40),mergeSha:packageSha,mergeTreeSha:'e'.repeat(40),workflowSha:'c'.repeat(40),sourceRunId:52577907474,sourceAttempt:1,transport:{kind:'git-tree-v2',eventSha:packageSha,projection:'mid.prebuild-source.v1',sourceInventorySha256:'0'.repeat(64),sourcePaths:5005}};
+ const bytes=Buffer.from(JSON.stringify(record,null,2)+'\n');
+ const blobSha=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+ d[treePath].tree=[{path:'.mid/release-identity.json',sha:blobSha,mode:'100644',type:'blob'}];
+ d['git/blobs/'+blobSha]={sha:blobSha,size:bytes.length,encoding:'base64',content:bytes.toString('base64')};
+ return blobSha;
+}
+test('Git-native promoted installer uses exact persistent identity, not legacy ZIP run name',async()=>{
+ const {r,calls,discoveries}=await replay(nativeWakeup,()=>{},{stableVersion:nativeVersion});
+ assert.equal(r.state,'PROMOTION_OBSERVED_BACKLOG_REFRESHED');assert.equal(r.jobCount,23);assert.equal(r.pagesAttempt,2);assert.equal(discoveries,1);
+ assert.equal(calls.length,18);assert.ok(calls.includes(treePath));assert.equal(calls.filter(p=>p.startsWith('git/blobs/')).length,1);
+});
+
+for(const [kind,state] of [['missing native identity','HOLD_INSTALLER_GATES_UNVERIFIED'],['truncated tree','HOLD_NATIVE_IDENTITY_UNVERIFIED'],['duplicate marker','HOLD_NATIVE_IDENTITY_UNVERIFIED'],['wrong blob digest','HOLD_NATIVE_IDENTITY_UNVERIFIED'],['wrong version','HOLD_INSTALLER_GATES_UNVERIFIED']]){
+ test('Git-native wakeup rejects '+kind,async()=>{
+  const {r,discoveries}=await replay(d=>{
+   const blobSha=nativeWakeup(d);
+   if(kind==='missing native identity')d[treePath].tree=[];
+   if(kind==='truncated tree')d[treePath].truncated=true;
+   if(kind==='duplicate marker')d[treePath].tree.push({...d[treePath].tree[0]});
+   if(kind==='wrong blob digest')d['git/blobs/'+blobSha].content=Buffer.from('invalid').toString('base64');
+   if(kind==='wrong version'){
+    const record=JSON.parse(Buffer.from(d['git/blobs/'+blobSha].content,'base64'));
+    record.version='2026.12.29.5';
+    const bytes=Buffer.from(JSON.stringify(record,null,2)+'\n'),newSha=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+    d[treePath].tree[0].sha=newSha;d['git/blobs/'+newSha]={sha:newSha,size:bytes.length,encoding:'base64',content:bytes.toString('base64')};
+   }
+  },()=>{},{stableVersion:nativeVersion});
+  assert.equal(r.state,state);assert.equal(discoveries,0);
+ });
+}
+test('transport admits only the pinned commit tree and its exact identity blob',async()=>{
+ const data=base(),blobSha=nativeWakeup(data),blobPath='git/blobs/'+blobSha;const calls=[];
+ const get=promotionGet(event,nativeVersion,'synthetic',async u=>{const p=u.slice(root.length);calls.push(p);return response(u,JSON.stringify(data[p]));});
+ await assert.rejects(get(treePath));await assert.rejects(get(blobPath));
+ await get(commit);await assert.rejects(get('git/trees/'+'9'.repeat(40)+'?recursive=1'));
+ await get(treePath);await assert.rejects(get('git/blobs/'+'9'.repeat(40)));await get(blobPath);
+ assert.deepEqual(calls,[commit,treePath,blobPath]);
+});
+
+test('transport never expands an already observed identity tree to a different blob',async()=>{
+ const data=base(),blobSha=nativeWakeup(data),secondSha='9'.repeat(40);
+ const get=promotionGet(event,nativeVersion,'synthetic',async u=>response(u,JSON.stringify(data[u.slice(root.length)])));
+ await get(commit);await get(treePath);
+ data[treePath].tree[0].sha=secondSha;await assert.rejects(get(treePath),/identity tree drift/);
+ await assert.rejects(get('git/blobs/'+secondSha));await get('git/blobs/'+blobSha);
 });

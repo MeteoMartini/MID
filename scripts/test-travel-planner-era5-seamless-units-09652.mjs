@@ -13,7 +13,7 @@ const need=(area,text,token)=>{if(!text.includes(token))failures.push(`${area}: 
 const forbid=(area,text,token)=>{if(text.includes(token))failures.push(`${area}: unerwünscht ${token}`)};
 
 for(const token of [
- "const BASE_CACHE_PREFIX='mid:travel-climate:1991-2020:v9:'",
+ "const BASE_CACHE_PREFIX='mid:travel-climate:1991-2020:v10:'",
  "models:'era5_seamless'",
  "temperature_unit:'celsius'",
  "precipitation_unit:'mm'",
@@ -55,7 +55,7 @@ try{
  if(compile.status!==0)failures.push(`TypeScript: ${compile.stdout||compile.stderr}`);
  else{
   const compiledPath=path.join(compileDir,'travelPlanner.js');
-  const compiledSource=(await readFile(compiledPath,'utf8')).replace("from './travelPeriodIntegrity'","from './travelPeriodIntegrity.js'").replace("from './cachePolicy'","from './cachePolicy.js'").replace("from './openMeteoGuard'","from './openMeteoGuard.js'").replace("from './workerClient'","from './workerClientMock.js'").replace("from './weatherValueFormat'","from './weatherValueFormat.js'");
+  const compiledSource=(await readFile(compiledPath,'utf8')).replace("from './travelPeriodIntegrity'","from './travelPeriodIntegrity.js'").replace("from './climateDayFrequencies'","from './climateDayFrequencies.js'").replace("from './cachePolicy'","from './cachePolicy.js'").replace("from './openMeteoGuard'","from './openMeteoGuard.js'").replace("from './workerClient'","from './workerClientMock.js'").replace("from './weatherValueFormat'","from './weatherValueFormat.js'");
   await writeFile(compiledPath,compiledSource);
   const weatherFormatterPath=path.join(compileDir,'weatherValueFormat.js');
   const weatherFormatter=await readFile(weatherFormatterPath,'utf8');

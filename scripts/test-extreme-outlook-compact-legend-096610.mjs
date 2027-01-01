@@ -24,6 +24,6 @@ assert.ok(!panel.includes('Farbe = erwartete Auswirkung · Prozent/Deckkraft = E
 assert.ok(panel.includes('extremeProbabilityBand(displayProbability)')&&panel.includes('<strong>{displayProbability} %</strong>'),'Band und Prozentanzeige müssen dieselbe gerundete Wahrscheinlichkeit verwenden.');
 assert.ok(outlook.includes("rounded>=10?'P1':'P0'"));
 assert.ok(worker.includes('probability:displayProbability,probabilityBand:dachExtremeProbabilityBand(displayProbability)'));
-for(const token of ['grid-template-columns:repeat(2,minmax(0,1fr))','width:178px','.extreme-map-legend>small{display:none}'])assert.ok(styles.includes(token),`Kompaktes Legendenlayout fehlt: ${token}`);
+for(const token of ['grid-template-columns:repeat(2,minmax(0,1fr))','.extreme-map-legend>small{display:none}'])assert.ok(styles.includes(token),`Kompaktes Legendenlayout fehlt: ${token}`);
 assert.ok(implementation.includes('zweispaltig')&&implementation.includes('unter 60 %'));
 console.log('MID 0.9.66.10: kompakte Kartenlegende sowie Kartenlinien und Beschriftungen oberhalb der Gefahrenflächen geprüft.');

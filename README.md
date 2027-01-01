@@ -150,8 +150,10 @@ Für **jeden konkreten MID-Nutzerauftrag** prüft ChatGPT automatisch die **gesa
 
 ## Versionsschema
 
-- Funktionsrelease (`0.7.x` oder äquivalent `0.7.x.0`) für neue eigenständige Funktionen.
-- Wartungsrelease (`0.7.x.y` mit `y ≥ 1`) für Korrekturen und inkrementelle Weiterentwicklung eines Funktionsstands.
+- Datumsversion `JJJJ.M.T.n`, z. B. `2026.12.26.1`: Tag, an dem das Release-Target gesetzt wird (UTC, ohne führende Nullen), dazu die laufende Nummer dieses Tages (1 bis 99).
+- `n` beginnt täglich bei 1 und zählt lückenlos. Funktions- und Wartungsstände werden nicht mehr unterschieden.
+- iOS: Version `JJJJ.M`, Build `T*100+n` (`2026.12`, Build `2601`).
+- Die Reihe `0.9.85.z` ist abgeschlossen und wird nicht fortgesetzt. Einzige Regel im Code: `isNextMidVersion` in `tools/ci/mid-release-version-proposal.mjs`.
 
 ## Lizenz
 

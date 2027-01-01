@@ -80,6 +80,32 @@ function historicalMountainZoneSource(file,source){
  assert.equal(delta.afterSha,'711162774f813e17f32302ede0304eccd63b9fd3');
  assert.equal(delta.helperPath,'src/mountainZoneEvidence.ts');
  assert.equal(delta.helperSha,'a224a25ddc723b83a640e0a8370f2dd051dc7362');
+ // Measured snow report replaces the one-line snow summary (#510): exact hunks, inverted first and
+ // only on this historical comparison copy. Hourly, daily and risk calculations are unchanged.
+ // #1488 interval coverage and comparison layout: immutable predecessor reconstruction.
+ assert.equal(blobSha(source),'efc37a33e55c4dbe238fb70674372a3a774b05b1','Mountain interval comparison full source drift');
+ const intervalComparisonEdits=[{"before":"","after":"  const regionalAmounts=comparison?([['Temperatur','temperature_2m'],['Wind','wind_speed_10m'],['Niederschlagsmenge','precipitation']] as const).filter(([,key])=>comparison.counts[key]>0).map(([label,key])=>`${label} ${comparison.counts[key]}/${comparison.hours} Std.`):[];\n"},{"before":"  </div>{regional&&comparison&&Object.values(comparison.counts).some(count=>count>0)&&<details className=\"mountain-seven-day-note\">\n   <summary>Modellvergleich · {regional.label}{comparison.wind?` · Vergleichsböe bis ${wind(Math.max(comparison.wind.bestMatchMaxKt,comparison.wind.regionalMaxKt),unit)}`:''}</summary>\n   <p>Regionalwerte in {([['Temperatur/Feuchte','temperature_2m'],['Wind','wind_speed_10m'],['Niederschlag/Wetter','precipitation'],['Schneehöhe','snow_depth']] as const).filter(([,key])=>comparison.counts[key]>0).map(([label,key])=>`${label} ${comparison.counts[key]}/${comparison.hours} Std.`).join(' · ')}. Übrige Felder bzw. Stunden: Basisprognose.</p>\n","after":"  </div>{regional&&comparison&&regionalAmounts.length>0&&<details className=\"mountain-seven-day-note mountain-model-comparison\">\n   <summary><span>Modellvergleich · {regional.label}</span>{comparison.wind&&<span>Böenvergleich · {comparison.wind.hours}/{comparison.hours} Std. · bis {wind(Math.max(comparison.wind.bestMatchMaxKt,comparison.wind.regionalMaxKt),unit)}</span>}</summary>\n   <p>Regionalwerte: {regionalAmounts.join(' · ')}. Sonstige Stunden dieser Felder: Basisprognose.</p>\n"}];
+ for(const edit of [...intervalComparisonEdits].reverse()){assert.equal(source.split(edit.after).length,2,'Exact interval comparison edit must occur once');source=source.replace(edit.after,edit.before);}
+ assert.equal(blobSha(source),'fdce3ac57b1bedecb9e45dfa1cdaeebadab17b8a','Interval comparison inverse must restore the exact predecessor');
+ // #1488 model comparison: inverse exact source hunks only on the historical
+ // comparison copy. Both complete blobs are checked; current CSS/QA is unchanged.
+ assert.equal(blobSha(source),'fdce3ac57b1bedecb9e45dfa1cdaeebadab17b8a','Mountain model comparison full source drift');
+ const comparisonEdits=[{"before":"import {dwdSnowfallLimit,preferredSnowfallLimit,MOUNTAIN_CLOUD_PROFILE_LEVELS,mountainCurrentValue,mountainDayAccumulation,mountainLevelLabel,mountainSeasonLabel,mountainSportsForecast,mountainTimeEpoch,type MountainConfig,type MountainLevelForecast,type MountainLevelRole,type MountainSeason,type MountainSnowLineModel,type MountainSportsForecast} from './mountainSports';\n","after":"import {dwdSnowfallLimit,preferredSnowfallLimit,MOUNTAIN_CLOUD_PROFILE_LEVELS,mountainCurrentValue,mountainDayAccumulation,mountainLevelLabel,mountainSeasonLabel,mountainSportsForecast,mountainTimeEpoch,mountainRegionalWindow,type MountainConfig,type MountainLevelForecast,type MountainLevelRole,type MountainSeason,type MountainSnowLineModel,type MountainSportsForecast} from './mountainSports';\n"},{"before":"  const rows=useMemo(()=>mountainHourlyForecastHours(level),[level]),timezone=level.weather.timezone;\n","after":"  const rows=useMemo(()=>mountainHourlyForecastHours(level),[level]),timezone=level.weather.timezone,regional=level.regionalContribution,comparison=mountainRegionalWindow(level,rows.map(row=>row.epoch));\n"},{"before":"  return <div className=\"mountain-hourly-scroll\" role=\"region\" aria-label={`Stundenprognose für ${level.name||mountainLevelLabel(level.role)}, ${Math.round(level.elevation)} m ü. NHN`} tabIndex={0}>\n","after":"  return <><div className=\"mountain-hourly-scroll\" role=\"region\" aria-label={`Stundenprognose für ${level.name||mountainLevelLabel(level.role)}, ${Math.round(level.elevation)} m ü. NHN`} tabIndex={0}>\n"},{"before":"  </div>;\n","after":"  </div>{regional&&comparison&&Object.values(comparison.counts).some(count=>count>0)&&<details className=\"mountain-seven-day-note\">\n   <summary>Modellvergleich · {regional.label}{comparison.wind?` · Vergleichsböe bis ${wind(Math.max(comparison.wind.bestMatchMaxKt,comparison.wind.regionalMaxKt),unit)}`:''}</summary>\n   <p>Regionalwerte in {([['Temperatur/Feuchte','temperature_2m'],['Wind','wind_speed_10m'],['Niederschlag/Wetter','precipitation'],['Schneehöhe','snow_depth']] as const).filter(([,key])=>comparison.counts[key]>0).map(([label,key])=>`${label} ${comparison.counts[key]}/${comparison.hours} Std.`).join(' · ')}. Übrige Felder bzw. Stunden: Basisprognose.</p>\n   {comparison.wind&&<p>Höchste Böe in {comparison.wind.hours} gemeinsamen von {comparison.hours} angezeigten Modellstunden: Best Match <b>{wind(comparison.wind.bestMatchMaxKt,unit)}</b> · {regional.label} <b>{wind(comparison.wind.regionalMaxKt,unit)}</b>. Alternative Modellwerte, keine kalibrierte Unsicherheit oder amtliche Warnung; Best Match kann dasselbe Modell enthalten.</p>}\n  </details>}</>;\n"},{"before":"   <MidDataStatus className=\"mountain-current-source\" label=\"Höhenprognose\" tone={currentClock?'fresh':'limited'} detail={<span title={`${data.source}${rapidMinutes15?.length?' · DWD ICON-D2-RUC: standortbezogenes 15-Minuten-Kurzfristsignal, nicht als getrennte Höhenreihe':''}`}>{level.regionalContribution?`Best Match · ${level.regionalContribution.label} (Teilfelder)`:'Open-Meteo Best Match'}{rapidMinutes15?.length?' · RUC ergänzend':''}{currentClock?` · Datenzeit ${currentClock} Uhr`:' · Datenzeit nicht verfügbar'}</span>}/>\n","after":"   <MidDataStatus className=\"mountain-current-source\" label=\"Höhenprognose\" tone={currentClock?'fresh':'limited'} detail={<span title={`${data.source}${rapidMinutes15?.length?' · DWD ICON-D2-RUC: standortbezogenes 15-Minuten-Kurzfristsignal, nicht als getrennte Höhenreihe':''}`}>{level.regionalContribution?.coverage?.currentFields.length?`Best Match · ${level.regionalContribution.label} (aktuelle Teilfelder)`:'Basis: Open-Meteo Best Match'}{rapidMinutes15?.length?' · RUC ergänzend':''}{currentClock?` · Datenzeit ${currentClock} Uhr`:' · Datenzeit nicht verfügbar'}</span>}/>\n"}];
+ for(const edit of [...comparisonEdits].reverse()){assert.equal(source.split(edit.after).length,2,'Exact mountain comparison edit must occur once');source=source.replace(edit.after,edit.before);}
+ assert.equal(blobSha(source),'daa8b0532f17472864984d56dcf5931055041d6e','Model comparison inverse must restore the exact predecessor');
+ // #1488: exact meteorological source-label hunk only. The inverse is used
+ // exclusively for the historical CSS comparison; the complete candidate
+ // and predecessor blobs remain pinned. Actual rendering uses new source.
+ const heightSourceAfter="level.regionalContribution?`Best Match · ${level.regionalContribution.label} (Teilfelder)`:'Open-Meteo Best Match";
+ const heightSourceBefore="data.coreSources.find(source=>source.id!=='best_match'&&source.used)?.label??'Open-Meteo Best Match'}{data.coreSources.find(source=>source.id!=='best_match'&&source.used)?.horizonHours?` · bis +${data.coreSources.find(source=>source.id!=='best_match'&&source.used)!.horizonHours} h`:'";
+ assert.equal(blobSha(source),'daa8b0532f17472864984d56dcf5931055041d6e','Mountain height source label full source drift');
+ assert.equal(source.split(heightSourceAfter).length,2,'Exact height source label hunk must occur once');
+ source=source.replace(heightSourceAfter,heightSourceBefore);
+ assert.equal(blobSha(source),'0665f4f10b19015f8d4b16e3722a23c2189435a2','Height source label inverse must restore the exact predecessor');
+ const snowPanel=JSON.parse(read('scripts/fixtures/mountain-snow-panel-reviewed-delta-20261225.json'));
+ assert.equal(snowPanel.source,file);assert.equal(blobSha(source),snowPanel.afterSha,'Mountain snow panel full source drift');
+ for(const edit of [...snowPanel.edits].reverse()){assert.equal(source.split(edit.after).length,2,'Exact mountain snow panel hunk must occur once');source=source.split(edit.after).join(edit.before);}
+ assert.equal(blobSha(source),snowPanel.beforeSha,'Mountain snow panel inverse must restore the exact predecessor');
  // Thunder must outrank freezing precipitation (#1045, review of #1369): one exact weight on
  // top of the lazy owner markup, inverted first and only on this historical comparison copy.
  const thunderWeight="'thunder-hail'].includes(kind)?140:";
@@ -293,6 +319,11 @@ const reviewedWidgetEnsembleExport=[
  ]
 ];
 function historicalDisplaySource(name,source){
+ // Reviewed export studio form: same settings, handlers and storage; only markup and wording differ. Preview and export stay bound to the golden.
+ if(name==='Widget')for(const [current,historical] of JSON.parse(read('scripts/fixtures/widget-controls-reviewed.json'))){
+  assert.equal(source.split(current).length-1,1,'Reviewed widget controls must occur exactly once: '+current.slice(0,60));
+  source=source.replace(current,()=>historical);
+ }
  if(name==='Widget')for(const [current,historical] of reviewedWidgetEnsembleExport){assert.equal(source.split(current).length-1,1,'Reviewed ensemble export delta must occur exactly once: '+current.slice(0,60));source=source.replace(current,historical)}
  if(name==='Widget'){  const dynamicWidth="minWidth:view==='cards'?`${previewWidth/16}em`:undefined,";assert.equal(source.split(dynamicWidth).length,2,"One reviewed text-responsive width");source=source.replace(dynamicWidth,"");
 }
@@ -305,6 +336,8 @@ function historicalDisplaySource(name,source){
   WindDirectionArrow:[["const description=windDirectionDescription(direction);if(!Number.isFinite(direction))return <span role=\"img\" aria-label={description} title={description}>–</span>;const to=windToDegrees(direction),","const to=windToDegrees(direction),description=windDirectionDescription(direction),"]]
  }[name]??[]){assert.equal(source.split(current).length-1,1,name+': reviewed missing-direction delta must occur exactly once');source=source.replace(current,historical);}
  // User request 25.12.2026: the altitude range of an official warning precedes its validity.
+ // Reviewed 2026-12-25: official amounts read DWD units and separate widespread from local values.
+ if(name==='officialAlertMetric')for(const [current,historical] of [["text=`${alert.headline??''} ${alert.description??''} ${alert.instruction??''}`;\n if(kind==='wind'||kind==='snowdrift'){\n  // Der DWD nennt km/h, m/s und kn nebeneinander: zuerst die gewählte Einheit, sonst umgerechnet.\n  const units:Record<string,{pattern:string;kmh:number}>={kmh:{pattern:'km\\\\s*/\\\\s*h',kmh:1},ms:{pattern:'m\\\\s*/\\\\s*s',kmh:3.6},kn:{pattern:'(?:kn|kt|knoten)\\\\b',kmh:KMH_PER_KT}},symbol=unit==='kmh'?'km/h':unit==='ms'?'m/s':unit==='mph'?'mph':'kt';\n  for(const key of [unit,'kmh','ms','kn']){const source=units[key];if(!source)continue;const value=(number:number)=>key===unit?String(Math.round(number)):wind(number*source.kmh/KMH_PER_KT,unit).replace(/\\s*[^\\d]*$/,''),metric=officialAlertRange(text,source.pattern,(low,high)=>high===undefined||value(low)===value(high)?`${value(low)} ${symbol}`:`${value(low)}–${value(high)} ${symbol}`,'bis ');if(metric)return metric}\n  return''}\n const amount=(unitLabel:string)=>(low:number,high?:number)=>`${formatDecimal(low,0,1)}${high===undefined?'':`–${formatDecimal(high,0,1)}`} ${unitLabel}`;\n if(kind==='heavyRain'||kind==='continuousRain')return officialAlertRange(text,'mm\\\\b|l(?:iter)?\\\\s*(?:/|pro)\\\\s*(?:m²|m2|qm|Quadratmeter)',amount('mm'));\n if(kind==='snow')return officialAlertRange(text,'cm\\\\b',amount('cm'));\n", "text=`${alert.headline??''} ${alert.description??''} ${alert.instruction??''}`,formatValue=(value:number)=>unit==='ms'?`${formatDecimal(value,0,0)} m/s`:unit==='kmh'?`${Math.round(value)} km/h`:unit==='mph'?`${Math.round(value)} mph`:`${Math.round(value)} kt`;if(kind==='wind'||kind==='snowdrift'){const directPattern=unit==='kmh'?/(\\d+(?:[,.]\\d+)?)\\s*km\\s*\\/\\s*h/gi:unit==='ms'?/(\\d+(?:[,.]\\d+)?)\\s*m\\s*\\/\\s*s/gi:unit==='kn'?/(\\d+(?:[,.]\\d+)?)\\s*(?:kn|kt|knoten)\\b/gi:null,directValues=directPattern?uniqueNumbers([...text.matchAll(directPattern)].map(match=>Number(match[1].replace(',','.')))):[];if(directValues.length){const primary=formatValue(directValues[0]),peak=formatValue(directValues.at(-1)!);return directValues.length>1&&primary!==peak?`bis ${primary} · Spitzen ${peak}`:`bis ${peak}`}let kmh=uniqueNumbers([...text.matchAll(/(\\d+(?:[,.]\\d+)?)\\s*km\\s*\\/\\s*h/gi)].map(match=>Number(match[1].replace(',','.'))));if(!kmh.length)kmh=uniqueNumbers([...text.matchAll(/(\\d+(?:[,.]\\d+)?)\\s*m\\s*\\/\\s*s/gi)].map(match=>Number(match[1].replace(',','.'))*3.6));if(!kmh.length)kmh=uniqueNumbers([...text.matchAll(/(\\d+(?:[,.]\\d+)?)\\s*(?:kn|kt|knoten)\\b/gi)].map(match=>Number(match[1].replace(',','.'))*KMH_PER_KT));if(!kmh.length)return'';const primary=wind(kmh[0]/KMH_PER_KT,unit),peak=wind(kmh.at(-1)!/KMH_PER_KT,unit);return kmh.length>1&&primary!==peak?`bis ${primary} · Spitzen ${peak}`:`bis ${peak}`}\n if(kind==='heavyRain'||kind==='continuousRain'){const values=uniqueNumbers([...text.matchAll(/(\\d+(?:[,.]\\d+)?)\\s*mm\\b/gi)].map(match=>Number(match[1].replace(',','.'))));if(!values.length)return'';return values.length>1?`${values[0]}–${values.at(-1)} mm`:`${values[0]} mm`}\n if(kind==='snow'){const values=uniqueNumbers([...text.matchAll(/(\\d+(?:[,.]\\d+)?)\\s*cm\\b/gi)].map(match=>Number(match[1].replace(',','.'))));if(!values.length)return'';return values.length>1?`${values[0]}–${values.at(-1)} cm`:`${values[0]} cm`}\n"], ["\\s*m(?:etern?)?\\b(?!\\s*\\/)/gi", "\\s*m\\b(?!\\s*\\/)/gi"]]){assert.equal(source.split(current).length-1,1,'Reviewed official amount delta must occur exactly once');source=source.replace(current,()=>historical);}
  if(name==='officialAlertValidity')for(const [current,historical] of [["'',altitude=alertAltitudeLabel(alert);return[altitude&&`Nur ${altitude}`,alert.preliminary","'';return[alert.preliminary"]]){assert.equal(source.split(current).length-1,1,'Reviewed warning altitude delta must occur exactly once');source=source.replace(current,historical);}
  if(name==='Widget'){const current="style={{width:`${previewWidth}px`,'--mid-temperature-text':dark?'#f3f8ff':'#11253d'} as CSSProperties}",historical="style={{width:`${previewWidth}px`}}";assert.equal(source.split(current).length-1,1,'Reviewed widget text theme owner must occur exactly once');source=source.replace(current,historical);}
  if(name==='Forecast'){const current='<div className="forecast-barwrap" style={{gridTemplateColumns:\'max-content minmax(0,1fr) max-content\'}}>',historical='<div className="forecast-barwrap">';assert.equal(source.split(current).length-1,1,'Reviewed temperature text must fit its background');source=source.replace(current,historical);}
@@ -378,18 +411,40 @@ assert.match(read('src/WidgetGenerator.tsx'),/SevenDayCurveOverview/,'Widget mus
 assert.match(read('src/WidgetGenerator.tsx'),/freezeWidgetSvgPaintsForExport/,'PNG export must retain resolved SVG paints');
 assert.match(read('src/MountainWeather.tsx'),/mountainSportsForecast\(loc,\{\.\.\.config,season:'auto'\},controller\.signal/,'Mountain data acquisition must retain cancellation');
 assert.deepEqual(activeCssSources(root),[...baseline.cssSources.filter(file=>file!=='src/midPollen.css'&&file!=='src/midC18MountainResponsiveFix.css'),'src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC48TabletTimeline.css'],'Only reviewed Pollen and Mountain CSS may leave the original eager cascade; remaining order stays immutable');
-const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC28MapPhase.css','src/midC48TabletTimeline.css'].includes(entry.file));
+const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWeather.css','src/midC23CloudAudit.css','src/midC26UpdateRecovery.css','src/midC27CompactProfile.css','src/midC48TabletTimeline.css'].includes(entry.file));
 // Selectors whose classes have no producer were removed and the module text scale was
 // unified on 2026-12-23. This exact, digest-pinned inverse restores the previous
 // sources on the comparison copy only; production keeps the change.
 {
  const raw=gunzipSync(Buffer.from(read('scripts/fixtures/unreachable-css-retirement-20261223.json.gz.base64'),'base64'));
- assert.equal(createHash('sha256').update(raw).digest('hex'),'bdff4478eb7e3d34afcfcb9f5d32f096a15b6fb1fafe8e58cbc930ae98148136');
+ assert.equal(createHash('sha256').update(raw).digest('hex'),'33370a7f00220367f72c29c234b845fee954d14622db8bc6ad5799adc5c234f3');
  const delta=JSON.parse(raw),blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
  assert.equal(delta.base,'1a8f81887b015f5d399fc46e2cc618f71b98bbc4');
  const restored=new Map();
  for(const row of delta.sources){
-  const current=read(row.file);assert.equal(blob(current),row.afterBlob,'Reviewed CSS '+row.file);
+  let current=read(row.file);
+  // Widget phase/legend parity is an intentional production change; replay ONLY
+  // its exact reverse on this historical comparison copy, before the older inverse.
+  if(row.file==='src/styles-src/00-foundation.css'){
+   assert.equal(blob(current),'5ef10a456a94d1753ae6adab7ef1a7b5cbfd6931','Reviewed Widget CSS');
+   const edits=[[338,0,";color-scheme:dark;--bg:#06101d;--surface:#0b1727;--s2:#102136;--s3:#152a42;--text:#eef6ff;--muted:#bcd0de;--border:rgba(151,179,206,.16);--primary:#2e91ff;--accent:#55d5ff;--param-temperature:#df4b3f;--param-temperature-min:#3f86d9;--param-temperature-max:#df4b3f;--param-temperature-max-climate:var(--param-temperature-max);--param-temperature-mean-climate:#f3f6fa;--param-temperature-min-climate:#4f7fc6;--param-precipitation:#2f86ee;--param-precipitation-snow:#a6f0f2;--param-precipitation-mixed:#f59e3b;--param-precipitation-freezing:#ff5a5f;--param-precipitation-storm:#f062d8;--param-pressure:#8469be;--param-wind:#2f9a6c;--param-gust:#8a9f45;--param-cloud:#748596;--param-sunshine:#d6a500;--param-humidity:#2f9e91;--param-dewpoint:#5c8f66;--param-snow:#79a8c6"],[893,0,"color-scheme:light;--bg:#f3f7fb;--surface:#fff;--s2:#f5f8fb;--s3:#eaf1f7;--text:#132238;--muted:#526678;--border:rgba(39,74,111,.14);--primary:#087cef;--accent:#00739f;--param-temperature:#d64236;--param-temperature-min:#2879cc;--param-temperature-max:#d64236;--param-temperature-max-climate:var(--param-temperature-max);--param-temperature-mean-climate:#111827;--param-temperature-min-climate:#174f9e;--param-precipitation:#1258b4;--param-precipitation-snow:#0a989e;--param-precipitation-mixed:#c96a00;--param-precipitation-freezing:#c8202f;--param-precipitation-storm:#c026a8;--param-pressure:#7653ad;--param-wind:#24885d;--param-gust:#718f39;--param-cloud:#667788;--param-sunshine:#a77c00;--param-humidity:#218b7f;--param-dewpoint:#4f7e59;--param-snow:#658fa9;"],[8806,1722,""],[23963,1," "],[24100,1," "],[24654,1," "],[24697,8," footer "],[30208,26,"#2688ff"],[99660,0,".weatherwidget.modern.compact.widget-view-curve .seven-day-curve-rainbar{fill:#258ed0}\n"],[99883,160,""],[100097,381,""],[103178,0,"{margin-top:1px;padding-top:5px;font-size:8px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-footer"],[110671,1159,""]];
+   let predecessor='',position=0;
+   for(const [start,length,previous] of edits){assert.ok(start>=position);predecessor+=current.slice(position,start)+previous;position=start+length}
+   predecessor+=current.slice(position);
+   assert.equal(blob(predecessor),'b9cbc4b5328b995a592ee2b18c6e16e86ff287ac','Exact pre-Widget stable CSS');
+   current=predecessor;
+  }
+  // Reverse exactly the two removed whole-button opacity rules on this historical copy.
+  // The actual candidate retains readable interactive inactive labels and focus.
+  if(row.file==='src/styles-src/20-ensemble-composite.css'){
+   assert.equal(blob(current),'e45b1c9b8f86b914ceb2d2f2d079467d97201139','Reviewed rain legend accessibility CSS');
+   const edits=[[23551,".rain-legend>button.inactive{opacity:.45}"],[57651,".rain-legend button.inactive{opacity:.42}"]];let predecessor='',position=0;
+   for(const [start,rule] of edits){assert.ok(start>=position);predecessor+=current.slice(position,start)+rule;position=start;}
+   predecessor+=current.slice(position);
+   assert.equal(blob(predecessor),'86ef46b680c782054c6d3d52572671f19a4e20cb','Exact pre-accessibility widget CSS');
+   current=predecessor;
+  }
+  assert.equal(blob(current),row.afterBlob,'Reviewed CSS '+row.file);
   let historical='',position=0;
   for(const [start,length,previous] of row.edits){assert.ok(start>=position);historical+=current.slice(position,start)+previous;position=start+length}
   historical+=current.slice(position);assert.equal(blob(historical),row.beforeBlob,'Exact predecessor '+row.file);
@@ -638,7 +693,7 @@ const entries=loadCssCascade(root),removed=consolidateCssCascade(entries);
 const atmosphericBlobSha=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
 // Normal-text contrast for the canonical opaque light-theme root roles.
 // This is a source-token regression, not computed-style or WCAG conformance evidence.
-const atmosphericLightRules=postcss.parse(read('src/styles-src/00-foundation.css')).nodes.filter(node=>node.type==='rule'&&node.selector===':root[data-theme=light]');
+const atmosphericLightRules=postcss.parse(read('src/styles-src/00-foundation.css')).nodes.filter(node=>node.type==='rule'&&node.selectors.includes(':root[data-theme=light]'));
 const atmosphericLightRoles=['--text','--muted','--accent','--bg','--surface','--s2','--s3'];
 const atmosphericLightDeclarations=atmosphericLightRules.flatMap(rule=>rule.nodes.filter(node=>node.type==='decl'&&atmosphericLightRoles.includes(node.prop)));
 for(const role of atmosphericLightRoles)assert.equal(atmosphericLightDeclarations.filter(node=>node.prop===role).length,1,`Exactly one canonical light ${role}`);
@@ -935,8 +990,7 @@ assert.equal(historicalFourteenRestored,1,'Exactly one 14d candidate may be reve
 const originalRemoved=consolidateCssCascade(originalEntries);
 assert.equal(originalRemoved.length,baseline.removedIdenticalCssDeclarations);
 assert.equal(cssCascadeFingerprint(originalEntries),baseline.cssCascadeSha256,'Original canonical CSS cascade diverged from .169');
-assert.ok(read('src/FourteenDayDevelopment.tsx').startsWith("import './midC28MapPhase.css';"),'Trailing development styles must load with their sole consumer');
-assert.ok(!read('src/ForecastCockpit.tsx').includes("import {FourteenDayDevelopment}"),'Development chart must remain an async boundary');
+assert.ok(!read('src/ForecastCockpit.tsx').includes("import {ForecastWeatherPhases}"),'Weather phases must remain an async boundary');
 const output=read('src/midPresentation.css');
 assert.equal(output,renderConsolidatedCss(entries),'Generated CSS does not match canonical ordered sources');
 assert.equal(cssCascadeFingerprint(parseCssOutput(output)),cssCascadeFingerprint(entries),'Published stylesheet changed canonical CSS semantics/order');
@@ -988,4 +1042,10 @@ if(process.env.GITHUB_ACTIONS==='true'){
  execFileSync('python3',['-c',code],{cwd:root,stdio:'inherit',timeout:20000});
 }
 if(process.env.GITHUB_ACTIONS==='true')execFileSync(process.execPath,['scripts/verify-module-css-browser-0985170.mjs'],{cwd:root,stdio:'inherit',timeout:360000});
-else if(process.env.MID_BROWSER_QA==='1')execFileSync(process.execPath,['scripts/verify-module-css-browser-0985170.mjs'],{cwd:root,stdio:'inherit',timeout:360000});
+else if(process.env.MID_BROWSER_QA==='1'){
+ // The existing draft CSS preflight selects this aggregate gate, not the
+ // standalone widget wrapper. Execute its actual geometry/paint QA here too,
+ // without doubling the test in the full source/installer gate.
+ execFileSync(process.execPath,['scripts/verify-widget-curve-spacing-browser-0985191.mjs'],{cwd:root,stdio:'inherit',timeout:300000});
+ execFileSync(process.execPath,['scripts/verify-module-css-browser-0985170.mjs'],{cwd:root,stdio:'inherit',timeout:360000});
+}

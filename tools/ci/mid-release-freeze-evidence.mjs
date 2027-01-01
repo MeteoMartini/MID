@@ -1,7 +1,7 @@
 // MID release concept QA: read-only version freeze and advisory review dispositions.
 // Never grant merge, source-gate, installer, reviewer or release authorization.
 import {readFile} from 'node:fs/promises';
-import {makeProposedVersion,parseMidVersion} from './mid-release-version-proposal.mjs';
+import {calendarDay,isNextMidVersion,parseMidVersion} from './mid-release-version-proposal.mjs';
 
 const SHA=/^[0-9a-f]{40}$/;
 const SEVERITIES=new Set(['P0','P1','P2','P3']);
@@ -14,7 +14,7 @@ const deny=(blockers,observations=[])=>Object.freeze({
 
 export function assessMidVersionFreeze({
   stableSha,mainSha,expectedStableSha,baseVersion,targetVersion,
-  impact,candidateHeadSha,reviewedHeadSha
+  impact,candidateHeadSha,reviewedHeadSha,now=Date.now()
 }={}){
   const blockers=[],observations=[];
   if(!SHA.test(stableSha??'')||stableSha!==mainSha||stableSha!==expectedStableSha)
@@ -26,7 +26,7 @@ export function assessMidVersionFreeze({
     parseMidVersion(targetVersion);
     if(!['maintenance','feature'].includes(impact))
       blockers.push('IMPACT_NOT_INDEPENDENTLY_CLASSIFIED');
-    else if(makeProposedVersion(baseVersion,impact)!==targetVersion)
+    else if(!isNextMidVersion(baseVersion,targetVersion,now))
       blockers.push('TARGET_VERSION_DOES_NOT_MATCH_SCOPE');
     else observations.push('Version arithmetic only: final semantic impact needs independent domain verification');
   }catch{
@@ -91,7 +91,8 @@ export async function inspectMidReleaseMirrors(expectedVersion,readText=pathRead
 
   // On MID's iOS-only Xcode project, changing marketing version may restart
   // CFBundleVersion at one. This is not an automatic macOS-versioning policy.
-  const marketing=segments.slice(0,3).join('.'),build=String(segments[3]+1);
+  const calendar=calendarDay(segments.join('.'))!==null;
+  const marketing=segments.slice(0,calendar?2:3).join('.'),build=String(calendar?segments[2]*100+segments[3]:segments[3]+1);
   const pbx=raw['ios/App/App.xcodeproj/project.pbxproj']??'';
   for(const [field,expect] of [['MARKETING_VERSION',marketing],['CURRENT_PROJECT_VERSION',build]]){
     const matches=[...pbx.matchAll(new RegExp('\\b'+field+'\\s*=\\s*([^;]+);','g'))].map(x=>x[1].trim());

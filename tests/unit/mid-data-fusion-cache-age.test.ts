@@ -18,7 +18,7 @@ const workerCode=compile(read('src/workerClient.ts').replace("import {MID_VERSIO
 const cacheCode=compile(read('src/cachePolicy.ts')),refreshCode=compile(read('src/forecastFusionRefresh.ts'));
 const T0=Date.parse('2026-12-13T00:00:00.000Z'),MINUTE=60000,HOUR=3600000;
 const LAT=52.52,LON=13.405,ELEVATION=35;
-const KEY='mid:forecast-fusion:v10:52.50:13.40:e35';
+const KEY='mid:forecast-fusion:v11:52.52000:13.40500:e35:cDE';
 
 function payload(generatedAt:unknown=new Date(T0).toISOString(),extra:Record<string,unknown>={}){
  return{schema:'mid.forecast-fusion.v1',version:9,generatedAt,active:true,summary:'Original fixture',strategy:'Original strategy',
@@ -48,6 +48,19 @@ function createHarness(entries=new Map<string,string>()){
 }
 
 describe('MID Fusion generation age across Worker and persistent cache',()=>{
+ it('keeps country-dependent source selection separate in memory and persistent cache',async()=>{
+  const h=createHarness();h.respond(payload(undefined,{marker:'DE policy'}));await h.load();
+  h.respond(payload(undefined,{marker:'automatic policy'}));
+  const next=await h.fusion.loadForecastFusion(LAT,LON,undefined,ELEVATION);
+  expect(next.marker).toBe('automatic policy');expect(h.calls).toHaveLength(2);
+ });
+ it('does not reuse a fresh fusion from another point inside the old 0.05 degree cell',async()=>{
+  const h=createHarness();h.respond(payload(undefined,{marker:'first point'}));
+  await h.fusion.loadForecastFusion(50.8201,7.1401,'DE',55);
+  h.respond(payload(undefined,{marker:'second point'}));
+  const next=await h.fusion.loadForecastFusion(50.8101,7.1599,'DE',55);
+  expect(next.marker).toBe('second point');expect(h.calls).toHaveLength(2);
+ });
  it('does not renew the eight-hour budget at 7h59 or apply the expired result through the active refresh consumer',async()=>{
   const h=createHarness();await h.load();h.now(T0+8*HOUR-MINUTE);h.fail();
   const stale=await h.load();expect(stale.generatedAt).toBe(new Date(T0).toISOString());expect(h.entry().at).toBe(T0);
@@ -145,7 +158,7 @@ describe('MID Fusion generation age across Worker and persistent cache',()=>{
  });
 
  it('keeps a younger other location when persisting an older admissible generation',async()=>{
-  const h=createHarness(),otherKey='mid:forecast-fusion:v10:50.00:7.00:e100';h.now(T0+7*HOUR);
+  const h=createHarness(),otherKey='mid:forecast-fusion:v11:50.00000:7.00000:e100:cDE';h.now(T0+7*HOUR);
   const other=JSON.stringify({at:T0+6*HOUR,value:payload(new Date(T0+6*HOUR).toISOString(),{marker:'younger other location'})});h.entries.set(otherKey,other);
   await h.load();expect(h.entry().at).toBe(T0);expect(h.entries.get(otherKey)).toBe(other);
  });

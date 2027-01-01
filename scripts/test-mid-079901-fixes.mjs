@@ -1,14 +1,10 @@
 import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
-import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {inlineUtciRegressionStub} from './utci-regression-helper.mjs';
-const require=createRequire(import.meta.url),ts=require('typescript-strada');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const [mountainSource,mountainSnowSource,changesSource,app,ensemble,worker,sw,legacySw,styles]=await Promise.all([
+const [mountainSource,changesSource,app,ensemble,worker,sw,legacySw,styles]=await Promise.all([
  readFile(path.join(root,'src','mountainSports.ts'),'utf8'),
- readFile(path.join(root,'src','mountainSnowObservation.ts'),'utf8'),
  readFile(path.join(root,'src','modelRunChanges.ts'),'utf8'),
  readFile(path.join(root,'src','App.tsx'),'utf8'),
  readFile(path.join(root,'src','EnsemblePanel.tsx'),'utf8'),
@@ -21,7 +17,7 @@ const failures=[];
 const requireToken=(label,text,token)=>{if(!text.includes(token))failures.push(`${label}: ${token}`)};
 
 for(const token of [
- 'const PROFILE_CLUSTER_LINK_M=2600;',
+ 'const PROFILE_CLUSTER_LINK_M=2000;',
  'function chooseAreaMiddle',
  'areaWide:!sameLift',
  'summitPool[0]',
@@ -29,9 +25,7 @@ for(const token of [
  "if(/mid|middle|mittel|intermediate|zwischen/.test(role))return'middle'"
 ])requireToken('Skigebietsprofil',mountainSource,token);
 
-// This profile-selection test doesn't call snowfallSums; its dedicated unit test
-// exercises the real helper. UTCI has dedicated unit coverage; the shared shim keeps this isolated data-URL module loader dependency-free. The snow validator is inlined from its actual TypeScript source rather than being mocked.
-const mountainJs=ts.transpileModule(inlineUtciRegressionStub(mountainSource).replace(/^import .* from '\.\/mountainSnowObservation';$/m,mountainSnowSource).replace("import {fetchWorkerJson} from './workerClient';","const fetchWorkerJson=async()=>({});").replace("import {guardedOpenMeteoFetch,guardedOpenMeteoJson} from './openMeteoGuard';","const guardedOpenMeteoFetch=async()=>new Response('{}',{status:200}); const guardedOpenMeteoJson=async()=>({});").replace("import {sumMountainSnowfallWindows} from './mountainSnowfall';","const sumMountainSnowfallWindows=()=>({past24:NaN,next24:NaN,next48:NaN});"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
+const mountainJs=(await build({entryPoints:[path.join(root,'src/mountainSports.ts')],bundle:true,write:false,format:'esm',platform:'node',logLevel:'silent'})).outputFiles[0].text;
 const mountain=await import(`data:text/javascript;base64,${Buffer.from(mountainJs).toString('base64')}`);
 const loc={id:1,name:'Sölden',latitude:46.969,longitude:11.010,elevation:1377};
 const candidate=(name,elevation,latitude,longitude,distanceM,kind='lift-end',role=undefined,liftId=undefined)=>({name,elevation,latitude,longitude,distanceM,kind,role,liftId,source:'Test'});
@@ -40,6 +34,8 @@ const candidates=[
  candidate('Gaislachkoglbahn · Tal',1363,46.965,11.012,520,'lift-end','valley','gaislach-1'),
  candidate('Giggijochbahn · Berg',2284,46.982,11.000,1800,'lift-end','summit','giggijoch'),
  candidate('Gaislachkogl Mittelstation',2174,46.956,10.994,2400,'station','middle','gaislach-1'),
+ // Zweite Sektion mit beiden Enden wie im Original: Seit der Grenze von 2,0 km zwischen Liften darf hier keine Lücke von 2,3 km bleiben.
+ candidate('Gaislachkoglbahn II · Tal',2174,46.9568,10.9945,2300,'lift-end','valley','gaislach-2'),
  candidate('Gaislachkoglbahn · Berg',3040,46.947,10.966,5000,'lift-end','summit','gaislach-2'),
  candidate('Verbindung Rettenbach',2660,46.941,10.950,6200,'station',undefined,'link'),
  candidate('Schwarze Schneidbahn · Berg',3340,46.932,10.930,8200,'lift-end','summit','schwarze-schneid'),

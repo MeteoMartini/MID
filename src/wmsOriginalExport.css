@@ -7,4 +7,5 @@
 .mid-wms-original-export small,.mid-wms-original-export p{font-size:11px;line-height:1.4;margin:0;overflow-wrap:anywhere}
 .mid-wms-original-export small{color:var(--muted)}
 .mid-wms-original-export p[role="alert"]{color:var(--text)}
-@media(max-width:390px){.mid-wms-original-export{width:min(238px,calc(100% - 16px));left:8px;padding:6px}.mid-wms-original-export button{font-size:11px}}
+/* On phones the card hid the lower map edge; the same note stands in the legend below the map. */
+@media(max-width:720px){.mid-wms-original-export{width:auto;max-width:calc(100% - 20px);padding:0;border:0;background:none}.mid-wms-original-export button{width:auto;min-width:56px;justify-self:start;background:var(--surface)}.mid-wms-original-export button span,.mid-wms-original-export small{display:none}.mid-wms-original-export p[role="alert"]{padding:6px 8px;border-radius:8px;background:var(--surface)}}

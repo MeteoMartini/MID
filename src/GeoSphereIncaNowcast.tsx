@@ -36,7 +36,7 @@ export default function GeoSphereIncaNowcast({lat,lon,timezone}:{lat:number;lon:
  const forecast=result?.key===key?result.forecast:undefined;
  const rows=forecast?.available?forecast.forecast?.filter(row=>Date.parse(row.validAt)>Date.now()):undefined;
  const formatter=new Intl.DateTimeFormat('de-DE',{hour:'2-digit',minute:'2-digit',timeZone:timezone});
- return <details onToggle={event=>setOpen(event.currentTarget.open)}>
+ return <details className="geosphere-inca" onToggle={event=>setOpen(event.currentTarget.open)}>
   <summary>INCA-Kurzfristprognose am Ort</summary>
   {open&&(!forecast?<p role="status">Kurzfristprognose wird geladen …</p>:rows?.length&&forecast.run?<div>
    <p>GeoSphere Austria · Modelllauf {formatter.format(new Date(forecast.run))} · 1-km-Raster · 15-Minuten-Takt · Mengenklassen je Intervall</p>

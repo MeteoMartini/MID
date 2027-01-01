@@ -87,11 +87,11 @@ def _probe_candidate(run,root,admission):
 
 def select_probes(candidates,needed,run_batch,record):
  # Keep the original newest-first admission and exactly three proven runs.
- # At most two candidates run concurrently; never launch a surplus candidate.
+ # Missing runs are probed concurrently; never launch a surplus candidate.
  if len(set(candidates))!=len(candidates):raise ValueError('duplicate RUC run candidates')
  cursor=0;accepted=0
  while cursor<len(candidates) and accepted<needed:
-  batch=candidates[cursor:cursor+min(2,needed-accepted)]
+  batch=candidates[cursor:cursor+needed-accepted]
   results=list(run_batch(batch))
   if [row.get('run') for row in results]!=batch:
    raise ValueError('RUC parallel candidate identity/order/count drift')
@@ -118,10 +118,9 @@ def main():
    if 'result' in row:report['runs'].append(row['result'])
    else:report['excludedCandidates'].append({'run':row['run'],'reason':row['error']})
    save()
-  # The former fully serial three-run preflight exceeded its 20-minute step.
-  # Use isolated spawned workers, bounded to two concurrent native GRIB probes;
-  # every original full-run, composite, map and admission assertion stays intact.
-  with ProcessPoolExecutor(max_workers=2,mp_context=get_context('spawn')) as pool:
+  # One isolated spawned worker per required run (at most three, about 3.2 GB
+  # peak each); every full-run, composite, map and admission assertion stays.
+  with ProcessPoolExecutor(max_workers=a.runs,mp_context=get_context('spawn')) as pool:
    def submit(batch):return pool.map(_probe_candidate,batch,repeat(a.output),repeat(a.admission))
    report['pilotVerified']=select_probes(candidates,a.runs,submit,record)
   save()

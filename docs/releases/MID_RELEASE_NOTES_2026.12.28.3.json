@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "2026.12.28.3",
+  "date": "2026-12-28",
+  "title": "Wetterfusion und höhengerechtes Lernen",
+  "external": [
+    "Wetterlernen unterscheidet Standorte mit gleichen Koordinaten, aber unterschiedlichen Höhen. Favoriten und bestehende Lernarchive bleiben erhalten.",
+    "Die Zusammenführung der Wettermodelle berücksichtigt Höhen- und Temperaturkonsistenz sowie die einmalige Verwendung von MOSMIX-Daten. Fehlende Werte werden nicht als echte Messwerte ausgegeben."
+  ],
+  "internal": [
+    "Exakte Übernahme des fachlich geprüften 72-Pfade-Pakets #1488; keine neuen globalen Gewichtungskoeffizienten, Anbieter oder dauerhaften Anfragen.",
+    "Gemeinsamer XYZ-Kontext für App, Ereignisplanung, Startvorladung und Wetterzwilling; bekannte, fehlende, echte Null- und negative Höhen werden unterschieden.",
+    "Erneute vollständige Qualifikation auf tatsächlich promovierter Stable erforderlich; globale empirische Kalibrierung bleibt offen."
+  ],
+  "sourceOfTruth": [
+    "Fachdonor #1488 d47158378eed5077d3b9f844acfd1e4f551e911e / Tree307e90c3b152344cfee87113b99c2250d9b79870.",
+    "Promovierte Stable 693b7eee89a480dcb2fab1c07802363c8fa408dc / c011725ac121b2fee5113848659f037251d4bde0; Installer52351769564/1, Katalog501267060. Fachblob forecastFusion entspricht verifiziertem Dreiwegemerge."
+  ]
+}

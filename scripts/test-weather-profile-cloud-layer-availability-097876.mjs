@@ -28,7 +28,8 @@ for(const token of [
  "Gesamtbewölkung und H/M/L-Schichtbewölkung sind getrennte Quellfelder",
  "nicht als 0 % ausgegeben",
  "H/M/L ${shortTermCloudLayerTriplet(profileOverlayVisualPoint.point)}",
- "Gesamt {shortTermCloudLabel(shortTermCloudLayers(selectedPoint).total)} · H/M/L {shortTermCloudLayerTriplet(selectedPoint)}"
+ "Gesamt {shortTermCloudLabel(shortTermCloudLayers(selectedPoint).total)} · UVI",
+ "H/M/L {shortTermCloudLayerTriplet(selectedPoint)}"
 ])assert.ok(cockpit.includes(token),`Wolkenschicht-Verfügbarkeitsvertrag fehlt: ${token}`);
 
 for(const forbidden of [

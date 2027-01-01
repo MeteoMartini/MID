@@ -36,6 +36,7 @@ test('offline RUC ecCodes regressions request Python scientific preparation only
   ['scripts/test-ruc-lifecycle-0985344.mjs']);
  assert.ok(lifecycle.selected.includes('scripts/test-ruc-lifecycle-0985344.mjs'));
  assert.equal(lifecycle.requiresScientificPython,true, 'lifecycle now executes real numpy/ecCodes gzip transport fixtures');
+ assert.equal(planDraftRegression(['src/App.tsx'],['scripts/test-ruc-full-production-0985267.mjs']).requiresScientificPython,true, 'full production imports numpy through its Python unit tests');
  assert.equal(lifecycle.releaseAuthorized,false);
  const basic=planDraftRegression(['ci/github/workflows/unit-coverage.yml']);
  assert.equal(basic.requiresScientificPython,false);
@@ -323,4 +324,19 @@ test('canonical CSS and projection-sidecar changes select the complete original 
   const plan=planDraftRegression([path]);assert.equal(plan.requiresCssProjectionBrowser,true,path);assert.ok(plan.selected.includes('scripts/test-module-css-consolidation-0985170.mjs'),path);assert.equal(plan.releaseAuthorized,false);
  }
  assert.equal(planDraftRegression(['src/unrelated.ts']).requiresCssProjectionBrowser,false);
+});
+
+test('native recovery admission changes schedule the existing Swift host driver before Ready',()=>{
+ const widget='scripts/test-local-site-profile-apple-widgets-0870.mjs';
+ for(const path of ['tools/ci/native-inventory-recovery.mjs','tools/ci/native-recovery-authority.mjs','tools/ci/native-repair-admission.mjs']){
+  const plan=planDraftRegression([path]);
+  assert.ok(plan.selected.includes(widget),path+' must exercise the native compiler, not only versioning');
+  assert.equal(plan.requiresMountainBrowserBuild,false);
+ }
+ assert.equal(planDraftRegression(['tools/ci/native-inventory-recovery.mjs'],[widget]).selected.filter(f=>f===widget).length,1);
+});
+test('Swift host selection stays narrow to recovery admission and runtime inputs',()=>{
+ const widget='scripts/test-local-site-profile-apple-widgets-0870.mjs';
+ for(const path of ['scripts/lib/native-widget-swift-runtime.mjs',widget])assert.ok(planDraftRegression([path]).selected.includes(widget),path);
+ for(const path of ['tools/ci/native-inventory-recovery.test.mjs','tools/ci/native-inventory-recovery.mjs.bak','docs/evidence/MID_PAGES_FINALIZER_BASELINE_2026_12_28.md','src/forecastFusion.ts','tools/ruc/resolve_fast_pages_base.py'])assert.equal(planDraftRegression([path]).selected.includes(widget),false,path);
 });

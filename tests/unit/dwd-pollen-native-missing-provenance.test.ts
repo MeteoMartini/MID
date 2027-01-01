@@ -21,8 +21,10 @@ describe('DWD Pollenflug WFS native numeric NoData stays unknown in all worker m
   const cases:[unknown,number][]= [
    [undefined,-1],[null,-1],['',-1],['   ',-1],
    [false,-1],[true,-1],[NaN,-1],[Infinity,-1],[-Infinity,-1],
-   ['unbekannt',-1],['0-1',-1],[-2,-1],[4,-1],['4',-1],
-   [-1,-1],['-1',-1],[0,0],['0',0],[' 0 ',0],[0.5,0.5],[3,3],['3',3]
+   ['unbekannt',-1],['0-1',-1],[-2,-1],[7,-1],['7',-1],
+   [-1,-1],['-1',-1],[0,0],['0',0],[' 0 ',0],[0.5,0.5],[3,3],['3',3],
+   // Amtliche DWD-Legende des Layers dwd:Pollenflug: POLLENINT 0 bis 6.
+   [4,4],['6',6]
   ];
   for(const [value,expected] of cases)expect(pollenIndex(value),String(value)).toBe(expected);
  });

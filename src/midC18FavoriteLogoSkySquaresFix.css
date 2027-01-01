@@ -52,7 +52,6 @@ html[data-mid-design='next'] .header-favorites .favorite-bubbles{
 }
 html[data-mid-design='next'] .header-favorites .favorite-bubbles>button{
   position:relative!important;
-  min-height:44px!important;
   touch-action:pan-x!important;
   user-select:none!important;
   -webkit-user-select:none!important;
@@ -63,10 +62,6 @@ html[data-mid-design='next'] .header-favorites .favorite-bubbles>button:active{
   transform:translateY(.5px);
 }
 html[data-mid-design='next'] .header-favorites .favorite-strip-manage{
-  min-width:44px!important;
-  width:44px!important;
-  min-height:44px!important;
-  height:44px!important;
   flex-basis:44px!important;
 }
 
@@ -89,18 +84,6 @@ html[data-mid-design='next'] .current-weather-thread-sky[data-skybar-display='sq
   width:100%!important;
   height:24px!important;
   max-height:24px!important;
-  overflow:visible!important;
-}
-html[data-mid-design='next'] .forecast-cockpit .cockpit-now90-sky[data-skybar-display='squares']{
-  height:28px!important;
-  min-height:28px!important;
-  margin-bottom:2px!important;
-  overflow:visible!important;
-}
-html[data-mid-design='next'] .forecast-cockpit .cockpit-now90-sky[data-skybar-display='squares']>svg{
-  width:100%!important;
-  height:26px!important;
-  max-height:26px!important;
   overflow:visible!important;
 }
 

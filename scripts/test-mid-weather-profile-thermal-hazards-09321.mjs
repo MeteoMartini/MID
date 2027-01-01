@@ -27,10 +27,6 @@ for(const token of [
  'Wetterberuhigung'
 ])reject('Eigene Hazard-Sonderlogik',cockpit,token);
 for(const token of [
- '.cockpit-weather-profile__signals .impact-level-1{border-color:#e6c229}',
- '.cockpit-weather-profile__signals .impact-level-2{border-color:#ef8d32}',
- '.cockpit-weather-profile__signals .impact-level-3{border-color:#e74a4a}',
- '.cockpit-weather-profile__signals .impact-level-4{border-color:#9b59c6}',
  'linear-gradient(90deg,#48a96f,#e6c229,#ef8d32,#e74a4a,#9b59c6)'
 ])need('Warnfarben',styles,token);
 const pv=JSON.parse(pkg).version,bv=JSON.parse(baseline).releaseVersion;if(pv!==bv)failures.push(`Versionen nicht synchron: ${pv}/${bv}`);

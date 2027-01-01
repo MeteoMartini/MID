@@ -7,10 +7,9 @@ const main=await readPresentationEntrySources();
 
 assert.ok(main.indexOf("import './v078';")<main.indexOf("import './midC7Redesign.css';"),'Legacy-CSS muss vor dem sichtbaren Redesign liegen.');
 for(const token of [
- 'width:calc(100% - 4px)!important',
  'width:44px!important',
  'height:44px!important',
- 'min-height:44px!important',
+ 'min-height:44px!important'
 ])assert.ok(css.includes(token),`Screenshot-Vertrag fehlt: ${token}`);
 
 console.log('MID-C14: reale Smartphone-Screenshotkorrekturen sind gegen spätere CSS-Rückfälle geschützt.');

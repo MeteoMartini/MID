@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "version": "2026.12.26.2",
+  "date": "2026-12-26",
+  "title": "Technische Korrektur für künftige Updates",
+  "external": [
+    "Technische Korrektur im Veröffentlichungsweg. An den Funktionen der App ändert sich nichts."
+  ],
+  "internal": [
+    "#1456: Die einmalige Merge-Reservierung lässt jetzt auch Datumsversionen zu (Folgefehler aus #1446). Vorfallprofil claimName2 für #1455."
+  ],
+  "sourceOfTruth": [
+    "Promovierte 2026.12.26.1: Main = mid-stable = Tag 249721c13c113e63e9e0df0f763f9e76e4237536."
+  ]
+}

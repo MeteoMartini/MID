@@ -8,7 +8,7 @@ const root='https://api.github.com/repos/'+repo;
 const groupName='mid-agent-source-release';
 const sha=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x);
 const id=x=>Number.isSafeInteger(x)&&x>0;
-const version=x=>typeof x==='string'&&/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(x)&&x.split('.').map(Number).every(Number.isSafeInteger);
+const version=x=>typeof x==='string'&&/^(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}$/.test(x)&&x.split('.').map(Number).every(Number.isSafeInteger);
 const time=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(Date.parse(x)).toISOString()===x.slice(0,-1)+'.000Z';
 const sameRepo=x=>x?.id===repoId&&x.full_name===repo;
 const identity=(r,workflow,path,event,head)=>id(r?.id)&&id(r.run_attempt)&&r.workflow_id===workflow&&r.path===path&&r.event===event&&r.head_branch==='main'&&r.head_sha===head&&sameRepo(r.repository)&&sameRepo(r.head_repository)&&time(r.created_at)&&time(r.updated_at)&&r.created_at<=r.updated_at;

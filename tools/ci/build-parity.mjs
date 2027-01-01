@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {isNextMidVersion} from './mid-release-version-proposal.mjs';
 import {readRegularFile} from '../../scripts/lib/regular-file.mjs';
 // Qualification only. Matching unsigned fingerprints never authorize artifact reuse.
 import {createHash} from 'node:crypto';
@@ -214,7 +215,9 @@ const readJson=async(root,p)=>JSON.parse(await readFile(path.join(root,p),'utf8'
 export function validateReleaseTarget(target,pkg){
   if(!target||typeof target!=='object'||Object.keys(target).sort().join(',')!=='fromVersion,requireSourceOfTruth,toVersion'||
      !versionPattern.test(target.fromVersion)||!versionPattern.test(target.toVersion)||target.fromVersion===target.toVersion||
-     target.fromVersion!==pkg.version||target.requireSourceOfTruth!==true)throw Error('Unqualified release target');
+     target.fromVersion!==pkg.version||target.requireSourceOfTruth!==true||
+     // Legacy pairs remain valid for bound recoveries; every other target follows the calendar rule.
+     (!(target.fromVersion.startsWith('0.')&&target.toVersion.startsWith('0.'))&&!isNextMidVersion(target.fromVersion,target.toVersion)))throw Error('Unqualified release target');
   return target.toVersion;
 }
 // Canonical prebuild is executed from the clean original commit. Only its known

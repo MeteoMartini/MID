@@ -35,7 +35,7 @@ async function profile({width,height,theme,design='next',font=16,mode='partial',
   assert.equal(await page.getByRole('heading',{name:'Pollenflug',exact:true}).count(),1);
   assert.ok((await section.locator('.pollen-meta').innerText()).includes(mode==='summer'?'12:00 MESZ':'11:00 MEZ'),'Product time remains Europe/Berlin even on a New York device');
   const button=section.locator('.pollen-disclosure'),target=await button.getAttribute('aria-controls');assert.equal(await button.getAttribute('aria-label'),'3-Tage-Ausblick anzeigen');assert.equal(await page.locator('#'+target).count(),1,'The controlled target exists while closed');assert.equal(await page.locator('#'+target).isVisible(),false);
-  const b=await button.boundingBox();assert.ok(b.width>=44&&b.height>=44,'Disclosure touch target '+JSON.stringify({width,height,theme,design,font,mode,b}));
+  await button.scrollIntoViewIfNeeded();const b=await button.boundingBox();assert.ok(b.width>=44&&b.height>=44,'Disclosure touch target '+JSON.stringify({width,height,theme,design,font,mode,b}));
   if(width<=390)await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);else{await button.focus();await page.keyboard.press('Enter')}
   await page.locator('#'+target).waitFor({state:'visible'});assert.equal(await button.getAttribute('aria-expanded'),'true');
   const body=await section.innerText();

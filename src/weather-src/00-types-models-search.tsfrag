@@ -1,3 +1,4 @@
+import {inDiniGrid} from './dmiDomain';
 import {ensemblePrecipitationSpan,type PrecipitationSpan} from './adaptivePrecipitationRanges';
 import {daySkybarCalendarWindow} from './daySkybarTimeline';
 import {verifiedCumulativeEnsembleRain} from './ensembleCumulativeSourceEvidence';
@@ -119,7 +120,6 @@ const ensembleModels:EnsembleModel[]=[
  {id:'ecmwf_aifs025_ensemble',label:'ECMWF AIFS Ensemble',metaId:'ecmwf_aifs025_ensemble',family:'ecmwf-aifs-ens',independenceGroup:'ecmwf-ensemble',variantGroup:'ecmwf-aifs-ens-native-global',resolutionKm:25,updateHours:6,maxDays:15},
  {id:'gem_global_ensemble',label:'GEM Global Ensemble',metaId:'cmc_gem_geps',family:'cmc-geps',independenceGroup:'cmc-ensemble',resolutionKm:25,updateHours:12,maxDays:16},
  {id:'eccc_reps',label:'ECCC REPS 10 km',metaId:'eccc_reps',family:'eccc-reps',independenceGroup:'eccc-reps',resolutionKm:10,updateHours:6,maxDays:3,bbox:[-170,20,-50,75]},
- {id:'bom_access_global_ensemble',label:'BOM ACCESS Global Ensemble',metaId:'bom_access_global_ensemble',family:'bom-access-ens',independenceGroup:'bom-ensemble',resolutionKm:40,updateHours:6,maxDays:10},
  {id:'ukmo_global_ensemble_20km',label:'UKMO Global Ensemble',metaId:'ukmo_global_ensemble_20km',family:'ukmo-ens',independenceGroup:'ukmo-ensemble',resolutionKm:20,updateHours:6,maxDays:8},
  {id:'ukmo_uk_ensemble_2km',label:'UKMO UK Ensemble',metaId:'ukmo_uk_ensemble_2km',family:'ukmo-ens',independenceGroup:'ukmo-ensemble',resolutionKm:2,updateHours:1,maxDays:5,bbox:[-12,48,4,62]},
  {id:'meteoswiss_icon_ch1_ensemble',label:'MeteoSwiss ICON CH1',metaId:'meteoswiss_icon_ch1_ensemble',family:'meteoswiss-icon-ens',independenceGroup:'meteoswiss-ensemble',resolutionKm:1,updateHours:3,maxDays:1.4,bbox:[3,43,18,50]},
@@ -128,7 +128,7 @@ const ensembleModels:EnsembleModel[]=[
 ];
 type EnsembleMeanModel=EnsembleModel;
 const ensemblePriority=['ukmo_uk_ensemble_2km','icon_d2_ruc_eps','icon_d2_eps','knmi_harmonie_arome_cy43_eps','icon_eu_eps','icon_seamless_eps','ecmwf_ifs_europe_ensemble','ecmwf_aifs_europe_ensemble','ecmwf_ifs025_ensemble','ecmwf_aifs025_ensemble','ncep_gefs05','eccc_reps','gem_global_ensemble','google_weathernext2_ensemble'];
-const meanPriority=['dwd_icon_d2_eps_ensemble_mean','dwd_icon_eu_eps_ensemble_mean','dwd_icon_eps_ensemble_mean_seamless','dwd_icon_eps_ensemble_mean','ncep_hgefs025_ensemble_mean','ecmwf_ifs_europe_ensemble_mean','ecmwf_aifs_europe_ensemble_mean','ecmwf_ifs025_ensemble_mean','ecmwf_aifs025_ensemble_mean','ncep_aigefs025_ensemble_mean','ncep_gefs_ensemble_mean_seamless','ncep_gefs025_ensemble_mean','ncep_gefs05_ensemble_mean','ukmo_uk_ensemble_mean_2km','ukmo_global_ensemble_mean_20km','meteoswiss_icon_ch1_ensemble_mean','meteoswiss_icon_ch2_ensemble_mean','cmc_gem_geps_ensemble_mean','bom_access_global_ensemble_mean','google_weathernext2_ensemble_mean'];
+const meanPriority=['dwd_icon_d2_eps_ensemble_mean','dwd_icon_eu_eps_ensemble_mean','dwd_icon_eps_ensemble_mean_seamless','dwd_icon_eps_ensemble_mean','ncep_hgefs025_ensemble_mean','ecmwf_ifs_europe_ensemble_mean','ecmwf_aifs_europe_ensemble_mean','ecmwf_ifs025_ensemble_mean','ecmwf_aifs025_ensemble_mean','ncep_aigefs025_ensemble_mean','ncep_gefs_ensemble_mean_seamless','ncep_gefs025_ensemble_mean','ncep_gefs05_ensemble_mean','ukmo_uk_ensemble_mean_2km','ukmo_global_ensemble_mean_20km','meteoswiss_icon_ch1_ensemble_mean','meteoswiss_icon_ch2_ensemble_mean','cmc_gem_geps_ensemble_mean','google_weathernext2_ensemble_mean'];
 const meanModels:EnsembleMeanModel[]=[
  {id:'dwd_icon_d2_eps_ensemble_mean',label:'DWD ICON-D2 EPS Mittel/Spread',metaId:'dwd_icon_d2_eps',family:'dwd-icon-eps',independenceGroup:'dwd-ensemble',resolutionKm:2,updateHours:3,maxDays:2,bbox:[-6,43,26,58]},
  {id:'dwd_icon_eu_eps_ensemble_mean',label:'DWD ICON-EU EPS Mittel/Spread',metaId:'dwd_icon_eu_eps',family:'dwd-icon-eps',independenceGroup:'dwd-ensemble',resolutionKm:13,updateHours:6,maxDays:5,bbox:[-25,30,45,72]},
@@ -148,7 +148,6 @@ const meanModels:EnsembleMeanModel[]=[
  {id:'ecmwf_ifs025_ensemble_mean',label:'ECMWF IFS ENS Mittel',metaId:'ecmwf_ifs025_ensemble',family:'ecmwf-ifs-ens',independenceGroup:'ecmwf-ensemble',variantGroup:'ecmwf-ifs-ens-native-global',resolutionKm:25,updateHours:6,maxDays:14},
  {id:'ecmwf_aifs025_ensemble_mean',label:'ECMWF AIFS ENS Mittel',metaId:'ecmwf_aifs025_ensemble',family:'ecmwf-aifs-ens',independenceGroup:'ecmwf-ensemble',variantGroup:'ecmwf-aifs-ens-native-global',resolutionKm:25,updateHours:6,maxDays:14},
  {id:'cmc_gem_geps_ensemble_mean',label:'GEM GEPS Mittel',metaId:'cmc_gem_geps',family:'cmc-geps',independenceGroup:'cmc-ensemble',resolutionKm:25,updateHours:12,maxDays:14},
- {id:'bom_access_global_ensemble_mean',label:'BOM ACCESS ENS Mittel/Spread',metaId:'bom_access_global_ensemble',family:'bom-access-ens',independenceGroup:'bom-ensemble',resolutionKm:40,updateHours:6,maxDays:10},
  {id:'google_weathernext2_ensemble_mean',label:'Google WeatherNext 2 Mittel',metaId:'google_weathernext2_ensemble',family:'google-weathernext2',independenceGroup:'google-weathernext2',resolutionKm:25,updateHours:12,maxDays:14,nativeTemporalHours:6,interpolatedHourly:true}
 ];
 const ENSEMBLE_CACHE_PREFIX='mid:ensemble:v20:';
@@ -159,7 +158,7 @@ const DIRECT_REGIONAL_ENSEMBLE_MODELS=new Set(['icon_d2_ruc_eps','knmi_harmonie_
 function modelApplies(m:EnsembleModel,lat:number,lon:number){if(!m.bbox)return true;const[minLon,minLat,maxLon,maxLat]=m.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}
 function orderedModels(models:EnsembleModel[],priority:string[]){const rank=new Map(priority.map((id,index)=>[id,index])),ordered=[...models].sort((a,b)=>(rank.get(a.id)??99)-(rank.get(b.id)??99)||a.resolutionKm-b.resolutionKm),first:EnsembleModel[]=[],reserve:EnsembleModel[]=[],seen=new Set<string>();for(const model of ordered){if(seen.has(model.independenceGroup))reserve.push(model);else{seen.add(model.independenceGroup);first.push(model)}}return[...first,...reserve]}
 function selectedEnsembleModels(lat:number,lon:number){return orderedModels(ensembleModels.filter(model=>!model.shortRangeOnly&&modelApplies(model,lat,lon)),ensemblePriority)}
-const ensembleFullPriority=['ecmwf_ifs_europe_ensemble','ecmwf_ifs025_ensemble','ncep_gefs05','ncep_aigefs025','gem_global_ensemble','google_weathernext2_ensemble','bom_access_global_ensemble','icon_seamless_eps','knmi_harmonie_arome_cy43_eps','icon_eu_eps','icon_d2_eps'] as const;
+const ensembleFullPriority=['ecmwf_ifs_europe_ensemble','ecmwf_ifs025_ensemble','ncep_gefs05','ncep_aigefs025','gem_global_ensemble','google_weathernext2_ensemble','icon_seamless_eps','knmi_harmonie_arome_cy43_eps','icon_eu_eps','icon_d2_eps'] as const;
 function selectedFullEnsembleModels(lat:number,lon:number){return orderedModels(selectedEnsembleModels(lat,lon),[...ensembleFullPriority])}
 function selectedMeanModels(lat:number,lon:number){return orderedModels(meanModels.filter(model=>modelApplies(model,lat,lon)),meanPriority)}
 function eventLeadDayIndex(date:string){const target=Date.parse(`${date}T12:00:00Z`),now=new Date(),today=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate(),12);return Number.isFinite(target)?Math.max(0,Math.floor((target-today)/86400000)):0}
@@ -170,7 +169,7 @@ type EnsembleLoadAttempt<T>={model:EnsembleModel;status:'active'|'fallback'|'una
 function ensembleRequestUnits(models:EnsembleModel[]){const units:EnsembleRequestUnit[]=[],byGroup=new Map<string,EnsembleRequestUnit>();for(const model of models){if(model.variantGroup){const existing=byGroup.get(model.variantGroup);if(existing){existing.models.push(model);continue}const unit={models:[model]};byGroup.set(model.variantGroup,unit);units.push(unit)}else units.push({models:[model]})}return units}
 function adapterNotConfigured(error:unknown){return /adapter.+nicht konfiguriert|point adapter.+not configured|numerischer punktadapter nicht konfiguriert/i.test(String(error instanceof Error?error.message:error??''))}
 async function loadEnsembleUnits<T>(models:EnsembleModel[],target:number,loader:(model:EnsembleModel)=>Promise<T|null>,signal?:AbortSignal,concurrency=2){const units=ensembleRequestUnits(models),attempts:EnsembleLoadAttempt<T>[]=[],successes:{model:EnsembleModel;value:T;status:'active'|'fallback'}[]=[];let cursor=0;const worker=async()=>{while(cursor<units.length&&successes.length<target){const unit=units[cursor++];for(let variantIndex=0;variantIndex<unit.models.length;variantIndex++){if(signal?.aborted)throw new DOMException('Abgebrochen','AbortError');const model=unit.models[variantIndex];try{const value=await loader(model);if(value){if(successes.length>=target){attempts.push({model,status:'reserve',value});break}const status=variantIndex>0?'fallback':'active';attempts.push({model,status,value});successes.push({model,value,status});break}attempts.push({model,status:'unavailable'})}catch(error){if(signal?.aborted)throw error;attempts.push({model,status:adapterNotConfigured(error)?'adapter-not-configured':'unavailable',error})}}}};await Promise.all(Array.from({length:Math.min(Math.max(1,Math.round(concurrency)),units.length)},worker));return{successes:successes.slice(0,target),attempts,units}}
-function ensembleCacheKey(lat:number,lon:number){return`${ENSEMBLE_CACHE_PREFIX}${(Math.round(lat*20)/20).toFixed(2)}:${(Math.round(lon*20)/20).toFixed(2)}:native-six-hour-end-v1`}
+function ensembleCacheKey(lat:number,lon:number){return`${ENSEMBLE_CACHE_PREFIX}${(Math.round(lat*20)/20).toFixed(2)}:${(Math.round(lon*20)/20).toFixed(2)}:native-six-hour-end-v1:members-only`}
 // Versioned cache admission: reject pre-integrity daily amounts; JSON null must not become 0.
 const ENSEMBLE_DAILY_RAIN_INTEGRITY=1;
 function restoreEnsembleDailyRain(day:EnsembleDay):EnsembleDay{
@@ -235,10 +234,10 @@ const forecastCandidates:ForecastCandidate[]=[
  {id:'knmi_harmonie_arome_netherlands',label:'KNMI HARMONIE Niederlande',kind:'forecast',rapidUpdate:true,resolutionKm:2,forecastHorizonHours:60,countries:['NL','BE'],bbox:[-2,48,12,56]},
  {id:'ukmo_uk_deterministic_2km',label:'UKMO UKV / Seamless',kind:'forecast',metaIds:['ukmo_uk_deterministic_2km','ukmo_seamless'],rapidUpdate:true,resolutionKm:2,forecastHorizonHours:48,countries:['GB','IE'],bbox:[-12,48,4,62]},
  {id:'metno_nordic_pp',label:'MET Nordic PP',kind:'forecast',rapidUpdate:true,resolutionKm:1,forecastHorizonHours:60,countries:['NO','SE','DK','FI'],bbox:[0,53,32,72]},
- {id:'dmi_harmonie_arome_europe',label:'DMI Harmonie Europe',kind:'forecast',resolutionKm:2,forecastHorizonHours:60,countries:['DK','DE','NL','BE','NO','SE'],bbox:[-15,35,32,72]},
+ {id:'dmi_harmonie_arome_europe',label:'DMI Harmonie Europe',kind:'forecast',resolutionKm:2,forecastHorizonHours:60,countries:['DK','DE','NL','BE','NO','SE'],bbox:[-44,37,41,70]},
  {id:'italia_meteo_arpae_icon_2i',label:'ItaliaMeteo ICON-2I',kind:'forecast',countries:['IT']},
  {id:'ncep_hrrr_conus',label:'NOAA HRRR',kind:'forecast',rapidUpdate:true,resolutionKm:3,forecastHorizonHours:48,countries:['US','CA'],bbox:[-130,20,-60,55]},
- {id:'ncep_nam_conus',label:'NOAA NAM',kind:'forecast',resolutionKm:12,forecastHorizonHours:84,countries:['US','CA'],bbox:[-130,20,-60,55]},
+ {id:'ncep_nam_conus',label:'NOAA NAM',kind:'forecast',resolutionKm:12,forecastHorizonHours:84,countries:['US','CA'],bbox:[-130,20,-60,55],retired:true},
  {id:'ncep_nbm_conus',label:'NOAA NBM',kind:'forecast',rapidUpdate:true,resolutionKm:2.5,forecastHorizonHours:264,countries:['US','CA'],bbox:[-130,20,-60,55]},
  {id:'cmc_gem_hrdps',label:'GEM HRDPS 2,5 km',kind:'forecast',resolutionKm:2.5,forecastHorizonHours:48,countries:['CA','US'],bbox:[-150,35,-45,72]},
  {id:'cmc_gem_rdps',label:'GEM RDPS 10 km',kind:'forecast',resolutionKm:10,forecastHorizonHours:84,countries:['CA','US'],bbox:[-170,20,-35,90]},
@@ -261,7 +260,7 @@ const globalForecastCandidates:ForecastCandidate[]=[
 ];
 function candidateApplies(candidate:ForecastCandidate,lat:number,lon:number,country:string){
  if(candidate.retired||candidate.id==='geosphere_arome_austria')return false;
- if(candidate.bbox){const[minLon,minLat,maxLon,maxLat]=candidate.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}
+ if(candidate.bbox){if(candidate.id==='dmi_harmonie_arome_europe')return inDiniGrid(lat,lon);const[minLon,minLat,maxLon,maxLat]=candidate.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}
  return Boolean(candidate.countries?.includes(country));
 }
 function modelMetaEpochMs(value:unknown){const numberValue=Number(value);if(!Number.isFinite(numberValue))return Number.NaN;return numberValue>10_000_000_000?numberValue:numberValue*1000}
@@ -472,13 +471,4 @@ export async function airQualityStation(lat:number,lon:number,signal?:AbortSigna
  try{const station=await directEeaAirQualityStation(lat,lon,signal);if(station.available)storeEeaStation(lat,lon,station);return station}catch(error){failures.push(error instanceof Error?error.message:String(error))}
  const cached=cachedEeaStation(lat,lon);if(cached)return cached;
  throw new Error(`EEA-Messstation nicht verfügbar. ${failures.join(' · ')}`);
-}
-
-export async function mountainForecast(lat:number,lon:number,valleyElevation:number,summitElevation:number,signal?:AbortSignal):Promise<MountainForecast>{
- const elevations=[Math.max(0,Math.round(valleyElevation)),Math.max(1,Math.round(summitElevation))];
- const vars=['temperature_2m','apparent_temperature','relative_humidity_2m','dew_point_2m','precipitation','rain','showers','snowfall','weather_code','cloud_cover','cloud_cover_low','visibility','freezing_level_height','wet_bulb_temperature_2m','wind_speed_10m','wind_gusts_10m','wind_direction_10m','is_day'];
- const p=new URLSearchParams({latitude:`${lat},${lat}`,longitude:`${lon},${lon}`,elevation:elevations.join(','),cell_selection:'nearest',timezone:'auto',forecast_hours:'48',models:'best_match',wind_speed_unit:'kn',current:vars.join(','),hourly:vars.join(',')});
- const result=await j<MountainWeather[]|MountainWeather>(`https://api.open-meteo.com/v1/forecast?${p}`,signal),rows=Array.isArray(result)?result:[result];
- if(rows.length<2)throw new Error('Höhenvergleich konnte nicht geladen werden.');
- return{valley:rows[0],summit:rows[1]};
 }

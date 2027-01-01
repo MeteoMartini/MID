@@ -133,7 +133,7 @@ try{
   // intermediate quarter-hour rows correctly have no provider fallback.
   const html=render(hours(()=>({uvIndex:NaN,apparent:0})),epoch+H/4);
   checkFiniteChart(html);checkNeutral(html);assert.ok(html.includes('Gefühlt'));
-  assert.ok(/<dt>Gefühlt<\/dt><dd>0\s*°C<\/dd>/.test(html),'The selected provider zero must remain visible with its own metric label');
+  assert.ok(/<dt>Gefühlt<\/dt><dd>0\s*°<\/dd>/.test(html),'The selected provider zero must remain visible with its own metric label');
   assert.ok(html.includes('Modellwert der eingehenden Stundenprognose.'));
  });
  check('Unknown incoming provenance remains unknown and neutral',()=>{

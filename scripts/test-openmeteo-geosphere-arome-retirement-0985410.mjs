@@ -43,9 +43,13 @@ assert(frontend.forecastCandidates.some(x=>x.id==='dwd_icon_d2'&&frontend.candid
 const specialized=runtime(read('src/weather-src/10-observations-specialized.tsfrag'),['hyperlocalBackgroundModelCandidates'],['hyperlocalBackgroundModelCandidates'],{countryCodeFromLocation:x=>x});
 assert.equal(specialized.hyperlocalBackgroundModelCandidates({country_code:'AT'}).join(','),'dwd_icon_d2,best_match');
 const mountain=runtime(read('src/mountainSports.ts'),['MOUNTAIN_REGIONAL_MODELS','mountainCountryCode','mountainRegionalModel'],['mountainRegionalModel']);
-assert.equal(mountain.mountainRegionalModel({country_code:'AT',latitude:47.27,longitude:11.39}),undefined,'Retired mountain enrichment must not fetch');
-assert.equal(mountain.mountainRegionalModel({country_code:'CH',latitude:46.9,longitude:8.3}).id,'meteoswiss_icon_ch1');
-const worker=runtime(source,['FORECAST_FUSION_EUROPE','FORECAST_FUSION_MODELS','fusionModelApplies','forecastFusionSelection','fetchForecastFusionModel','fetchForecastFusionModels','mapConcurrent'],['forecastFusionSelection','fetchForecastFusionModel','fetchForecastFusionModels']);
+const anchor={country_code:'CH',latitude:46.9,longitude:8.3},heights=[{latitude:46.9,longitude:8.3,elevation:1200},{latitude:46.91,longitude:8.32,elevation:2900}];
+assert.equal(mountain.mountainRegionalModel({...anchor,country_code:'AT'},heights),undefined,'Retired mountain enrichment must not fetch');
+assert.equal(mountain.mountainRegionalModel(anchor,heights).id,'meteoswiss_icon_ch1');
+assert.equal(mountain.mountainRegionalModel(anchor,[heights[0],{...heights[1],longitude:18.01}]),undefined,'Every actual height point must lie in the same model domain');
+assert.equal(mountain.mountainRegionalModel(anchor,[heights[0],{...heights[1],latitude:NaN}]),undefined,'Invalid height coordinate cannot select a model');
+for(const [country,model] of [['DE','icon_d2'],['IT','italia_meteo_arpae_icon_2i'],['FR','meteofrance_arome_france_hd']])assert.equal(mountain.mountainRegionalModel({...anchor,country_code:country},heights).id,model,'Existing Alpine selection '+country+' preserved');
+const worker=runtime(source,['FORECAST_FUSION_EUROPE','FORECAST_FUSION_MODELS','inDiniGrid','fusionModelApplies','forecastFusionSelection','fetchForecastFusionModel','fetchForecastFusionModels','mapConcurrent'],['forecastFusionSelection','fetchForecastFusionModel','fetchForecastFusionModels']);
 const plan=worker.forecastFusionSelection(47.27,11.39,'AT');
 assert(!plan.some(x=>x.id==='geosphere_arome'));
 assert(plan.some(x=>x.anchor),'Canonical Best Match anchor remains available');

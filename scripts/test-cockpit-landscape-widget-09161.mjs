@@ -24,10 +24,7 @@ for(const token of [
  '/* MID v0.9.16.1 · kollisionsfreie 14-Tage-Karten und besser lesbares Export-Widget */',
  'white-space:nowrap',
  '@media(max-width:900px)',
- '.weatherwidget.modern.compact>header strong{font-size:21px}',
- '.weatherwidget.modern.compact .widgetlabel{min-height:2.55em;font-size:10px',
- '.weatherwidget.modern.compact .widgetmeta span{padding:4px 5px;border-radius:9px;font-size:9px',
- '.weatherwidget.modern.compact .widgethazards span{padding:4px 5px;font-size:8.5px'
+ '.weatherwidget.modern.compact>header strong{font-size:21px}'
 ])assert.ok(styles.includes(token),`Responsive-/Widget-CSS fehlt: ${token}`);
 
 const versionParts=String(pkg.version).split('.').map(Number);

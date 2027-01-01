@@ -2,8 +2,13 @@ import assert from 'node:assert/strict';
 import {mkdtemp,readFile,rm,writeFile,mkdir,readdir,stat} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import os from 'node:os';import path from 'node:path';import {spawn} from 'node:child_process';import http from 'node:http';
-const root=new URL('../',import.meta.url),workflow=await readFile(new URL('ci/github/workflows/install-mid.yml',root),'utf8'),mirror=await readFile(new URL('ci/github/workflows/install-mid.yml',root),'utf8'),prepare=await readFile(new URL('tools/cloudflare/prepare_worker_deploy.mjs',root),'utf8');
+const root=new URL('../',import.meta.url),workflow=await readFile(new URL('ci/github/workflows/install-mid.yml',root),'utf8'),mirror=await readFile(new URL('.github/workflows/install-mid.yml',root),'utf8'),prepare=await readFile(new URL('tools/cloudflare/prepare_worker_deploy.mjs',root),'utf8');
 assert.equal(workflow,mirror,'Kanonischer und aktiver install-mid-Workflow müssen bytegleich sein.');
+for(const file of ['ci/github/staged/browser-isolated-install-mid.yml','ci/github/staged/native-install-mid.yml','workflow-patches/install-mid.yml'])assert.equal(await readFile(new URL(file,root),'utf8'),workflow,'Aktiver Workflowspiegel muss bytegleich sein: '+file);
+const priorProbe=workflow.indexOf('id: previous_worker_health'),staging=workflow.indexOf('id: staged_worker'),overrideProbe=workflow.indexOf('Neue 0-Prozent-Version über Cloudflare-Versionsoverride testen');
+assert.ok(priorProbe>=0&&priorProbe<staging&&staging<overrideProbe,'Vorgänger-Health muss vor 0%-Staging gebunden werden.');
+assert.ok(workflow.slice(priorProbe,staging).includes('--allow-existing-version --emit-version --retries 1'),'Vorgängerversion genau einmal lesend ermitteln, ohne Override.');
+assert.ok(workflow.slice(overrideProbe,workflow.indexOf('Unverändertes main unmittelbar vor Worker-Live-Promotion prüfen')).includes('--previous-version "$PREVIOUS_WORKER_RELEASE"'),'Nur der 0%-Smoke darf den gebundenen Vorgänger für Edge-Propagation verwenden.');
 for(const token of [
  'deploy_worker:','worker_changed: ${{ steps.worker_diff.outputs.changed }}','MID_WORKER_DEPLOY_ENABLED','MID_CLOUDFLARE_WORKER_NAME','CLOUDFLARE_API_TOKEN','CLOUDFLARE_ACCOUNT_ID',
  'cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0 # v4.0.0',"wranglerVersion: '4.125.0'",'--strict','--keep-vars','--experimental-provision=false','--experimental-auto-create=false',
@@ -46,6 +51,52 @@ try{
 
  const server=http.createServer((req,res)=>{res.setHeader('content-type','application/json');const url=new URL(req.url,'http://localhost');if(url.searchParams.get('mode')==='ruc-health')res.end(JSON.stringify({configured:true,ready:true,fresh:true,schemaValid:true,backend:'pages',run:'2026-08-29T18:00',pointCount:542040,timeCount:15,epsMemberCount:20,version:'0.9.69.5'}));else res.end(JSON.stringify({ok:true,version:'0.9.69.5'}));});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const port=server.address().port;result=await run(process.execPath,['tools/cloudflare/check_worker_health.mjs','--url',`http://127.0.0.1:${port}/`,'--expected-version','0.9.69.5','--worker','mid-worker','--version-id',vid,'--require-ruc-ready','--retries','1']);server.close();assert.equal(result.code,0,result.stderr);
+ // A cache keyed by URL can retain the old 180s health response even after the deployment mapping changes.
+ // The actual CLI must make each health/RUC read independently identifiable while preserving the exact override.
+ const smokeRequests=[],oldHealth={ok:true,version:'2026.12.28.4'},newHealth={ok:true,version:'2026.12.29.3'};
+ const cached=new Map([['/?mode=health',oldHealth]]);
+ const freshnessServer=http.createServer((req,res)=>{
+  const url=new URL(req.url,'http://localhost'),mode=url.searchParams.get('mode');
+  smokeRequests.push({url:req.url,mode,override:req.headers['cloudflare-workers-version-overrides'],cache:req.headers['cache-control']});
+  res.setHeader('content-type','application/json');res.setHeader('cache-control','public, max-age=180');res.setHeader('cf-ray','1234567890abcdef-FRA');res.setHeader('cf-cache-status','HIT');res.setHeader('age','11');
+  if(!cached.has(req.url))cached.set(req.url,mode==='ruc-health'?{configured:true,ready:true,fresh:true,schemaValid:true,backend:'pages',run:'2026-12-29T08:00',pointCount:1,timeCount:4,epsMemberCount:2,version:newHealth.version}:smokeRequests.length===1?oldHealth:newHealth);
+  res.end(JSON.stringify(cached.get(req.url)));
+ });await new Promise(resolve=>freshnessServer.listen(0,'127.0.0.1',resolve));
+ try{
+  result=await run(process.execPath,['tools/cloudflare/check_worker_health.mjs','--url',`http://127.0.0.1:${freshnessServer.address().port}/`,'--expected-version',newHealth.version,'--worker','mid-worker','--version-id',vid,'--require-ruc-ready','--retries','2']);
+  assert.equal(result.code,0,'Ein unverändert cachebarer alter Health-Key darf die frische Override-Prüfung nicht blockieren: '+result.stderr);
+  assert.deepEqual(smokeRequests.map(r=>r.mode),['health','health','ruc-health']);
+  assert.equal(new Set(smokeRequests.map(r=>r.url)).size,3);
+  const proof=result.stdout.split('\n').filter(line=>line.startsWith('{"smoke":')).map(JSON.parse);
+  assert.deepEqual(proof.map(r=>[r.smoke,r.status,r.version]),[['health',200,oldHealth.version],['health',200,newHealth.version],['ruc-health',200,newHealth.version]]);
+  assert.ok(proof.every(r=>r.cfRay==='1234567890abcdef-FRA'&&r.cfCacheStatus==='HIT'&&r.age==='11'&&r.cacheControl==='public, max-age=180'));
+  // Only a version actually observed before 0%-staging is admitted to the bounded extra read window.
+  smokeRequests.length=0;cached.clear();
+  const baselineOut=path.join(temp,'previous-worker-health.txt');
+  result=await run(process.execPath,['tools/cloudflare/check_worker_health.mjs','--url',`http://127.0.0.1:${freshnessServer.address().port}/`,'--allow-existing-version','--emit-version','--retries','1'],{GITHUB_OUTPUT:baselineOut});
+  assert.equal(result.code,0,result.stderr);
+  assert.equal(await readFile(baselineOut,'utf8').catch(()=> ''),'worker_version=2026.12.28.4\n');
+  assert.equal(smokeRequests.length,1);assert.equal(smokeRequests[0].override,undefined);
+  smokeRequests.length=0;cached.clear();
+  result=await run(process.execPath,['tools/cloudflare/check_worker_health.mjs','--url',`http://127.0.0.1:${freshnessServer.address().port}/`,'--expected-version',newHealth.version,'--worker','mid-worker','--version-id',vid,'--previous-version',oldHealth.version,'--require-ruc-ready','--retries','1']);
+  assert.equal(result.code,0,'Die beobachtete alte Version darf nur lesend auf Edge-Propagation warten: '+result.stderr);
+  assert.deepEqual(smokeRequests.map(r=>r.mode),['health','health','ruc-health']);
+  smokeRequests.length=0;cached.clear();
+  result=await run(process.execPath,['tools/cloudflare/check_worker_health.mjs','--url',`http://127.0.0.1:${freshnessServer.address().port}/`,'--expected-version',newHealth.version,'--worker','mid-worker','--version-id',vid,'--previous-version','2026.12.28.5','--retries','1']);
+  assert.notEqual(result.code,0,'Eine andere als die beobachtete Vorgängerversion darf keine zusätzliche Wartezeit erhalten');
+  assert.equal(smokeRequests.length,1);
+  assert.ok(smokeRequests.every(r=>r.override===`mid-worker="${vid}"`&&/no-store/.test(r.cache||'')&&/no-cache/.test(r.cache||'')));
+ }finally{freshnessServer.close();}
+ let mixedRequests=0;const mixedServer=http.createServer((req,res)=>{mixedRequests++;
+  const mode=new URL(req.url,'http://localhost').searchParams.get('mode');res.setHeader('content-type','application/json');
+  res.end(JSON.stringify(mode==='ruc-health'?{configured:true,ready:true,fresh:true,schemaValid:true,backend:'pages',run:'2026-12-29T08:00',pointCount:1,timeCount:4,epsMemberCount:2,version:oldHealth.version}:newHealth));
+ });await new Promise(resolve=>mixedServer.listen(0,'127.0.0.1',resolve));
+ try{
+  result=await run(process.execPath,['tools/cloudflare/check_worker_health.mjs','--url',`http://127.0.0.1:${mixedServer.address().port}/`,'--expected-version',newHealth.version,'--worker','mid-worker','--version-id',vid,'--previous-version',oldHealth.version,'--require-ruc-ready','--retries','1']);
+  assert.equal(mixedRequests,2);
+  assert.notEqual(result.code,0,'RUC-Health einer anderen Worker-Version darf den Override-Smoke nicht erfüllen');
+  assert.match(result.stderr,/ruc-health meldet 2026\.12\.28\.4 statt 2026\.12\.29\.3/);
+ }finally{mixedServer.close();}
  const staleServer=http.createServer((req,res)=>{res.setHeader('content-type','application/json');const url=new URL(req.url,'http://localhost');if(url.searchParams.get('mode')==='ruc-health')res.end(JSON.stringify({configured:true,ready:false,fresh:false,schemaValid:true,backend:'pages',run:'2026-08-29T12:00',generatedAt:'2026-08-29T12:10:00Z',ageHours:6.5,pointCount:542040,timeCount:15,epsMemberCount:20,reason:'RUC-Lauf nicht frisch',version:'0.9.69.5'}));else res.end(JSON.stringify({ok:true,version:'0.9.69.5'}));});await new Promise(resolve=>staleServer.listen(0,'127.0.0.1',resolve));
  const stalePort=staleServer.address().port;result=await run(process.execPath,['tools/cloudflare/check_worker_health.mjs','--url',`http://127.0.0.1:${stalePort}/`,'--expected-version','0.9.69.5','--worker','mid-worker','--version-id',vid,'--require-ruc-ready','--retries','1']);staleServer.close();assert.equal(result.code,0,result.stderr);assert.match(result.stderr,/bootstrap-sicher/);
  const brokenServer=http.createServer((req,res)=>{res.setHeader('content-type','application/json');const url=new URL(req.url,'http://localhost');if(url.searchParams.get('mode')==='ruc-health')res.end(JSON.stringify({configured:true,ready:false,fresh:false,schemaValid:false,backend:'pages',run:'2026-08-29T12:00',pointCount:542040,timeCount:15,epsMemberCount:20,reason:'Schema\/Pages-Profil ungültig',version:'0.9.69.5'}));else res.end(JSON.stringify({ok:true,version:'0.9.69.5'}));});await new Promise(resolve=>brokenServer.listen(0,'127.0.0.1',resolve));

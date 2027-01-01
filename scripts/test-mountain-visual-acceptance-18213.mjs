@@ -78,7 +78,7 @@ async function waitForValue(label,expression,predicate,timeout=45000){
  },timeout);
 }
 async function clickAt(selector,index=0){
- const point=await callPageFunction(`function(selector,index){const e=[...document.querySelectorAll(selector)][index];if(!e||e.disabled)return null;e.scrollIntoView({block:'center',inline:'center',behavior:'instant'});const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}`,[selector,index]);
+ const point=await callPageFunction(`async function(selector,index){const e=[...document.querySelectorAll(selector)][index];if(!e||e.disabled)return null;e.scrollIntoView({block:'center',inline:'center',behavior:'instant'});let r=e.getBoundingClientRect(),still=0;for(let frame=0;frame<120&&still<3;frame++){await new Promise(resolve=>requestAnimationFrame(resolve));const next=e.getBoundingClientRect();still=next.left===r.left&&next.top===r.top?still+1:0;r=next}return still<3?null:{x:r.left+r.width/2,y:r.top+r.height/2}}`,[selector,index]);
  assert.ok(point,`Interaktionsziel fehlt oder ist deaktiviert: ${selector}[${index}]`);
  await cdp('Input.dispatchMouseEvent',{type:'mouseMoved',x:point.x,y:point.y});
  await cdp('Input.dispatchMouseEvent',{type:'mousePressed',x:point.x,y:point.y,button:'left',buttons:1,clickCount:1});
@@ -108,12 +108,12 @@ async function clickButtonContaining(selector,text){
 async function mountainSeasonDiagnostic(){
  return JSON.parse(await evaluate(`JSON.stringify((()=>{
   const buttons=[...document.querySelectorAll('.mountain-season-control button')].map(button=>({label:button.textContent?.trim()||'',pressed:button.getAttribute('aria-pressed'),visible:button.getClientRects().length>0}));
-  const requests=(window.__mountainFixtureRequests||[]).slice(-20).map(raw=>{try{const url=new URL(raw),query=url.searchParams,core=url.pathname==='/v1/forecast'&&query.get('past_hours')==='24';return{host:url.hostname,path:url.pathname,core,...(core?{model:query.get('models'),latitude:query.get('latitude'),longitude:query.get('longitude'),elevation:query.get('elevation'),forecastHours:query.get('forecast_hours'),currentFields:query.get('current')?.split(',').length||0,hourlyFields:query.get('hourly')?.split(',').length||0}:{}),diagnostics:(query.get('hourly')||'').includes('lifted_index')}}catch{return{invalidUrl:true}}});
-  return{buttons,summary:document.querySelector('.mountain-profile-summary')?.textContent?.trim().slice(0,200)||'',season:document.querySelector('.mountain-peak-indicators')?.getAttribute('data-season')||'',hasHourly:Boolean(document.querySelector('.mountain-hourly-grid')),hasSnow:Boolean(document.querySelector('.mountain-hourly-snow-summary')),loading:Boolean(document.querySelector('.mountain-loading')),error:document.querySelector('.mountain-ski .error')?.textContent?.trim().slice(0,240)||'',recentRequests:requests};
+  const requests=(window.__mountainFixtureRequests||[]).slice(-20).map(raw=>{try{const url=new URL(raw),query=url.searchParams,core=url.pathname==='/v1/forecast'&&query.get('past_hours')==='72';return{host:url.hostname,path:url.pathname,core,...(core?{model:query.get('models'),latitude:query.get('latitude'),longitude:query.get('longitude'),elevation:query.get('elevation'),forecastHours:query.get('forecast_hours'),currentFields:query.get('current')?.split(',').length||0,hourlyFields:query.get('hourly')?.split(',').length||0}:{}),diagnostics:(query.get('hourly')||'').includes('lifted_index')}}catch{return{invalidUrl:true}}});
+  return{buttons,summary:document.querySelector('.mountain-profile-summary')?.textContent?.trim().slice(0,200)||'',season:document.querySelector('.mountain-peak-indicators')?.getAttribute('data-season')||'',hasHourly:Boolean(document.querySelector('.mountain-hourly-grid')),hasSnow:Boolean(document.querySelector('[data-mid-view="mountain-snow"]')),loading:Boolean(document.querySelector('.mountain-loading')),error:document.querySelector('.mountain-ski .error')?.textContent?.trim().slice(0,240)||'',recentRequests:requests};
  })())`));
 }
 async function mountainFixtureCoreCount(){
- return evaluate(`(window.__mountainFixtureRequests||[]).filter(raw=>{try{const url=new URL(raw);return url.pathname==='/v1/forecast'&&url.searchParams.get('past_hours')==='24'}catch{return false}}).length`);
+ return evaluate(`(window.__mountainFixtureRequests||[]).filter(raw=>{try{const url=new URL(raw);return url.pathname==='/v1/forecast'&&url.searchParams.get('past_hours')==='72'}catch{return false}}).length`);
 }
 async function windUnitDiagnostic(){
  return callPageFunction(`function(){const selector='.settings-dialog .settings-units-section .settings-unit-grid button';return JSON.stringify({stored:localStorage.getItem('windUnit'),dialog:!!document.querySelector('.settings-dialog'),buttons:[...document.querySelectorAll(selector)].map(b=>({text:b.textContent.trim().slice(0,80),pressed:b.getAttribute('aria-pressed'),visible:b.getClientRects().length>0})),visibleMountain:!!document.querySelector('.mountain-ski')})}`);
@@ -339,6 +339,7 @@ try{
    console.error(`Bergwetter-Browserdiagnose: ${diagnostic}\nBrowserfehler: ${JSON.stringify(browserErrors.slice(-20))}`);
   throw error;
  }
+  assert.equal(await evaluate(`Boolean(document.querySelector('.mountain-model-comparison'))`),false,'Retired AT regional path must not display a comparison');
   const safetySurfaces=JSON.parse(await evaluate(`JSON.stringify({avalanche:!!document.querySelector('.mountain-avalanche-status'),methodology:!!document.querySelector('.mountain-methodology-grid'),obsolete:[...document.querySelectorAll('.mountain-ski *')].some(node=>node.textContent?.trim()==='Höhenwetter-Verlauf')})`));
   assert.ok(safetySurfaces.avalanche,'Amtlicher Lawinen-Statusblock fehlt.');
   assert.ok(safetySurfaces.methodology,'Gegliederte Methodik-/Sicherheitsfläche fehlt.');
@@ -349,8 +350,8 @@ try{
   }else{
 
    await clickButtonContaining('.mountain-season-control button','Winter');
-   await waitForValue('Winterprofil aktiviert',`Boolean(document.querySelector('.mountain-hourly-snow-summary'))`,Boolean,60000);
-   const winterStructure=JSON.parse(await evaluate(`JSON.stringify({hourly:Boolean(document.querySelector('.mountain-hourly-grid')),snow:Boolean(document.querySelector('.mountain-hourly-snow-summary')),extra:document.querySelectorAll('.mountain-peak-indicators>article').length})`));
+   await waitForValue('Winterprofil aktiviert',`Boolean(document.querySelector('[data-mid-view="mountain-snow"]'))`,Boolean,60000);
+   const winterStructure=JSON.parse(await evaluate(`JSON.stringify({hourly:Boolean(document.querySelector('.mountain-hourly-grid')),snow:Boolean(document.querySelector('[data-mid-view="mountain-snow"]')),extra:document.querySelectorAll('.mountain-peak-indicators>article').length})`));
    assert.ok(winterStructure.hourly&&winterStructure.snow,'Winterprofil muss Stundenraster und Schnee-Zusammenfassung zeigen.');
    assert.ok(winterStructure.extra>0,'Weitere Bergstations-Kennwerte müssen im Winterprofil erhalten bleiben.');
    await waitForValue('Qualifizierte alpine Stationswetterwerte',`document.querySelector('.mountain-station-weather')?.textContent||''`,value=>value.includes('ALBINA')&&value.includes('Windmaximum'));
@@ -358,7 +359,7 @@ try{
    await clickButtonContaining('.mountain-season-control button','Sommer');
    const immediatelyAfterSummer=await mountainSeasonDiagnostic();
    try{
-    await waitForValue('Sommerprofil aktiviert',`!document.querySelector('.mountain-hourly-snow-summary')&&Boolean(document.querySelector('.mountain-hourly-grid'))`,Boolean,60000);
+    await waitForValue('Sommerprofil aktiviert',`!document.querySelector('[data-mid-view="mountain-snow"]')&&Boolean(document.querySelector('.mountain-hourly-grid'))`,Boolean,60000);
    }catch(error){
     const finalState=await mountainSeasonDiagnostic();
     throw new Error(`${error.message} Saison-Diagnose: ${JSON.stringify({beforeSummer,immediatelyAfterSummer,finalState,browserErrors:browserErrors.slice(-8)})}`);
@@ -369,7 +370,7 @@ try{
    const afterSummerCore=await mountainFixtureCoreCount();
    assert.equal(afterSummerCore,beforeSummerCore,`Nur der Saisonmodus darf keinen zweiten identischen Original-BestMatch-Core-Abruf auslösen. Anfrage-Provenienz: ${JSON.stringify({beforeSummerCore,afterSummerCore,beforeSummer,immediatelyAfterSummer,summerState})}`);
    await clickButtonContaining('.mountain-season-control button','Winter');
-   await waitForValue('Winterprofil für weitere Prüfungen wiederhergestellt',`Boolean(document.querySelector('.mountain-hourly-snow-summary'))`,Boolean,60000);
+   await waitForValue('Winterprofil für weitere Prüfungen wiederhergestellt',`Boolean(document.querySelector('[data-mid-view="mountain-snow"]'))`,Boolean,60000);
    assert.equal(await mountainFixtureCoreCount(),beforeSummerCore,'Auch der Rückwechsel auf Winter muss die bereits geladene Kernprognose weiterverwenden.');
 
   const initialDays=JSON.parse(await evaluate(`JSON.stringify({rows:document.querySelectorAll('.mountain-day-toggle:not(:disabled)').length,expanded:[...document.querySelectorAll('.mountain-day-toggle')].filter(button=>button.getAttribute('aria-expanded')==='true').length,periodCards:document.querySelectorAll('.mountain-period-card').length})`));
@@ -384,13 +385,12 @@ try{
    const selected=JSON.parse(await evaluate(`JSON.stringify({name:document.querySelector('.mountain-hourly-heading>span>strong')?.textContent.trim()||'',temperature:document.querySelector('.mountain-hourly-temperature-row td strong')?.textContent.trim()||''})`));
    assert.ok(selected.temperature.includes(temp),`${label}: erwartete eigene Fixture-Temperatur mit ${temp} °C, erhalten ${JSON.stringify(selected)}.`);
    selectedStations.push(selected);
-   const obs=JSON.parse(await evaluate(`JSON.stringify({snow:[...document.querySelectorAll('.mountain-hourly-snow-summary>span')].map(node=>node.textContent.trim()),context:document.querySelector('.mountain-hourly-snow-summary>small')?.textContent||'',weather:document.querySelector('.mountain-station-weather')?.textContent||'',links:[...document.querySelectorAll('.mountain-station-measurements a')].map(node=>node.href)})`));
-   assert.ok(obs.snow.includes(label==='Tal'?'Schneedecke gemessen 0 cm':label==='Mitte'?'Schneedecke gemessen –':'Schneedecke gemessen 136 cm'),`${label}: gemessene Schneedecke nicht eindeutig: ${JSON.stringify(obs)}`);
-   assert.ok(obs.snow.includes(label==='Tal'?'Schneedecke Modell 12 cm':label==='Mitte'?'Schneedecke Modell 34 cm':'Schneedecke Modell 58 cm'),`${label}: Modellschneedecke muss getrennt bleiben.`);
+   const obs=JSON.parse(await evaluate(`JSON.stringify({snow:document.querySelector('[data-mid-view="mountain-snow"] tbody[data-role="${label==='Tal'?'valley':label==='Mitte'?'middle':'summit'}"]')?.innerText.replace(/\\s+/g,' ')||'',weather:document.querySelector('.mountain-station-weather')?.textContent||'',links:[...document.querySelectorAll('.mountain-station-measurements a')].map(node=>node.href)})`));
+   assert.ok(label==='Mitte'?obs.snow.includes('Modellwert · keine passende Messstation in der Nähe')&&obs.snow.includes(' 34 '):obs.snow.includes('Gemessen ·')&&obs.snow.includes(label==='Tal'?' 0 ':' 136 '),`${label}: gemessene und modellierte Schneedecke müssen getrennt und eindeutig sein: ${JSON.stringify(obs)}`);
+   const conditions=await evaluate(`document.querySelector('[data-mid-view="mountain-snow"] [aria-label="Aktuelle Werte je Höhenstufe"] tbody[data-role="${label==='Tal'?'valley':label==='Mitte'?'middle':'summit'}"]')?.innerText.replace(/\\s+/g,' ')||''`);
+   assert.ok(label==='Mitte'?conditions.includes('Modellwerte · keine passende Wetterstation in der Nähe'):conditions.includes('Gemessen ·')&&conditions.includes(label==='Tal'?' 0° ':' −17° ')&&conditions.includes(' 0 %'),`${label}: aktuelle Mess- und Modellwerte müssen getrennt sein, echte Null bleibt sichtbar: ${conditions}`);
    assert.ok(obs.weather.includes('Feuchte 0 %')&&obs.weather.includes('Wind 0')&&obs.weather.includes('Windmaximum')&&obs.weather.includes('ungeprüfte Rohdaten'),`${label}: Wetterstationswerte/Null/Provenienz fehlen: ${JSON.stringify(obs)}`);
    assert.ok(obs.links.includes('https://creativecommons.org/licenses/by/4.0/'), 'Messwertlizenz fehlt');
-   if(label==='Mitte')assert.ok(obs.context.includes('nicht diese Höhenstufe')&&obs.context.includes('120 cm')&&obs.context.includes(String(mountain.middleElevation+410)),'Kontextstation darf nicht als Messung der Zielhöhe dargestellt werden.');
-   else assert.ok(obs.context.includes('Schneedeckenänderung 24 h:')&&obs.context.includes('(kein Neuschnee)'),'HS-Änderung ist nicht modellierter Neuschnee.');
 
    if(label==='Mitte'){
     await clickAt('.mountain-day-toggle:not(:disabled)',0);
@@ -476,7 +476,7 @@ try{
  await clickAt('.settings-dialog button[aria-label="Einstellungen schließen"]');
  await waitForValue('Nach Wiederöffnung geschlossene Einstellungen',`!document.querySelector('.settings-dialog')`,Boolean);
     await clickButtonContaining('.mountain-season-control button','Winter');
-    await waitForValue('Sölden-Winterprofil für die Viewport-Matrix',`Boolean(document.querySelector('.mountain-hourly-snow-summary'))`,Boolean,60000);
+    await waitForValue('Sölden-Winterprofil für die Viewport-Matrix',`Boolean(document.querySelector('[data-mid-view="mountain-snow"]'))`,Boolean,60000);
    if(!mountainOnly)await navigateToForecast();
 
  const results=[],surfaces=new Map();
@@ -514,7 +514,7 @@ try{
      const snow=[...document.querySelectorAll('.mountain-day-snow-value>strong')].map(node=>node.textContent.trim()),sun=[...document.querySelectorAll('.mountain-day-sunshine>b')].map(node=>node.textContent.trim()),labels=rows.map(button=>button.querySelector('.mountain-day-date>b')?.textContent.trim()||''),weekdays=labels.filter(label=>weekdayNames.has(label)).length;
      return JSON.stringify({rowCount:rows.length,rowInfo,snow,sun,weekdays});
     })()`));
-    const stationGeometry=JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll('.mountain-station-measurements')].map(node=>({client:node.clientWidth,scroll:node.scrollWidth,left:node.getBoundingClientRect().left,right:node.getBoundingClientRect().right,width:innerWidth,visible:node.getClientRects().length>0})))`));
+    const stationGeometry=JSON.parse(await evaluate(`JSON.stringify([...document.querySelectorAll('.mountain-station-measurements,[data-mid-view="mountain-snow"] table')].map(node=>({client:node.clientWidth,scroll:node.scrollWidth,left:node.getBoundingClientRect().left,right:node.getBoundingClientRect().right,width:innerWidth,visible:node.getClientRects().length>0})))`));
     assert.ok(stationGeometry.length>=2&&stationGeometry.every(row=>row.visible&&row.scroll<=row.client+1&&row.left>=-1&&row.right<=row.width+1),`${viewport.label} · ${theme}: Stationsmesswerte überschreiten Breite: ${JSON.stringify(stationGeometry)}`);
     assert.ok(summaryPresentation.rowCount>=7,`${viewport.label} · ${theme}: Tageswerte für sieben Prognosetage fehlen.`);
     assert.ok(summaryPresentation.weekdays>=5,`${viewport.label} · ${theme}: Vollständige Wochentagsnamen fehlen (${summaryPresentation.weekdays}).`);
@@ -582,6 +582,77 @@ try{
     results.push({viewport,theme,geometry,forecastControls:forecastControls.length,mountainControls:controls.length,minTouchTarget:Number.isFinite(minTouchEdge)?`${minTouchEdge.toFixed(1)} px Kantenlänge`:'–'});
     if(!mountainOnly)await navigateToForecast();
   }
+ }
+
+ // A second fixture in the SAME app/browser session exercises the active CH
+ // regional path, its partial coverage and the stronger alternative in both themes.
+ if(!twoStations&&!enrichmentMode){
+  const comparisonSelector='.mountain-model-comparison';
+  // Isolate persisted app state (including IndexedDB/service workers) from the
+  // completed AT matrix. Reuse the browser, server and candidate build.
+  const isolated=await cdp('Target.createBrowserContext',{},null);
+  const regionalTarget=await cdp('Target.createTarget',{url:'about:blank',browserContextId:isolated.result.browserContextId},null);
+  const regionalSession=await cdp('Target.attachToTarget',{targetId:regionalTarget.result.targetId,flatten:true},null);
+  sessionId=regionalSession.result.sessionId;
+  await cdp('Page.enable');
+  await cdp('Runtime.enable');
+  await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true,screenWidth:390,screenHeight:844,screenOrientation:{type:'portraitPrimary',angle:0}});
+  const swissLocation={...location,id:'zermatt-regional-fixture',name:'Zermatt',latitude:46.0207,longitude:7.7491,elevation:1620,country:'Schweiz',country_code:'CH',timezone:'Europe/Zurich'};
+  const swissMountain={...mountain,valleyElevation:1620,middleElevation:2400,summitElevation:3300,valleyName:'Talstation Zermatt · Testprofil',middleName:'Mittelstation Zermatt · Testprofil',summitName:'Bergstation Zermatt · Testprofil',valleyLatitude:46.0207,valleyLongitude:7.7491,middleLatitude:46.008,middleLongitude:7.73,summitLatitude:45.995,summitLongitude:7.72};
+  await cdp('Page.addScriptToEvaluateOnNewDocument',{source:browserPrelude({...favorite,id:'mid-ch-regional-fixture',alias:'Zermatt · Regionalmodell',location:swissLocation,mountain:swissMountain},swissLocation,swissMountain,'',true)});
+  await cdp('Page.navigate',{url:`${baseUrl}/#mid-section-mountain`});
+  try{
+   await waitForValue('Schweizer MID-Oberfläche',`Boolean(document.querySelector('.dashboard-bottom-tabs'))`,Boolean);
+   await navigateToMountain();
+   await waitForValue('Schweizer Bergwetter',`document.querySelector('.mountain-hourly-heading>span>strong')?.textContent||''`,value=>value.includes('Zermatt'),60000);
+   await clickButtonContaining('.mountain-level-picker button','Bergstation');
+   await waitForValue('Aktives Schweizer Regionalmodell',`document.querySelector('${comparisonSelector} summary')?.textContent||''`,value=>value.includes('MeteoSwiss ICON-CH1'),60000);
+  }catch(error){
+   const diagnostic=await evaluate(`JSON.stringify({hash:location.hash,heading:document.querySelector('.mountain-hourly-heading')?.textContent,requests:window.__mountainFixtureRequests?.slice(-25),body:document.body.innerText.slice(0,1300),favorite:localStorage.getItem('mid:favorites'),lastLocation:localStorage.getItem('mid:lastLocation'),startup:localStorage.getItem('mid:runtime:last-start-error'),comparison:document.querySelector('.mountain-model-comparison')?.textContent})`);
+   throw new Error(`${error.message} | regional fixture: ${diagnostic} | browser errors: ${JSON.stringify(browserErrors.slice(-8))}`,{cause:error});
+  }
+  assert.ok(await evaluate(`window.__mountainFixtureRequests.some(raw=>new URL(raw).searchParams.get('models')==='meteoswiss_icon_ch1')`),'The real regional fetch path must be exercised');
+  const readComparison=()=>evaluate(`JSON.stringify({summary:document.querySelector('${comparisonSelector} summary')?.textContent||'',text:document.querySelector('${comparisonSelector}')?.textContent||'',current:document.querySelector('.mountain-current-source')?.textContent||'',gusts:[...document.querySelectorAll('.mountain-hourly-wind small')].map(e=>Number.parseInt(e.textContent,10)),width:document.documentElement.scrollWidth,viewport:innerWidth,open:!!document.querySelector('${comparisonSelector}[open]')})`).then(JSON.parse);
+  const summit=await readComparison();
+  assert.ok(summit.gusts.includes(70)&&summit.gusts.every(gust=>gust===70||gust===90),'Regional wind and retained initial base must reach the actual table');
+  assert.match(summit.summary,/bis 90/);assert.match(summit.text,/Best Match 90/);assert.match(summit.text,/ICON-CH1 70/);
+  assert.match(summit.text,/Niederschlagsmenge 2\/12 Std\./);assert.match(summit.text,/keine kalibrierte Unsicherheit oder amtliche Warnung/);
+  const phaseDisplay=()=>evaluate(`JSON.stringify((()=>{
+   const table=document.querySelector('.mountain-hourly-grid'),fixture=window.__mountainFixtureExpectedPrecipitation,
+    times=[...table.querySelectorAll('thead time')].map(e=>e.getAttribute('datetime')),
+    amounts=[...table.querySelectorAll('.mountain-hourly-precip [data-mid-forecast-amount="precipitation"]')];
+   return [25,26,27].map(index=>{const time=fixture.times[index],visible=times.indexOf(time),node=amounts[visible];
+    return {time,visible,label:node?.getAttribute('aria-label')||'',text:node?.textContent||'',base:fixture.byRole[2].values[index+1]};});
+  })())`).then(JSON.parse);
+  const phases=await phaseDisplay();
+  assert.ok(phases.every(p=>p.visible>=0),`All three phase fixture intervals must be displayed: ${JSON.stringify(phases)}`);
+  assert.match(phases[0].label,/Modellwert 4 mm/,'Healthy regional amount reaches preceding-hour cell');
+  assert.equal(phases[1].base,2.3);assert.match(phases[1].label,/Modellwert 2 mm/,'Contradictory 0.1/10/3 regional interval falls back to original basis');
+  assert.match(phases[2].label,/Modellwert 1 mm/,'Rounded liquid components remain admissible');
+  assert.match(summit.current,/Basis: Open-Meteo Best Match/);
+  // One station with no usable regional group must not inherit another's source.
+  await clickButtonContaining('.mountain-level-picker button','Mittelstation');
+  await waitForValue('Mittelstation ohne Regionalwerte',`document.querySelector('.mountain-hourly-heading>span>strong')?.textContent||''`,value=>value.includes('Mittelstation'));
+  const middle=await readComparison();assert.equal(middle.summary,'');assert.ok(middle.gusts.length&&middle.gusts.every(gust=>gust===59));assert.match(middle.current,/Basis: Open-Meteo Best Match/);
+  await clickButtonContaining('.mountain-level-picker button','Talstation');
+  await waitForValue('Talstation mit Regionalmodell',`document.querySelector('${comparisonSelector} summary')?.textContent||''`,value=>value.includes('bis 50'));
+  const valley=await readComparison();assert.ok(valley.gusts.includes(50)&&valley.gusts.every(gust=>gust===40||gust===50));assert.match(valley.text,/Best Match 40/);assert.match(valley.text,/ICON-CH1 50/);
+  await clickButtonContaining('.mountain-level-picker button','Bergstation');
+  for(const viewport of viewports)for(const theme of themes){
+   await setViewport(viewport.width,viewport.height,theme);
+   const state=await readComparison();assert.match(state.summary,/MeteoSwiss ICON-CH1/);
+   if(!state.open)await clickAt(comparisonSelector+' > summary');
+   await waitForValue('Modellvergleich geöffnet',`Boolean(document.querySelector('${comparisonSelector}[open]'))`,Boolean);
+   const controls=await measureControls(comparisonSelector+' > summary');
+   assert.equal(controls.length,1);assert.ok(controls[0].hit&&controls[0].height>=44&&controls[0].width>=44,`Regional disclosure ${viewport.label} ${theme}: ${JSON.stringify(controls)}`);
+   const expanded=await readComparison();assert.ok(expanded.width<=expanded.viewport+1,`Regional comparison must not overflow ${viewport.label} ${theme}`);
+   assert.match(expanded.text,/Niederschlagsmenge 2\/12 Std\./);
+   assert.match((await phaseDisplay())[1].label,/Modellwert 2 mm/,`Contradictory interval remains base in ${viewport.label} ${theme}`);
+   await clickAt(comparisonSelector+' > summary');
+   await waitForValue('Modellvergleich geschlossen',`!document.querySelector('${comparisonSelector}[open]')`,Boolean);
+  }
+  await cdp('Target.disposeBrowserContext',{browserContextId:isolated.result.browserContextId},null);
+  console.log(`Alpine regional comparison: actual CH model path, contradictory phase fallback/rounding edge, partial precipitation intervals, both alternative gust directions, missing middle height, and disclosure ${viewports.length} × ${themes.length} themes verified.`);
  }
 
  if(screenshotDir){

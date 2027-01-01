@@ -11,7 +11,7 @@ const [cockpit,styleSource,styles,pkgText,baselineText]=await Promise.all([
 
 for(const token of [
  'chartStartEpoch=profileNow,chartEndEpoch=profileNow+PROFILE_WINDOW_MS',
- 'chartWidth=Math.max(320,chartViewportWidth)',
+ 'chartWidth=Math.max(240,chartViewportWidth)',
  'chartCanvasHeight=chartHeight',
  'profileXForEpoch(point.epoch)',
  'x1={item.x} y1={skyBandTop} x2={item.x} y2={impactTop+impactHeight}',

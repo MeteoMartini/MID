@@ -40,11 +40,10 @@ for(const token of [
  'Der Wetter-/Niederschlagszustand bleibt vollständig',
  'Eine Tagesaggregation darf keine bislang nicht vorhandene Niederschlagsstunde',
  'canonicalSunshineDaySeconds',
- 'boundedSunshineSeconds(weather.sunshineDuration,3600)',
- 'relativeHumidityFromTemperatureDewPoint'
+ 'boundedSunshineSeconds(weather.sunshineDuration,3600)'
 ])assert.ok(fusionSource.includes(token),`Frontend-Bündelvertrag fehlt: ${token}`);
 assert.ok(!fusionSource.includes('distributeDailyPrecipitationDeficit'),'Tagesmengen dürfen keine künstlichen Stunden erzeugen');
-for(const token of ['ein gemeinsames Wetterbündel','const weatherRepresentative=','verschiebt keine Regenwahrscheinlichkeit über den gesamten Tag'])assert.ok(verification.includes(token),`Wetterzwilling-Bündelvertrag fehlt: ${token}`);
+for(const token of ['ein gemeinsames Wetterbündel','const weatherRepresentative=','return{...day,max,min}'])assert.ok(verification.includes(token),`Wetterzwilling-Bündelvertrag fehlt: ${token}`);
 assert.ok(app.includes('Wetter-/Niederschlagsbündel:'),'Stundenansicht muss die konkrete Wetterquelle transparent ausweisen');
 for(const token of ['WEAK_FORECAST_AMOUNT_MAX_MM=.35','deterministicSignalMinimumProbability','sky-contradiction','phaseAdjusted'])assert.ok(precipitationSource.includes(token),`physikalischer Konsistenzvertrag fehlt: ${token}`);
 

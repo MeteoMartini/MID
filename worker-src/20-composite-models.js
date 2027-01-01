@@ -388,7 +388,7 @@ const RAPID_PHASE_MODELS=[
  {id:'ukv-ruc',label:'UKMO UKV / Seamless',apiIds:['ukmo_uk_deterministic_2km','ukmo_seamless'],metaIds:['ukmo_uk_deterministic_2km','ukmo_seamless'],bbox:[-12,48,4,62],resolutionKm:2,rapidUpdate:true,native15:false,maxHours:48,latencyHours:4},
  {id:'icon-d2',label:'DWD ICON-D2 15 min (Open-Meteo)',apiIds:['dwd_icon_d2','icon_d2'],metaIds:['dwd_icon_d2_15min','dwd_icon_d2','icon_d2'],bbox:[-6,43,26,58],resolutionKm:2,rapidUpdate:false,native15:true,maxHours:48},
  {id:'geosphere-arome',label:'GeoSphere AROME Austria',apiIds:['geosphere_arome_austria'],metaIds:['geosphere_arome_austria'],bbox:[8,45,18,50],resolutionKm:2.5,rapidUpdate:false,native15:false,maxHours:60,retired:true},
- {id:'dmi-harmonie',label:'DMI HARMONIE Europe',apiIds:['dmi_harmonie_arome_europe'],metaIds:['dmi_harmonie_arome_europe'],bbox:[-15,35,32,72],resolutionKm:2,rapidUpdate:false,native15:false,maxHours:60}
+ {id:'dmi-harmonie',label:'DMI HARMONIE Europe',apiIds:['dmi_harmonie_arome_europe'],metaIds:['dmi_harmonie_arome_europe'],bbox:[-44,37,41,70],resolutionKm:2,rapidUpdate:false,native15:false,maxHours:60}
 ];
 function precipitationPhaseGridCacheKey(lat,lon,roundedMs){return`${lat.toFixed(2)}:${lon.toFixed(2)}:${roundedMs}`}
 function precipitationPhaseRateLimited(message){return /(?:request|rate|minute|minutes|429).*limit|limit.*(?:request|rate|minute|minutes)|too many requests/i.test(String(message||''))}
@@ -396,7 +396,7 @@ function precipitationPhaseStale(lat,lon,targetMs){
  const prefix=`${lat.toFixed(2)}:${lon.toFixed(2)}:`,now=Date.now(),candidates=[...precipitationPhaseGridCache.entries()].filter(([key,item])=>key.startsWith(prefix)&&item&&now-item.storedAt<=60*60000&&Math.abs(Date.parse(item.data?.frame?.time||'')-targetMs)<=45*60000).map(([,item])=>item).sort((a,b)=>Math.abs(Date.parse(a.data.frame.time)-targetMs)-Math.abs(Date.parse(b.data.frame.time)-targetMs));return candidates[0]?.data;
 }
 function rememberPrecipitationPhase(key,data){precipitationPhaseGridCache.set(key,{storedAt:Date.now(),data});if(precipitationPhaseGridCache.size>18){const oldest=[...precipitationPhaseGridCache.entries()].sort((a,b)=>a[1].storedAt-b[1].storedAt).slice(0,precipitationPhaseGridCache.size-18);for(const[item]of oldest)precipitationPhaseGridCache.delete(item)}}
-function phaseModelApplies(model,lat,lon){if(model.retired||model.id==='geosphere-arome')return false;const[minLon,minLat,maxLon,maxLat]=model.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}
+function phaseModelApplies(model,lat,lon){if(model.retired||model.id==='geosphere-arome')return false;if(model.id==='dmi-harmonie')return inDiniGrid(lat,lon);const[minLon,minLat,maxLon,maxLat]=model.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}
 function midPhaseProviderEnvelope(wkt){
  // Open-Meteo WGS84 model-grid CRS WKT BBOX is south,west,north,east.
  // This is only a request SHORTLIST, never a valid original-cell bitmap.
@@ -421,7 +421,10 @@ async function midPhaseJsonResponse(input,init={},timeoutMs=6000,budget=null){
  if(budget&&(ms<250||!budget.claim('provider')))throw Error('Phasen-Subrequestbudget erreicht; unbestätigte Zellen bleiben NoData');
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(new DOMException('Phase JSON body deadline','TimeoutError')),ms);
  try{
-  const response=await fetch(input,{...init,redirect:budget?'manual':init.redirect,signal:controller.signal});
+  let response=await fetch(input,{...init,redirect:budget?'manual':init.redirect,signal:controller.signal});
+  // The provider renames model directories by redirect. One hop on the same host, charged to the same budget and deadline.
+  const moved=budget&&[301,302,307,308].includes(response.status)?response.headers.get('location'):null,target=moved?new URL(moved,input):null;
+  if(target&&target.origin===new URL(input).origin&&budget.claim('provider'))response=await fetch(target.toString(),{...init,redirect:'manual',signal:controller.signal});
   rememberOpenMeteoQuota(response,origin);
   let payload={};
   try{payload=await response.json()}catch(error){if(controller.signal.aborted)throw error}
@@ -433,15 +436,6 @@ async function phaseModelMetadata(model,deadlineMs=Infinity,budget=null){
  const cached=precipitationPhaseModelMetaCache.get(model.id);if(cached&&Date.now()-cached.storedAt<10*60000)return cached.value;
  let value=null;for(const metaId of model.metaIds||model.apiIds){try{const timeoutMs=Number.isFinite(deadlineMs)?Math.min(6000,deadlineMs-Date.now()-750):6000;if(timeoutMs<1200)return null;const {response,payload:meta}=await midPhaseJsonResponse(`https://api.open-meteo.com/data/${metaId}/static/meta.json?cache_buster=${Math.floor(Date.now()/300000)}`,{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`},cf:{cacheTtl:300,cacheEverything:true}},timeoutMs,budget);if(!response.ok)continue;const raw=number(meta?.last_run_initialisation_time),available=number(meta?.last_run_availability_time),initMs=Number.isFinite(raw)?raw*(raw>1e12?1:1000):NaN,availableMs=Number.isFinite(available)?available*(available>1e12?1:1000):NaN,updateSeconds=Math.max(3600,number(meta?.update_interval_seconds)||Number(model.rapidUpdate?3600:10800)),maxRunAgeMs=model.rapidUpdate?Math.max(5*3600000,(Math.max(0,Number(model.latencyHours)||0)+5)*3600000):Math.max(8*3600000,updateSeconds*2.5*1000);if(!Number.isFinite(initMs)||Date.now()-initMs>maxRunAgeMs)continue;value={...model,metaId,providerEnvelope:midPhaseProviderEnvelope(meta?.crs_wkt),initialisationTime:new Date(initMs).toISOString(),availabilityTime:Number.isFinite(availableMs)?new Date(availableMs).toISOString():undefined,updateIntervalSeconds:updateSeconds,ageHours:Math.max(0,(Date.now()-(Number.isFinite(availableMs)?availableMs:initMs))/3600000)};break}catch{}}
  precipitationPhaseModelMetaCache.set(model.id,{storedAt:Date.now(),value});return value;
-}
-function phaseModelScore(model){const age=Math.max(0,Number(model.ageHours)||0)+Math.max(0,Number(model.latencyHours)||0),resolution=Math.max(.8,Number(model.resolutionKm)||8),rapid=Boolean(model.rapidUpdate),native15=Boolean(model.native15);return 100-age*15-Math.log2(resolution)*9+(rapid?12:0)+(native15?5:0)}
-async function orderedPhaseModels(lat,lon){
- const candidates=RAPID_PHASE_MODELS.filter(model=>phaseModelApplies(model,lat,lon)),metas=(await Promise.all(candidates.map(phaseModelMetadata))).filter(Boolean).sort((a,b)=>phaseModelScore(b)-phaseModelScore(a));
- // Der Radar-Phasenlayer benötigt weiterhin ein räumliches JSON-Raster. Der direkte
- // DWD→Pages/R2→Worker-RUC-Punktpfad der Kurzfristfusion ersetzt dieses Flächenraster nicht.
- // Open-Meteo ICON-D2 15 min bleibt hier ein 3-stündlich aktualisierter Regionalfallback;
- // stündliche Rapid-Refresh-Priorität erhalten nur tatsächlich stündlich verfügbare Modelle.
- return metas;
 }
 // Preserve absent/invalid model values through JSON (NaN -> null); real zero remains zero.
 function phaseGridAmount(value){return typeof value==='number'&&Number.isFinite(value)&&value>=0?value:NaN}
@@ -531,8 +525,12 @@ async function precipitationPhaseGridData(lat,lon,target,env){
   return points;
  };
  for(const model of MID_ICON_PHASE_FALLBACKS){
-  const shortlisted=coordinates.map((point,i)=>!phaseSourceByCell[i]&&phaseModelApplies(model,point.lat,point.lon)?i:null).filter(Number.isInteger);
+  // RUC and D2 share one native grid: a cell confirmed outside its mask would only refuse the whole request.
+  const shortlisted=coordinates.map((point,i)=>!phaseSourceByCell[i]&&!(ruc?.outside?.[i]&&model.id.startsWith('icon-d2'))&&phaseModelApplies(model,point.lat,point.lon)?i:null).filter(Number.isInteger);
   if(!shortlisted.length)continue;
+  // Splitting requests at a ragged D2 edge must leave enough budget for the wider models.
+  const reserveReached=()=>model.id.startsWith('icon-d2')&&phaseFetchBudget.used>=phaseFetchBudget.limit-MID_PHASE_FALLBACK_RESERVE;
+  if(reserveReached()){errors.push(model.label+': Abrufreserve fuer ICON-EU und ICON Global erreicht');continue}
   const meta=await phaseModelMetadata(model,phaseWallDeadlineMs,phaseFetchBudget);
   if(!meta){errors.push(model.label+': keine verifizierten aktuellen Metadaten');continue}
   // Respect the provider's current grid envelope, including D2's actual
@@ -558,6 +556,7 @@ async function precipitationPhaseGridData(lat,lon,target,env){
    const requestValid=async(indices)=>{
     if(rateLimited||!indices.length)return[];
     if(Date.now()>=phaseWallDeadlineMs-1200){errors.push(model.label+': Phasen-Gesamtbudget erreicht; fehlende Zellen bleiben NoData');return[]}
+    if(reserveReached()){errors.push(model.label+': Abrufreserve fuer ICON-EU und ICON Global erreicht; naechstes Modell uebernimmt');return[]}
     if(batches>=48||modelBatches>=28){errors.push(model.label+': Phasenrequest-Budget erreicht; fehlende Zellen bleiben NoData');return[]}
     modelPointRequests+=indices.length;batches++;modelBatches++;
     try{

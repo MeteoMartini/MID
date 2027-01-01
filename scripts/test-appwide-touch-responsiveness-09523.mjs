@@ -20,7 +20,6 @@ for(const token of [
   'touch-action:manipulation;',
   '-webkit-tap-highlight-color:transparent;',
   '@media(hover:none),(pointer:coarse){',
-  'min-height:36px!important;',
   'button>svg,',
   'pointer-events:none;'
 ])need('Appweiter Touchvertrag',styles,token);

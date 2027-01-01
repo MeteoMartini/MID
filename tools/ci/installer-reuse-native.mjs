@@ -13,7 +13,7 @@ import {AB_SLOTS,activateVerifiedPayload} from './build-once-ab.mjs';
 import {INSTALLER_REUSE_WORKFLOW,INSTALLER_REUSE_JOB,installerReleaseContext,installerEventSha,inspectInstallerBuildProducer,collectInstallerBuildEvidence,verifyInstallerReuseSignature,installerReuseVerificationArgs,compareInstallerConsumerInputs} from './installer-build-reuse.mjs';
 import {decodeInstallerJsonArchive,verifyInstallerPayloadArchive} from './installer-reuse-transport.mjs';
 import {withVerifiedInstallerPayload} from './installer-payload-stage.mjs';
-import {observeSourceGate} from './source-gate-observation.mjs';
+import {observeSourceGate,observeSlotExecution} from './source-gate-observation.mjs';
 import {setTimeout as delay} from 'node:timers/promises';
 const REPO='MeteoMartini/MID',SHA=/^[a-f0-9]{40}$/;
 const hash=b=>createHash('sha256').update(b).digest('hex'),canonical=x=>JSON.stringify(x,null,2)+'\n';
@@ -178,9 +178,11 @@ async function consume(c,env,root){
   }
   return {compatibility,reuse};
  });
- // The signed observation alone is not enough: repeat it, and demand the same result.
- const credited=evidence.sourceGate!==undefined&&same(await observeSourceGate({identity:c.releaseIdentity,get}),evidence.sourceGate);
- await save(path.join(dir,'receipt.json'),{schema:'mid.installer-build-consumption.v1',context:c,slot:slot.slot,jobKey:env.GITHUB_JOB,subjectSha256:hash(bytes),signatureVerified:true,producerReobserved:true,payloadBytesVerified:true,sourceInputsVerified:true,compatibility,state:reuse?'VERIFIED_SAME_RUN_BUILD_INSTALLED':'VERIFIED_INPUT_DIFFERENCE_REQUIRES_FULL_BUILD',testResultsReused:credited,...(credited?{sourceGate:evidence.sourceGate}:{}),releaseAuthorized:false});
+ // The signed observation alone is not enough: only with the identical verified build
+ // input, the same gate observed again and proof that it executed exactly this slot.
+ const gate=reuse&&evidence.sourceGate!==undefined?await observeSourceGate({identity:c.releaseIdentity,get}):null;
+ const execution=gate&&same(gate,evidence.sourceGate)?await observeSlotExecution({identity:c.releaseIdentity,gate,slot,root,get,download,hosted:env.ImageOS}):null,credited=execution!==null;
+ await save(path.join(dir,'receipt.json'),{schema:'mid.installer-build-consumption.v1',context:c,slot:slot.slot,jobKey:env.GITHUB_JOB,subjectSha256:hash(bytes),signatureVerified:true,producerReobserved:true,payloadBytesVerified:true,sourceInputsVerified:true,compatibility,state:reuse?'VERIFIED_SAME_RUN_BUILD_INSTALLED':'VERIFIED_INPUT_DIFFERENCE_REQUIRES_FULL_BUILD',testResultsReused:credited,...(credited?{sourceGate:evidence.sourceGate,sourceExecution:execution}:{}),releaseAuthorized:false});
  if(credited)await appendFile(env.GITHUB_ENV,'MID_SOURCE_GATE_CREDIT='+evidence.sourceGate.runId+'/'+evidence.sourceGate.attempt+'\n');
  await appendFile(env.GITHUB_OUTPUT,'reuse='+String(reuse)+'\n');
  console.log(reuse?'Signed same-run Installer build installed.':'Signed build authenticated; input compatibility differs, original full build required.');

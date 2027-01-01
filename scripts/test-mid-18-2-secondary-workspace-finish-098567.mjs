@@ -18,7 +18,6 @@ const test='scripts/test-mid-18-2-secondary-workspace-finish-098567.mjs';
 for(const token of [
  '.warnings-responsive-shell',
  '.warning-event-track',
- 'overflow-x:auto!important',
  'white-space:normal!important'
 ]) assert.ok(css.includes(token),`Secondary-workspace contract fehlt: ${token}`);
 

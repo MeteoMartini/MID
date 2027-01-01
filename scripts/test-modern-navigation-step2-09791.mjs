@@ -26,7 +26,7 @@ for(const token of [
 ])assert.ok(app.includes(token),`App-Horizontvertrag fehlt: ${token}`);
 
 for(const token of [
- 'ref={now90Ref} className="cockpit-now90"',
+ 'ref={now90Ref} className={`cockpit-now90 ${shortTermStyles.now90}`}',
  'Nächste 90 Minuten',
  'ref={profileRef} className="cockpit-meteogram-pro cockpit-weather-profile"',
  '24-h-Wetterprofil'
@@ -40,8 +40,8 @@ for(const token of [
 for(const token of [
  "initialHorizon?:'46d'|'season'",
  "initialHorizon==='season'?seasonalRef.current:weatherTrendRef.current",
- 'ref={weatherTrendRef} className="long-range-subsection weather-trend-subsection"',
- 'ref={seasonalRef} className="long-range-subsection seasonal-forecast-subsection"'
+ 'ref={weatherTrendRef} className={trend.section} data-trend-section="weeks"',
+ 'ref={seasonalRef} className={trend.section} data-trend-section="season"'
 ])assert.ok(longRange.includes(token),`Langfrist-Fokusvertrag fehlt: ${token}`);
 
 for(const token of [

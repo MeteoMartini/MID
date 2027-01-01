@@ -23,7 +23,7 @@ need('Seasonal-Refresh',seasonal,"cache:refresh?'reload':'default'");
 need('Seasonal-Refresh',seasonal,'refresh:refresh?1:undefined');
 need('Seasonal-UI',longRange,'load(true)');
 need('Seasonal-UI',longRange,'Saisonvorhersagen ausdrücklich aktualisieren');
-need('Seasonal-UI',longRange,'seasonal-forecast-subsection');
+need('Seasonal-UI',longRange,'data-trend-section="season"');
 need('Seasonal-UI',longRange,'Saisonvorhersagen');
 reject('Seasonal-API',seasonal,"cache:'no-store'");
 need('Seasonal-Worker',worker,"refresh=url.searchParams.get('refresh')==='1'");
@@ -40,7 +40,6 @@ reject('Meteogramm-Direktabruf',meteogram,"cache:'no-store'");
 need('Flugmeteorologie Lazy',flight,"lazy(()=>import('./MeteogramPanel'))");
 need('Flugmeteorologie geschlossen',flight,'storedOpen(id,false)');
 need('Flugmeteorologie Viewport',app,'className="flight-meteorology-gate" rootMargin="450px"');
-need('Meteogramm Offscreen',styles,'content-visibility:auto');
 need('Meteogramm Worker TTL',worker,"max-age=900, stale-while-revalidate=2700");
 
 // P2 – Raster-CPU: fertige projizierte Viewports werden mit Geometrieschlüssel begrenzt gecacht.

@@ -1,3 +1,4 @@
+import {weatherTwinLocationKey} from '../../src/weatherTwinLocationIdentity';
 import {afterEach,describe,expect,it,vi} from 'vitest';
 import {isFullDayForecastEvidenceIssuedBeforeDay} from '../../src/forecastCaptureEvidence';
 import {buildForecastVerificationReport} from '../../src/forecastVerification';
@@ -36,7 +37,7 @@ describe('MID Audit 1.0 · no hindsight in independent full-day skill',()=>{
    key:(i:number)=>[...stored.keys()][i]??null,
    get length(){return stored.size;},
   });
-  const key='audit-full-day-hindsight-qa',location={id:50,name:'Synthetischer Kontrollort',latitude:50.82,longitude:7.14,timezone:'Europe/Berlin'};
+  const location={id:50,name:'Synthetischer Kontrollort',latitude:50.82,longitude:7.14,timezone:'Europe/Berlin'};const key=weatherTwinLocationKey(location);
   const issued=[
    '2023-12-31T20:00:00Z', // Jan 1: before start, valid
    '2024-01-01T23:00:00Z', // Jan 2: exactly midnight local, valid
@@ -56,7 +57,7 @@ describe('MID Audit 1.0 · no hindsight in independent full-day skill',()=>{
   // eligible pre-day captures, the archived lead must match local noon.
   const validLeads:[number,number,number]=[15,12,15];
   const captures=issued.map((issuedAt,i)=>({
-   id:'qa-'+i,targetDate:references[i].date,issuedAt,
+   siteKey:key,id:'qa-'+i,targetDate:references[i].date,issuedAt,
    leadHours:i===6?null:i===0?validLeads[0]:i===1?validLeads[1]:i===7?validLeads[2]:24,
    timezone:i===8?'Invalid/Zone':'Europe/Berlin',predictedRegime:'wechselhaft',
    predictions:[{id:'best_match',label:'Best Match',max:10,min:2,precipitation:0,probability:0,probabilityKind:'daily-wet-native'}],

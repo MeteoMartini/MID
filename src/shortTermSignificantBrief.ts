@@ -43,7 +43,7 @@ export function shortTermSignificantBrief(chartSlots:readonly WeatherBriefSlot[]
  }
  const gust=rows.filter(row=>typeof row.point.gust==='number'&&Number.isFinite(row.point.gust)&&row.point.gust>SIGNIFICANT_GUST_KT).reduce<(typeof rows)[number]|undefined>((best,row)=>!best||row.point.gust>best.point.gust?row:best,undefined);
  if(gust)events.push(`Markante Böen bis ${format.gust(gust.point.gust)} ${format.at(gust.point.epoch)}`);
- if(events.length)return events.join(' · ');
+ if(events.length){const text=events.join(' · ');return text.charAt(0).toLocaleUpperCase('de-DE')+text.slice(1)}
  const available=rows.some(row=>knownAmount(row.point)||typeof row.point.gust==='number'&&Number.isFinite(row.point.gust)&&row.point.gust>=0);
  if(!available)return'Kurzfristdaten unvollständig.';
  // An event-free 24h statement needs the entire UTC-validity window, gap-free

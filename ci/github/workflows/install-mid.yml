@@ -269,7 +269,7 @@ jobs:
       - name: Node.js 22 mit npm-Cache einrichten
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           cache: npm
           cache-dependency-path: package-lock.json
 
@@ -475,7 +475,7 @@ jobs:
       - name: Gepinntes Node für den isolierten Signierer bereitstellen
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           package-manager-cache: false
       - name: Installer-Originaldaten unabhängig prüfen
         env:
@@ -537,7 +537,7 @@ jobs:
       - name: Node.js 22 mit npm-Cache einrichten
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           cache: npm
           cache-dependency-path: package-lock.json
 
@@ -716,7 +716,7 @@ jobs:
       - name: Node.js 22 mit npm-Cache einrichten
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           cache: npm
           cache-dependency-path: package-lock.json
 
@@ -885,7 +885,7 @@ jobs:
       - name: Node.js 22 einrichten
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
       - name: Release- und Worker-Änderungsmetadaten ermitteln
         id: release_meta
         shell: bash
@@ -1152,6 +1152,14 @@ jobs:
           MID_RELEASE_VERSION: ${{ needs.install_build.outputs.version }}
         run: node tools/cloudflare/worker_version_readiness.mjs
 
+      - name: Bestehende Worker-Health-Version vor 0-Prozent-Staging lesend binden
+        if: needs.install_build.outputs.worker_changed == 'true'
+        id: previous_worker_health
+        shell: bash
+        env:
+          MID_WORKER_HEALTH_URL: ${{ vars.MID_WORKER_HEALTH_URL || vars.VITE_METAR_PROXY_URL || vars.MID_RUC_WORKER_HEALTH_URL }}
+        run: node tools/cloudflare/check_worker_health.mjs --url "$MID_WORKER_HEALTH_URL" --allow-existing-version --emit-version --retries 1
+
       - name: Neue Version mit 0 Prozent neben dem bisherigen Worker bereitstellen
         if: needs.install_build.outputs.worker_changed == 'true'
         id: staged_worker
@@ -1173,10 +1181,11 @@ jobs:
         shell: bash
         env:
           MID_WORKER_HEALTH_URL: ${{ vars.MID_WORKER_HEALTH_URL || vars.VITE_METAR_PROXY_URL || vars.MID_RUC_WORKER_HEALTH_URL }}
+          PREVIOUS_WORKER_RELEASE: ${{ steps.previous_worker_health.outputs.worker_version }}
           REQUIRE_RUC: ${{ vars.MID_RUC_PIPELINE_ENABLED }}
         run: |
           set -euo pipefail
-          args=(--url "$MID_WORKER_HEALTH_URL" --expected-version "${{ needs.install_build.outputs.version }}" --worker "${{ vars.MID_CLOUDFLARE_WORKER_NAME }}" --version-id "${{ steps.uploaded_worker.outputs.version_id }}" --retries 6)
+          args=(--url "$MID_WORKER_HEALTH_URL" --expected-version "${{ needs.install_build.outputs.version }}" --worker "${{ vars.MID_CLOUDFLARE_WORKER_NAME }}" --version-id "${{ steps.uploaded_worker.outputs.version_id }}" --previous-version "$PREVIOUS_WORKER_RELEASE" --retries 6)
           if [ "$REQUIRE_RUC" = "true" ]; then args+=(--require-ruc-ready); fi
           node tools/cloudflare/check_worker_health.mjs "${args[@]}"
 
@@ -1963,6 +1972,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.release_app_token.outputs.token }}
           STABLE_SHA: ${{ steps.stable_guard.outputs.release_sha }}
+          PREVIOUS_STABLE_SHA: ${{ steps.stable_guard.outputs.stable_before }}
         shell: bash
         run: |
           set -euo pipefail
@@ -1970,10 +1980,24 @@ jobs:
 
           remote_sha=''
           for attempt in 1 2 3 4; do
-            remote_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/mid-stable" --jq .object.sha 2>/tmp/mid-stable-ref.err)" && [ -n "$remote_sha" ] && break
-            echo "::warning::mid-stable konnte temporär nicht gelesen werden (Versuch ${attempt}/4)."
-            cat /tmp/mid-stable-ref.err || true
-            sleep $((attempt * 2))
+            current_main="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+            if [ "$current_main" != "$stable_sha" ]; then
+              echo "::error::main drifted after promotion; refuse stale Stable quality status."
+              exit 1
+            fi
+            if remote_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/mid-stable" --jq .object.sha 2>/tmp/mid-stable-ref.err)" && [ -n "$remote_sha" ]; then
+              [ "$remote_sha" = "$stable_sha" ] && break
+              if [ -z "$PREVIOUS_STABLE_SHA" ] || [ "$remote_sha" != "$PREVIOUS_STABLE_SHA" ]; then
+                echo "::error::mid-stable returned an unexpected SHA after promotion."
+                exit 1
+              fi
+              echo "::warning::mid-stable liefert noch den geprüften Vorgänger (Versuch ${attempt}/4)."
+            else
+              echo "::warning::mid-stable konnte temporär nicht gelesen werden (Versuch ${attempt}/4)."
+              cat /tmp/mid-stable-ref.err || true
+              remote_sha=''
+            fi
+            if [ "$attempt" -lt 4 ]; then sleep $((attempt * 2)); fi
           done
           if [ "$remote_sha" != "$stable_sha" ]; then
             echo "::error::mid-stable zeigt auf ${remote_sha:-<leer>} statt auf den geprüften Release ${stable_sha}."
@@ -2049,7 +2073,7 @@ jobs:
       - name: Node.js 22 für den isolierten Katalog-Prüfkern
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           package-manager-cache: false
 
       - name: Bestehenden MID Release Bot auf Release-Metadaten begrenzen

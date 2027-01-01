@@ -14,6 +14,7 @@ from augment_compressed_synoptic import within
 from build_model_map_fields import contours
 from pressure_centers import pressure_centers
 from ruc_pack import DEFAULT_FIELDS
+from frame_pool import map_frames
 from datetime import timedelta
 BUDGET=900_000_000
 
@@ -87,10 +88,8 @@ def admit(snapshot,source,candidate):
      not domain['allPublishedFrameValuesMatchNativeSource'] or
      not domain['allSourceForecastHoursPresent'] or len(domain['products'])!=6):
   raise ValueError('RUC full native map coverage/NoData admission failed')
- pending={}
- for kind,product in index['products'].items():
-  for ref in product['frames']:
-   wire=(candidate/ref['file']).read_bytes()
+ def publish(item):
+   kind,ref=item;wire=(candidate/ref['file']).read_bytes()
    if sha(wire)!=ref['sha256']:raise ValueError('candidate frame drift')
    payload=json.loads(gzip.decompress(wire));payload['schema']='mid.ruc.map-field.v1'
    if kind=='pressure':
@@ -98,7 +97,10 @@ def admit(snapshot,source,candidate):
     payload['isobars']=contours(values,np.array(payload['lats']),np.array(payload['lons']));payload['centers']=pressure_centers(values,np.array(payload['lats']),np.array(payload['lons']))
    encoded=compact(payload);wire=gzip.compress(encoded,mtime=0)
    if len(encoded)>12_000_000 or len(wire)>12_000_000:raise ValueError('published field budget')
-   ref.update(bytes=len(wire),sha256=sha(wire),decodedBytes=len(encoded),decodedSha256=sha(encoded));pending[ref['file']]=wire
+   return wire,{'bytes':len(wire),'sha256':sha(wire),'decodedBytes':len(encoded),'decodedSha256':sha(encoded)}
+ pending={};frames=[(kind,ref) for kind,product in index['products'].items() for ref in product['frames']]
+ for (_,ref),(wire,described) in zip(frames,map_frames(publish,frames)):
+  ref.update(described);pending[ref['file']]=wire
  index['schema']='mid.ruc.map-fields.v1';index.pop('productionEnabled');index.pop('readyForProduction');index.pop('candidateBytes')
  encoded_index=compact(index)
  if len(encoded_index)>200_000:raise ValueError('published index budget')

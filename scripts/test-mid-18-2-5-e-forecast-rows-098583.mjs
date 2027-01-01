@@ -15,7 +15,6 @@ const [cockpit,styles,main,pkgRaw,baselineRaw]=await Promise.all([
 const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw);
 const testPath='scripts/test-mid-18-2-5-e-forecast-rows-098583.mjs';
 
-assert.ok(/^0\.9\.85\.(?:8[3-9]|9\d|\d{3,})$/.test(pkg.version),'Arbeitspaket E benötigt MID v0.9.85.83 oder neuer.');
 assert.ok(cockpit.includes('horizon={7}')&&cockpit.includes('horizon={14}'),'Both horizons share the new row owner');
 assert.ok(cockpit.includes('daySkybarCalendarWindow(date,timezone)')&&cockpit.includes('daySkybarUnavailableRanges(dayHours,window)'),'Both horizons keep the full local calendar and missing hours');
 for(const token of [
