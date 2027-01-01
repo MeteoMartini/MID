@@ -41,9 +41,9 @@ describe('MID Audit 1.4 · original UVI end-of-hour and NoData (QA-only)',()=>{
   const hours=mapHours(fixture([0.8,0,1.3]));
   expect(hours).toHaveLength(3);
   expect(hours[0].isDay).toBe(false);
-  expect(hours[0].uvIndex).toBe(0.8);
-  expect(hours[1].uvIndex).toBe(0);
-  expect(hours[2].uvIndex).toBe(1.3);
+  // Sonnenstandskorrektur: kleiner, aber nicht durch isDay auf 0 gesetzt.
+  expect(hours.map(hour=>hour.thermalUv)).toEqual([0.8,0,1.3]);
+  expect(hours.map(hour=>hour.uvIndex)).toEqual([0.2,0,0.3]);
  });
  it('keeps unknown hourly UVI unknown and uses the provider apparent fallback, not invented UTCI UV=0',()=>{
   const hours=mapHours(fixture([null,0,1.3]));
@@ -64,10 +64,10 @@ describe('MID Audit 1.4 · original UVI end-of-hour and NoData (QA-only)',()=>{
   for(const snippet of [
    "export function knownOriginalUvi(value:unknown){return typeof value==='number'&&Number.isFinite(value)&&value>=0?value:NaN}",
    'uvIndex=knownOriginalUvi(w.hourly.uv_index?.[i])',
-   'displayUv=altitudeCorrectedUvi(uvIndex,w.elevation)',
+   'displayUv=correctedForecastUvi(uvIndex,epoch,w),thermalUv=altitudeCorrectedUvi(uvIndex,w.elevation)',
    'function hourlyUtciFromKnownState(',
    'utci=hourlyUtciFromKnownState(',
-   'uvMax:altitudeCorrectedUvi(knownOriginalUvi(w.daily.uv_index_max?.[i]),w.elevation)'
+   'uvMax:forecastDayUvMax(w,date,w.daily.uv_index_max?.[i])'
   ]){expect(mapping).toContain(snippet);expect(mirror).toContain(snippet);}
   expect(mapping).not.toContain('displayUv=Number.isFinite(uvIndex)&&isDay?');
   expect(mapping).not.toContain('uvMax:altitudeCorrectedUvi(n(w.daily.uv_index_max[i],0)');
@@ -203,7 +203,7 @@ describe('MID #1045 · UTCI admission does not truncate original hourly weather'
   weather.hourly.time=isDay?['2026-06-21T12:00','2026-06-21T13:00','2026-06-21T14:00']:['2026-06-21T22:00','2026-06-21T23:00','2026-06-22T00:00'];
   weather.hourly.is_day=[isDay?1:0,isDay?1:0,isDay?1:0];weather.hourly.cloud_cover[0]=0;
   const hour=mapHours(weather)[0];expect(hour.isDay).toBe(isDay);expectDerivedUtci(hour);
-  const result=utciFromOutdoorState({temperatureC:hour.temperature,windKnots:hour.wind,humidityPercent:hour.humidity,cloudPercent:hour.cloud,uvIndex:hour.uvIndex,isDay:hour.isDay,elevationM:hour.elevation});
+  const result=utciFromOutdoorState({temperatureC:hour.temperature,windKnots:hour.wind,humidityPercent:hour.humidity,cloudPercent:hour.cloud,uvIndex:hour.thermalUv!,isDay:hour.isDay,elevationM:hour.elevation});
   expect(result).not.toBeNull();expect(result!.tmrt-hour.temperature).toBeGreaterThanOrEqual(-30);expect(result!.tmrt-hour.temperature).toBeLessThanOrEqual(70);
   expect(hour.apparent).toBeCloseTo(result!.utci,10);
  });
