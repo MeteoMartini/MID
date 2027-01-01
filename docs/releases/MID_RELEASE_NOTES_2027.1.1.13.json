@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.13",
+  "date": "2027-01-01",
+  "title": "Richtige Stationsmessungen in den USA, Kanada und Schweden",
+  "external": [
+    "USA: Wind und Böen der amtlichen Stationen wurden 3,6-fach zu hoch angezeigt, Niederschlag 1000-fach. Beides ist korrigiert.",
+    "Kanada: Es erscheinen nur noch aktuelle amtliche Meldungen mit richtigem Wind statt wochenalter Werte.",
+    "Schweden: Amtliche Messwerte für Temperatur, Wind, Druck und Feuchte kommen wieder an.",
+    "Nebelrisiko: In fast gesättigter, windstiller Luft unter Wolken wird es nicht mehr unterschätzt; auf der Südhalbkugel gilt die richtige Jahreszeit."
+  ],
+  "internal": [
+    "Übernahme von #1661, #1662 und dem Restumfang von #1650 (doppelte Dunkelmodus-Regeln)."
+  ],
+  "sourceOfTruth": [
+    "Messwerte werden nur nach der von der Quelle angegebenen Einheit umgerechnet; unbekannte Einheit oder fehlende Messzeit ergibt keinen Wert.",
+    "Nebelrisiko: an 30 unabhängigen DWD-Stationen 2021 bis 2025 geprüft, Brier-Gewinn 0,55 % (95 %: 0,37 bis 0,71); mit Modelldaten nicht geprüft (docs/meteorology/MID_FOG_RISK_VERIFICATION_2027_01_01.md)."
+  ]
+}
