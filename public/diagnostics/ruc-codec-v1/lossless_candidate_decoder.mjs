@@ -32,13 +32,12 @@ async function sha256Hex(bytes) {
 }
 
 function restoreByteplanes(shaped) {
+  // All supported runtimes are little-endian; the SHA-256 check after decoding
+  // rejects any other byte order.
   const half = shaped.length / 2;
-  const original = new Uint8Array(shaped.length);
-  for (let i = 0; i < half; i++) {
-    original[i * 2] = shaped[i];
-    original[i * 2 + 1] = shaped[half + i];
-  }
-  return original;
+  const words = new Uint16Array(half);
+  for (let i = 0; i < half; i++) words[i] = shaped[i] | (shaped[half + i] << 8);
+  return new Uint8Array(words.buffer);
 }
 
 function restoreDeltaByteplanes(shaped) {

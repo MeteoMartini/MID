@@ -127,6 +127,14 @@ test('Worker verifies the same immutable manifest independently',async()=>{
   const bad=worker(pointer,bytes);assert.equal(await bad.context.dwdRucStaticMetadata(new URL(independent)),null);
  }
 });
+test('unchanged snapshot is read once; a new pointer and every health probe read it again',async()=>{
+ const pointer=structuredClone(root),f=worker(pointer),base=new URL(independent);
+ const first=await f.context.dwdRucStaticMetadata(base),again=await f.context.dwdRucStaticMetadata(base);
+ assert.equal(JSON.stringify(again),JSON.stringify(first));assert.equal(f.calls.length,1);
+ await f.context.dwdRucStaticMetadata(base,true);assert.equal(f.calls.length,2);
+ pointer.snapshot={...pointer.snapshot,sha256:'0'.repeat(64),key:`snapshots/${'0'.repeat(64)}.json`};
+ assert.equal(await f.context.dwdRucStaticMetadata(base),null,'foreign bytes never inherit the cached snapshot');assert.equal(f.calls.length,3);
+});
 test('old same-origin paths stream only from fixed origin without client credentials/query',async()=>{
  const f=worker(),env={MID_RUC_DATA_PLANE_MODE:'independent-v1'};
  const r=await f.context.midRucDataProxy(new Request('https://www.midwx.app/ruc/runs/test/data.bin?personal=ignored',{headers:{Cookie:'private',Authorization:'private'}}),env);

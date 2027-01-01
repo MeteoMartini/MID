@@ -95,6 +95,8 @@ export function browserPrelude(favorite,location,mountain,diagnosticMode,regiona
     for(const key of (url.searchParams.get('hourly')||'').split(','))if(key&&key!=='time')hourly[key]=ensembleTimes.map((_,i)=>key.includes('spread')?180:key.includes('temperature_850hPa')?-5+Math.sin(i/24):key.includes('geopotential_height_850hPa')?1500:key.includes('snowfall_height')?1200:key.includes('freezing_level_height')?1450:null);
     return json({timezone:'Europe/Vienna',utc_offset_seconds:7200,hourly});
    }
+   // Documented outage answer of the shared mountain product: this view keeps its Best Match fixture.
+   if(url.searchParams.get('mode')==='mountain-forecast')return json({schema:'mid.mountain-forecast.v1',version:1,status:'unavailable',reason:'forecast-unavailable'},503);
    if(url.searchParams.get('mode')==='mountain-snow'){
     const rows=url.searchParams.get('points').split(';').map(cells=>cells.split(',').map(Number)),station=(lat,lon,elevation,name,cm)=>({id:'T'+elevation,name,provider:'Teststation mit langem Betreibernamen',url:'https://lawinen.report/weather/stations',license:'CC BY 4.0',kind:'automatic',lat,lon,elevation,distanceKm:1.2,series:[[now-7*24*hourMs,cm?cm-40:0],[now-hourMs,cm]]});
     const place=(elevation,value)=>({name:'Hochgebirgs-Schneemessstation mit langem Namen',elevation,epoch:now-hourMs/2,value});

@@ -20,6 +20,10 @@ try{
   const raw=readFileSync(join(root,'source/runs/test/deterministic/0000.bin'));
   assert.deepEqual(Buffer.from(result.bytes),raw.subarray((index%200000)*6,(index%200000+1)*6));
  }
+ const counted=structuredClone(spec);let partReads=0;
+ for(const part of counted.compressedPages.parts){const key=part.key;Object.defineProperty(part,'key',{enumerable:true,get(){partReads++;return key}})}
+ const once=createRucCompressedRecordReader();await once.readRecord(base,counted,0,wire,enabled);const firstReads=partReads;
+ await once.readRecord(base,counted,0,wire,enabled);assert.ok(partReads-firstReads<=1,'A checked page list is not scanned again');
  const malformed=structuredClone(spec);malformed.compressedPages.parts[1].firstRecord++;
  const before=calls;assert.equal((await reader.readRecord(base,malformed,0,wire,enabled)).reason,'descriptor-invalid');assert.equal(calls,before);
  // 64 identical cold callers share one attempt; two distinct active keys,

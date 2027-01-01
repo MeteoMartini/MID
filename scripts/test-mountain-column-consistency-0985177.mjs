@@ -9,7 +9,7 @@ const context={URLSearchParams,AbortController,DOMException,setTimeout,clearTime
  return{ok:true,json:async()=>lat.map((v,i)=>({latitude:Number(v),longitude:Number(lon[i]),elevation:elev[0]==='nan'?400:Number(elev[i]),timezone:'UTC',utc_offset_seconds:0,current:{},hourly:{time:times,temperature_2m:times.map(()=>5),freezing_level_height:times.map(()=>3000),snowfall_height:times.map(()=>2400),temperature_850hPa:times.map(()=>5),geopotential_height_850hPa:times.map(()=>1500)}}))};
 }};
 const observations=fs.readFileSync('src/mountainSnowObservation.ts','utf8');
-vm.createContext(context);vm.runInContext(stripTypeScriptTypes(observations.replace(/export /g,'')+'\n'+source.replace(/^import .*;?$/gm,'').replace(/export /g,'')),context);
+vm.createContext(context);vm.runInContext(stripTypeScriptTypes(observations.replace(/export /g,'')+'\n'+fs.readFileSync('src/mountainForecastProduct.ts','utf8').replace(/^import .*;?$/gm,'').replace(/export /g,'')+'\n'+source.replace(/^import .*;?$/gm,'').replace(/export /g,'')),context);
 for(const missing of [null,undefined,'']){
  assert.ok(Number.isNaN(context.dwdSnowfallLimit({temperature850:missing,geopotentialHeight850:missing,freezingLevelHeight:missing})));
  assert.equal(context.dwdSnowfallLimit({temperature850:missing,geopotentialHeight850:1500,freezingLevelHeight:3000}),3000-2/.0065);
