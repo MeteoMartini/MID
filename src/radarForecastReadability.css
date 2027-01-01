@@ -94,6 +94,7 @@ html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-wet.radar-now
 html #mid-radar-nowcast.radar-nowcast-strip.compact:has(.radar-nowcast-level) .radar-nowcast-track{margin-right:36px!important}
 #mid-radar-nowcast:has(.radar-nowcast-level) .radar-phase-row{padding-right:36px}
 #mid-radar-nowcast .radar-nowcast-level{position:absolute;z-index:1;left:0;right:0;height:0;border-top:1.5px solid color-mix(in srgb,var(--text) 55%,transparent);pointer-events:none}
+#mid-radar-nowcast .radar-nowcast-level.leader{border-top:1px dotted color-mix(in srgb,var(--text) 35%,transparent)}
 #mid-radar-nowcast .radar-nowcast-level b{position:absolute;left:100%;top:0;width:min-content;padding-left:4px;transform:translateY(-50%);color:var(--text);font-size:11px;font-weight:700;line-height:1}
 html #mid-radar-nowcast .radar-nowcast-visual-legend{display:grid;gap:4px;min-width:0;margin:0;color:var(--text)}
 #mid-radar-nowcast .radar-nowcast-scale{position:relative;height:48px}

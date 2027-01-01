@@ -22,27 +22,35 @@ describe('Beginn der Stufen',()=>{
    expect(dwd.word(rate)).toBe(word);expect(precipitationIntensityDescriptor('rain',rate,0)?.label).toBe(word);
   }
  });
- it('beginnt bei Schnee und Schneeregen früher',()=>{
+ it('beginnt bei Schnee, Schneeregen und einem möglichen Wechsel früher',()=>{
   expect(dwd.word(.9,'Schnee · gemessen')).toBe('leicht');expect(dwd.word(1,'Schnee · gemessen')).toBe('mäßig');expect(dwd.word(5,'Regen/Schnee · gemessen')).toBe('stark');
-  expect(dwd.word(5,'Regen · gemessen')).toBe('mäßig');expect(dwd.word(5,'gefrierender Regen · Modell')).toBe('mäßig');
-  expect(precipitationIntensityDescriptor('sleet',1,0)?.label).toBe('mäßig');
+  expect(dwd.word(1,'Wechsel zu Schnee möglich (Modell)')).toBe('mäßig');expect(dwd.word(1,'Wechsel zu Regen möglich (Modell)')).toBe('mäßig');
+  for(const phase of ['Regen · gemessen','gefrierender Regen möglich (Modell)','Graupel/Hagel · gemessen','nicht bestimmt'])expect(dwd.word(5,phase)).toBe('mäßig');
  });
+ const HOUR=3600000,draw=(max:number,texts?:Map<number,string>)=>renderToStaticMarkup(createElement(dwd.Levels,{max,texts,start:0,end:3*HOUR}));
  it('zeichnet im Diagramm nur Stufen, die in die Achse passen, und lässt Platz für ihre Namen',()=>{
-  const lines=(max:number)=>renderToStaticMarkup(createElement(dwd.Levels,{max}));
-  expect(lines(1)).toBe('');
-  expect(lines(5)).toContain('mäßig');expect(lines(5)).not.toContain('stark');
-  expect(lines(20)).toContain('mäßig');expect(lines(20)).toContain('>stark<');
-  expect(lines(100)).toContain('sehr stark');expect(lines(100)).not.toContain('mäßig');
+  expect(draw(1)).toBe('');
+  expect(draw(5)).toContain('mäßig');expect(draw(5)).not.toContain('stark');
+  expect(draw(20)).toContain('mäßig');expect(draw(20)).toContain('>stark<');
+  expect(draw(100)).toContain('sehr stark');expect(draw(100)).not.toContain('mäßig');
  });
- it('nennt in der Legende Farben, Beginn jeder Stufe und die Schneeregel nur bei Bedarf',()=>{
-  const html=renderToStaticMarkup(createElement(dwd.Legend,{texts:undefined}));
-  for(const text of ['leicht','mäßig','ab 2,5','stark','ab 10','sehr stark','ab 50','mm/h'])expect(html).toContain(text);
-  expect(html).not.toContain('Schnee');
-  expect(renderToStaticMarkup(createElement(dwd.Legend,{texts:new Map([[1,'Schnee · gemessen'],[2,'Regen · gemessen']])}))).toContain('mäßig ab 1, stark ab 5 mm/h');
+ it('stuft die Linien beim Wechsel der Niederschlagsart ab und benennt jede Stufe einmal',()=>{
+  const html=draw(5,new Map([[0,'Regen · gemessen'],[HOUR,'Regen · fortgeschrieben'],[1.5*HOUR,'Schnee · fortgeschrieben']]));
+  expect(html).toContain('bottom:56px;left:0%;right:50%');          // Regen: mäßig ab 2,5 bis zur Hälfte
+  expect(html).toContain('bottom:41.6px;left:50%;right:0%');        // Schnee: mäßig ab 1 danach
+  expect(html).toContain('bottom:80px;left:50%;right:0%');          // Schnee: stark ab 5
+  expect(html.match(/>mäßig</g)).toHaveLength(1);expect(html.match(/>stark</g)).toHaveLength(1);
  });
- it('verlegt Linien und Skala bei durchgehendem Schnee auf die Schneegrenzen',()=>{
-  const texts=new Map([[1,'Schnee · gemessen'],[2,'Regen/Schnee · fortgeschrieben']]),legend=renderToStaticMarkup(createElement(dwd.Legend,{texts})),lines=renderToStaticMarkup(createElement(dwd.Levels,{max:2,texts}));
-  expect(legend).toContain('ab 1<');expect(legend).toContain('ab 5<');expect(legend).not.toContain('sehr stark');
-  expect(lines).toContain('mäßig');expect(renderToStaticMarkup(createElement(dwd.Levels,{max:2}))).toBe('');
+ it('führt den Namen nach rechts, wenn nur ein früherer Abschnitt die Stufe erreicht',()=>{
+  expect(draw(2,new Map([[0,'Schnee · gemessen'],[2*HOUR,'Regen · fortgeschrieben']]))).toMatch(/leader" style="bottom:56px;left:66\.66+\d*%"><b>mäßig/);
+ });
+ it('zeigt in der Legende je vorhandener Art eine eigene Skala',()=>{
+  const legend=(...texts:string[])=>renderToStaticMarkup(createElement(dwd.Legend,{texts:texts.length?new Map(texts.map((text,index)=>[index,text])):undefined}));
+  for(const text of ['leicht','mäßig','ab 2,5','stark','ab 10','sehr stark','ab 50','mm/h'])expect(legend()).toContain(text);
+  expect(legend()).not.toContain('Schnee');
+  const snow=legend('Schnee · gemessen','Regen/Schnee · fortgeschrieben');
+  expect(snow).toContain('ab 1<');expect(snow).toContain('ab 5<');expect(snow).not.toContain('sehr stark');
+  const both=legend('Schnee · gemessen','Regen · gemessen');
+  expect(both.match(/role="img"/g)).toHaveLength(2);expect(both).toContain('Regen in mm/h: leicht, mäßig ab 2,5');expect(both).toContain('Schnee in mm/h: leicht, mäßig ab 1, stark ab 5');
  });
 });
