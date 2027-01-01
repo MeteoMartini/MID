@@ -1,3 +1,10 @@
+# MID v2027.1.1.13
+
+- USA: Wind und Böen der amtlichen Stationen wurden 3,6-fach zu hoch angezeigt, Niederschlag 1000-fach. Beides ist korrigiert.
+- Kanada: Es erscheinen nur noch aktuelle amtliche Meldungen mit richtigem Wind statt wochenalter Werte.
+- Schweden: Amtliche Messwerte für Temperatur, Wind, Druck und Feuchte kommen wieder an.
+- Nebelrisiko: In fast gesättigter, windstiller Luft unter Wolken wird es nicht mehr unterschätzt; auf der Südhalbkugel gilt die richtige Jahreszeit.
+
 # MID v2027.1.1.12
 
 - Bergwetter: Schneehöhe, Temperatur und Wind einer Station gelten nur noch so lange als aktuell, wie es ihre Quelle erlaubt. Danach erscheint der gekennzeichnete Modellwert.

@@ -1,3 +1,7 @@
+## MID v2027.1.1.13 · 2027-01-01 · Richtige Stationsmessungen in den USA, Kanada und Schweden
+
+- Übernahme von #1661, #1662 und dem Restumfang von #1650 (doppelte Dunkelmodus-Regeln).
+
 ## MID v2027.1.1.12 · 2027-01-01 · Bergwetter ohne veraltete Messwerte, Sonnenschein am Polartag
 
 - Übernahme von #1650: Kartenregeln ohne Verwender entfernt, rund 5 KB weniger CSS-Quelltext.

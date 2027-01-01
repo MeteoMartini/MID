@@ -1,3 +1,8 @@
+# MID v2027.1.1.13 · Richtige Stationsmessungen in den USA, Kanada und Schweden
+
+- Messwerte werden nur nach der von der Quelle angegebenen Einheit umgerechnet; unbekannte Einheit oder fehlende Messzeit ergibt keinen Wert.
+- Nebelrisiko: an 30 unabhängigen DWD-Stationen 2021 bis 2025 geprüft, Brier-Gewinn 0,55 % (95 %: 0,37 bis 0,71); mit Modelldaten nicht geprüft (docs/meteorology/MID_FOG_RISK_VERIFICATION_2027_01_01.md).
+
 # MID v2027.1.1.12 · Bergwetter ohne veraltete Messwerte, Sonnenschein am Polartag
 
 - Höchstalter der Bergmesswerte je Quelle: 6 h Tirol und Bozen, 36 h GeoSphere und SLF, 60 h DWD, 72 h Skigebietsmeldung, 3 h Temperatur und Wind. Es gilt auch für zwischengespeicherte Antworten.
