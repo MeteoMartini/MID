@@ -1,0 +1,8 @@
+/* One dark look for the zoom and attribution controls of every map. */
+html:not([data-theme='light']) .maplibregl-map.maplibregl-map{
+ & .maplibregl-ctrl-attrib{background:var(--surface);color:var(--text)}
+ & .maplibregl-ctrl-attrib a{color:var(--muted)}
+ & .maplibregl-ctrl-group{background:var(--surface)}
+ & .maplibregl-ctrl-group button+button{border-top-color:var(--border)}
+ & :is(.maplibregl-ctrl-attrib-button,.maplibregl-ctrl-icon){filter:invert(1)}
+}

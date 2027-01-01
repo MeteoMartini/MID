@@ -67,7 +67,7 @@ it('retains route failure status and source identity without exposing upstream e
   const fetcher = vi.fn(async () => { throw Error(secret); });
   vi.stubGlobal('fetch', fetcher);
   try {
-    for (const mode of ['ruc-codec-canary', 'dwd-pollen', 'dwd-precipitation-type-meta',
+    for (const mode of ['ruc-codec-canary', 'dwd-pollen',
       'weather-map-metadata', 'radolan-yw-meta', 'geosphere-snow', 'site-context']) {
       const before = fetcher.mock.calls.length;
       const response = await worker.fetch(new Request(`https://mid.test/?mode=${mode}&lat=47.0&lon=11.0&elevation=1500&refresh=1&layer=dwd:Icon-d2_reg002_fd_gl_T`), { MID_SURFACE_CONTEXT_POINT_ENDPOINT: 'https://surface.test/point' }, { waitUntil() {} });

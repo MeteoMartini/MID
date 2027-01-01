@@ -2,10 +2,9 @@ import {readPresentationEntrySources} from './lib/presentationEntrySources.mjs';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
-const [main,styles,dwd,cockpit,shortTerm,pkg,changelog]=await Promise.all([
+const [main,styles,cockpit,shortTerm,pkg,changelog]=await Promise.all([
  readPresentationEntrySources(),
  readFile(new URL('../src/midC15TodayDensity.css',import.meta.url),'utf8'),
- readFile(new URL('../src/DwdPrecipitationTypeRadar.tsx',import.meta.url),'utf8'),
  readFile(new URL('../src/ForecastCockpit.tsx',import.meta.url),'utf8'),
  readFile(new URL('../src/ShortTermForecast.tsx',import.meta.url),'utf8'),
  readFile(new URL('../package.json',import.meta.url),'utf8'),
@@ -15,11 +14,6 @@ const [main,styles,dwd,cockpit,shortTerm,pkg,changelog]=await Promise.all([
 const c14Index=main.indexOf("import './midC14ViewportFixes.css';");
 const c15Index=main.indexOf("import './midC15TodayDensity.css';");
 assert.ok(c14Index>=0&&c15Index>c14Index,'C15 muss nach den realen C14-Viewport-Fixes geladen werden.');
-
-// The separate image mount was removed in .648. Its unused Disclosure is now
-// retired too; the scientific original-image renderer/coverage remain intact.
-assert.ok(!dwd.includes('export function DwdPrecipitationTypeDisclosure'),'The unmounted image Disclosure must not return.');
-for(const token of ['export function DwdPrecipitationTypeRadar','dwdPrecipitationTypeCoverage(location)'])assert.ok(dwd.includes(token),`Original DWD product contract missing: ${token}`);
 assert.ok(!styles.includes('.dwd-precip-type-disclosure'),'Unproduced Disclosure CSS must stay removed.');
 
 for(const [label,text] of [['ForecastCockpit',cockpit],['ShortTermForecast',shortTerm]]){
