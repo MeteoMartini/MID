@@ -145,7 +145,7 @@ def model_product(model,output,now=None,hours=HOURS,cached=None,strict_run=False
                 if lats is not None and (not np.array_equal(lats,lat) or not np.array_equal(lons,lon)):raise ValueError('grid mismatch')
                 lats,lons=lat,lon;fields[(hour,field,level)]=values;origins.append(origin)
             return {'label':label,'run':stamp.isoformat(),'resolutionKm':resolution,'license':'CC BY 4.0','frames':write_fields(output,model,stamp,resolution,fields,lats,lons,hours),'origins':origins}
-        except (requests.RequestException,ValueError,RuntimeError) as error:failures.append(str(error))
+        except (requests.RequestException,ValueError,RuntimeError) as error:failures.append(f'{run}Z {error}')
     raise RuntimeError('; '.join(failures))
 
 def select_message(payload,field,level):
@@ -162,12 +162,16 @@ def select_message(payload,field,level):
 
 def global_product(model,output,now=None,hours=HOURS,cached=None,strict_run=False):
     now=now or datetime.now(timezone.utc);cycle=12 if model=='ifs' else 6;latest=now.replace(hour=now.hour//cycle*cycle,minute=0,second=0,microsecond=0);failures=[]
+    def used(stamp,product):
+        # A successful fallback must not swallow why the newer cycles were rejected.
+        if failures:print(f"::warning::{model} synoptic uses older run {stamp.isoformat()}: {'; '.join(failures)[:600]}",flush=True)
+        return product
     for offset in range(1 if strict_run else 3):
         stamp=latest-timedelta(hours=cycle*offset);
         if now-stamp>timedelta(hours=24):continue
         run=stamp.strftime('%Y%m%d%H');fields={};origins=[];lats=lons=None
         try:
-            if cached and cached['run']==stamp.isoformat():return cached
+            if cached and cached['run']==stamp.isoformat():return used(stamp,cached)
             for hour in hours:
                 if model=='gfs':
                     url='https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl';params={'file':f'gfs.t{stamp:%H}z.pgrb2.0p25.f{hour:03d}','dir':f'/gfs.{stamp:%Y%m%d}/{stamp:%H}/atmos','subregion':'','leftlon':-23.5,'rightlon':62.5,'toplat':70.5,'bottomlat':29.5}
@@ -194,8 +198,8 @@ def global_product(model,output,now=None,hours=HOURS,cached=None,strict_run=Fals
                 if model=='ifs':
                     for level in (850,700):
                         q,t=fields[(hour,'q',level)],fields[(hour,'t',level)];c=t-273.15;e=q*level/(.622+.378*q);fields[(hour,'relhum',level)]=100*e/(6.112*np.exp(17.67*c/(c+243.5)))
-            return {'label':'NOAA GFS' if model=='gfs' else 'ECMWF IFS','run':stamp.isoformat(),'resolutionKm':28,'license':'Public Domain' if model=='gfs' else 'CC BY 4.0','frames':write_fields(output,model,stamp,28,fields,lats,lons,hours),'origins':origins}
-        except (requests.RequestException,ValueError,RuntimeError) as error:failures.append(str(error))
+            return used(stamp,{'label':'NOAA GFS' if model=='gfs' else 'ECMWF IFS','run':stamp.isoformat(),'resolutionKm':28,'license':'Public Domain' if model=='gfs' else 'CC BY 4.0','frames':write_fields(output,model,stamp,28,fields,lats,lons,hours),'origins':origins})
+        except (requests.RequestException,ValueError,RuntimeError) as error:failures.append(f'{run}Z {error}')
     raise RuntimeError('; '.join(failures))
 
 def restore_cache(output):

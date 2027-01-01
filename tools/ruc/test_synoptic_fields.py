@@ -165,6 +165,21 @@ class ReuseTests(unittest.TestCase):
                 site={'latest.json':json.dumps({'synopticFields':{'key':self.prefix+'index.json'}}).encode(),self.prefix+'index.json':index}
                 if damaged:self.files[name]=b'bad!'
                 restored=self.restore(site,Path(td));self.assertEqual('previous' in restored['gfs'],not damaged);self.assertEqual((Path(td)/name).is_file(),not damaged);self.assertEqual(len(restored),2)
+    def test_fallback_to_an_older_run_reports_why(self):
+        import io,contextlib,requests,build_synoptic_fields as module
+        from unittest.mock import patch
+        now=datetime(2027,1,1,8,7,tzinfo=timezone.utc);cached={'run':datetime(2026,12,31,12,tzinfo=timezone.utc).isoformat()}
+        output=io.StringIO()
+        with patch.object(module.requests,'get',side_effect=requests.HTTPError('503 Slow Down')),contextlib.redirect_stdout(output):
+            self.assertIs(module.global_product('ifs',Path('.'),now=now,cached=cached),cached)
+        log=output.getvalue()
+        self.assertIn('::warning::ifs synoptic uses older run 2026-12-31T12:00:00+00:00',log);self.assertIn('2027010100Z 503 Slow Down',log)
+    def test_current_cached_run_stays_quiet(self):
+        import io,contextlib,build_synoptic_fields as module
+        now=datetime(2027,1,1,8,7,tzinfo=timezone.utc);cached={'run':datetime(2027,1,1,0,tzinfo=timezone.utc).isoformat()}
+        output=io.StringIO()
+        with contextlib.redirect_stdout(output):self.assertIs(module.global_product('ifs',Path('.'),now=now,cached=cached),cached)
+        self.assertEqual(output.getvalue(),'')
     def test_expired_cycle_is_never_reused(self):
         _,site=self.published(datetime.now(timezone.utc)-timedelta(hours=25))
         with tempfile.TemporaryDirectory() as td:self.assertEqual(self.restore(site,Path(td)),{});self.assertEqual(len(self.urls),2)
