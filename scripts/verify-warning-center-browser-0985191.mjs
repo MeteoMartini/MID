@@ -33,7 +33,7 @@ if(width===393&&theme==='light')await page.screenshot({path:'/tmp/mid-warning-mo
 const expectCase=async(overrides,title,required,forbidden=[])=>{
  await page.evaluate(overrides=>window.__midWarningCase(overrides),overrides);
  await page.waitForFunction(({title,required,forbidden})=>{
-  const head=document.querySelector('.warnings-hybrid-head strong'),official=document.querySelector('.official-warnings');
+  const head=document.querySelector('[data-warning-overview] strong'),official=document.querySelector('.official-warnings');
   const content=official?.textContent||'';
   return head?.textContent===title&&required.every(t=>content.includes(t))&&forbidden.every(t=>!content.includes(t));
  },{title,required,forbidden});

@@ -1,3 +1,10 @@
+# MID v2027.1.1.17
+
+- Die Warnseite ist ruhiger: ein Kopfbereich, kein doppelter Rahmen um die Warnkarten.
+- Beginnt und endet eine Warnung am selben Tag, steht das Datum nur einmal.
+- Der Pollenausblick zeigt nur die Tage, die der DWD tatsächlich liefert.
+- Der Lüftungsassistent führt ohne Netatmo direkt zu den Einstellungen.
+
 # MID v2027.1.1.16
 
 - An kanadischen Flugplatzstationen, die nur 2- oder 1-Minuten-Mittel melden, wird der Wind jetzt angezeigt.

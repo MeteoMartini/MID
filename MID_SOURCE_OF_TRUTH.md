@@ -1,3 +1,8 @@
+# MID v2027.1.1.17 · Ruhigere Warnseite, ehrlicher Pollenausblick
+
+- Warnstufen, Kriterien, Auswahl und Reihenfolge der amtlichen Warnungen sind unverändert.
+- DWD-Pollenflug-Gefahrenindex: endet das Produkt früher, verkürzt sich der Ausblick.
+
 # MID v2027.1.1.16 · Wind an kanadischen Flugplätzen
 
 - ECCC SWOB-GeoMet: Feldnamen avg_wnd_spd_10m_pst10mts, pst2mts, pst1mt. Fehlende Werte bleiben fehlend.

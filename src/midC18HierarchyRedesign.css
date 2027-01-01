@@ -67,17 +67,6 @@ html[data-mid-design='next'] .radarlegend.compact{
 }
 
 /* Warnings · warning state first, event trace second. */
-html[data-mid-design='next'] .warnings-hybrid-head{
- padding:13px 14px!important;
- border:1px solid var(--mid18-primary-line)!important;
- border-left-width:4px!important;
- border-radius:16px!important;
- background:linear-gradient(100deg,color-mix(in srgb,var(--param-warning,#d7922d) 8%,var(--mid-surface-base)),var(--mid-surface-base) 62%)!important;
-}
-html[data-mid-design='next'] .warnings-hybrid-head strong{
- font-size:1rem!important;
- line-height:1.2!important;
-}
 html[data-mid-design='next'] .warning-event-tab{
  order:3;
  margin:0!important;
@@ -98,7 +87,6 @@ html[data-mid-design='next'] .warning-event-tab-head{
 }
 @media(max-width:900px){
  html[data-mid-design='next'] .radarmap{min-height:clamp(390px,56dvh,620px)!important}
- html[data-mid-design='next'] .warnings-hybrid-head{padding:11px 12px!important}
 }
 @media(max-width:620px){
  html[data-mid-design='next'] .forecast-cockpit.modern-workspace>.cockpit-body{gap:10px!important}
@@ -110,13 +98,5 @@ html[data-mid-design='next'] .warning-event-tab-head{
  html[data-mid-design='next'] .composite-presets::-webkit-scrollbar{display:none!important}
  html[data-mid-design='next'] .composite-presets button{flex:0 0 auto!important}
  html[data-mid-design='next'] .radarmap{min-height:430px!important}
- html[data-mid-design='next'] .warnings-hybrid-head{
-  grid-template-columns:auto minmax(0,1fr)!important;
-  gap:8px 10px!important;
- }
- html[data-mid-design='next'] .warnings-extreme-entry{
-  grid-column:1/-1!important;
-  justify-self:start!important;
- }
  html[data-mid-design='next'] .warning-event-tab{border-radius:12px!important}
 }
