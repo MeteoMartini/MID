@@ -1,3 +1,7 @@
+# MID v2027.1.1.19
+
+- Der vorhergesagte UV-Index ist genauer: bei tiefstehender Sonne niedriger, bei hoher Sonne etwas höher als bisher.
+
 # MID v2027.1.1.18
 
 - Fehlt eine Kartenkachel, lädt MID nur diese nach statt die ganze Ebene.
