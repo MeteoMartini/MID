@@ -30,7 +30,7 @@ const [pkgText,baselineText,weather,quality,app,worker,env,change]=await Promise
   const rows=async(query,provider)=>(await(await built.default.fetch(new Request(`https://mid.test/?${query}&fast=1`),{})).json()).data.filter(row=>row.provider.includes(provider));
   const canada=await rows('lat=51.05&lon=-114.07&country=CA','SWOB');
   assert.equal(canada.length,2,'One current row per station; old and untimed reports are dropped.');
-  const airportRow=canada.find(row=>row.name==='AIRPORT TEST');assert.equal(airportRow.windSpeed,7);assert.equal(airportRow.windDirection,350,'Direction follows the period of the speed.');assert.equal(airportRow.windGust,30);canada.splice(canada.indexOf(airportRow),1);
+  const airportRow=canada.find(row=>row.name==='AIRPORT TEST');assert.equal(airportRow.windSpeed,7);assert.equal(airportRow.windDirection,350,'Direction follows the period of the speed.');assert.equal(airportRow.windGust,30);assert.equal(airportRow.fieldTemporalResolutionMinutes.windSpeed,2,'The mean period travels with the value.');assert.equal(airportRow.fieldTemporalResolutionMinutes.windDirection,2);canada.splice(canada.indexOf(airportRow),1);
   assert.equal(canada[0].temp,-9);assert.equal(canada[0].windSpeed,10);assert.equal(canada[0].windGust,18);assert.equal(canada[0].dewp,-12.3);assert.equal(canada[0].elevation,1083);assert.equal(canada[0].name,'CALGARY TEST');assert.ok(canada[0].reportTime);
   const query=requests.find(url=>url.hostname==='api.weather.gc.ca').searchParams;
   assert.match(query.get('datetime'),/^.+Z\/.+Z$/);assert.equal(query.get('sortby'),'-date_tm-value');
