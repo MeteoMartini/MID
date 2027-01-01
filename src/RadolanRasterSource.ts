@@ -29,7 +29,7 @@ function findDataset(file:{get(path:string):H5Node}){
  throw new Error('Kein unterstütztes RADOLAN-Niederschlagsraster im HDF5 gefunden.');
 }
 /** Ab neun Ortsattributen legt das HDF5-Format sie „dicht“ ab. jsfive liest diese Ablage nicht und meldet ein leeres Verzeichnis. Die Projektion steht trotzdem unkomprimiert in der Datei. */
-function projectionDefinition(where:H5Node|undefined,buffer:ArrayBuffer):string{
+export function projectionDefinition(where:H5Node|undefined,buffer:ArrayBuffer):string{
  const stated=text(attr(where,'projdef','projection_definition','proj4'));if(stated)return stated;
  return new TextDecoder('latin1').decode(buffer).match(/\+proj=stere[ -~]+/)?.[0].trim()??'';
 }
