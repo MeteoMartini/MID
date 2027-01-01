@@ -82,7 +82,7 @@ const implausibleSnowGrainsDry=precipitationParts(sample({code:77,temperature:6,
 if(implausibleSnowGrainsDry.type!=='snow')failures.push(`Unplausibler Schneegrieselcode wechselt fälschlich die feste Phase: ${implausibleSnowGrainsDry.type}`);
 if(![71,73,75].includes(implausibleSnowGrainsDry.displayCode))failures.push(`Unplausibler Schneegrieselcode erhält keinen allgemeinen Schneecode: ${implausibleSnowGrainsDry.displayCode}`);
 const implausibleSnowRain=precipitationParts(sample({code:75,temperature:5,precipitation:1.2,rain:1.2,cloud:90}));
-if(implausibleSnowRain.type!=='snow'||implausibleSnowRain.displayCode!==75)failures.push(`Schneecode muss in der festen Phase bleiben und die sichtbare Intensität aus der finalen Menge ableiten: ${implausibleSnowRain.type}/${implausibleSnowRain.displayCode}`);
+if(implausibleSnowRain.type!=='snow'||implausibleSnowRain.displayCode!==73)failures.push(`Schneecode muss in der festen Phase bleiben und die sichtbare Intensität aus der finalen Menge ableiten: ${implausibleSnowRain.type}/${implausibleSnowRain.displayCode}`);
 const implausibleFreezingDrizzle=precipitationParts(sample({code:57,precipitation:1.2,rain:1.2,humidity:70,cloud:40,lowCloud:10}));
 if(implausibleFreezingDrizzle.type!=='freezingRain'||![66,67].includes(implausibleFreezingDrizzle.displayCode))failures.push(`Gefrierender Sprühregen muss innerhalb der gefrierenden Flüssigphase bleiben: ${implausibleFreezingDrizzle.type}/${implausibleFreezingDrizzle.displayCode}`);
 

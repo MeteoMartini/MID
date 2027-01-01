@@ -36,16 +36,14 @@ assert.ok(app.includes('Bei Sonne bleibt ein breiteres gelbes Grundband seitlich
 assert.ok(contract.includes('Niederschlag ist eine eigenständige Overlay-Lage und darf auch bei Sonne auftreten')&&contract.includes('ist der Niederschlagsstreifen gleich dick oder dicker, verdeckt er das gelbe Grundband vollständig'),'Vertrag muss sonnige Schauer und Dickenüberlagerung festschreiben.');
 
 // DWD intensity classes must be phase/type aware. The DWD lexicon defines a fourth
-// class for rain from 50 mm/h and for showers from 8.3 mm in 10 minutes. Snow uses snow-cover growth rather than liquid mm/h.
+// class for rain from 50 mm/h and for showers from 8.3 mm in 10 minutes. Snow and sleet use 1/5 mm/h of water, their showers 0.2/0.9 mm in 10 minutes.
 for(const token of [
   "export function precipitationIntensityDescriptor",
-  "RAIN_RATE_LEVELS=[2.5,10,50]",
-  "return result(3,'stark'",
+  "LIQUID=[2.5,10,50]",
+  "FINE=[.1,.5],FROZEN=[1,5]",
+  "FROZEN_SHOWER=[1.2,5.4],SHOWER=[3,10.2,49.8]",
   "tenMinuteMm=rateMmh/6",
-  "tenMinuteMm<8.3?3:4",
-  "level>=4?'sehr stark'",
-  "if(snowRateCmh<=.5)return result(1,'leicht'",
-  "if(snowRateCmh<=4)return result(2,'mäßig'",
+  "['leicht','mäßig','stark','sehr stark']",
 ])assert.ok(precipitation.includes(token),`Niederschlagsstufe fehlt: ${token}`);
 assert.ok(!precipitation.includes('amount<15')&&!precipitation.includes('amount>=15')&&!precipitation.includes('rateMmh>=15'),'Kontinuierlicher Regen darf keine erfundene vierte DWD-Klasse bei 15 mm/h erhalten.');
 assert.ok(contract.includes('sehr stark ab 50 mm/h')&&contract.includes('leicht / mäßig / stark / sehr stark')&&contract.includes('Schneezuwachs'),'Fachvertrag muss die typabhängige DWD-Klassifikation dokumentieren.');

@@ -1,4 +1,6 @@
 import {describe,expect,it} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {SNOWFALL_CM_PER_MM} from '../../src/precipitationUnits';
 import {precipitationIntensityDescriptor,precipitationLevels,precipitationParts,type PrecipType} from '../../src/precipitation';
 
 const WORDS=['leicht','mäßig','stark','sehr stark'];
@@ -13,9 +15,10 @@ describe('Intensitätsstufen je Niederschlagsart',()=>{
  it('gibt dieselben Grenzen als Rate für den Nowcast heraus',()=>{
   expect(precipitationLevels('snow')).toEqual([1,5]);expect(precipitationLevels('freezingRain')).toEqual([2.5,10,50]);expect(precipitationLevels('drizzle')).toEqual([.1,.5]);
  });
- it('nutzt den Schneezuwachs nur, wenn die Wassermenge fehlt (0,7 cm je mm)',()=>{
+ it('nutzt den Schneezuwachs, wenn die Wassermenge fehlt oder kleiner ist als der Schneeanteil (0,7 cm je mm)',()=>{
+  expect(readFileSync('src/precipitation.ts','utf8')).toContain(`SNOW_CM_PER_MM=${String(SNOWFALL_CM_PER_MM).replace('0.','.')};`);
   expect(precipitationIntensityDescriptor('snow',0,.6)?.label).toBe('leicht');expect(precipitationIntensityDescriptor('snow',0,.7)?.label).toBe('mäßig');
-  expect(precipitationIntensityDescriptor('snow',.9,3)?.label).toBe('leicht');
+  expect(precipitationIntensityDescriptor('snow',.9,.63)?.label).toBe('leicht');expect(precipitationIntensityDescriptor('snow',.5,.8)?.label).toBe('mäßig');
  });
  it('behält gemeldete Stufen bei Graupel und Hagel und leitet aus dem Code allein kein stark ab',()=>{
   expect(precipitationIntensityDescriptor('hailShowers',0,0,3600,89)?.label).toBe('leicht');expect(precipitationIntensityDescriptor('hailShowers',0,0,3600,90)?.label).toBe('mäßig');

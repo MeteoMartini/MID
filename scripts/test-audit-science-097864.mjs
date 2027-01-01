@@ -26,7 +26,7 @@ assert.equal(intervalSky.drySkyCode({code:61,cloud:null,visibility:10000,humidit
 for(const sky of [shortTermSky,anchorSky,fusionSky])assert.equal(sky.observedSkyCode?sky.observedSkyCode(61,null,null,10000,50,18):sky.localObservedSkyCode(61,null,null,10000,50,18),2,'Ohne Wolkendaten muss die kurzfristige Trockenableitung neutral bleiben.');
 assert.equal(fusionSky.drySkyCode({code:61,cloud:null,isDay:true}),2,'Der zentrale Nowcast-/RUC-Pfad darf fehlende Wolken nicht als 0 % bewerten.');
 const sky=load('src/detailSkyBar.ts',['clamp','clamp01','sunVisualShare','SKYBAR_THICKNESS_STEPS','skybarThickness','skybarThicknessLevel','skybarAboveHalfLevel','cloudBandWidth','sunBandWidth','baseSkyVisual']);
-const precipIntensity=load('src/precipitation.ts',['RAIN_RATE_LEVELS','rainRateLevel','precipitationIntensityDescriptor']);
+const precipIntensity=load('src/precipitation.ts',['FINE','precipitationLevels','precipitationRateLevel','SNOW_CM_PER_MM','precipitationIntensityDescriptor']);
 assert.ok(Number.isNaN(sky.sunVisualShare(null,NaN)));
 assert.equal(sky.cloudBandWidth(NaN),0);
 assert.equal(sky.sunVisualShare(0,0),0);
