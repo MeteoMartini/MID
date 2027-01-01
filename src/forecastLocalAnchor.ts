@@ -4,7 +4,7 @@ import {stationFieldObservationUsable,type Station,type Weather} from './weather
 import {reconcileCurrentMoisture} from './currentMoistureConsistency';
 import type {ForecastLocalAnchor,ForecastLocalAnchorField} from './forecastFusion';
 import type {StationAnalysisField} from './sourceQuality';
-import {classifyVisibilityPhenomenon,parseReportedVisibilityPhenomenon} from './visibilityPhenomena';
+import {classifyVisibilityPhenomenon,finiteVisibilityScalar,forecastVisibility,parseReportedVisibilityPhenomenon} from './visibilityPhenomena';
 import {observedPrecipitationForecastCode} from './observationPresentWeather';
 
 function finite(value:unknown){return typeof value==='number'&&Number.isFinite(value)?value:undefined}
@@ -30,8 +30,10 @@ function trustedPrecipitationPresentWeather(station:Station|null|undefined,now:n
  // einer pauschalen Stationsfrische: max. 40 min und max. 20 km.
  return trusted&&ageMinutes<=40&&Number.isFinite(distanceM)&&distanceKm<=20?code:undefined;
 }
+/** Current model visibility from the model's own humidity and rate; its delivered value is only fog evidence. */
+function modelVisibility(current:Weather['current'],elevation?:number){const perHour=60/currentModelIntervalMinutes(current.interval),rate=(key:string)=>{const value=currentNumber(current,key);return value===undefined?undefined:value*perHour},value=forecastVisibility({humidity:current.relative_humidity_2m,temperature:current.temperature_2m,dewPoint:current.dew_point_2m,precipitation:rate('precipitation'),snowfall:rate('snowfall'),provider:current.visibility,elevation});return Number.isFinite(value)?value:undefined}
 function observedSkyCode(fallback:number,cloud:number|undefined,lowCloud:number|undefined,visibility:number|undefined,humidity:number|undefined,temperature:number|undefined,dewPoint:number|undefined,presentWeather:string|undefined,trustPresentWeather:boolean){
- const covers=[cloud,lowCloud].map(value=>value===null||value===undefined||String(value).trim()===''?Number.NaN:Number(value)).filter(Number.isFinite),cover=covers.length?Math.max(...covers):Number.NaN,visibilityState=classifyVisibilityPhenomenon({weatherCode:fallback,visibility,humidity,temperature,dewPoint,presentWeather,trustPresentWeather});
+ const covers=[cloud,lowCloud].map(value=>finiteVisibilityScalar(value)??Number.NaN).filter(Number.isFinite),cover=covers.length?Math.max(...covers):Number.NaN,visibilityState=classifyVisibilityPhenomenon({weatherCode:fallback,visibility,humidity,temperature,dewPoint,presentWeather,trustPresentWeather});
  if(visibilityState.displayCode!==undefined)return visibilityState.displayCode;
  if(!Number.isFinite(cover))return 2;
  if(cover>=87.5)return 3;if(cover>=37.5)return 2;if(cover>=12.5)return 1;return 0;
@@ -64,7 +66,7 @@ export function forecastLocalAnchorFromCurrent(station:Station|null|undefined,cu
  const stationWind=stationWindKnots(station?.windSpeed,station?.windUnit),stationGust=stationWindKnots(station?.windGust,station?.windUnit),windUsable=usable('windSpeed'),gustUsable=usable('windGust'),wind=windUsable&&stationWind!==undefined?stationWind:currentNumber(current,'wind_speed_10m'),gust=gustUsable&&stationGust!==undefined?stationGust:currentNumber(current,'wind_gusts_10m');observed.wind=Boolean(windUsable&&stationWind!==undefined);observed.gust=Boolean(gustUsable&&stationGust!==undefined);
  const stationDirection=useStation('direction','windDirection',station?.windDirection),direction=stationDirection??currentNumber(current,'wind_direction_10m');
  const stationCloud=useStation('cloud','cloudCover',station?.cloudCover),cloud=stationCloud??currentNumber(current,'cloud_cover'),modelLowCloud=currentNumber(current,'cloud_cover_low'),ceilingUsable=usable('ceilingHft'),cloudBaseUsable=usable('cloudBaseHft'),lowLayerObserved=Boolean(stationCloud!==undefined&&((ceilingUsable&&Number(station?.ceilingHft)<=30)||(cloudBaseUsable&&Number(station?.cloudBaseHft)<=30)||(Number(humidity)>=92&&Number(cloud)>=87.5))),lowCloud=lowLayerObserved?Math.max(Number(stationCloud),Number(modelLowCloud)||0):modelLowCloud;observed.lowCloud=lowLayerObserved;
- const stationVisibility=useStation('visibility','visibility',station?.visibility),visibility=stationVisibility??currentNumber(current,'visibility');
+ const stationVisibility=useStation('visibility','visibility',station?.visibility),visibility=stationVisibility??modelVisibility(current,elevation);
  const stationPrecipitation=useStation('precipitation','precipitation',station?.precipitation),precipitation=stationPrecipitation??currentNumber(current,'precipitation'),precipitationMinutes=stationPrecipitation!==undefined?Math.max(1,Number(station?.precipitationMinutes)||60):currentModelIntervalMinutes(current.interval);
  const rain=currentNumber(current,'rain')??0,showers=currentNumber(current,'showers')??0,snowfall=currentNumber(current,'snowfall')??0,baseCode=currentNumber(current,'weather_code')??0,observedPrecipitationCode=trustedPrecipitationPresentWeather(station,now);
  const parts=precipitationParts({precipitation:precipitation??0,rain,showers,snowfall,probability:0,code:baseCode,temperature,dewPoint,humidity,cloud,lowCloud,cloudBaseHft:cloudBaseUsable?finite(station?.cloudBaseHft):undefined,ceilingHft:ceilingUsable?finite(station?.ceilingHft):undefined},{verifiedIntervalSeconds:precipitationMinutes*60}),code=observedPrecipitationCode??(parts.type==='none'?observedSkyCode(parts.displayCode,cloud,lowCloud,visibility,humidity,temperature,dewPoint,station?.presentWeather,trustedPresentWeather(station,now)):parts.displayCode);

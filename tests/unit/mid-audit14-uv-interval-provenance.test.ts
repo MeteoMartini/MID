@@ -42,14 +42,12 @@ describe('MID Audit 1.4 · original UVI end-of-hour and NoData (QA-only)',()=>{
   expect(hours).toHaveLength(3);
   expect(hours[0].isDay).toBe(false);
   // Sonnenstandskorrektur: kleiner, aber nicht durch isDay auf 0 gesetzt.
-  expect(hours.map(hour=>hour.thermalUv)).toEqual([0.8,0,1.3]);
   expect(hours.map(hour=>hour.uvIndex)).toEqual([0.2,0,0.3]);
  });
- it('keeps unknown hourly UVI unknown and uses the provider apparent fallback, not invented UTCI UV=0',()=>{
+ it('keeps unknown hourly UVI unknown while UTCI follows the sun height instead',()=>{
   const hours=mapHours(fixture([null,0,1.3]));
   expect(hours[0].uvIndex).toBeNaN();
-  expect(hours[0].apparentKind).toBe('provider-fallback');
-  expect(hours[0].apparent).toBe(16);
+  expect(hours[0].apparentKind).toBe('utci');
   expect(hours[1].uvIndex).toBe(0);
  });
  it('never synthesizes a zero maximum from missing hourly and daily observations',()=>{
@@ -64,7 +62,7 @@ describe('MID Audit 1.4 · original UVI end-of-hour and NoData (QA-only)',()=>{
   for(const snippet of [
    "export function knownOriginalUvi(value:unknown){return typeof value==='number'&&Number.isFinite(value)&&value>=0?value:NaN}",
    'uvIndex=knownOriginalUvi(w.hourly.uv_index?.[i])',
-   'displayUv=correctedForecastUvi(uvIndex,epoch,w),thermalUv=altitudeCorrectedUvi(uvIndex,w.elevation)',
+   'displayUv=correctedForecastUvi(uvIndex,epoch,w),solarSine=solarElevationCosine(epoch,w.latitude,w.longitude)',
    'function hourlyUtciFromKnownState(',
    'utci=hourlyUtciFromKnownState(',
    'uvMax:forecastDayUvMax(w,date,w.daily.uv_index_max?.[i])'
@@ -82,6 +80,7 @@ describe('MID Audit 1.4 · original UVI end-of-hour and NoData (QA-only)',()=>{
 const invalidHourlyNumbers:unknown[]=[undefined,null,NaN,Infinity,-Infinity,'',' ','0','3.1',false,true,{},[]];
 function rawHour(field:string,value:unknown,uv:number|null=2){
  const weather=fixture([uv,2,2]);
+ if(uv===null)weather.hourly.cloud_cover[0]=null; // ohne Bewölkung keine UTCI
  weather.hourly[field]=[value,...(weather.hourly[field]?.slice(1)??[value,value])];
  return mapHours(weather)[0];
 }
@@ -198,12 +197,12 @@ describe('MID #1045 · UTCI admission does not truncate original hourly weather'
   const weather=fixture([2,2,2]);weather.elevation=elevation;
   const hour=mapHours(weather)[0];expect(hour.elevation).toBe(elevation);expectDerivedUtci(hour);
  });
- it.each([false,true])('keeps the existing radiation-proxy result inside its MRT domain (day=%s)',isDay=>{
+ it.each([false,true])('keeps the radiation estimate inside its MRT domain (day=%s)',isDay=>{
   const weather=fixture([19,19,19]);weather.elevation=9000;
   weather.hourly.time=isDay?['2026-06-21T12:00','2026-06-21T13:00','2026-06-21T14:00']:['2026-06-21T22:00','2026-06-21T23:00','2026-06-22T00:00'];
   weather.hourly.is_day=[isDay?1:0,isDay?1:0,isDay?1:0];weather.hourly.cloud_cover[0]=0;
   const hour=mapHours(weather)[0];expect(hour.isDay).toBe(isDay);expectDerivedUtci(hour);
-  const result=utciFromOutdoorState({temperatureC:hour.temperature,windKnots:hour.wind,humidityPercent:hour.humidity,cloudPercent:hour.cloud,uvIndex:hour.thermalUv!,isDay:hour.isDay,elevationM:hour.elevation});
+  const result=utciFromOutdoorState({temperatureC:hour.temperature,windKnots:hour.wind,humidityPercent:hour.humidity,cloudPercent:hour.cloud,solarSine:hour.solarSine!,elevationM:hour.elevation});
   expect(result).not.toBeNull();expect(result!.tmrt-hour.temperature).toBeGreaterThanOrEqual(-30);expect(result!.tmrt-hour.temperature).toBeLessThanOrEqual(70);
   expect(hour.apparent).toBeCloseTo(result!.utci,10);
  });

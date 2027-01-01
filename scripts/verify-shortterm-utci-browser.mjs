@@ -143,7 +143,7 @@ function hoursFor(mode){return Array.from({length:27},(_,index)=>{
  apparentKind:kind==='utci'?'utci':kind==='provider'?'provider-fallback':undefined,
  elevation:50,humidity:55,dewPoint:12,pressure:1014,precipitation:0,rain:0,showers:0,snowfall:0,
  probability:0,code:2,wind:kind==='missing-wind'?NaN:6,gust:9,direction:220,cloud:50,lowCloud:25,midCloud:15,highCloud:10,
- uvIndex:kind==='utci'?2:NaN,visibility:20000,cape:0,sunshineDuration:1200,isDay:true,
+ uvIndex:kind==='utci'?2:NaN,solarSine:kind==='utci'?.5:NaN,visibility:20000,cape:0,sunshineDuration:1200,isDay:true,
  weatherSourceId:'best_match',weatherSourceLabel:'Kontrollierte Modellreihe'};
 });}
 function quarterDataFor(kind){
