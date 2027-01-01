@@ -32,7 +32,7 @@ export function radarNowcastScale(source:string){
    const lines=runs.flatMap(run=>precipitationLevels(TYPE[run.group]).map((rate,index)=>({run,index,height:rate/max*BAR}))).filter(line=>line.height>=6&&line.height<=BAR);
    // Der Name steht rechts neben dem Diagramm, auf Höhe des letzten Abschnitts mit dieser Stufe.
    let above=BAR+14;
-   const named=[3,2,1].flatMap(level=>{const line=lines.filter(item=>item.index===level-1).at(-1);if(!line||above-line.height<13)return[];above=line.height;return[{...line,word:WORDS[level]}]});
+   const named=[3,2,1].flatMap(level=>{const line=lines.filter(item=>item.index===level-1).at(-1);if(!line||above-line.height<12)return[];above=line.height;return[{...line,word:WORDS[level]}]});
    return <>{lines.map(line=><span key={`${line.run.start}:${line.index}`} aria-hidden="true" className="radar-nowcast-level" style={{bottom:BASE+line.height,left:`${percent(line.run.start)}%`,right:`${100-percent(line.run.end)}%`}}/>)}
     {named.map(line=><span key={line.word} aria-hidden="true" className="radar-nowcast-level leader" style={{bottom:BASE+line.height,left:`${percent(line.run.end)}%`}}><b>{line.word}</b></span>)}</>;
   },
