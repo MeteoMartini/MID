@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "version": "0.9.85.686",
+  "date": "2026-12-25",
+  "title": "Radar-Nowcast außerhalb Deutschlands wieder da, Bergwetter lesbarer",
+  "external": [
+    "Der Radar-Nowcast erscheint in weiten Teilen der Nachbarländer wieder. Wo Radardaten fehlen, steht „keine Daten“ statt „trocken“.",
+    "Bergwetter: Wind, Regen und Neuschnee stehen auf dem Handy kompakt nebeneinander; das Diagramm der Schneefallgrenze ist gut lesbar.",
+    "Bergwetter: Ein Gewitter bestimmt immer das Tagessymbol, auch neben gefrierendem Regen oder starkem Schneefall.",
+    "Widget: Tage mit gefrierendem Regen heißen jetzt auch so, statt nur Schnee zu nennen.",
+    "Radar-Nowcast: Die Spannenangabe entfällt, wenn beide Werte 0 mm sind."
+  ],
+  "internal": [
+    "#1392: neue amtliche OPERA-Adresse mit ECMWF-Sicherung; DWD RV bis 130 km Abstand zu einem DWD-Radar. Die alte Adresse lieferte live HTTP 502.",
+    "#1387, #1388, #1394: Schwellen und Berechnungen im Bergwetter unverändert, nur die Rangfolge der Symbole; 576 alte CSS-Regeln entfernt.",
+    "Beide Änderungen an MountainWeather.tsx sind einzeln über Prüfsummen belegt.",
+    "Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.685: Main = mid-stable = Tag 9d26e927b3d2dca7f41a6b0d4ca97712a63d246b."
+  ]
+}

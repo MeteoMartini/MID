@@ -31,14 +31,18 @@ test('both Docker invocations have only explicit read-only metadata, no privileg
 });
 test('unknown mode, root, carriage-return and mount injection rejected',()=>{for(const bad of [{mode:'unknown'},{uid:0},{gid:0},{workspace:'/x,readonly'},{scratch:'/x/../y'},{event:'/x y'},{env:{...env,VITE_METAR_PROXY_URL:'x\nsecret'}}])assert.throws(()=>browserDockerArgs({...mount,mode:'test',...bad}))});
 const blob=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
-test('candidate workflow exactly limited to one Heavy job, source/consumer/signature/aggregate/run/attempt gates unmodified',()=>{
+test('reviewed Worker successor exactly retains prior finalizer, isolated Heavy and source/consumer/signature/aggregate/run/attempt gates',()=>{
  const active=read('ci/github/workflows/install-mid.yml'),staged=read('ci/github/staged/browser-isolated-install-mid.yml');
- assert.equal(blob(active),'af9cd95a2f5129c87533405a05ff2f97777abeb6');
+ assert.equal(blob(active),'5becf12e420556d2713c3d922cdbf2caedebe5a8');
  assert.deepEqual(active,staged);
- const next=staged.toString();const range=s=>[s.slice(0,s.indexOf('\n  verify_heavy:\n')),s.slice(s.indexOf('\n  verify_heavy:\n'),s.indexOf('\n  install_build:\n')),s.slice(s.indexOf('\n  install_build:\n'))];
+ const originalDelta=["      - name: Bestehende Worker-Health-Version vor 0-Prozent-Staging lesend binden\n        if: needs.install_build.outputs.worker_changed == 'true'\n        id: previous_worker_health\n        shell: bash\n        env:\n          MID_WORKER_HEALTH_URL: ${{ vars.MID_WORKER_HEALTH_URL || vars.VITE_METAR_PROXY_URL || vars.MID_RUC_WORKER_HEALTH_URL }}\n        run: node tools/cloudflare/check_worker_health.mjs --url \"$MID_WORKER_HEALTH_URL\" --allow-existing-version --emit-version --retries 1\n\n", "          PREVIOUS_WORKER_RELEASE: ${{ steps.previous_worker_health.outputs.worker_version }}\n", "--previous-version \"$PREVIOUS_WORKER_RELEASE\" "];
+ const predecessor=originalDelta.reduce((value, change)=>{assert.equal(value.split(change).length,2);return value.replace(change,'')},staged.toString());
+ assert.equal(blob(Buffer.from(predecessor)),'7850a4e01dbdaf71fb20a779fa582e068285763b');
+ const next=predecessor;const range=s=>[s.slice(0,s.indexOf('\n  verify_heavy:\n')),s.slice(s.indexOf('\n  verify_heavy:\n'),s.indexOf('\n  install_build:\n')),s.slice(s.indexOf('\n  install_build:\n'))];
  const [before,newHeavy,after]=range(next);
  const normalize=newHeavy.replace('      packages: read\n','').replace('        env:\n          GH_TOKEN: ${{ github.token }}\n          MID_REGRESSION_SHARD: ${{ matrix.shard }}\n          MID_MAP_QA_SHARD: ${{ matrix.map_group }}\n        run: node scripts/run-installer-browser-state.mjs prepare','        run: node scripts/prepare-browser-runtimes.mjs').replace('          if [ "$MID_REGRESSION_SHARD" = \'heavy-browser-state\' ]; then\n            node scripts/run-installer-browser-state.mjs test\n          else\n            npm run test:regressions\n          fi','          npm run test:regressions');
- assert.equal(blob(Buffer.from(before+normalize+after)),'a241273f6ec08b3d69c0efcc4c74813ed4f87379');
+ // Exact former comparison profile plus the separately exercised finalizer readback.
+ assert.equal(blob(Buffer.from((before+normalize+after).replaceAll('node-version: 24.24.0','node-version: 22.23.5'))),'a322ca5b1e38812a28df92f4cab86187c860071b');
  assert.ok(newHeavy.indexOf('installer-reuse-native.mjs consume')<newHeavy.indexOf('run-installer-browser-state.mjs test'));
  assert.equal((newHeavy.match(/shard: heavy-browser-state/g)||[]).length,1);
  assert.match(newHeavy,/name: Verpflichtende Browserlaufzeiten separat vorbereiten\n        if: matrix.shard == 'heavy-browser-state'/);
@@ -198,6 +202,7 @@ test('Source workflow exact mirror and only the browser preparation and executio
  const old=heavy.replace('      packages: read\n      attestations: read\n','').replace('        env:\n          GH_TOKEN: ${{ github.token }}\n          MID_REGRESSION_SHARD: ${{ matrix.shard }}\n          MID_MAP_QA_SHARD: ${{ matrix.map_group }}\n        run: node scripts/run-installer-browser-state.mjs source-prepare','        run: node scripts/prepare-browser-runtimes.mjs').replace('        run: |\n          if [ "$MID_REGRESSION_SHARD" = \'heavy-browser-state\' ]; then\n            node scripts/run-installer-browser-state.mjs source-test\n          else\n            npm run test:regressions\n          fi','        run: npm run test:regressions');
  // The third agent namespace is the only other reviewed delta: exactly one
  // added operand in each of the six existing job admissions.
+ // 25 Dec 2026: the second, identical run of the original DWD probe left source_core.
  const zone=" || startsWith(github.head_ref, 'claude/')",projected=s.slice(0,a)+old+s.slice(b);assert.equal(projected.split(zone).length-1,6);
- assert.equal(blob(Buffer.from(projected.replaceAll(zone,''))),'d5c0667f66d7dbd864a7becf0043335a579d3cf7');
+ assert.equal(blob(Buffer.from(projected.replaceAll(zone,'').replaceAll('node-version: 24.24.0','node-version: 22.23.5'))),'b30fba429a7081bdddc20f6a1f162054a6cca8e3');
 });

@@ -55,7 +55,7 @@ try{
   console.log(JSON.stringify({zone,date,expectedDayHours:duration,actualComplete:row.complete.precipitation,actualPrecipitation:row.precipitation,expectedPrecipitation:expected,memberCount:result.members.size,epochs:'exact',noData:'excluded',fractionalGrid:complete?'aligned':'conservatively incomplete'}));
  }
  const sourceFragment=readFileSync('src/weather-src/30-ensemble-climate-hazards.tsfrag','utf8');
- const start=sourceFragment.indexOf('async function fetchEnsembleWeather('),end=sourceFragment.indexOf('function pseudoModelFromMeanSpread(',start);
+ const start=sourceFragment.indexOf('async function fetchEnsembleWeather('),end=sourceFragment.indexOf('function hourlyEnsembleDiagnostic(',start);
  assert.ok(start>=0&&end>start);
  const requestSource=transformSync(sourceFragment.slice(start,end),{loader:'ts',target:'es2022'}).code;
  const input={timezone:'GMT',utc_offset_seconds:0,hourly:{time:Array.from({length:24},(_,i)=>`2026-03-29T${String(i).padStart(2,'0')}:00`)}};

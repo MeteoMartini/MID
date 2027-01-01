@@ -16,7 +16,7 @@ const rsSource=fs.readFileSync(path.join(root,'src','DwdRsSource.ts'),'utf8');
 const hxSource=fs.readFileSync(path.join(root,'src','HxRadarPointSource.ts'),'utf8');
 
 for(const token of ['applyRsAmountCalibration','applyHxBoundaryCalibration','applyStationAmountCalibration','applyRadarNowcastEnsemble','needsHxBoundaryCheck','9-member timing/intensity ensemble','distanceWeight=clamp','ageWeight=clamp'])assert.ok(calibrationSource.includes(token),`Kalibrierungsbaustein fehlt: ${token}`);
-for(const token of ['loadDwdRsCalibration','loadHxBoundaryCheck','finalizeRadarNowcastCalibration','nativeRainStationCalibration','if(fast&&dwdExpected)'])assert.ok(weatherSource.includes(token),`Radar-Enrichment fehlt: ${token}`);
+for(const token of ['loadDwdRsCalibration','loadHxBoundaryCheck','finalizeRadarNowcastCalibration','nativeRainStationCalibration','if(fast&&dwdRequested)'])assert.ok(weatherSource.includes(token),`Radar-Enrichment fehlt: ${token}`);
 assert.ok(fusionSource.includes('Number(frame.amountMm)'), 'Stunden-Nowcast verwendet die kalibrierte 5-Minuten-Menge noch nicht.');
 for(const token of ["DWD_RS_ROOTS","mode==='rs-file'","mode==='rs-meta'",'localGrid=motionGrid','radarGrowthDecayFromFields','preferredFieldMotion',"weather?.precipitation_10","url.searchParams.set('max_dist','15000')",'ageMs>30*60000'])assert.ok(workerSource.includes(token),`Worker-Nowcast-Baustein fehlt: ${token}`);
 assert.ok(rsSource.includes("leadMinutes===60||frame.leadMinutes===120"),'RS-Anker +60/+120 fehlen.');

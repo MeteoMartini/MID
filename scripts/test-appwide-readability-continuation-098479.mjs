@@ -22,7 +22,6 @@ for(const token of [
  '.local-now-disclosure>summary small',
  '.local-now-disclosure-body>ul',
  '.forecast-source-weight-list article b',
- '.route-weather-card :is(.route-weather-controls label>span',
  '.ensemble-scenarios article>header strong'
 ]) assert.ok(modern.includes(token),`Rest-Auditregel fehlt: ${token}`);
 

@@ -15,7 +15,7 @@ const css=await readFile('src/midPresentation.css','utf8'),browser=await chromiu
 try{
  const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  let cases=0;
- for(const design of ['classic','next'])for(const mode of ['standard','advanced'])for(const theme of ['light','dark'])for(const [width,height] of [[320,740],[393,852],[852,393],[768,1024],[1024,768],[1440,1000]]){
+ for(const design of ['next'])for(const mode of ['standard','advanced'])for(const theme of ['light','dark'])for(const [width,height] of [[320,740],[393,852],[852,393],[768,1024],[1024,768],[1440,1000]]){
   await page.setViewportSize({width,height});
   await page.setContent(`<html data-mid-design="${design}" data-theme="${theme}"><head><style>${css}</style></head><body><div class="app mode-${mode} density-comfortable with-section-navigation"><main><section class="warnings-responsive-shell"><div id="root"></div></section></main></div><div id="official-warning-dwd-test"></div></body></html>`);
   await page.addScriptTag({content:result.outputFiles.find(file=>file.path.endsWith('.js')).text});await page.waitForSelector('.warning-event-row');
@@ -28,5 +28,5 @@ try{
   if(width===393&&design==='next'&&mode==='standard'&&theme==='light')await page.screenshot({path:'/tmp/mid195-timeline-mobile.png',fullPage:true});
   cases++;
  }
- assert.equal(cases,48);assert.deepEqual(errors,[]);console.log('Warning timeline: 48 Classic/Next × Standard/Advanced × Light/Dark × phone/tablet/desktop cases passed.');
+ assert.equal(cases,24);assert.deepEqual(errors,[]);console.log('Warning timeline: 24 Standard/Advanced × Light/Dark × phone/tablet/desktop cases passed.');
 }finally{await browser.close()}

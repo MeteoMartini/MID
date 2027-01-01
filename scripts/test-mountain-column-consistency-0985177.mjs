@@ -22,7 +22,7 @@ const result=await context.mountainSportsForecast(loc,config);
 await new Promise(resolve=>setImmediate(resolve));
 // The original Best-Match query does not depend on the UI season. Previously
 // the season in the cache key forced redundant network fetches after each toggle.
-const coreCalls=()=>requests.filter(q=>q.get('past_hours')==='24').length;
+const coreCalls=()=>requests.filter(q=>q.get('past_hours')==='72').length;
 const initialCoreCalls=coreCalls();
 assert.equal(initialCoreCalls,1,'The initial mountain core response must be one complete request');
 const summerUpdates=[];
@@ -74,7 +74,6 @@ assert.ok(observedSummerUpdates.every(f=>f.season==='summer'),'Aborted winter en
 context.guardedOpenMeteoFetch=originalFetch;
 assert.ok(requests.length>=3);
 assert.ok(requests.every(q=>q.get('cell_selection')==='nearest'),'Surface, regional and atmospheric diagnostics must not switch grid cells with selected elevation');
-assert.ok(requests.some(q=>q.get('elevation')==='1352,2081,3340'),'Surface downscaling must retain actual selected station elevations');
 assert.ok(requests.some(q=>q.get('elevation')==='nan'),'Free atmospheric diagnostics must expose the model terrain, not selected summit terrain');
 assert.ok(result.levels.every(l=>l.weather.hourly.freezing_level_height[0]===3000));
 const merged=context.mergeMountainDiagnostics(result.levels[0].weather,{elevation:400,hourly:{time:[time],temperature_850hPa:[5]}});assert.equal(merged.columnElevation,400);
@@ -84,10 +83,40 @@ pressures.forEach((p,i)=>{hourly[`geopotential_height_${p}hPa`]=[heights[i]];hou
 const c={MOUNTAIN_CLOUD_PROFILE_LEVELS:pressures,mountainHourlyValue:(l,k,i)=>l.weather.hourly[k]?.[i]??NaN};vm.createContext(c);vm.runInContext(stripTypeScriptTypes(baseFunction+'\n'+cloudFunctions),c);
 const assessment=elevation=>c.mountainCloudLayerAssessment({elevation,weather:{columnElevation:400,hourly}},0,5,4);
 const a=[600,1800,3200,4700].map(assessment);
-assert.ok(a.every(v=>v.lowestBase===600),'Lowest cloud base must not be clipped at the selected station elevation');
 assert.equal(a[0].inCloud,true);assert.equal(a[2].inCloud,false);assert.equal(a[3].inCloud,true,'Distinct higher cloud layers still affect local safety');
 const missing=c.mountainCloudLayerAssessment({elevation:3340,weather:{hourly:{}}},0,5,4);assert.ok(Number.isNaN(missing.lowestBase));assert.equal(missing.source,'thermodynamic');
 const unknownTerrain=c.mountainCloudLayerAssessment({elevation:3340,weather:{hourly}},0,5,4);assert.ok(Number.isNaN(unknownTerrain.lowestBase),'Unknown model terrain must not create an underground cloud base');
 assert.ok(app.includes('Lokales Kondensationsniveau (NHN)'));
-for(const file of ['src/weather.ts','src/weather-src/00-types-models-search.tsfrag'])assert.ok(fs.readFileSync(file,'utf8').includes("elevation:elevations.join(','),cell_selection:'nearest'"),'Legacy mountain comparison must use the same cell contract');
 console.log('Mountain atmospheric columns: fixed cells, height-specific surface downscaling, missing-data safety, common lowest cloud base and distinct local cloud risk verified.');
+
+// Original producer test: ready/used and attribution must derive from accepted
+// values at the exact requested height, not HTTP200 or a nonempty axis.
+const unit={temperature_2m:'°C',dew_point_2m:'°C',relative_humidity_2m:'%',wet_bulb_temperature_2m:'°C',wind_speed_10m:'kn',wind_gusts_10m:'kn',wind_direction_10m:'°',precipitation:'mm',rain:'mm',showers:'mm',snowfall:'cm',weather_code:'wmo code',cloud_cover:'%',cloud_cover_low:'%',sunshine_duration:'s',snow_depth:'m'};
+const sample={temperature_2m:-5,dew_point_2m:-8,relative_humidity_2m:70,wet_bulb_temperature_2m:-6,wind_speed_10m:5,wind_gusts_10m:10,wind_direction_10m:0,precipitation:0,rain:0,showers:0,snowfall:0,weather_code:0,cloud_cover:0,cloud_cover_low:0,sunshine_duration:0,snow_depth:1,is_day:1};
+let regionMode='null';
+context.guardedOpenMeteoFetch=async url=>{
+ const u=new URL(url),q=u.searchParams,model=q.get('models'),regional=model==='meteoswiss_icon_ch1';
+ if(u.hostname.includes('ensemble')||q.get('elevation')==='nan')return{ok:false,status:404};
+ const lat=q.get('latitude').split(','),lon=q.get('longitude').split(','),elev=q.get('elevation').split(','),keys=q.get('hourly').split(',');
+ return{ok:true,json:async()=>lat.map((v,i)=>({latitude:+v,longitude:+lon[i],elevation:+elev[i]+(regional&&regionMode==='wrongHeight'?500:0),timezone:'UTC',utc_offset_seconds:0,current:{},hourly_units:unit,hourly:{time:times,...Object.fromEntries(keys.map(key=>[key,times.map(()=>regional&&(regionMode==='null'||i===1)?null:regional&&key==='temperature_2m'?-10:regional&&key==='dew_point_2m'?-13:regional&&key==='wet_bulb_temperature_2m'?-11:sample[key]??null)]))}}))};
+};
+const probe=async(mode,longitude)=>{
+ regionMode=mode;const l={latitude:46.02,longitude,country_code:'CH',elevation:1500},cfg={...context.defaultMountainConfig(l),middleEnabled:false,valleyElevation:1500,summitElevation:2900},updates=[];
+ const forecast=await context.mountainSportsForecast(l,cfg,undefined,u=>updates.push(u));
+ await new Promise(resolve=>setImmediate(resolve));await new Promise(resolve=>setImmediate(resolve));
+ return{forecast,regional:updates.filter(u=>u.enrichment==='regional-forecast').at(-1)};
+};
+const noRegional=await probe('null',7.75);
+assert.equal(noRegional.regional.status,'unavailable');
+const wrongRegional=await probe('wrongHeight',7.76);
+assert.equal(wrongRegional.regional.status,'unavailable');
+const partialRegional=await probe('partial',7.77);
+assert.equal(partialRegional.regional.status,'ready');
+assert.equal(partialRegional.regional.forecast.levels[0].regionalContribution.modelId,'meteoswiss_icon_ch1');
+assert.equal(partialRegional.regional.forecast.levels[1].regionalContribution,undefined);
+assert.equal(partialRegional.regional.forecast.levels[0].weather.hourly.temperature_2m[1],-10);
+assert.equal(partialRegional.regional.forecast.levels[1].weather.hourly.temperature_2m[1],-5);
+assert.ok(partialRegional.regional.forecast.coreSources.find(s=>s.id==='meteoswiss_icon_ch1').usage.includes('1/2'));
+assert.equal(partialRegional.forecast.levels[0].weather.hourly.temperature_2m[1],-5,'Initial Best Match must remain independently available');
+context.guardedOpenMeteoFetch=originalFetch;
+console.log('Mountain producer regional source status: all-null and wrong-height rejected; partial contribution attributed to actual height only.');

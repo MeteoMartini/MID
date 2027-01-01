@@ -13,7 +13,7 @@ for(const token of [
  'buildAvailableCompositeTimeline(referenceSeconds,timelineContract,modelNeedsHistory?180:90,unified?availableCompositeFutureMinutes(referenceSeconds,modelForecastTimes):120)',
  "showPxAtTime=showRadar&&pxDisplayAvailable&&liveFollow&&viewMode==='radar'",
  'showWarningsAtTime=showWarnings&&liveFollow',
- 'targetSeconds>referenceSeconds+90?[]:satelliteUntimed?',
+ "satelliteBlend=satelliteFramesAt(",
  'targetMs>referenceMs+90*1000)return false',
  'requestedDwdFrame&&loadedRadarFrames.has(requestedDwdFrame.time)',
  'stableRadarTime',

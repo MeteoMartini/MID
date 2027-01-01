@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "2026.12.29.5",
+  "date": "2026-12-29",
+  "title": "Evidenzgebundene Temperaturkorrektur und robustere Windrichtung",
+  "external": [
+    "Der Wetterzwilling korrigiert nur die Temperatur vollständig zukünftiger Tage mit getrennt belegten lokalen Verbesserungen für Minimum und Maximum. Die Stundenwerte folgen den tatsächlichen Temperatur-Extrema.",
+    "Böen, Niederschlagswahrscheinlichkeit, Niederschlag und Wettercode bleiben im operativen Best-Match-Wetterbündel unverändert; eine nicht bestimmbare Tageswindrichtung bleibt fehlend."
+  ],
+  "internal": [
+    "Verlangt mindestens sechs passende abgeschlossene lokale Temperatur-Kontrolltage je veränderter Extremgröße, die bekannte Zielhöhe und passende Wetterlage/Prognosehorizont; begrenzt die Korrektur auf ±2,5 °C und prüft vollständige stündliche Profile sowie unabhängige Modellgruppen.",
+    "GeoSphere C-LAEF/Seamless, ČHMÚ-Gitter und AROME-Geschwister nutzen gemeinsame Familienobergrenzen bei getrennter Lernhistorie. Alpine und ungarische Regionalmodellstudien nur als Diagnose; keine neue operative Modellgewichtung, Datenautorität oder CI-Abhängigkeit."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Stable 2026.12.29.4: Main=mid-stable c1d724d00926e5bd98a973d5bc3ecc2aa349df16 / Tree 146f88ea766620c4131e5d831bee574e4b9cb195; Katalog 502598176; Installer 52550111925/1.",
+    "Original #1558: bb8cf1ca9da4aef4e2dfa31ca02f8cf19a7d892e / Tree 855566a39a30d3c3449847282a9e8c0fbd96bb03; 27 exakt übertragene Blobs; alle Ausgangspfade auf .4 unverändert. Draft-QA 52541417144/1 und 52541416962/1 nur historische Donor-Qualifikation, neue vollständige QA erforderlich.",
+    "MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8; wissenschaftliche Kontrollserien 6–9 rein lesend. Keine operative Aktivierung neuer Modellgewichte; #509 bleibt für weitere Modellqualifikation offen."
+  ]
+}

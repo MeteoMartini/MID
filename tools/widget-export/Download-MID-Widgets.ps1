@@ -42,7 +42,17 @@ try {
         throw "Widget-Paket enthält nicht exakt 12 freigegebene PNGs."
     }
 
-    foreach ($File in @($Manifest.files)) {
+    # 14-Tage-Ensembles sind eine Zusatzgruppe; ältere Pakete enthalten sie nicht.
+    $EnsembleFiles = @()
+    if ($Manifest.ensemble) {
+        $EnsembleFiles = @($Manifest.ensemble.files)
+        if ([int]$Manifest.ensemble.count -ne $EnsembleFiles.Count) {
+            throw "Anzahl der 14-Tage-Ensembles stimmt nicht mit dem Manifest überein."
+        }
+    }
+    $AllFiles = @($Manifest.files) + $EnsembleFiles
+
+    foreach ($File in $AllFiles) {
         $PngPath = Join-Path $Extracted $File.filename
         if (!(Test-Path $PngPath)) {
             throw "Widget-Datei fehlt: $($File.filename)"
@@ -64,8 +74,13 @@ try {
     }
 
     New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
-    foreach ($File in @($Manifest.files)) {
+    foreach ($File in $AllFiles) {
         Copy-Item -Path (Join-Path $Extracted $File.filename) -Destination (Join-Path $OutputDirectory $File.filename) -Force
+    }
+    # Nicht gelieferte Ensembles entfernen, damit kein veraltetes Bild als aktuell erscheint.
+    foreach ($Name in @($Manifest.ensemble.missing | Where-Object { $_ -match '^[a-z]+-ensemble-14d-[a-z]+-(light|dark)\.png$' })) {
+        Remove-Item (Join-Path $OutputDirectory $Name) -Force -ErrorAction SilentlyContinue
+        Write-Warning "14-Tage-Ensemble derzeit nicht verfügbar: $Name"
     }
     Copy-Item -Path $ManifestPath -Destination (Join-Path $OutputDirectory "manifest.json") -Force
     Copy-Item -Path (Join-Path $Extracted "SHA256SUMS.txt") -Destination (Join-Path $OutputDirectory "SHA256SUMS.txt") -Force
@@ -74,6 +89,7 @@ try {
     Write-Host "MID-Widgets erfolgreich aktualisiert."
     Write-Host "Version: v$($Manifest.midVersion)"
     Write-Host "Stable-SHA: $($Manifest.stableSha)"
+    Write-Host "Bilder: $(@($Manifest.files).Count) Standard, $($EnsembleFiles.Count) 14-Tage-Ensembles"
     Write-Host "Ziel: $OutputDirectory"
 }
 finally {

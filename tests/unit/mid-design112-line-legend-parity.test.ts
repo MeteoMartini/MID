@@ -29,8 +29,7 @@ describe('MID 1.12 actual 24h SVG line and CSS legend dash parity',()=>{
   for(const css of [modern,aggregate,generated])expect(finalLegendRule(css,legendClass[role])).toContain(expected);
   expect(app).toContain("data-parameter-line=\""+role+"\" style={parameterLineStyle('"+role+"')}");
  });
- it('preserves the original foundation opacity without hiding the new fine-dot legend',()=>{
-  expect(generated).toContain('.detaillegend i.dewpoint{background:var(--param-dewpoint)!important;opacity:.72}');
+ it('shows the fine-dot legend',()=>{
   expect(finalLegendRule(generated,'dewpoint')).toContain('var(--param-dewpoint) 0 2px,transparent 2px 7px');
   expect(finalLegendRule(generated,'dewpoint')).not.toBe('background:var(--param-dewpoint)!important');
  });

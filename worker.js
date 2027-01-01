@@ -53,8 +53,7 @@ const DWD_RADOLAN_HISTORY_ROOTS={rw:'https://opendata.dwd.de/weather/radar/radol
 const DWD_KOSTRA_ASC_ROOT='https://opendata.dwd.de/climate_environment/CDC/grids_germany/return_periods/precipitation/KOSTRA/KOSTRA_DWD_2020/asc/';
 const OPEN_METEO_FORECAST='https://api.open-meteo.com/v1/forecast';
 const OPEN_METEO_ENSEMBLE='https://ensemble-api.open-meteo.com/v1/ensemble';
-const MET_NORWAY_LOCATIONFORECAST='https://api.met.no/weatherapi/locationforecast/2.0/complete';
-const WORKER_VERSION='0.9.85.684';
+const WORKER_VERSION='2026.12.31.3';
 const C3S_SEASONAL_POINT_SYSTEMS=[
  {centreId:'ecmwf',originatingCentre:'ecmwf',system:'51',modelKey:'ecmwf-seas5-51',independenceKey:'ecmwf-seas5-51',label:'ECMWF SEAS5'},
  {centreId:'ukmo',originatingCentre:'ukmo',system:'610',modelKey:'ukmo-glosea6-gc51-610',independenceKey:'ukmo-glosea6-gc51-610',label:'UK Met Office GloSea6-GC5.1'},
@@ -101,7 +100,7 @@ const FORECAST_PRECIPITATION_CODES=new Set([51,53,55,56,57,61,63,65,66,67,68,69,
 const FORECAST_STRATIFORM_CODES=new Set([51,53,55,56,57,61,63,65,66,67,68,69,71,73,75,77]);
 const FORECAST_SHOWER_CODES=new Set([80,81,82,83,84,85,86,95,96,97,99]);
 function precipitationCharacter(context={},weatherCode=3){
- const rain=Math.max(0,number(context?.rain)??0),showers=Math.max(0,number(context?.showers)??0),liquid=rain+showers,directPartition=liquid>=.03,convectiveFraction=directPartition?showers/liquid:0,cape=Math.max(0,number(context?.cape)??0),liftedIndex=number(context?.liftedIndex),cin=Math.abs(number(context?.convectiveInhibition)??NaN),cover=number(context?.cloud),lowCloud=number(context?.lowCloud),humidity=number(context?.humidity),sunshine=number(context?.sunshineDuration),daylight=context?.isDay!==false;
+ const rain=Math.max(0,number(context?.rain)??0),showers=Math.max(0,number(context?.showers)??0),liquid=rain+showers,directPartition=Number.isFinite(context?.rain)&&context.rain>=0&&Number.isFinite(context?.showers)&&context.showers>=0&&liquid>=.03,convectiveFraction=directPartition?showers/liquid:0,cape=Math.max(0,number(context?.cape)??0),liftedIndex=number(context?.liftedIndex),cin=Math.abs(number(context?.convectiveInhibition)??NaN),cover=number(context?.cloud),lowCloud=number(context?.lowCloud),humidity=number(context?.humidity),sunshine=number(context?.sunshineDuration),daylight=context?.isDay!==false;
  let convectiveScore=0,stratiformScore=0;
  // Explizite Modellkomponenten rain/showers sind die stärkste und kohärenteste Trennung.
  if(directPartition){if(showers>=.05&&convectiveFraction>=.65)convectiveScore+=6;else if(showers>=.03&&convectiveFraction>=.4)convectiveScore+=4;else if(showers>=.01&&convectiveFraction>=.25)convectiveScore+=2;if(rain>=.05&&convectiveFraction<=.2)stratiformScore+=6;else if(rain>=.03&&convectiveFraction<=.4)stratiformScore+=4;else if(rain>=.01&&convectiveFraction<.65)stratiformScore+=2}
@@ -115,13 +114,16 @@ function precipitationCharacter(context={},weatherCode=3){
 }
 function showerEquivalentCode(code,total,snowfall){if([68,69].includes(code))return total>=2.5?84:83;if([71,73,75,77].includes(code)||snowfall>=.05)return snowfall>=2?86:85;if([95,96,97,99].includes(code))return code;return total>=10?82:total>=2.5?81:80}
 function stratiformEquivalentCode(code,total,snowfall){if([83,84].includes(code))return total>=2.5?69:68;if([85,86].includes(code)||snowfall>=.05)return snowfall>=2?75:snowfall>=.5?73:71;if([95,96,97,99].includes(code))return code;return total>=10?65:total>=2.5?63:61}
+// Anbietervertrag: 1 mm Schmelzwasser = 0,7 cm Neuschnee; mm und cm nie direkt addieren.
+const SNOWFALL_CM_PER_MM=.7;
+function componentWaterEquivalent(rain,showers,snowfallCm){return rain+showers+snowfallCm/SNOWFALL_CM_PER_MM}
 function mixedForecastCode(total,rain,showers,snowCm,code,observed){if(observed||![0,1,2,3,51,53,55,61,63,65,68,69,71,73,75,80,81,82,83,84,85,86].includes(code))return code;const liquid=rain+showers,snowWater=snowCm/.7,sum=liquid+snowWater;if(total<.1||liquid<.05||snowWater<.05||liquid/sum<.1||snowWater/sum<.1||Math.abs(sum-total)>Math.max(.1,total*.2))return code;const showery=[80,81,82,83,84,85,86].includes(code)||showers>rain,moderate=total>.5;return showery?(moderate?84:83):(moderate?69:68)}
 function reconcileForecastPrecipitation(amount,probability,code,cloud,context={}){
  let precipitation=Math.max(0,number(amount)??0),rain=Math.max(0,number(context?.rain)??0),showers=Math.max(0,number(context?.showers)??0),snowfall=Math.max(0,number(context?.snowfall)??0),chance=Math.max(0,Math.min(100,number(probability)??0)),weatherCode=Math.round(number(code)??3);const wetCode=FORECAST_PRECIPITATION_CODES.has(weatherCode),wetSignal=wetCode||precipitation>=.01||rain>=.01||showers>=.01||snowfall>=.01,lead=Math.max(0,number(context?.leadHours)??0),supportMinimum=lead<=24?10:lead<=72?15:20,weakAmount=Math.max(precipitation,rain,showers,snowfall)<=.35;
  const suppress=()=>{const cover=number(cloud),dryCode=[45,48].includes(weatherCode)?weatherCode:!Number.isFinite(cover)?3:cover<=15?0:cover<=45?1:cover<=80?2:3;return{precipitation:0,rain:0,showers:0,snowfall:0,probability:chance,code:dryCode,traceSuppressed:true}};
  if(wetSignal&&!context?.observed&&(chance<=5||weakAmount&&chance<supportMinimum))return suppress();if(!wetSignal)return{precipitation,rain,showers,snowfall,probability:chance,code:weatherCode,traceSuppressed:false};
  weatherCode=mixedForecastCode(precipitation,rain,showers,snowfall,weatherCode,Boolean(context?.observed));
- const evidence=precipitationCharacter({...context,rain,showers,cloud},weatherCode),total=Math.max(precipitation,rain+showers,snowfall);if(FORECAST_STRATIFORM_CODES.has(weatherCode)&&evidence.character==='convective'&&![56,57,66,67].includes(weatherCode)){weatherCode=showerEquivalentCode(weatherCode,total,snowfall);if(snowfall<.05&&![83,84,85,86].includes(weatherCode)){showers=Math.max(showers,precipitation);rain=0}}else if(FORECAST_SHOWER_CODES.has(weatherCode)&&evidence.character==='stratiform'&&![95,96,97,99].includes(weatherCode)){weatherCode=stratiformEquivalentCode(weatherCode,total,snowfall);if(snowfall<.05&&![68,69,71,73,75].includes(weatherCode)){rain=Math.max(rain,precipitation);showers=0}}
+ const evidence=precipitationCharacter({...context,cloud},weatherCode),total=Math.max(precipitation,rain+showers,snowfall);if(FORECAST_STRATIFORM_CODES.has(weatherCode)&&evidence.character==='convective'&&![56,57,66,67].includes(weatherCode)){weatherCode=showerEquivalentCode(weatherCode,total,snowfall);if(snowfall<.05&&![83,84,85,86].includes(weatherCode)){showers=Math.max(showers,precipitation);rain=0}}else if(FORECAST_SHOWER_CODES.has(weatherCode)&&evidence.character==='stratiform'&&![95,96,97,99].includes(weatherCode)){weatherCode=stratiformEquivalentCode(weatherCode,total,snowfall);if(snowfall<.05&&![68,69,71,73,75].includes(weatherCode)){rain=Math.max(rain,precipitation);showers=0}}
  return{precipitation,rain,showers,snowfall,probability:chance,code:weatherCode,traceSuppressed:false,precipitationCharacter:evidence.character}
 }
 function distance(lat1,lon1,lat2,lon2){const r=6371000,t=x=>x*Math.PI/180,dLat=t(lat2-lat1),dLon=t(lon2-lon1),a=Math.sin(dLat/2)**2+Math.cos(t(lat1))*Math.cos(t(lat2))*Math.sin(dLon/2)**2;return 2*r*Math.asin(Math.sqrt(a))}
@@ -158,6 +160,8 @@ function dwdRucStaticObjectUrl(base,key){const clean=String(key||'');if(!clean||
 const MID_PHASE_EXTERNAL_SUBREQUEST_CAP=46;
 const MID_PHASE_RUC_SUBREQUEST_CAP=30;
 const MID_PHASE_LOOKUP_SUBREQUEST_CAP=14;
+// Kept free for ICON-EU and ICON Global: up to two metadata and four data requests each.
+const MID_PHASE_FALLBACK_RESERVE=12;
 // Counters are explicitly scoped to one phase-grid invocation, including
 // native Pages/codec, model metadata and forecast calls. No global quota state.
 function midPhaseRequestBudget(deadlineMs){
@@ -302,7 +306,7 @@ function dwdRucLookupOffset(meta,lat,lon){const g=meta?.grid||{},latMin=Number(g
 function dwdRucDecodeI16Record(bytes,spec,times){const axis=Array.isArray(spec?.times)&&spec.times.length?spec.times:times,fields=spec?.fields||[],view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),hourly={time:axis};for(let f=0;f<fields.length;f++){const field=fields[f],values=[];for(let t=0;t<axis.length;t++){const raw=view.getInt16((t*fields.length+f)*2,true);values.push(raw===-32768?null:raw*Number(field.scale)+Number(field.offset||0))}hourly[field.name]=values}return hourly}
 function dwdRucDecodeI16(bytes,meta){return dwdRucDecodeI16Record(bytes,meta.deterministic,meta.times||[])}
 async function dwdRucR2Context(lat,lon,env){if(!dwdRucR2Configured(env))return null;const bucket=env.MID_DWD_RUC_DATA,meta=await dwdRucR2Latest(bucket);if(!meta)return null;const offset=dwdRucLookupOffset(meta,lat,lon);if(offset===null||!meta.lookup?.key)return null;const cacheKey=`${meta.run}:${offset}`,cached=dwdRucLookupCache.get(cacheKey);if(cached&&Date.now()-cached.at<10*60*1000)return{bucket,meta,pointIndex:cached.pointIndex};const lookup=await dwdRucR2Range(bucket,meta.lookup.key,offset,4);if(!lookup||lookup.length!==4)return null;const pointIndex=new DataView(lookup.buffer,lookup.byteOffset,4).getUint32(0,true);if(pointIndex===0xffffffff||pointIndex>=Number(meta.pointCount||0))return null;dwdRucLookupCache.set(cacheKey,{at:Date.now(),pointIndex});if(dwdRucLookupCache.size>1024)dwdRucLookupCache.delete(dwdRucLookupCache.keys().next().value);return{bucket,meta,pointIndex}}
-async function dwdRucStaticContext(lat,lon,env){const current=await dwdRucStaticLatest(env);if(!current)return null;const{base,meta}=current,offset=dwdRucLookupOffset(meta,lat,lon);if(offset===null)return null;const recordIndex=offset/4,cacheKey=`${meta.run}:${recordIndex}`,cached=dwdRucStaticLookupCache.get(cacheKey);if(cached&&Date.now()-cached.at<10*60*1000)return{base,meta,pointIndex:cached.pointIndex};const lookup=await dwdRucStaticRecord(base,meta.lookup,recordIndex);if(!lookup||lookup.length!==4)return null;const pointIndex=new DataView(lookup.buffer,lookup.byteOffset,4).getUint32(0,true);if(pointIndex===0xffffffff||pointIndex>=Number(meta.pointCount||0))return null;dwdRucStaticLookupCache.set(cacheKey,{at:Date.now(),pointIndex});if(dwdRucStaticLookupCache.size>1024)dwdRucStaticLookupCache.delete(dwdRucStaticLookupCache.keys().next().value);return{base,meta,pointIndex}}
+async function dwdRucStaticContext(lat,lon,env){const current=await dwdRucStaticLatest(env);if(!current)return null;const{base,meta}=current,offset=dwdRucLookupOffset(meta,lat,lon);if(offset===null)return null;const recordIndex=offset/4,cacheKey=`${meta.run}:${recordIndex}`,cached=dwdRucStaticLookupCache.get(cacheKey);if(cached&&Date.now()-cached.at<10*60*1000)return cached.pointIndex<0?null:{base,meta,pointIndex:cached.pointIndex};const lookup=await dwdRucStaticRecord(base,meta.lookup,recordIndex);if(!lookup||lookup.length!==4)return null;const pointIndex=new DataView(lookup.buffer,lookup.byteOffset,4).getUint32(0,true);if(pointIndex===0xffffffff||pointIndex>=Number(meta.pointCount||0))return null;dwdRucStaticLookupCache.set(cacheKey,{at:Date.now(),pointIndex});if(dwdRucStaticLookupCache.size>1024)dwdRucStaticLookupCache.delete(dwdRucStaticLookupCache.keys().next().value);return{base,meta,pointIndex}}
 async function dwdRucR2RapidPayload(context){const{bucket,meta,pointIndex}=context,products=meta?.rapid&&typeof meta.rapid==='object'?meta.rapid:{},rapid={};await Promise.all(Object.entries(products).map(async([id,spec])=>{const recordBytes=Number(spec?.recordBytes);if(!spec?.key||!Number.isFinite(recordBytes)||recordBytes<=0)return;const bytes=await dwdRucR2Range(bucket,spec.key,pointIndex*recordBytes,recordBytes);if(bytes&&bytes.length===recordBytes)rapid[id]=dwdRucDecodeI16Record(bytes,spec,Array.isArray(spec?.times)?spec.times:[])}));return rapid}
 async function dwdRucR2PointPayload(lat,lon,env){const context=await dwdRucR2Context(lat,lon,env);if(!context)return null;const{bucket,meta,pointIndex}=context,det=meta.deterministic;if(!det?.key||!Number.isFinite(Number(det.recordBytes)))return null;const bytes=await dwdRucR2Range(bucket,det.key,pointIndex*Number(det.recordBytes),Number(det.recordBytes));if(!bytes||bytes.length!==Number(det.recordBytes))return null;const rapid=await dwdRucR2RapidPayload(context);return{latitude:lat,longitude:lon,timezone:'GMT',utc_offset_seconds:0,hourly:dwdRucDecodeI16(bytes,meta),rapid,mid_ruc:{run:meta.run,generatedAt:meta.generatedAt,source:'DWD ICON-D2-RUC',storage:'R2',rapidProducts:Object.keys(rapid)}}}
 async function dwdRucStaticRapidPayload(context){const{base,meta,pointIndex}=context,products=meta?.rapid&&typeof meta.rapid==='object'?meta.rapid:{},rapid={};await Promise.all(Object.entries(products).map(async([id,spec])=>{const bytes=await dwdRucStaticRecord(base,spec,pointIndex);if(bytes)rapid[id]=dwdRucDecodeI16Record(bytes,spec,Array.isArray(spec?.times)?spec.times:[])}));return rapid}
@@ -333,13 +337,14 @@ async function dwdRucStaticPhaseGrid(lats,lons,targetMs,env,budget=null){
   const lookup=await dwdRucStaticRecord(base,meta.lookup,recordIndex,false,budget,'lookup');
   if(!lookup||lookup.length!==4)return null;
   const pointIndex=new DataView(lookup.buffer,lookup.byteOffset,4).getUint32(0,true);
-  if(pointIndex===0xffffffff||pointIndex>=Number(meta.pointCount||0))return null;
-  dwdRucStaticLookupCache.set(cacheKey,{at:Date.now(),pointIndex});
-  return pointIndex;
+  // -1: confirmed outside the native ICON-D2 mask; null stays "not known".
+  const resolved=pointIndex===0xffffffff?-1:pointIndex<Number(meta.pointCount||0)?pointIndex:null;
+  if(resolved!==null)dwdRucStaticLookupCache.set(cacheKey,{at:Date.now(),pointIndex:resolved});
+  return resolved;
  },budget?4:8);
  const lookupByRecord=new Map(uniqueLookupRecords.map((key,i)=>[key,lookupPoints[i]]));
  const pointRefs=lookupOffsets.map(offset=>offset===null?null:lookupByRecord.get(offset/4)??null);
- const unique=[...new Set(pointRefs.filter(Number.isInteger))];
+ const gridKnown=lookupOffsets.some(Number.isInteger),outside=pointRefs.map((ref,i)=>gridKnown&&(lookupOffsets[i]===null||ref===-1)),unique=[...new Set(pointRefs.filter(ref=>Number.isInteger(ref)&&ref>=0))];
  const decodedRecords=await dwdRucPhaseBoundedMap(unique,async pointIndex=>{
   const bytes=await dwdRucStaticRecord(base,spec,pointIndex,false,budget,'native');if(!bytes)return null;
   const decoded=dwdRucDecodeI16Record(bytes,spec,spec.times||[]);
@@ -347,7 +352,7 @@ async function dwdRucStaticPhaseGrid(lats,lons,targetMs,env,budget=null){
  },budget?4:8);
  const decodedByPoint=new Map(unique.map((key,i)=>[key,decodedRecords[i]]).filter(([,row])=>row));
  const rain=[],snowfallWaterEquivalent=[],graupelWaterEquivalent=[];let valid=0;for(const pointIndex of pointRefs){const row=decodedByPoint.get(pointIndex);if(row&&[row.rain,row.snow,row.graupel].some(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0))valid++;rain.push(typeof row?.rain==='number'&&Number.isFinite(row.rain)&&row.rain>=0?row.rain:NaN);snowfallWaterEquivalent.push(typeof row?.snow==='number'&&Number.isFinite(row.snow)&&row.snow>=0?row.snow:NaN);graupelWaterEquivalent.push(typeof row?.graupel==='number'&&Number.isFinite(row.graupel)&&row.graupel>=0?row.graupel:NaN)}
- if(valid===0)return null;return{time:new Date(timePick.stamp).toISOString(),run:String(meta.run||''),rain,snowfallWaterEquivalent,graupelWaterEquivalent,valid,total:coordinates.length,source:'DWD ICON-D2-RUC · native 15 min'}
+ if(valid===0&&!outside.some(Boolean))return null;return{outside,time:new Date(timePick.stamp).toISOString(),run:String(meta.run||''),rain,snowfallWaterEquivalent,graupelWaterEquivalent,valid,total:coordinates.length,source:'DWD ICON-D2-RUC · native 15 min'}
 }
 async function dwdRucStaticPointPayload(lat,lon,env){const context=await dwdRucStaticContext(lat,lon,env);if(!context)return null;const{base,meta,pointIndex}=context,bytes=await dwdRucStaticRecord(base,meta.deterministic,pointIndex,env?.MID_DWD_RUC_LOSSLESS_READ!=='disabled');if(!bytes)return null;const rapid=await dwdRucStaticRapidPayload(context);return{latitude:lat,longitude:lon,timezone:'GMT',utc_offset_seconds:0,hourly:dwdRucDecodeI16(bytes,meta),rapid,mid_ruc:{run:meta.run,generatedAt:meta.generatedAt,source:'DWD ICON-D2-RUC',storage:'GitHub Pages',rapidProducts:Object.keys(rapid),...(bytes.midRucTransport?{transport:bytes.midRucTransport,codecReason:bytes.midRucCodecReason}:{})}}}
 async function dwdRucEpsSummaryR2Payload(lat,lon,env){const context=await dwdRucR2Context(lat,lon,env);if(!context)return null;const{bucket,meta,pointIndex}=context,spec=meta.epsSummary,times=Array.isArray(spec?.times)&&spec.times.length?spec.times:Array.isArray(meta.times)?meta.times:[],recordBytes=Number(spec?.recordBytes);if(!spec?.key||times.length<4||!Number.isFinite(recordBytes)||recordBytes<=0)return null;const bytes=await dwdRucR2Range(bucket,spec.key,pointIndex*recordBytes,recordBytes);if(!bytes||bytes.length!==recordBytes)return null;return{latitude:lat,longitude:lon,timezone:'GMT',utc_offset_seconds:0,hourly:dwdRucDecodeI16Record(bytes,spec,times),mid_ruc:{run:meta.run,generatedAt:meta.generatedAt,source:'DWD ICON-D2-RUC-EPS',storage:'R2',aggregation:'preprocessed',member_count:Number(meta.eps?.memberCount)||0}}}
@@ -367,17 +372,6 @@ function coreForecastCacheRequest(lat,lon,elevation,timeZone,version=CORE_FORECA
 async function readCoreForecastEdgeCache(lat,lon,elevation,timeZone){try{const cache=globalThis.caches?.default;if(!cache)return null;const response=await cache.match(coreForecastCacheRequest(lat,lon,elevation,timeZone));if(!response)return null;const row=await response.json(),age=Date.now()-Number(row?.storedAt);if(!row?.payload||!Number.isFinite(age)||age<0||age>CORE_FORECAST_EDGE_STALE_MS||row.payload?._mid_core_proxy?.fallback===true||/MET Norway/i.test(String(row.payload?._mid_core_proxy?.provider||'')))return null;return{payload:row.payload,age}}catch{return null}}
 async function writeCoreForecastEdgeCache(lat,lon,elevation,timeZone,payload){try{const cache=globalThis.caches?.default;if(!cache)return;const body=JSON.stringify({storedAt:Date.now(),payload});await cache.put(coreForecastCacheRequest(lat,lon,elevation,timeZone),new Response(body,{headers:{'content-type':'application/json; charset=utf-8','cache-control':`public, max-age=${Math.round(CORE_FORECAST_EDGE_STALE_MS/1000)}`}}))}catch{}}
 function validCoreForecastPayload(payload){return Boolean(payload&&typeof payload==='object'&&payload.current&&payload.hourly&&payload.daily&&Array.isArray(payload.hourly.time)&&Array.isArray(payload.daily.time))}
-function coreFallbackTimeZone(value){const candidate=String(value||'').trim();if(candidate&&candidate.length<=80)try{new Intl.DateTimeFormat('en-US',{timeZone:candidate}).format(new Date());return candidate}catch{}return'UTC'}
-function coreFallbackLocalIso(epoch,timeZone){try{const parts=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(epoch)),part=type=>parts.find(row=>row.type===type)?.value;return`${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`}catch{return new Date(epoch).toISOString().slice(0,16)}}
-function coreFallbackUtcOffsetSeconds(epoch,timeZone){try{const parts=new Intl.DateTimeFormat('en-US',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(epoch)),get=type=>Number(parts.find(row=>row.type===type)?.value),wall=Date.UTC(get('year'),get('month')-1,get('day'),get('hour'),get('minute'),get('second'));return Math.round((wall-epoch)/1000)}catch{return 0}}
-function metNorwayWmoCode(symbol){const value=String(symbol||'').toLowerCase();if(!value)return 3;if(value.includes('thunder'))return value.includes('snow')||value.includes('sleet')?95:95;if(value.includes('heavysnowshowers'))return 86;if(value.includes('snowshowers'))return 85;if(value.includes('heavysleetshowers'))return 84;if(value.includes('sleetshowers'))return 83;if(value.includes('heavyrainshowers'))return 82;if(value.includes('rainshowers'))return 81;if(value.includes('heavysnow'))return 75;if(value.includes('lightsnow'))return 71;if(value.includes('snow'))return 73;if(value.includes('heavysleet'))return 69;if(value.includes('lightsleet'))return 68;if(value.includes('sleet'))return 69;if(value.includes('heavyrain'))return 65;if(value.includes('lightrain'))return 61;if(value.includes('rain'))return 63;if(value.includes('fog'))return 45;if(value.includes('cloudy'))return value.includes('partly')?2:3;if(value.includes('fair'))return 1;if(value.includes('clearsky'))return 0;return 3}
-function metNorwayIsDay(symbol){const value=String(symbol||'').toLowerCase();if(value.endsWith('_night'))return 0;if(value.endsWith('_day'))return 1;return value.includes('polartwilight')?0:1}
-function metNorwayApparentTemperature(temp,rh,windMs){const t=number(temp),humidity=number(rh),wind=Math.max(0,number(windMs)||0);if(!Number.isFinite(t))return undefined;if(!Number.isFinite(humidity))return t;const vapor=humidity/100*6.105*Math.exp(17.27*t/(237.7+t));const apparent=t+.33*vapor-.70*wind-4;return Number.isFinite(apparent)?Number(apparent.toFixed(1)):t}
-function circularDirectionMean(values){const rows=values.filter(Number.isFinite);if(!rows.length)return 0;const x=rows.reduce((sum,value)=>sum+Math.cos(value*Math.PI/180),0),y=rows.reduce((sum,value)=>sum+Math.sin(value*Math.PI/180),0);return(Math.atan2(y,x)*180/Math.PI+360)%360}
-function metNorwayPeriod(row){return row?.data?.next_1_hours||row?.data?.next_6_hours||row?.data?.next_12_hours||null}
-function metNorwayPeriodHours(row){return row?.data?.next_1_hours?1:row?.data?.next_6_hours?6:row?.data?.next_12_hours?12:0}
-function metNorwayFallbackPayload(raw,lat,lon,timeZone,elevation){const series=Array.isArray(raw?.properties?.timeseries)?raw.properties.timeseries:[];if(series.length<8)return null;const now=Date.now(),normalised=series.map(row=>{const epoch=Date.parse(String(row?.time||'')),instant=row?.data?.instant?.details||{},period=metNorwayPeriod(row),periodHours=metNorwayPeriodHours(row),symbol=period?.summary?.symbol_code||'',details=period?.details||{},temperature=number(instant.air_temperature),humidity=number(instant.relative_humidity),dewPoint=number(instant.dew_point_temperature),windMs=number(instant.wind_speed),gustMs=number(instant.wind_speed_of_gust),precipitation=number(details.precipitation_amount),probability=number(details.probability_of_precipitation),cloud=number(instant.cloud_area_fraction),low=number(instant.cloud_area_fraction_low),mid=number(instant.cloud_area_fraction_medium),high=number(instant.cloud_area_fraction_high);return{epoch,time:coreFallbackLocalIso(epoch,timeZone),date:coreFallbackLocalIso(epoch,timeZone).slice(0,10),instant,period,periodHours,symbol,temperature,humidity,dewPoint,windMs,gustMs,precipitation,probability,cloud,low,mid,high,code:metNorwayWmoCode(symbol),isDay:metNorwayIsDay(symbol)}}).filter(row=>Number.isFinite(row.epoch)&&Number.isFinite(row.temperature));if(normalised.length<8)return null;const hourlyRows=normalised.filter(row=>row.periodHours===1&&row.epoch>=now-2*3600000&&row.epoch<=now+66*3600000);const hours=hourlyRows.length>=18?hourlyRows:normalised.filter(row=>row.epoch>=now-2*3600000&&row.epoch<=now+66*3600000);if(hours.length<8)return null;const closest=[...hours].sort((a,b)=>Math.abs(a.epoch-now)-Math.abs(b.epoch-now))[0],knots=1.9438444924406,arrays={time:[],temperature_2m:[],relative_humidity_2m:[],dew_point_2m:[],apparent_temperature:[],precipitation_probability:[],precipitation:[],rain:[],showers:[],snowfall:[],weather_code:[],cloud_cover:[],cloud_cover_low:[],cloud_cover_mid:[],cloud_cover_high:[],pressure_msl:[],wind_speed_10m:[],wind_direction_10m:[],wind_gusts_10m:[],uv_index:[],visibility:[],cape:[],lifted_index:[],convective_inhibition:[],total_column_integrated_water_vapour:[],is_day:[],sunshine_duration:[]};for(const row of hours){arrays.time.push(row.time);arrays.temperature_2m.push(row.temperature);arrays.relative_humidity_2m.push(row.humidity??null);arrays.dew_point_2m.push(row.dewPoint??null);arrays.apparent_temperature.push(metNorwayApparentTemperature(row.temperature,row.humidity,row.windMs)??row.temperature);arrays.precipitation_probability.push(row.probability??null);arrays.precipitation.push(row.precipitation??0);arrays.rain.push(0);arrays.showers.push(0);arrays.snowfall.push(0);arrays.weather_code.push(row.code);arrays.cloud_cover.push(row.cloud??0);arrays.cloud_cover_low.push(row.low??null);arrays.cloud_cover_mid.push(row.mid??null);arrays.cloud_cover_high.push(row.high??null);arrays.pressure_msl.push(number(row.instant.air_pressure_at_sea_level)??null);arrays.wind_speed_10m.push(Math.max(0,(row.windMs??0)*knots));arrays.wind_direction_10m.push(number(row.instant.wind_from_direction)??0);arrays.wind_gusts_10m.push(Math.max(0,(row.gustMs??row.windMs??0)*knots));arrays.uv_index.push(null);arrays.visibility.push(null);arrays.cape.push(null);arrays.lifted_index.push(null);arrays.convective_inhibition.push(null);arrays.total_column_integrated_water_vapour.push(null);arrays.is_day.push(row.isDay);arrays.sunshine_duration.push(null)}const groups=new Map();for(const row of normalised){const group=groups.get(row.date)||[];group.push(row);groups.set(row.date,group)}const daily={time:[],weather_code:[],temperature_2m_max:[],temperature_2m_min:[],sunrise:[],sunset:[],precipitation_sum:[],rain_sum:[],showers_sum:[],snowfall_sum:[],precipitation_hours:[],precipitation_probability_max:[],wind_speed_10m_max:[],wind_gusts_10m_max:[],wind_direction_10m_dominant:[],uv_index_max:[],sunshine_duration:[]};for(const[date,rows]of [...groups.entries()].sort(([a],[b])=>a.localeCompare(b)).slice(0,10)){const temps=rows.map(row=>row.temperature).filter(Number.isFinite),wind=rows.map(row=>Math.max(0,(row.windMs??0)*knots)),gust=rows.map(row=>Math.max(0,(row.gustMs??row.windMs??0)*knots)),probs=rows.map(row=>row.probability).filter(Number.isFinite),precipRows=rows.filter(row=>row.periodHours===1||row.periodHours===6&&rows.every(other=>other.periodHours!==1||Math.abs(other.epoch-row.epoch)>5.5*3600000)),precip=precipRows.reduce((sum,row)=>sum+Math.max(0,row.precipitation??0),0),representative=[...rows].sort((a,b)=>(b.probability??0)-(a.probability??0)||(b.precipitation??0)-(a.precipitation??0)||Math.abs(a.epoch-(Date.parse(`${date}T12:00:00Z`)))-Math.abs(b.epoch-(Date.parse(`${date}T12:00:00Z`))))[0]||rows[0];if(!temps.length)continue;daily.time.push(date);daily.weather_code.push(representative?.code??3);daily.temperature_2m_max.push(Math.max(...temps));daily.temperature_2m_min.push(Math.min(...temps));daily.sunrise.push(null);daily.sunset.push(null);daily.precipitation_sum.push(Number(precip.toFixed(2)));daily.rain_sum.push(0);daily.showers_sum.push(0);daily.snowfall_sum.push(0);daily.precipitation_hours.push(rows.filter(row=>row.periodHours===1&&(row.precipitation??0)>=.1).length);daily.precipitation_probability_max.push(probs.length?Math.max(...probs):null);daily.wind_speed_10m_max.push(wind.length?Math.max(...wind):0);daily.wind_gusts_10m_max.push(gust.length?Math.max(...gust):0);daily.wind_direction_10m_dominant.push(circularDirectionMean(rows.map(row=>number(row.instant.wind_from_direction))));daily.uv_index_max.push(null);daily.sunshine_duration.push(null)}if(daily.time.length<2)return null;const probabilityAvailable=normalised.some(row=>Number.isFinite(row.probability)),elevationValue=Number.isFinite(number(elevation))?Number(elevation):Number(raw?.geometry?.coordinates?.[2])||0,currentInstant=closest.instant,current={time:closest.time,interval:3600,temperature_2m:closest.temperature,relative_humidity_2m:closest.humidity??0,dew_point_2m:closest.dewPoint??closest.temperature,apparent_temperature:metNorwayApparentTemperature(closest.temperature,closest.humidity,closest.windMs)??closest.temperature,is_day:closest.isDay,precipitation:closest.precipitation??0,rain:0,showers:0,snowfall:0,weather_code:closest.code,cloud_cover:closest.cloud??0,cloud_cover_low:closest.low??0,cloud_cover_mid:closest.mid??0,cloud_cover_high:closest.high??0,pressure_msl:number(currentInstant.air_pressure_at_sea_level)??0,wind_speed_10m:Math.max(0,(closest.windMs??0)*knots),wind_direction_10m:number(currentInstant.wind_from_direction)??0,wind_gusts_10m:Math.max(0,(closest.gustMs??closest.windMs??0)*knots)};return{latitude:lat,longitude:lon,elevation:elevationValue,timezone:timeZone,timezone_abbreviation:'',utc_offset_seconds:coreFallbackUtcOffsetSeconds(now,timeZone),current,hourly:arrays,daily,_mid_core_proxy:{provider:'MET Norway Locationforecast',fallback:true,sourceUpdatedAt:String(raw?.properties?.meta?.updated_at||''),horizonDays:daily.time.length,precipitationProbabilityAvailable:probabilityAvailable}}}
-async function metNorwayCoreForecast(lat,lon,timeZone,elevation){const url=new URL(MET_NORWAY_LOCATIONFORECAST);url.searchParams.set('lat',lat.toFixed(4));url.searchParams.set('lon',lon.toFixed(4));if(Number.isFinite(number(elevation)))url.searchParams.set('altitude',String(Math.round(number(elevation))));const response=await fetchWithDeadline(url.toString(),{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION} https://midwx.app/`},cf:{cacheTtl:600,cacheEverything:true}},18000),text=await response.text();let payload;try{payload=JSON.parse(text)}catch{}if(!response.ok)throw new Error(`MET Norway Locationforecast HTTP ${response.status}`);const mapped=metNorwayFallbackPayload(payload,lat,lon,timeZone,elevation);if(!mapped)throw new Error('MET Norway Locationforecast lieferte keinen belastbaren Kernforecast.');return mapped}
 async function openMeteoCoreForecast(url){
  const rawLat=number(url.searchParams.get('lat')),rawLon=number(url.searchParams.get('lon')),refresh=url.searchParams.get('refresh')==='1';
  if(!Number.isFinite(rawLat)||!Number.isFinite(rawLon)||Math.abs(rawLat)>90||Math.abs(rawLon)>180)return json({error:'gültige lat/lon erforderlich',version:WORKER_VERSION},400,{'cache-control':'no-store'});
@@ -459,11 +453,11 @@ const FORECAST_FUSION_MODELS=[
  {id:'ukmo_ukv',apiIds:['ukmo_uk_deterministic_2km','ukmo_seamless'],label:'UKMO UKV / Seamless',family:'ukmo-ukv',independenceGroup:'ukmo',provider:'UK Met Office',tier:1,maxDays:2,rapidUpdate:true,updateHours:1,resolutionKm:2,latencyHours:4,countries:['GB','IE'],bbox:[-12,48,4,62]},
  {id:'metno_nordic',apiIds:['metno_nordic','metno_nordic_pp'],label:'MET Nordic',family:'metno-nordic',independenceGroup:'metno',provider:'MET Norway',tier:1,maxDays:3,rapidUpdate:true,updateHours:1,resolutionKm:1,countries:['NO','SE','DK','FI'],bbox:[0,53,32,72]},
  {id:'hrrr',apiIds:['ncep_hrrr_conus'],label:'NOAA HRRR',family:'noaa-hrrr',independenceGroup:'noaa-nwp',provider:'NOAA/NCEP',tier:1,maxDays:2,rapidUpdate:true,updateHours:1,resolutionKm:3,countries:['US','CA'],bbox:[-130,20,-60,55]},
- {id:'nam',apiIds:['ncep_nam_conus'],label:'NOAA NAM',family:'noaa-nam',independenceGroup:'noaa-nwp',provider:'NOAA/NCEP',tier:2,maxDays:3.5,updateHours:6,resolutionKm:12,countries:['US','CA'],bbox:[-130,20,-60,55],consensusOnly:true},
+ {id:'nam',apiIds:['ncep_nam_conus'],label:'NOAA NAM',family:'noaa-nam',independenceGroup:'noaa-nwp',provider:'NOAA/NCEP',tier:2,maxDays:3.5,updateHours:6,resolutionKm:12,countries:['US','CA'],bbox:[-130,20,-60,55],consensusOnly:true,retired:true,retiredReason:'NOAA NAM seit 03.11.2026 eingestellt.'},
  // NBM ist ein postprozessiertes Multi-Model-Produkt und deshalb keine zusätzliche
  // unabhängige Stimme im Konsens. Es bleibt als lokaler Diagnose-/Reparaturpfad verfügbar.
  {id:'nbm',apiIds:['ncep_nbm_conus'],label:'NOAA NBM',family:'noaa-nbm',independenceGroup:'noaa-postprocessing',provider:'NOAA/NCEP',tier:1,maxDays:11,rapidUpdate:true,updateHours:1,resolutionKm:2.5,countries:['US','CA'],bbox:[-130,20,-60,55],consensusRole:'postprocessing'},
- {id:'dmi_harmonie',apiIds:['dmi_harmonie_arome_europe'],label:'DMI HARMONIE Europe',family:'dmi-harmonie',independenceGroup:'uwc-west-harmonie',provider:'DMI',tier:2,maxDays:2.5,updateHours:3,resolutionKm:2,bbox:[-15,35,32,72]},
+ {id:'dmi_harmonie',apiIds:['dmi_harmonie_arome_europe'],label:'DMI HARMONIE Europe',family:'dmi-harmonie',independenceGroup:'uwc-west-harmonie',provider:'DMI',tier:2,maxDays:2.5,updateHours:3,resolutionKm:2,bbox:[-44,37,41,70]},
  {id:'chmi_aladin_cz',apiIds:['chmi_aladin_cz_1km'],label:'CHMI ALADIN CZ',family:'chmi-aladin-cz',independenceGroup:'chmi-aladin',provider:'CHMI',tier:1,maxDays:3,updateHours:6,resolutionKm:1,countries:['CZ'],bbox:[11,47,20,52],optionalCapability:true},
  {id:'chmi_aladin_ce',apiIds:['chmi_aladin_central_europe_2km','chmi_aladin_seamless'],label:'CHMI ALADIN Mitteleuropa',family:'chmi-aladin-ce',independenceGroup:'chmi-aladin',provider:'CHMI',tier:2,maxDays:3,updateHours:6,resolutionKm:2.3,bbox:[-12,35,35,62],optionalCapability:true},
  {id:'italiameteo_icon2i',apiIds:['italia_meteo_arpae_icon_2i'],label:'ItaliaMeteo ICON-2I',family:'italiameteo-icon2i',independenceGroup:'italiameteo-icon2i',provider:'ItaliaMeteo',tier:1,maxDays:3,updateHours:12,resolutionKm:2,countries:['IT'],bbox:[5,35,20,49]},
@@ -490,6 +484,10 @@ async function fetchDwdMosmixRunIndex(url,product,refresh=false){try{const respo
 async function fetchDwdMosmixRunMeta(refresh=false){const[short,long]=await Promise.all([fetchDwdMosmixRunIndex(DWD_MOSMIX_S_INDEX,'S',refresh),fetchDwdMosmixRunIndex(DWD_MOSMIX_L_INDEX,'L',refresh)]);return{short,long}}
 function mosmixRunFreshness(initialisationTime,updateHours=1){const init=Date.parse(String(initialisationTime||''));if(!Number.isFinite(init))return undefined;const ageHours=Math.max(0,(Date.now()-init)/3600000),cadence=Math.max(1,Number(updateHours)||1),freshLimit=cadence<=1?2.5:cadence*1.42,staleLimit=cadence<=1?4.5:cadence*2.34;return Number(clamp(ageHours<=freshLimit?1:ageHours<=staleLimit?.72:.4,.4,1).toFixed(2))}
 function mosmixSourceQuality(source,lat,lon,elevation){const slat=number(source?.lat??source?.latitude),slon=number(source?.lon??source?.longitude),reportedDistance=number(source?.distance),distanceKm=Number.isFinite(reportedDistance)?reportedDistance/1000:Number.isFinite(slat)&&Number.isFinite(slon)?distance(lat,lon,slat,slon)/1000:999,stationElevation=number(source?.height??source?.elevation),elevationDifferenceM=Number.isFinite(elevation)&&Number.isFinite(stationElevation)?Math.abs(elevation-stationElevation):undefined,distanceScore=clamp(1-distanceKm/60,0,1),elevationScore=Number.isFinite(elevationDifferenceM)?clamp(1-elevationDifferenceM/500,0,1):.72,quality=clamp(distanceScore*.68+elevationScore*.32,0,1);return{distanceKm,stationElevation,elevationDifferenceM,quality,usable:distanceKm<=55&&(!Number.isFinite(elevationDifferenceM)||elevationDifferenceM<=450)&&quality>=.42}}
+// Wind parameters are independent: only finite nonnegative provider numbers are observations.
+function mosmixWindValue(value){return typeof value==='number'&&Number.isFinite(value)&&value>=0?value:undefined}
+function mosmixCompleteDay(date,epochs){const first=epochs[0],last=epochs.at(-1),step=3600000;return Number.isFinite(first)&&Number.isFinite(last)&&first%step===0&&mosmixDateKey(first-step)!==date&&mosmixDateKey(last+step)!==date&&epochs.every((epoch,index)=>index===0||epoch===epochs[index-1]+step)}
+function mosmixDailyWindCorrection(baseWind,baseGust,day,strength){const wind=Math.max(0,safeFusionValue(baseWind,day?.wind,strength*.62,6)),gustRaw=safeFusionValue(baseGust,day?.gust,strength*.62,9),gust=Number.isFinite(wind)&&Number.isFinite(gustRaw)?Math.max(wind,gustRaw):gustRaw;return{wind,gust}}
 async function fetchMosmixForecast(lat,lon,elevation,country,refresh=false){
  const considered=directCountryCode(country)==='DE'||inGermanyBounds(lat,lon);if(!considered)return{considered:false,successful:false,reason:'MOSMIX-Punktkorrektur derzeit nur innerhalb Deutschlands aktiviert.',days:[],hours:[]};
  const runMetaPromise=fetchDwdMosmixRunMeta(refresh),query=new URLSearchParams({lat:String(lat),lon:String(lon),date:berlinDateOffset(0),last_date:berlinDateOffset(9),max_dist:'55000'});
@@ -506,14 +504,25 @@ async function fetchMosmixForecast(lat,lon,elevation,country,refresh=false){
   // aber als lokaler DWD-Konsens / Plausibilitätsanker gegen einen nassen
   // deterministischen ICON-D2-RUC-Ausreißer wirken. Wettercode, Bewölkung und
   // Sonnenschein bleiben weiterhin vollständig im kohärenten Wettermodellbündel.
-  const hours=selected.rows.sort((a,b)=>a.epoch-b.epoch).map(row=>{const windKmh=Math.max(0,number(row?.wind_speed)??0),gustKmh=Math.max(windKmh,number(row?.wind_gust_speed)??windKmh),precipitation=number(row?.precipitation),precipitationProbability=number(row?.precipitation_probability);return{time:new Date(row.epoch).toISOString(),epoch:row.epoch,temperature:number(row?.temperature),dewPoint:number(row?.dew_point),humidity:number(row?.relative_humidity),pressure:number(row?.pressure_msl),wind:windKmh/1.852,gust:gustKmh/1.852,direction:((number(row?.wind_direction)??0)%360+360)%360,precipitation:Number.isFinite(precipitation)?Math.max(0,precipitation):undefined,precipitationProbability:Number.isFinite(precipitationProbability)?clamp(precipitationProbability,0,100):undefined}}).filter(row=>Number.isFinite(row.temperature));
-  const buckets=new Map();for(const hour of hours){const key=mosmixDateKey(hour.epoch),bucket=buckets.get(key)||{date:key,temperatures:[],winds:[],gusts:[],precipitation:[]};bucket.temperatures.push(hour.temperature);if(Number.isFinite(hour.wind))bucket.winds.push(hour.wind);if(Number.isFinite(hour.gust))bucket.gusts.push(hour.gust);if(Number.isFinite(hour.precipitation))bucket.precipitation.push(hour.precipitation);buckets.set(key,bucket)}
-  const days=[...buckets.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(0,10).map(bucket=>({date:bucket.date,max:Math.max(...bucket.temperatures),min:Math.min(...bucket.temperatures),wind:bucket.winds.length?Math.max(...bucket.winds):0,gust:bucket.gusts.length?Math.max(...bucket.gusts):0,precipitation:bucket.precipitation.length?bucket.precipitation.reduce((sum,value)=>sum+Math.max(0,value),0):undefined})).filter(day=>[day.max,day.min].every(Number.isFinite));
+  const hours=selected.rows.sort((a,b)=>a.epoch-b.epoch).map(row=>{const windKmh=mosmixWindValue(row?.wind_speed),gustKmh=mosmixWindValue(row?.wind_gust_speed),direction=mosmixWindValue(row?.wind_direction),precipitation=number(row?.precipitation),precipitationProbability=number(row?.precipitation_probability);return{time:new Date(row.epoch).toISOString(),epoch:row.epoch,temperature:number(row?.temperature),dewPoint:number(row?.dew_point),humidity:number(row?.relative_humidity),pressure:number(row?.pressure_msl),wind:windKmh===undefined?undefined:windKmh/1.852,gust:gustKmh===undefined?undefined:gustKmh/1.852,direction:direction!==undefined&&direction<=360?direction%360:undefined,precipitation:Number.isFinite(precipitation)?Math.max(0,precipitation):undefined,precipitationProbability:Number.isFinite(precipitationProbability)?clamp(precipitationProbability,0,100):undefined}}).filter(row=>Number.isFinite(row.temperature));
+  const buckets=new Map();for(const hour of hours){const key=mosmixDateKey(hour.epoch),bucket=buckets.get(key)||{date:key,epochs:[],temperatures:[],winds:[],gusts:[],precipitation:[]};bucket.epochs.push(hour.epoch);bucket.temperatures.push(hour.temperature);if(Number.isFinite(hour.wind))bucket.winds.push(hour.wind);if(Number.isFinite(hour.gust))bucket.gusts.push(hour.gust);if(Number.isFinite(hour.precipitation))bucket.precipitation.push(hour.precipitation);buckets.set(key,bucket)}
+  const days=[...buckets.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(0,10).map(bucket=>{const complete=mosmixCompleteDay(bucket.date,bucket.epochs);return{date:bucket.date,max:Math.max(...bucket.temperatures),min:Math.min(...bucket.temperatures),wind:complete&&bucket.winds.length===bucket.epochs.length?Math.max(...bucket.winds):undefined,gust:complete&&bucket.gusts.length===bucket.epochs.length?Math.max(...bucket.gusts):undefined,precipitation:bucket.precipitation.length?bucket.precipitation.reduce((sum,value)=>sum+Math.max(0,value),0):undefined}}).filter(day=>[day.max,day.min].every(Number.isFinite));
   const source=selected.source,stationId=String(source?.wmo_station_id||source?.dwd_station_id||source?.id||''),stationName=String(source?.station_name||source?.name||stationId||'MOSMIX-Punkt'),runMeta=await runMetaPromise,shortRun=runMeta?.short,longRun=runMeta?.long;
   return{considered:true,successful:days.length>=2&&hours.length>=18,label:'DWD MOSMIX',family:'mosmix-postprocessing',provider:'DWD Open Data via Bright Sky',reason:days.length>=2?undefined:'MOSMIX-Lieferung unvollständig.',days,hours,quality:Number(selected.site.quality.toFixed(3)),stationId,stationName,distanceKm:Number(selected.site.distanceKm.toFixed(1)),stationElevation:selected.site.stationElevation,elevationDifferenceM:Number.isFinite(selected.site.elevationDifferenceM)?Math.round(selected.site.elevationDifferenceM):undefined,initialisationTime:shortRun?.initialisationTime,availabilityTime:shortRun?.availabilityTime,updateHours:1,runMetaSource:shortRun?.metadataSource,runFreshness:mosmixRunFreshness(shortRun?.initialisationTime,1),shortInitialisationTime:shortRun?.initialisationTime,shortAvailabilityTime:shortRun?.availabilityTime,shortRunMetaSource:shortRun?.metadataSource,longInitialisationTime:longRun?.initialisationTime,longAvailabilityTime:longRun?.availabilityTime,longUpdateHours:6,longRunMetaSource:longRun?.metadataSource,coverageUntil:hours.at(-1)?.time};
  }catch(error){return{considered:true,successful:false,reason:'Wetterquelle vorübergehend nicht verfügbar.',days:[],hours:[]}}
 }
-function fusionModelApplies(model,lat,lon,country){if(model.retired||model.id==='geosphere_arome')return false;if(model.anchor)return true;if(model.bbox){const[minLon,minLat,maxLon,maxLat]=model.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}if(model.countries?.length)return model.countries.includes(country);return true}
+// DMI DINI, Open-Meteo DmiDomain.swift cb8253f6. Lambert tangent at 55.5°N,
+// central meridian 8°W, sphere 6371229 m. SW centre 39.671°N, 25.421997°W.
+// Offsets in metres from the cone apex. Only cells with a centre on the grid.
+function inDiniGrid(lat=NaN,lon=NaN){
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<37||lat>70||lon< -44||lon>41)return false;
+ const rad=Math.PI/180,n=Math.sin(55.5*rad),theta=n*(lon+8)*rad;
+ const radius=6371229*1.801897704650192/Math.tan(Math.PI/4+lat*rad/2)**n;
+ const x=Math.round((radius*Math.sin(theta)+1527524.6244234494)/2000);
+ const y=Math.round((5967505.417419675-radius*Math.cos(theta))/2000);
+ return x>=0&&x<1906&&y>=0&&y<1606;
+}
+function fusionModelApplies(model,lat,lon,country){if(model.retired||model.id==='geosphere_arome')return false;if(model.anchor)return true;if(model.bbox){if(model.id==='dmi_harmonie')return inDiniGrid(lat,lon);const[minLon,minLat,maxLon,maxLat]=model.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}if(model.countries?.length)return model.countries.includes(country);return true}
 function forecastFusionSelection(lat,lon,country){
  const applicable=FORECAST_FUSION_MODELS.filter(model=>fusionModelApplies(model,lat,lon,country)),chosen=[];
  const add=model=>{if(!model||chosen.some(item=>item.id===model.id))return;chosen.push(model)};
@@ -555,7 +564,7 @@ function fusionHourlyProbability(value){return typeof value==='number'&&Number.i
 function fusionDailyPrecipitation(rawValue,probabilityValue,codeValue,rainValue,showersValue,snowfallValue,leadHours){
  const amount=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0?value:NaN,rain=amount(rainValue),showers=amount(showersValue),snowfall=amount(snowfallValue),precipitation=amount(rawValue),probability=typeof probabilityValue==='number'&&Number.isFinite(probabilityValue)&&probabilityValue>=0&&probabilityValue<=100?probabilityValue:NaN,code=number(codeValue);
  // A missing mm water-equivalent total must not be fabricated from components (snowfall is cm).
- if(Number.isFinite(precipitation)&&Number.isFinite(probability)){const signal=reconcileForecastPrecipitation(precipitation,probability,codeValue,undefined,{rain:Number.isFinite(rain)?rain:0,showers:Number.isFinite(showers)?showers:0,snowfall:Number.isFinite(snowfall)?snowfall:0,leadHours});return{precipitation:signal.precipitation,rain:Number.isFinite(rain)?signal.rain:NaN,showers:Number.isFinite(showers)?signal.showers:NaN,snowfall:Number.isFinite(snowfall)?signal.snowfall:NaN,probability:signal.probability,code:signal.code}}
+ if(Number.isFinite(precipitation)&&Number.isFinite(probability)){const signal=reconcileForecastPrecipitation(precipitation,probability,codeValue,undefined,{rain,showers,snowfall,leadHours});return{precipitation:signal.precipitation,rain:Number.isFinite(rain)?signal.rain:NaN,showers:Number.isFinite(showers)?signal.showers:NaN,snowfall:Number.isFinite(snowfall)?signal.snowfall:NaN,probability:signal.probability,code:signal.code}}
  return{precipitation,rain,showers,snowfall,probability:Number.isFinite(probability)?clamp(probability,0,100):NaN,code:Number.isFinite(code)?Math.round(code):NaN}
 }
 function rememberUnsupportedForecastModel(apiId,message){if(/invalid|unknown|not found|does not exist|model.*not.*available|cannot.*model/i.test(String(message||'')))forecastModelCapabilityCache.set(apiId,Date.now()+6*3600000)}
@@ -1271,30 +1280,24 @@ function rucRapidMinute15Rows(successful){
  }).filter(Boolean)
 }
 function applyRucSpecialistHourly(weatherHours,successful){const ruc=successful.find(result=>result.id==='icon_d2_ruc'&&result.successful),specialist=ruc?.rapid?.specialistHourly||{},times=Array.isArray(specialist.time)?specialist.time:[];if(!times.length)return weatherHours;return weatherHours.map(hour=>{let best=-1,distanceMs=Infinity;for(let index=0;index<times.length;index++){const epoch=Date.parse(`${times[index]}Z`),delta=Math.abs(epoch-hour.epoch);if(delta<distanceMs){best=index;distanceMs=delta}}if(best<0||distanceMs>35*60000)return hour;const pick=name=>number(specialist?.[name]?.[best]),midCloud=pick('cloud_cover_mid'),highCloud=pick('cloud_cover_high'),visibility=pick('visibility'),ceiling=pick('ceiling'),freezingLevel=pick('freezing_level_height'),snowline=pick('snowline_height'),surfaceTemperature=pick('surface_temperature'),snowDepth=pick('snow_depth');return{...hour,midCloud:Number.isFinite(midCloud)?clamp(midCloud,0,100):hour.midCloud,highCloud:Number.isFinite(highCloud)?clamp(highCloud,0,100):hour.highCloud,visibility:Number.isFinite(visibility)?Math.max(0,visibility):hour.visibility,rucCeilingM:Number.isFinite(ceiling)?Math.max(0,ceiling):undefined,rucFreezingLevelM:Number.isFinite(freezingLevel)?Math.max(0,freezingLevel):undefined,rucSnowlineM:Number.isFinite(snowline)?Math.max(0,snowline):undefined,rucSurfaceTemperatureC:Number.isFinite(surfaceTemperature)?surfaceTemperature:undefined,rucSnowDepthM:Number.isFinite(snowDepth)?Math.max(0,snowDepth):undefined}})}
-function applyRucRapidUpdateWeatherHours(weatherHours,successful,mosmix,rucEps){const ruc=successful.find(result=>result.id==='icon_d2_ruc'&&result.successful&&result.hours?.length);if(!ruc)return weatherHours;const now=Date.now(),window=rucSourceWindow(ruc);if(!rucWindowFresh(window,now))return weatherHours;const mosmixQuality=clamp(number(mosmix?.quality)??0,0,1),epsWindow=rucEps?.successful?rucSourceWindow(rucEps):null,epsReady=rucWindowFresh(epsWindow,now);return weatherHours.map(hour=>{const leadHours=(hour.epoch-window.initialisationEpoch)/3600000;if(hour.epoch<now-.5*3600000||leadHours<0||leadHours>27||hour.epoch>window.maxEpoch)return hour;const rapid=forecastHourAt(ruc,hour.epoch),weight=rapid?rucRapidWeight(leadHours,rapid):0;if(!rapid||weight<=0)return hour;const mosmixHour=mosmix?.successful?forecastHourAt(mosmix,hour.epoch):undefined,rucEpsHour=epsReady&&hour.epoch>=epsWindow.initialisationEpoch&&hour.epoch<=epsWindow.maxEpoch?forecastHourAt(rucEps,hour.epoch):undefined,precipConsensus=rucPrecipitationConsensus(leadHours,hour,rapid,mosmixHour,rucEpsHour,mosmixQuality),precipitation=precipConsensus.amount,probability=clamp(number(hour.probability)??0,0,100),cloud=clamp(blendRapidValue(hour.cloud,rapid.cloud,weight,45),0,100),lowCloud=clamp(blendRapidValue(hour.lowCloud,rapid.lowCloud,weight,45),0,100),humidity=clamp(blendRapidValue(hour.humidity,rapid.humidity,weight,25),0,100),cape=Math.max(0,blendRapidValue(hour.cape,rapid.cape,weight,1200)),convectiveInhibition=Math.max(0,blendRapidValue(hour.convectiveInhibition,rapid.convectiveInhibition,weight,180)),temperature=blendRapidValue(hour.temperature,rapid.temperature,weight*.7,3),dewPoint=blendRapidValue(hour.dewPoint,rapid.dewPoint,weight*.65,4),pressure=blendRapidValue(hour.pressure,rapid.pressure,weight*.45,6),wind=Math.max(0,blendRapidValue(hour.wind,rapid.wind,weight*.65,8)),gust=Math.max(0,blendRapidValue(hour.gust,rapid.gust,weight*.65,12)),direction=Number.isFinite(number(rapid.direction))?rapid.direction:hour.direction,baseRain=Math.max(0,number(hour.rain)??0),baseShowers=Math.max(0,number(hour.showers)??0),baseSnowfall=Math.max(0,number(hour.snowfall)??0),componentTotal=baseRain+baseShowers+baseSnowfall,componentScale=componentTotal>.001?precipitation/componentTotal:0,rain=componentTotal>.001?baseRain*componentScale:precipitation>.001&&![80,81,82,83,84,85,86,95,96,97,99].includes(Math.round(number(hour.code)??0))&&temperature>1?precipitation:0,showers=componentTotal>.001?baseShowers*componentScale:precipitation>.001&&[80,81,82,83,84,95,96,97,99].includes(Math.round(number(hour.code)??0))?precipitation:0,snowfall=componentTotal>.001?baseSnowfall*componentScale:precipitation>.001&&(temperature<=1||[71,73,75,77,85,86].includes(Math.round(number(hour.code)??0)))?precipitation:0,signal=reconcileForecastPrecipitation(precipitation,probability,hour.code,cloud,{rain,showers,snowfall,lowCloud,humidity,cape,liftedIndex:hour.liftedIndex,convectiveInhibition,sunshineDuration:hour.sunshineDuration,isDay:hour.isDay,leadHours}),code=rapidForecastWeatherCode(signal.code,rapid.code);return{...hour,temperature,dewPoint,pressure,wind,gust,direction,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,probability:signal.probability,code,cloud,lowCloud,humidity,cape,convectiveInhibition,sourceId:'icon_d2_ruc',sourceLabel:'MID-Kurzfristfusion · DWD ICON-D2-RUC + Niederschlagskonsens',sourceFamily:'dwd-icon-ruc',sourceRole:'rapid-update',rucApplied:true,rucWeight:Number(weight.toFixed(3)),rucPrecipitationWeight:Number(precipConsensus.rapidWeight.toFixed(3)),rucPrecipitationSupport:Number(precipConsensus.support.toFixed(3)),rucPrecipitationOvershootRatio:Number(precipConsensus.overshootRatio.toFixed(3)),rucEpsUpperTailPenalty:Number(precipConsensus.epsUpperTailPenalty.toFixed(3)),localPrecipitationReferenceMm:Number(precipConsensus.localReference.toFixed(3)),basePrecipitationMm:Number(precipConsensus.anchorAmount.toFixed(3)),rucRawPrecipitationMm:Number(precipConsensus.rapidAmount.toFixed(3)),mosmixPrecipitationMm:Number.isFinite(precipConsensus.mosmixAmount)?Number(precipConsensus.mosmixAmount.toFixed(3)):undefined,mosmixPrecipitationWeight:Number(precipConsensus.mosmixWeight.toFixed(3)),rucEpsProbability:Number.isFinite(precipConsensus.epsProbability)?Number(precipConsensus.epsProbability.toFixed(1)):undefined,rucEpsSignificantProbability:Number.isFinite(precipConsensus.epsSignificantProbability)?Number(precipConsensus.epsSignificantProbability.toFixed(1)):undefined,rucEpsQ75Mm:Number.isFinite(precipConsensus.epsQ75Mm)?Number(precipConsensus.epsQ75Mm.toFixed(2)):undefined}})}
-function applyRucEpsProbabilityHours(weatherHours,rucEps){if(!rucEps?.successful||!rucEps.hours?.length)return weatherHours;const now=Date.now(),window=rucSourceWindow(rucEps);if(!rucWindowFresh(window,now))return weatherHours;return weatherHours.map(hour=>{const lead=(hour.epoch-window.initialisationEpoch)/3600000;if(hour.epoch<now-.5*3600000||lead<0||lead>27||hour.epoch>window.maxEpoch)return hour;let best,distanceMs=Infinity;for(const row of rucEps.hours){const delta=Math.abs(row.epoch-hour.epoch);if(delta<distanceMs){best=row;distanceMs=delta}}if(!best||distanceMs>35*60000)return hour;const weight=lead<=3?.68:lead<=6?.58:lead<=10?.46:lead<=14?.34:rucLeadTransition(lead,14,27,.34,0);if(weight<=0)return hour;const probability=clamp(blendRapidValue(hour.probability,best.probability,weight,35),0,100),signal=reconcileForecastPrecipitation(hour.precipitation,probability,hour.code,hour.cloud,{rain:hour.rain,showers:hour.showers,snowfall:hour.snowfall,lowCloud:hour.lowCloud,humidity:hour.humidity,cape:hour.cape,liftedIndex:hour.liftedIndex,convectiveInhibition:hour.convectiveInhibition,sunshineDuration:hour.sunshineDuration,isDay:hour.isDay,leadHours:lead});return{...hour,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,probability:signal.probability,code:signal.code,sourceLabel:hour.rucApplied?'MID-Kurzfristfusion · DWD ICON-D2-RUC/RUC-EPS + Niederschlagskonsens':hour.sourceLabel,rucEpsApplied:true,rucEpsWeight:Number(weight.toFixed(3)),rucEpsMemberCount:best.memberCount||rucEps.memberCount||0,rucEpsSignificantProbability:Number.isFinite(number(best.significantProbability))?Number(number(best.significantProbability).toFixed(1)):undefined,rucEpsQ75Mm:Number.isFinite(number(best.q75Mm))?Number(number(best.q75Mm).toFixed(2)):undefined}})}
+function applyRucRapidUpdateWeatherHours(weatherHours,successful,mosmix,rucEps){const ruc=successful.find(result=>result.id==='icon_d2_ruc'&&result.successful&&result.hours?.length);if(!ruc)return weatherHours;const now=Date.now(),window=rucSourceWindow(ruc);if(!rucWindowFresh(window,now))return weatherHours;const mosmixQuality=clamp(number(mosmix?.quality)??0,0,1),epsWindow=rucEps?.successful?rucSourceWindow(rucEps):null,epsReady=rucWindowFresh(epsWindow,now);return weatherHours.map(hour=>{const leadHours=(hour.epoch-window.initialisationEpoch)/3600000;if(hour.epoch<now-.5*3600000||leadHours<0||leadHours>27||hour.epoch>window.maxEpoch)return hour;const rapid=forecastHourAt(ruc,hour.epoch),weight=rapid?rucRapidWeight(leadHours,rapid):0;if(!rapid||weight<=0)return hour;const mosmixHour=mosmix?.successful?forecastHourAt(mosmix,hour.epoch):undefined,rucEpsHour=epsReady&&hour.epoch>=epsWindow.initialisationEpoch&&hour.epoch<=epsWindow.maxEpoch?forecastHourAt(rucEps,hour.epoch):undefined,precipConsensus=rucPrecipitationConsensus(leadHours,hour,rapid,mosmixHour,rucEpsHour,mosmixQuality),precipitation=precipConsensus.amount,probability=clamp(number(hour.probability)??0,0,100),cloud=clamp(blendRapidValue(hour.cloud,rapid.cloud,weight,45),0,100),lowCloud=clamp(blendRapidValue(hour.lowCloud,rapid.lowCloud,weight,45),0,100),humidity=clamp(blendRapidValue(hour.humidity,rapid.humidity,weight,25),0,100),cape=Math.max(0,blendRapidValue(hour.cape,rapid.cape,weight,1200)),convectiveInhibition=Math.max(0,blendRapidValue(hour.convectiveInhibition,rapid.convectiveInhibition,weight,180)),temperature=blendRapidValue(hour.temperature,rapid.temperature,weight*.7,3),dewPoint=blendRapidValue(hour.dewPoint,rapid.dewPoint,weight*.65,4),pressure=blendRapidValue(hour.pressure,rapid.pressure,weight*.45,6),wind=Math.max(0,blendRapidValue(hour.wind,rapid.wind,weight*.65,8)),gust=Math.max(0,blendRapidValue(hour.gust,rapid.gust,weight*.65,12)),direction=Number.isFinite(number(rapid.direction))?rapid.direction:hour.direction,baseRain=Math.max(0,number(hour.rain)??0),baseShowers=Math.max(0,number(hour.showers)??0),baseSnowfall=Math.max(0,number(hour.snowfall)??0),componentTotal=componentWaterEquivalent(baseRain,baseShowers,baseSnowfall),componentScale=componentTotal>.001?precipitation/componentTotal:0,rain=componentTotal>.001?baseRain*componentScale:precipitation>.001&&![80,81,82,83,84,85,86,95,96,97,99].includes(Math.round(number(hour.code)??0))&&temperature>1?precipitation:0,showers=componentTotal>.001?baseShowers*componentScale:precipitation>.001&&[80,81,82,83,84,95,96,97,99].includes(Math.round(number(hour.code)??0))?precipitation:0,snowfall=componentTotal>.001?baseSnowfall*componentScale:precipitation>.001&&(temperature<=1||[71,73,75,77,85,86].includes(Math.round(number(hour.code)??0)))?precipitation*SNOWFALL_CM_PER_MM:0,signal=reconcileForecastPrecipitation(precipitation,probability,hour.code,cloud,{rain,showers,snowfall,lowCloud,humidity,cape,liftedIndex:hour.liftedIndex,convectiveInhibition,sunshineDuration:hour.sunshineDuration,isDay:hour.isDay,leadHours}),code=rapidForecastWeatherCode(signal.code,rapid.code);return{...hour,temperature,dewPoint,pressure,wind,gust,direction,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,probability:signal.probability,code,cloud,lowCloud,humidity,cape,convectiveInhibition,sourceId:'icon_d2_ruc',sourceLabel:'MID-Kurzfristfusion · DWD ICON-D2-RUC + Niederschlagskonsens',sourceFamily:'dwd-icon-ruc',sourceRole:'rapid-update',rucApplied:true,rucWeight:Number(weight.toFixed(3)),rucPrecipitationWeight:Number(precipConsensus.rapidWeight.toFixed(3)),rucPrecipitationSupport:Number(precipConsensus.support.toFixed(3)),rucPrecipitationOvershootRatio:Number(precipConsensus.overshootRatio.toFixed(3)),rucEpsUpperTailPenalty:Number(precipConsensus.epsUpperTailPenalty.toFixed(3)),localPrecipitationReferenceMm:Number(precipConsensus.localReference.toFixed(3)),basePrecipitationMm:Number(precipConsensus.anchorAmount.toFixed(3)),rucRawPrecipitationMm:Number(precipConsensus.rapidAmount.toFixed(3)),mosmixPrecipitationMm:Number.isFinite(precipConsensus.mosmixAmount)?Number(precipConsensus.mosmixAmount.toFixed(3)):undefined,mosmixPrecipitationWeight:Number(precipConsensus.mosmixWeight.toFixed(3)),rucEpsProbability:Number.isFinite(precipConsensus.epsProbability)?Number(precipConsensus.epsProbability.toFixed(1)):undefined,rucEpsSignificantProbability:Number.isFinite(precipConsensus.epsSignificantProbability)?Number(precipConsensus.epsSignificantProbability.toFixed(1)):undefined,rucEpsQ75Mm:Number.isFinite(precipConsensus.epsQ75Mm)?Number(precipConsensus.epsQ75Mm.toFixed(2)):undefined}})}
+function applyRucEpsProbabilityHours(weatherHours,rucEps){if(!rucEps?.successful||!rucEps.hours?.length)return weatherHours;const now=Date.now(),window=rucSourceWindow(rucEps);if(!rucWindowFresh(window,now))return weatherHours;return weatherHours.map(hour=>{const lead=(hour.epoch-window.initialisationEpoch)/3600000;if(hour.epoch<now-.5*3600000||lead<0||lead>27||hour.epoch>window.maxEpoch)return hour;const best=forecastHourAt(rucEps,hour.epoch);if(!best)return hour;const weight=lead<=3?.68:lead<=6?.58:lead<=10?.46:lead<=14?.34:rucLeadTransition(lead,14,27,.34,0);if(weight<=0)return hour;const probability=clamp(blendRapidValue(hour.probability,best.probability,weight,35),0,100),signal=reconcileForecastPrecipitation(hour.precipitation,probability,hour.code,hour.cloud,{rain:hour.rain,showers:hour.showers,snowfall:hour.snowfall,lowCloud:hour.lowCloud,humidity:hour.humidity,cape:hour.cape,liftedIndex:hour.liftedIndex,convectiveInhibition:hour.convectiveInhibition,sunshineDuration:hour.sunshineDuration,isDay:hour.isDay,leadHours:lead});return{...hour,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,probability:signal.probability,code:signal.code,sourceLabel:hour.rucApplied?'MID-Kurzfristfusion · DWD ICON-D2-RUC/RUC-EPS + Niederschlagskonsens':hour.sourceLabel,rucEpsApplied:true,rucEpsWeight:Number(weight.toFixed(3)),rucEpsMemberCount:best.memberCount||rucEps.memberCount||0,rucEpsSignificantProbability:Number.isFinite(number(best.significantProbability))?Number(number(best.significantProbability).toFixed(1)):undefined,rucEpsQ75Mm:Number.isFinite(number(best.q75Mm))?Number(number(best.q75Mm).toFixed(2)):undefined}})}
 
 async function fetchForecastFusionModel(model,lat,lon,elevation,env,refresh=false){
- if(model.retired||model.id==='geosphere_arome'||model.apiIds?.includes('geosphere_arome_austria'))return{...model,successful:false,reason:'GeoSphere AROME seit 04.11.2026 eingestellt.',days:[],hours:[]};
+ if(model.retired||model.id==='geosphere_arome'||model.apiIds?.includes('geosphere_arome_austria'))return{...model,successful:false,reason:model.retiredReason||'GeoSphere AROME seit 04.11.2026 eingestellt.',days:[],hours:[]};
  let lastError='nicht verfügbar';
  if(model.id==='icon_d2_ruc'){try{const adapted=await fetchDwdRucPointAdapter(model,lat,lon,elevation,env);if(adapted?.successful)return adapted;if(adapted?.reason)lastError=adapted.reason}catch(error){lastError='Wetterquelle vorübergehend nicht verfügbar.'}return{...model,successful:false,reason:lastError,days:[],hours:[]}}
  for(const apiId of model.apiIds){
   if(model.optionalCapability&&forecastCapabilityBlocked(apiId)){lastError=`${apiId}: Capability derzeit nicht verfügbar`;continue}
-  const rapidHours=model.rapidUpdate&&Number.isFinite(Number(model.maxHours))?Math.max(1,Math.min(14,Math.floor(Number(model.maxHours)))):null,query=new URLSearchParams({latitude:String(lat),longitude:String(lon),timezone:rapidHours?'GMT':'auto',models:apiId,hourly:FORECAST_FUSION_HOURLY,wind_speed_unit:'kn',temperature_unit:'celsius',precipitation_unit:'mm',cell_selection:'land'});if(rapidHours)query.set('forecast_hours',String(rapidHours));else{query.set('forecast_days',String(Math.min(14,model.maxDays||14)));query.set('daily',FORECAST_FUSION_DAILY)}if(Number.isFinite(elevation))query.set('elevation',String(clamp(elevation,-500,9000)));
+  const rapidHours=model.rapidUpdate&&Number.isFinite(Number(model.maxHours))?Math.max(1,Math.min(14,Math.floor(Number(model.maxHours)))):null,query=new URLSearchParams({latitude:String(lat),longitude:String(lon),timezone:rapidHours?'GMT':'auto',models:apiId,hourly:FORECAST_FUSION_HOURLY,wind_speed_unit:'kn',temperature_unit:'celsius',precipitation_unit:'mm',cell_selection:'land'});if(rapidHours)query.set('forecast_hours',String(rapidHours));else{query.set('forecast_days',String(Math.min(14,Math.ceil(model.maxDays||14))));query.set('daily',FORECAST_FUSION_DAILY)}if(Number.isFinite(elevation))query.set('elevation',String(clamp(elevation,-500,9000)));
   try{
    const response=await fetchWithDeadline(`${OPEN_METEO_FORECAST}?${query}`,{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`,...(refresh?{'Cache-Control':'no-cache'}:{})},cf:refresh?{cacheEverything:false}:{cacheTtl:1200,cacheEverything:true}},15500),body=await response.text();let payload={};try{payload=JSON.parse(body)}catch{}
    if(!response.ok||payload?.error){lastError=String(payload?.reason||payload?.error||`HTTP ${response.status}`);if(model.optionalCapability)rememberUnsupportedForecastModel(apiId,lastError);continue}
-   const daily=payload?.daily??{},dates=Array.isArray(daily.time)?daily.time:[];if(!dates.length){lastError='keine Tagesdaten';continue}
-   const offsetSeconds=number(payload?.utc_offset_seconds)||0,hourly=payload?.hourly??{},hourTimes=Array.isArray(hourly.time)?hourly.time:[],hours=hourTimes.map((time,index)=>{
-    const epoch=rucHourlyEpoch(time,offsetSeconds),rawPrecipitation=fusionHourlyAmount(at(hourly.precipitation,index)),probability=fusionHourlyProbability(at(hourly.precipitation_probability,index));if(!Number.isFinite(epoch)||!Number.isFinite(probability))return null;
-    const cloud=number(at(hourly.cloud_cover,index)),lowCloud=number(at(hourly.cloud_cover_low,index)),humidity=number(at(hourly.relative_humidity_2m,index)),rain=fusionHourlyAmount(at(hourly.rain,index)),showers=fusionHourlyAmount(at(hourly.showers,index)),snowfall=fusionHourlyAmount(at(hourly.snowfall,index)),cape=Math.max(0,number(at(hourly.cape,index))??0),liftedIndex=number(at(hourly.lifted_index,index)),convectiveInhibition=number(at(hourly.convective_inhibition,index)),sunshineDuration=fusionNullableSunshine(at(hourly.sunshine_duration,index),3600),isDay=number(at(hourly.is_day,index))===1,signal=reconcileForecastPrecipitation(rawPrecipitation,probability,at(hourly.weather_code,index),cloud,{rain,showers,snowfall,lowCloud,humidity,cape,liftedIndex,convectiveInhibition,sunshineDuration,isDay,leadHours:(epoch-Date.now())/3600000});
-    return{time:String(time),epoch,precipitation:Number.isFinite(rawPrecipitation)?signal.precipitation:NaN,rain:Number.isFinite(rain)?signal.rain:NaN,showers:Number.isFinite(showers)?signal.showers:NaN,snowfall:Number.isFinite(snowfall)?signal.snowfall:NaN,probability:signal.probability,code:signal.code,cloud:Number.isFinite(cloud)?clamp(cloud,0,100):NaN,lowCloud,humidity,cape,liftedIndex,convectiveInhibition,sunshineDuration,isDay};
-   }).filter(Boolean);
-   const days=dates.map((date,index)=>{
-    const precipitationHours=fusionNonNegative(at(daily.precipitation_hours,index)),leadHours=(index+.5)*24,signal=fusionDailyPrecipitation(at(daily.precipitation_sum,index),at(daily.precipitation_probability_max,index),at(daily.weather_code,index),at(daily.rain_sum,index),at(daily.showers_sum,index),at(daily.snowfall_sum,index),leadHours),direction=number(at(daily.wind_direction_10m_dominant,index));
-    return{date:String(date),code:signal.code,max:nativeWidgetTemperatureValue(at(daily.temperature_2m_max,index))??NaN,min:nativeWidgetTemperatureValue(at(daily.temperature_2m_min,index))??NaN,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,precipitationHours,probability:signal.probability,wind:fusionNonNegative(at(daily.wind_speed_10m_max,index)),gust:fusionNonNegative(at(daily.wind_gusts_10m_max,index)),direction:Number.isFinite(direction)?((direction%360)+360)%360:NaN,sunshineDuration:fusionNullableSunshine(at(daily.sunshine_duration,index))};
-   }).filter(day=>day.date&&[day.max,day.min].some(Number.isFinite));
-   return{...model,apiId,successful:days.length>=1,weatherBundleReady:hours.length>=12,reason:days.length?undefined:'keine verwertbaren Tagesdaten',timezone:String(payload?.timezone||'UTC'),days,hours};
+   if(!payload?.daily?.time?.length){lastError='keine Tagesdaten';continue}
+   // A retry must retain the same meteorological fields as a named batch response.
+   const result=parseForecastFusionModelPayload(payload,model,apiId,false);
+   const hours=result.hours;
+   return{...result,weatherBundleReady:hours.length>=12&&hours.filter(row=>Number.isFinite(row.cloud)&&Number.isFinite(row.probability)&&fusionPrecipitationBundleComplete(row)).length>=12};
   }catch(error){lastError='Wetterquelle vorübergehend nicht verfügbar.'}
  }
  return{...model,successful:false,reason:lastError,days:[],hours:[]};
@@ -1302,6 +1305,13 @@ async function fetchForecastFusionModel(model,lat,lon,elevation,env,refresh=fals
 function normalizedModelSuffix(value){return String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'')}
 function forecastModelSeriesEntry(section,variable,model,allowPlain=false){
  if(!section||typeof section!=='object')return undefined;
+ // UWC-West models share related physics, not interchangeable response ownership.
+ if(['dmi_harmonie','knmi_harmonie','knmi_harmonie_europe'].includes(model.id)){
+  const requested=model.apiId||model.apiIds?.[0];
+  if(!requested||!model.apiIds?.includes(requested))return undefined;
+  if(allowPlain&&Array.isArray(section[variable]))return{key:variable,values:section[variable]};
+  const key=variable+'_'+requested;return Array.isArray(section[key])?{key,values:section[key]}:undefined;
+ }
  const aliases=[model.apiId,model.id,...(model.apiIds||[])].filter(Boolean),keys=[];if(allowPlain||model.anchor)keys.push(variable);for(const alias of aliases)keys.push(`${variable}_${alias}`);
  for(const key of keys)if(Array.isArray(section[key]))return{key,values:section[key]};
  const normalizedAliases=new Set(aliases.map(normalizedModelSuffix)),prefix=`${variable}_`;
@@ -1351,9 +1361,9 @@ function parseForecastFusionModelPayload(payload,model,apiId,suffixed=false){
  if(!dates.length&&!hourTimes.length)return{...model,apiId,successful:false,reason:'keine suffizierten Tages-/Stundenreihen',days:[],hours:[],multiModelSuffixes:suffixed};
  const h={temperature:series(hourly,'temperature_2m'),dewPoint:series(hourly,'dew_point_2m'),pressure:series(hourly,'pressure_msl'),wind:series(hourly,'wind_speed_10m'),gust:series(hourly,'wind_gusts_10m'),direction:series(hourly,'wind_direction_10m'),precipitation:series(hourly,'precipitation'),probability:series(hourly,'precipitation_probability'),rain:series(hourly,'rain'),showers:series(hourly,'showers'),snowfall:series(hourly,'snowfall'),code:series(hourly,'weather_code'),cloud:series(hourly,'cloud_cover'),lowCloud:series(hourly,'cloud_cover_low'),humidity:series(hourly,'relative_humidity_2m'),cape:series(hourly,'cape'),liftedIndex:series(hourly,'lifted_index'),convectiveInhibition:series(hourly,'convective_inhibition'),sunshine:series(hourly,'sunshine_duration'),isDay:series(hourly,'is_day')};
  const d={precipitation:series(daily,'precipitation_sum'),rain:series(daily,'rain_sum'),showers:series(daily,'showers_sum'),snowfall:series(daily,'snowfall_sum'),precipitationHours:series(daily,'precipitation_hours'),probability:series(daily,'precipitation_probability_max'),code:series(daily,'weather_code'),max:series(daily,'temperature_2m_max'),min:series(daily,'temperature_2m_min'),wind:series(daily,'wind_speed_10m_max'),gust:series(daily,'wind_gusts_10m_max'),direction:series(daily,'wind_direction_10m_dominant'),sunshine:series(daily,'sunshine_duration')};
- const hours=hourTimes.map((time,index)=>{const epoch=rucHourlyEpoch(time,offsetSeconds),rawPrecipitation=fusionHourlyAmount(at(h.precipitation,index)),probability=fusionHourlyProbability(at(h.probability,index)),cloud=number(at(h.cloud,index)),sunshine=fusionNullableSunshine(at(h.sunshine,index),3600);if(!Number.isFinite(epoch)||!Number.isFinite(probability)||!Number.isFinite(cloud))return null;const rain=fusionHourlyAmount(at(h.rain,index)),showers=fusionHourlyAmount(at(h.showers,index)),snowfall=fusionHourlyAmount(at(h.snowfall,index)),lowCloud=number(at(h.lowCloud,index)),humidity=number(at(h.humidity,index)),cape=Math.max(0,number(at(h.cape,index))??0),liftedIndex=number(at(h.liftedIndex,index)),convectiveInhibition=number(at(h.convectiveInhibition,index)),isDay=number(at(h.isDay,index))===1,signal=reconcileForecastPrecipitation(rawPrecipitation,probability,at(h.code,index),cloud,{rain,showers,snowfall,lowCloud,humidity,cape,liftedIndex,convectiveInhibition,sunshineDuration:sunshine,isDay,leadHours:(epoch-Date.now())/3600000}),temperature=nativeWidgetTemperatureValue(at(h.temperature,index))??NaN,dewPoint=number(at(h.dewPoint,index)),pressure=number(at(h.pressure,index)),wind=fusionNonNegative(at(h.wind,index)),gust=fusionNonNegative(at(h.gust,index)),direction=number(at(h.direction,index));return{time:String(time),epoch,temperature,dewPoint,pressure,wind,gust,direction:Number.isFinite(direction)?((direction%360)+360)%360:NaN,precipitation:Number.isFinite(rawPrecipitation)?signal.precipitation:NaN,rain:Number.isFinite(rain)?signal.rain:NaN,showers:Number.isFinite(showers)?signal.showers:NaN,snowfall:Number.isFinite(snowfall)?signal.snowfall:NaN,probability:signal.probability,code:signal.code,cloud:clamp(cloud,0,100),lowCloud,humidity,cape,liftedIndex,convectiveInhibition,sunshineDuration:sunshine,isDay}}).filter(Boolean);
- const days=dates.map((date,index)=>{const precipitationHours=fusionNonNegative(at(d.precipitationHours,index)),leadHours=(index+.5)*24,signal=fusionDailyPrecipitation(at(d.precipitation,index),at(d.probability,index),at(d.code,index),at(d.rain,index),at(d.showers,index),at(d.snowfall,index),leadHours),direction=number(at(d.direction,index));return{date:String(date),code:signal.code,max:nativeWidgetTemperatureValue(at(d.max,index))??NaN,min:nativeWidgetTemperatureValue(at(d.min,index))??NaN,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,precipitationHours,probability:signal.probability,wind:fusionNonNegative(at(d.wind,index)),gust:fusionNonNegative(at(d.gust,index)),direction:Number.isFinite(direction)?((direction%360)+360)%360:NaN,sunshineDuration:fusionNullableSunshine(at(d.sunshine,index))}}).filter(day=>day.date&&[day.max,day.min].some(Number.isFinite));
- const successful=days.length>=1||model.id==='icon_d2_ruc'&&hours.length>=6;return{...model,apiId,successful,weatherBundleReady:hours.length>=6,reason:successful?undefined:'keine verwertbaren Tages-/Stundendaten',timezone:String(payload?.timezone||'UTC'),days,hours,multiModelSuffixes:suffixed,suffixFields:[...suffixFields]};
+ const hours=hourTimes.map((time,index)=>{const epoch=rucHourlyEpoch(time,offsetSeconds),rawPrecipitation=fusionHourlyAmount(at(h.precipitation,index)),probability=fusionHourlyProbability(at(h.probability,index)),cloud=number(at(h.cloud,index)),sunshine=fusionNullableSunshine(at(h.sunshine,index),3600);if(!Number.isFinite(epoch)||(!model.anchor&&!Number.isFinite(probability))||(suffixed&&!Number.isFinite(cloud)))return null;const rain=fusionHourlyAmount(at(h.rain,index)),showers=fusionHourlyAmount(at(h.showers,index)),snowfall=fusionHourlyAmount(at(h.snowfall,index)),lowCloud=number(at(h.lowCloud,index)),humidity=number(at(h.humidity,index)),cape=Math.max(0,number(at(h.cape,index))??0),liftedIndex=number(at(h.liftedIndex,index)),convectiveInhibition=number(at(h.convectiveInhibition,index)),isDay=number(at(h.isDay,index))===1,signal=!Number.isFinite(probability)||!Number.isFinite(rawPrecipitation)?{precipitation:rawPrecipitation,probability,rain,showers,snowfall,code:number(at(h.code,index))}:reconcileForecastPrecipitation(rawPrecipitation,probability,at(h.code,index),cloud,{rain,showers,snowfall,lowCloud,humidity,cape,liftedIndex,convectiveInhibition,sunshineDuration:sunshine,isDay,leadHours:(epoch-Date.now())/3600000}),temperature=nativeWidgetTemperatureValue(at(h.temperature,index))??NaN,dewPoint=number(at(h.dewPoint,index)),pressure=number(at(h.pressure,index)),wind=nativeWidgetWindValue(at(h.wind,index))??NaN,gust=nativeWidgetWindValue(at(h.gust,index))??NaN,direction=nativeWidgetWindDirection(at(h.direction,index))??NaN;return{time:String(time),epoch,temperature,dewPoint,pressure,wind,gust,direction:Number.isFinite(direction)?((direction%360)+360)%360:NaN,precipitation:Number.isFinite(rawPrecipitation)?signal.precipitation:NaN,rain:Number.isFinite(rain)?signal.rain:NaN,showers:Number.isFinite(showers)?signal.showers:NaN,snowfall:Number.isFinite(snowfall)?signal.snowfall:NaN,probability:signal.probability,code:signal.code,cloud:Number.isFinite(cloud)?clamp(cloud,0,100):NaN,lowCloud,humidity,cape,liftedIndex,convectiveInhibition,sunshineDuration:sunshine,isDay}}).filter(Boolean);
+ const days=dates.map((date,index)=>{const precipitationHours=fusionHourlyAmount(at(d.precipitationHours,index)),leadHours=(index+.5)*24,signal=fusionDailyPrecipitation(at(d.precipitation,index),at(d.probability,index),at(d.code,index),at(d.rain,index),at(d.showers,index),at(d.snowfall,index),leadHours),direction=nativeWidgetWindDirection(at(d.direction,index))??NaN;return{date:String(date),code:signal.code,max:nativeWidgetTemperatureValue(at(d.max,index))??NaN,min:nativeWidgetTemperatureValue(at(d.min,index))??NaN,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,precipitationHours,probability:signal.probability,wind:nativeWidgetWindValue(at(d.wind,index))??NaN,gust:nativeWidgetWindValue(at(d.gust,index))??NaN,direction:Number.isFinite(direction)?((direction%360)+360)%360:NaN,sunshineDuration:fusionNullableSunshine(at(d.sunshine,index))}}).filter(day=>day.date&&[day.max,day.min].some(Number.isFinite));
+ const successful=days.length>=1||model.id==='icon_d2_ruc'&&hours.length>=6;return{...model,apiId,successful,weatherBundleReady:hours.length>=6&&hours.filter(row=>Number.isFinite(row.cloud)&&Number.isFinite(row.probability)&&fusionPrecipitationBundleComplete(row)).length>=6,reason:successful?undefined:'keine verwertbaren Tages-/Stundendaten',timezone:String(payload?.timezone||'UTC'),days,hours,multiModelSuffixes:suffixed,suffixFields:[...suffixFields]};
 }
 async function fetchForecastFusionModels(models,lat,lon,elevation,env,refresh=false){
  // Direkte Quellen (insbesondere DWD ICON-D2-RUC) und optionale Modell-Capabilities
@@ -1361,7 +1371,11 @@ async function fetchForecastFusionModels(models,lat,lon,elevation,env,refresh=fa
  // bereitgestellter Modellpfad darf den Multi-Model-Request weder verzögern noch blockieren.
  models=models.filter(model=>!model.retired&&model.id!=='geosphere_arome');
  const batchModels=models.filter(model=>!model.directOnly&&!model.optionalCapability),requested=batchModels.map(model=>({...model,apiId:model.apiIds?.[0]||model.id}));let parsed=[];
- if(requested.length){const query=new URLSearchParams({latitude:String(lat),longitude:String(lon),timezone:'auto',forecast_days:'14',models:requested.map(model=>model.apiId).join(','),daily:FORECAST_FUSION_DAILY,hourly:FORECAST_FUSION_HOURLY,wind_speed_unit:'kn',temperature_unit:'celsius',precipitation_unit:'mm',cell_selection:'land'});if(Number.isFinite(elevation))query.set('elevation',String(clamp(elevation,-500,9000)));try{const response=await fetchWithDeadline(`${OPEN_METEO_FORECAST}?${query}`,{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`,...(refresh?{'Cache-Control':'no-cache'}:{})},cf:refresh?{cacheEverything:false}:{cacheTtl:1200,cacheEverything:true}},19000),body=await response.text();let payload={};try{payload=JSON.parse(body)}catch{}if(response.ok&&!payload?.error){if(Array.isArray(payload))parsed=requested.map((model,index)=>parseForecastFusionModelPayload(payload[index]||{},model,model.apiId,false));else parsed=requested.map(model=>parseForecastFusionModelPayload(payload,model,model.apiId,true))}}catch{}}
+ if(requested.length){const query=new URLSearchParams({latitude:String(lat),longitude:String(lon),timezone:'auto',forecast_days:'14',models:requested.map(model=>model.apiId).join(','),daily:FORECAST_FUSION_DAILY,hourly:FORECAST_FUSION_HOURLY,wind_speed_unit:'kn',temperature_unit:'celsius',precipitation_unit:'mm',cell_selection:'land'});if(Number.isFinite(elevation))query.set('elevation',String(clamp(elevation,-500,9000)));try{const response=await fetchWithDeadline(`${OPEN_METEO_FORECAST}?${query}`,{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`,...(refresh?{'Cache-Control':'no-cache'}:{})},cf:refresh?{cacheEverything:false}:{cacheTtl:1200,cacheEverything:true}},19000),body=await response.text();let payload={};try{payload=JSON.parse(body)}catch{}if(response.ok&&!payload?.error){
+   // One coordinate per request. Never assign anonymous locations to models by array index.
+   const point=Array.isArray(payload)?(payload.length===1?payload[0]:null):payload;
+   if(point&&!point.error)parsed=requested.map(model=>parseForecastFusionModelPayload(point,model,model.apiId,requested.length>1));
+  }}catch{}}
  const byId=new Map(parsed.map(result=>[result.id,result])),missing=models.filter(model=>!byId.get(model.id)?.successful),fallback=missing.length?await mapConcurrent(missing,3,model=>fetchForecastFusionModel(model,lat,lon,elevation,env,refresh)):[];for(const result of fallback)byId.set(result.id,result);const successful=[...byId.values()].filter(result=>result?.successful&&!result.anchor),freshnessTargets=successful.slice(0,12),freshnessRows=await mapConcurrent(freshnessTargets,6,async result=>({id:result.id,...await forecastFusionFreshness(result)}));for(const meta of freshnessRows){const row=byId.get(meta.id);if(row)byId.set(meta.id,{...row,runFreshness:meta.factor,initialisationTime:row.initialisationTime||meta.initialisationTime,availabilityTime:row.availabilityTime||meta.availabilityTime})}// AROME is isolated from the shared MultiDomains request so an eventual
  // invalid model does not break Best Match/ICON/ECMWF. An HTTP 200 alone is
  // insufficient: the official per-model cycle must have recent UTC init.
@@ -1389,7 +1403,6 @@ function fusionWeatherRegime(day){const code=Math.round(number(day?.code)??-1),p
 function fusionRegionalFactor(model,lat,lon,country){if(model.anchor)return 1;if(model.countries?.includes(country))return 1.18;if(model.bbox){const[minLon,minLat,maxLon,maxLat]=model.bbox;if(lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat)return 1.08}if(model.bbox||model.countries?.length)return .9;return .97}
 function fusionRegimeFactor(model,regime,horizon){if(model.anchor)return 1;const resolution=Math.max(.5,Number(model.resolutionKm)||30),regional=Boolean(model.bbox||model.countries?.length),highResolution=resolution<=5,rapid=Boolean(model.rapidUpdate)&&horizon<=1;if(regime==='convection'||regime==='showers')return rapid?1.2:highResolution&&regional?1.13:horizon<=2&&resolution>=20?.9:1;if(regime==='storm')return horizon>=3&&resolution<=15?1.08:rapid?1.05:1;if(regime==='winter')return highResolution&&regional?1.12:resolution>=25?.92:1;if(regime==='precipitation')return regional&&resolution<=12?1.08:1;if(regime==='high-pressure')return horizon>=4&&resolution<=15?1.06:rapid?.96:1;return highResolution&&horizon<=2?1.05:1}
 function fusionWeightFactors(model,horizon,context={}){const tierFactor={1:1.34,2:1.16,3:.96,4:.82}[model.tier]||.8;if(model.anchor)return{weight:1.3,tierFactor:1.3,horizonFactor:1,regionalFactor:1,regimeFactor:1,rapidFactor:1,latencyFactor:1,freshnessFactor:1};const leadHours=Math.max(0,horizon*24),rapidEligible=model.rapidUpdate&&leadHours<=Math.max(6,Number(model.maxHours)||Math.min(30,(model.maxDays||2)*24));let rapidFactor=1;if(rapidEligible)rapidFactor=leadHours<=14?1.18:leadHours<=24?1.1:1.03;else if(model.rapidUpdate&&horizon>7)rapidFactor=.8;else if(model.rapidUpdate&&horizon>2)rapidFactor=.94;const latencyFactor=model.latencyHours&&model.latencyHours>=3?.86:1,freshnessFactor=clamp(Number(model.runFreshness)||.94,.5,1),horizonFactor=horizon<=2?(model.tier===1?1.12:model.tier===4?.82:.98):horizon<=7?(model.tier===2?1.1:model.tier===1?.96:1):(model.tier===2?1.12:model.tier===4?1.04:model.tier===1?.78:.94),regionalFactor=fusionRegionalFactor(model,context.lat,context.lon,context.country),regimeFactor=fusionRegimeFactor(model,context.regime,horizon),weight=tierFactor*horizonFactor*rapidFactor*latencyFactor*freshnessFactor*regionalFactor*regimeFactor;return{weight,tierFactor,horizonFactor,regionalFactor,regimeFactor,rapidFactor,latencyFactor,freshnessFactor}}
-function fusionBaseWeight(model,horizon,context){return fusionWeightFactors(model,horizon,context).weight}
 function fusionHorizonEligible(model,horizon){const leadHours=Math.max(0,horizon*24),hardHours=Number(model.maxHours),maxHours=Number.isFinite(hardHours)&&hardHours>0?hardHours:Math.max(24,(Number(model.maxDays)||1)*24);return leadHours<=maxHours+3}
 function independentFusionRows(rows,horizon){
  const groups=new Map(),anchor=[];
@@ -1398,29 +1411,48 @@ function independentFusionRows(rows,horizon){
 }
 function fusionConfidence(families,tempSpread,precipValues,horizon){const wet=precipValues.filter(value=>value>=.2).length,dry=precipValues.length-wet,wetAgreement=precipValues.length?Math.max(wet,dry)/precipValues.length:.5;const spreadScore=clamp(100-tempSpread*21,22,100),familyScore=clamp((families-1)*23,20,92),horizonPenalty=Math.max(0,horizon-7)*2.3;return Math.round(clamp(familyScore*.46+spreadScore*.34+wetAgreement*100*.2-horizonPenalty,0,100))}
 function safeFusionValue(anchor,consensus,strength,cap){if(!Number.isFinite(consensus))return anchor;return anchor+clamp(consensus-anchor,-cap,cap)*strength}
-function forecastHourAt(result,epoch){let best,distance=Infinity;for(const hour of result?.hours??[]){const delta=Math.abs(Number(hour.epoch)-epoch);if(delta<distance){best=hour;distance=delta}}return distance<=35*60000?best:undefined}
+function forecastHourAt(result,epoch){return result?.hours?.find(row=>row.epoch===epoch)}
 function repairAuthorityCandidates(successful,leadHours,country){
  const independent=successful.filter(result=>!result.anchor&&result.weatherRepairEligible!==false&&result.consensusRole!=='postprocessing'),postprocessing=successful.filter(result=>!result.anchor&&result.weatherRepairEligible!==false&&result.consensusRole==='postprocessing'),rapid=independent.filter(result=>result.rapidUpdate&&leadHours<=Math.max(6,Number(result.maxHours)||Math.min(30,(result.maxDays||2)*24))).sort((a,b)=>(a.latencyHours||0)-(b.latencyHours||0)||(a.resolutionKm||99)-(b.resolutionKm||99));
  const ids=country==='DE'?(leadHours<=18?['icon_d2_ruc','knmi_harmonie_europe','icon_d2','chmi_aladin_ce','icon_eu','ecmwf_ifs','ecmwf_aifs','icon_global','gfs']:leadHours<=54?['icon_d2','knmi_harmonie_europe','chmi_aladin_ce','icon_eu','ecmwf_ifs','ecmwf_aifs','icon_global','gfs']:leadHours<=132?['icon_eu','ecmwf_ifs','ecmwf_aifs','icon_global','gfs']:['ecmwf_ifs','ecmwf_aifs','gfs','icon_global']):independent.sort((a,b)=>a.tier-b.tier).map(result=>result.id),preferred=[...rapid,...ids.map(id=>independent.find(result=>result.id===id)).filter(Boolean)].filter((result,index,rows)=>rows.indexOf(result)===index),remaining=independent.filter(result=>!preferred.includes(result));return[...preferred,...remaining,...postprocessing].filter(result=>leadHours<=Math.max(24,Number(result.maxHours)||0,(result.maxDays||2)*24+6));
 }
 function fusionPrecipitationBundleComplete(hour){return [hour?.precipitation,hour?.rain,hour?.showers,hour?.snowfall].every(value=>Number.isFinite(fusionHourlyAmount(value)))}
 function weatherBundleIssues(hour){
- const issues=[],precipitation=Math.max(0,number(hour?.precipitation)??0),rain=Math.max(0,number(hour?.rain)??0),showers=Math.max(0,number(hour?.showers)??0),snowfall=Math.max(0,number(hour?.snowfall)??0),probability=number(hour?.probability),code=Math.round(number(hour?.code)??-1),cloud=number(hour?.cloud),lowCloud=number(hour?.lowCloud),sunshine=number(hour?.sunshineDuration),cape=Math.max(0,number(hour?.cape)??0),isDay=hour?.isDay!==false,parts=rain+showers+snowfall,wet=FORECAST_PRECIPITATION_CODES.has(code);
+ const issues=[],precipitation=Math.max(0,number(hour?.precipitation)??0),rain=Math.max(0,number(hour?.rain)??0),showers=Math.max(0,number(hour?.showers)??0),snowfall=Math.max(0,number(hour?.snowfall)??0),probability=number(hour?.probability),code=Math.round(number(hour?.code)??-1),cloud=number(hour?.cloud),lowCloud=number(hour?.lowCloud),sunshine=number(hour?.sunshineDuration),cape=Math.max(0,number(hour?.cape)??0),isDay=hour?.isDay!==false,parts=componentWaterEquivalent(rain,showers,snowfall),wet=FORECAST_PRECIPITATION_CODES.has(code);
  if(!Number.isFinite(fusionHourlyAmount(hour?.precipitation)))issues.push('Niederschlagsmenge fehlt');
  if(![hour?.rain,hour?.showers,hour?.snowfall].every(value=>Number.isFinite(fusionHourlyAmount(value))))issues.push('Niederschlagskomponente fehlt');
  if(!Number.isFinite(probability)||!Number.isFinite(cloud)||!Number.isFinite(sunshine)||code<0)issues.push('unvollständiges Wetterbündel');
  if(Number.isFinite(sunshine)&&(sunshine<0||sunshine>3600))issues.push('Sonnenscheindauer außerhalb Stundenintervall');if(!isDay&&Number.isFinite(sunshine)&&sunshine>60)issues.push('Sonnenscheindauer außerhalb Tageslicht');
  if(precipitation>.15&&parts>.01&&Math.abs(parts-precipitation)>Math.max(.18,precipitation*.55))issues.push('Niederschlagsarten widersprechen Gesamtmenge');
  if(wet&&precipitation>=.1&&Number.isFinite(probability)&&probability<=5)issues.push('Niederschlag ohne probabilistische Stützung');
- if(isDay&&Number.isFinite(sunshine)&&Number.isFinite(cloud)&&sunshine>=3000&&cloud>=88)issues.push('Sonne und Gesamtbewölkung widersprüchlich');
+ // Bewölkung am Stundenende widerlegt keine Sonnensumme der vorangegangenen Stunde.
  if(isDay&&[51,53,55,61,63,65].includes(code)&&precipitation>=.1&&sunshine>=2400&&cloud<45&&(Number.isFinite(lowCloud)?lowCloud<35:true)&&showers<.05&&cape<180)issues.push('stratiformer Regen ohne tragfähige Bewölkung');
  if([0,1].includes(code)&&cloud>=88)issues.push('Himmelszustand widerspricht Bewölkung');if(code===3&&cloud<=15&&sunshine>=2400)issues.push('Bedeckt-Code widerspricht Sonnenschein');
  return issues;
 }
 function weatherRepairDistance(anchor,candidate,rank){const phase=value=>FORECAST_PRECIPITATION_CODES.has(Math.round(number(value)||0))?1:0;return rank*2+Math.abs((number(candidate.cloud)??50)-(number(anchor.cloud)??50))/25+Math.abs((number(candidate.probability)??0)-(number(anchor.probability)??0))/30+Math.abs((number(candidate.sunshineDuration)??0)-(number(anchor.sunshineDuration)??0))/1800+Math.abs((number(candidate.precipitation)??0)-(number(anchor.precipitation)??0))*2+Math.abs(phase(candidate.code)-phase(anchor.code))*1.5}
+// Ein Ersatz enthält Stundensummen. Nur dasselbe Intervallende ist zulässig.
 function selectWeatherRepair(successful,anchor,epoch,country){const leadHours=(epoch-Date.now())/3600000,candidates=[];for(const[result,rank]of repairAuthorityCandidates(successful,leadHours,country).map((result,index)=>[result,index])){const hour=forecastHourAt(result,epoch);if(!hour||weatherBundleIssues(hour).length)continue;candidates.push({result,hour,score:weatherRepairDistance(anchor,hour,rank)})}return candidates.sort((a,b)=>a.score-b.score)[0]}
-function coherentWeatherHours(successful,anchorResult,country){return(anchorResult?.hours??[]).map(anchor=>{const issues=weatherBundleIssues(anchor),repair=issues.length?selectWeatherRepair(successful,anchor,anchor.epoch,country):undefined,source=repair?.result??anchorResult,hour=repair?.hour??anchor,repaired=Boolean(repair);return{time:hour.time,epoch:hour.epoch,temperature:hour.temperature,dewPoint:hour.dewPoint,pressure:hour.pressure,wind:hour.wind,gust:hour.gust,direction:hour.direction,precipitation:hour.precipitation,rain:hour.rain,showers:hour.showers,snowfall:hour.snowfall,probability:hour.probability,code:hour.code,baseProbability:anchor.probability,baseCode:anchor.code,cloud:hour.cloud,lowCloud:hour.lowCloud,humidity:hour.humidity,cape:hour.cape,liftedIndex:hour.liftedIndex,convectiveInhibition:hour.convectiveInhibition,sunshineDuration:hour.sunshineDuration,isDay:hour.isDay,sourceId:source.id,sourceLabel:repaired?`${source.label} · Best-Match-Reparatur`:source.label,sourceFamily:source.family,sourceRole:repaired?'repair':'best-match',repairReason:repaired?issues.join('; '):undefined,originalSourceId:'best_match',originalSourceLabel:'Open-Meteo Best Match'}}).filter(hour=>Number.isFinite(hour.epoch)&&Number.isFinite(hour.probability)&&fusionPrecipitationBundleComplete(hour))}
+// Open-Meteo kennt gefrierenden Niederschlag nur bei Modellen mit eigenem Feld. Allen anderen fehlt der Code:
+// Ihr „Regen“ bei Frost widerlegt das Glatteissignal der Basisstunde nicht.
+const FREEZING_CODE_MODELS=new Set(['icon_d2','icon_eu','icon_global','italiameteo_icon2i','geosphere_arome','gfs','hrrr','nam']);
+function repairKeepsFreezingCode(anchor,repair){return[56,57,66,67].includes(anchor?.code)&&!FREEZING_CODE_MODELS.has(repair.result.id)&&[51,53,55,61,63,65,80,81,82].includes(repair.hour.code)&&repair.hour.precipitation>=.1&&repair.hour.temperature<3}
+function coherentWeatherHours(successful,anchorResult,country){return(anchorResult?.hours??[]).map(anchor=>{const issues=weatherBundleIssues(anchor),repair=issues.length?selectWeatherRepair(successful,anchor,anchor.epoch,country):undefined,source=repair?.result??anchorResult,hour=repair?.hour??anchor,repaired=Boolean(repair),keepsFreezing=repaired&&repairKeepsFreezingCode(anchor,repair);return{time:hour.time,epoch:hour.epoch,temperature:hour.temperature,dewPoint:hour.dewPoint,pressure:hour.pressure,wind:hour.wind,gust:hour.gust,direction:hour.direction,precipitation:hour.precipitation,rain:hour.rain,showers:hour.showers,snowfall:hour.snowfall,probability:hour.probability,code:keepsFreezing?anchor.code:hour.code,baseProbability:anchor.probability,baseCode:anchor.code,cloud:hour.cloud,lowCloud:hour.lowCloud,humidity:hour.humidity,cape:hour.cape,liftedIndex:hour.liftedIndex,convectiveInhibition:hour.convectiveInhibition,sunshineDuration:hour.sunshineDuration,isDay:hour.isDay,sourceId:source.id,sourceLabel:repaired?`${source.label} · Best-Match-Reparatur`:source.label,sourceFamily:source.family,sourceRole:repaired?'repair':'best-match',repairReason:repaired?[...issues,...(keepsFreezing?['Glatteissignal der Basisstunde erhalten']:[])].join('; '):undefined,originalSourceId:'best_match',originalSourceLabel:'Open-Meteo Best Match'}}).filter(hour=>Number.isFinite(hour.epoch)&&Number.isFinite(hour.probability)&&fusionPrecipitationBundleComplete(hour))}
 
+// Partial Best Match hours are available for field-wise fallback only. Never
+// admit them to coherent exchanges, rapid/EPS corrections or source counts.
+function weatherFallbackHours(anchor,complete){
+ const rows=anchor?.hours;
+ if(!rows?.length||rows.length===complete.length)return;
+ const published=new Set(complete.map(row=>row.epoch)),partial=[];
+ for(const row of rows){
+  if(!Number.isFinite(row.epoch)||published.has(row.epoch))continue;
+  const precipitationAvailable=Number.isFinite(row.precipitation),probabilityAvailable=Number.isFinite(row.probability);
+  partial.push({...row,sourceId:anchor.id,sourceLabel:anchor.label,sourceFamily:anchor.family,sourceRole:'partial',
+   precipitationAvailable,probabilityAvailable,precipitationComponentsAvailable:{rain:Number.isFinite(row.rain),showers:Number.isFinite(row.showers),snowfall:Number.isFinite(row.snowfall)}});
+ }
+ return partial.length?partial:undefined;
+}
 async function forecastFusionResponse(url,env){
  const lat=number(url.searchParams.get('lat')),lon=number(url.searchParams.get('lon')),elevation=number(url.searchParams.get('elevation')),country=directCountryCode(url.searchParams.get('country')),refresh=url.searchParams.get('refresh')==='1';
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return json({schema:'mid.forecast-fusion.v1',version:9,active:false,error:'gültige lat/lon erforderlich',sources:[],days:[],modelDays:[],hours:[],weatherHours:[]},400,{'cache-control':'no-store'});
@@ -1430,19 +1462,21 @@ async function forecastFusionResponse(url,env){
  if(mosmix.considered)sources.push({id:'dwd_mosmix',label:'DWD MOSMIX-S/L',family:'mosmix-postprocessing',independenceGroup:'dwd-postprocessing',consensusRole:'postprocessing',tier:1,provider:'DWD Open Data via Bright Sky',successful:Boolean(mosmix.successful),reason:mosmix.successful?undefined:mosmix.reason,rapidUpdate:true,updateHours:1,maxHours:240,initialisationTime:mosmix.shortInitialisationTime,availabilityTime:mosmix.shortAvailabilityTime,runFreshness:mosmix.runFreshness});
  const mosmixPrecipitationCoverageHours=Array.isArray(mosmix.hours)?mosmix.hours.filter(hour=>Number.isFinite(number(hour?.precipitation))).length:0,mosmixMeta={available:Boolean(mosmix.successful),applied:false,quality:Number(mosmix.quality)||0,stationId:mosmix.stationId,stationName:mosmix.stationName,distanceKm:mosmix.distanceKm,stationElevation:mosmix.stationElevation,elevationDifferenceM:mosmix.elevationDifferenceM,coverageHours:Array.isArray(mosmix.hours)?mosmix.hours.length:0,coverageDays:Array.isArray(mosmix.days)?mosmix.days.length:0,coverageUntil:mosmix.coverageUntil,initialisationTime:mosmix.shortInitialisationTime,availabilityTime:mosmix.shortAvailabilityTime,updateHours:1,runFreshness:mosmix.runFreshness,runMetaSource:mosmix.shortRunMetaSource,shortInitialisationTime:mosmix.shortInitialisationTime,shortAvailabilityTime:mosmix.shortAvailabilityTime,shortRunMetaSource:mosmix.shortRunMetaSource,longInitialisationTime:mosmix.longInitialisationTime,longAvailabilityTime:mosmix.longAvailabilityTime,longUpdateHours:6,longRunMetaSource:mosmix.longRunMetaSource,precipitationConsensusAvailable:mosmixPrecipitationCoverageHours>0,precipitationCoverageHours:mosmixPrecipitationCoverageHours,source:'DWD MOSMIX via Bright Sky'};
  if(!anchorDays.length){const inactiveSources=sources.map(source=>({...source,usedInCanonical:false,usedDays:0,usedHours:0,usageDetail:source.successful?'Lauf geladen und geprüft, wegen fehlender Leitprognose aber nicht übernommen.':'Lauf für diesen Prognosestand nicht geladen.'}));return json({schema:'mid.forecast-fusion.v1',version:9,generatedAt:new Date().toISOString(),active:false,summary:'Mehrquellen-Prognose derzeit nicht verfügbar.',strategy:'Best Match bleibt unverändert.',timezone:anchorResult?.timezone||'UTC',sources:inactiveSources,days:[],modelDays:[],hours:mosmix.successful?mosmix.hours:[],weatherHours:[],rapidMinutes15:[],mosmix:mosmixMeta,error:'Best-Match-Anker fehlt.'},200,{'cache-control':refresh?'no-store':'public, max-age=300, stale-while-revalidate=1800'});}
+ // Optional day fields stay absent on the wire so clients can retain a valid local value.
+ const optionalDayValue=(value,digits=2)=>Number.isFinite(value)?Number(value.toFixed(digits)):undefined;
  const rows=anchorDays.map((anchor,index)=>{
   const horizon=index+1,regime=fusionWeatherRegime(anchor),context={lat,lon,country,regime},available=successful.filter(result=>result.days.some(day=>day.date===anchor.date)),rawRows=available.map(result=>{const day=result.days.find(item=>item.date===anchor.date),factors=fusionWeightFactors(result,horizon,context);return day?{model:result,family:result.family,independenceGroup:result.independenceGroup||result.family,weight:factors.weight,factors,day}:null}).filter(Boolean),weightedRows=independentFusionRows(rawRows,horizon),nonAnchor=weightedRows.filter(row=>!row.model.anchor),families=new Set(nonAnchor.map(row=>row.independenceGroup)).size,tempSpread=fusionSpread(nonAnchor.map(row=>(row.day.max+row.day.min)/2)),precipValues=nonAnchor.map(row=>row.day.precipitation).filter(Number.isFinite),confidence=fusionConfidence(families,tempSpread,precipValues,horizon),confidenceLabel=confidence>=72?'high':confidence>=52?'medium':'low',horizonStrength=horizon<=2?.5:horizon<=7?.58:.38,strength=families>=2&&confidence>=45?clamp(horizonStrength*(confidence/82),.16,.68):0,consensus=selector=>weightedConsensus(weightedRows.map(row=>({value:selector(row.day),weight:row.weight}))),weatherDay=anchor,weatherSource=anchorResult,totalWeight=nonAnchor.reduce((sum,row)=>sum+Math.max(0,row.weight),0)||1,weighting={date:anchor.date,horizonDays:horizon,regime,independentFamilies:families,contributors:nonAnchor.map(row=>({id:row.model.id,label:row.model.label,independenceGroup:row.independenceGroup,normalizedWeight:Number((100*Math.max(0,row.weight)/totalWeight).toFixed(1)),rawWeight:Number((row.rawWeight??row.weight).toFixed(3)),groupBudget:Number((row.groupBudget??row.weight).toFixed(3)),rapidUpdate:Boolean(row.model.rapidUpdate),tier:row.model.tier,resolutionKm:Number(row.model.resolutionKm)||undefined,factors:Object.fromEntries(Object.entries(row.factors||{}).filter(([key])=>key!=='weight').map(([key,value])=>[key,Number(Number(value).toFixed(3))]))}))};
-  const maxConsensus=consensus(day=>day.max),minConsensus=consensus(day=>day.min),windConsensus=consensus(day=>day.wind),gustConsensus=consensus(day=>day.gust),guardedStrength=confidence>=65&&families>=2?Math.min(.46,strength):0,initialMax=Math.abs(maxConsensus-anchor.max)>=1.4?safeFusionValue(anchor.max,maxConsensus,guardedStrength,horizon<=2?1.5:2):anchor.max,initialMin=Math.abs(minConsensus-anchor.min)>=1.2?safeFusionValue(anchor.min,minConsensus,guardedStrength,horizon<=2?1.4:1.8):anchor.min,initialWind=Math.abs(windConsensus-anchor.wind)>=3?Math.max(0,safeFusionValue(anchor.wind,windConsensus,guardedStrength,5)):anchor.wind,initialGust=Math.max(initialWind,Math.abs(gustConsensus-anchor.gust)>=4?safeFusionValue(anchor.gust,gustConsensus,guardedStrength,8):anchor.gust);
-  const contributors=[...new Set([...nonAnchor.map(row=>row.model.label),weatherSource?.label].filter(Boolean))],sunshineDuration=fusionNullableSunshine(weatherDay.sunshineDuration??anchor.sunshineDuration),baseRow={date:anchor.date,max:Number(initialMax.toFixed(2)),min:Number(initialMin.toFixed(2)),precipitation:Number(Math.max(0,weatherDay.precipitation).toFixed(2)),rain:Number(Math.max(0,number(weatherDay.rain)??0).toFixed(2)),showers:Number(Math.max(0,number(weatherDay.showers)??0).toFixed(2)),snowfall:Number(Math.max(0,number(weatherDay.snowfall)??0).toFixed(2)),precipitationHours:Number(Math.max(0,number(weatherDay.precipitationHours)??0).toFixed(1)),probability:Math.round(clamp(weatherDay.probability,0,100)),code:Math.round(number(weatherDay.code)??anchor.code),wind:Number(initialWind.toFixed(2)),gust:Number(initialGust.toFixed(2)),sunshineDuration:sunshineDuration==null?null:Math.round(sunshineDuration),weatherSourceId:weatherSource?.id||'best_match',weatherSourceLabel:weatherSource?.label||'Open-Meteo Best Match',confidence,confidenceLabel,strength:Number(strength.toFixed(3)),families,applied:guardedStrength>0,mosmixApplied:false,contributors};
+  const maxConsensus=consensus(day=>day.max),minConsensus=consensus(day=>day.min),windConsensus=consensus(day=>day.wind),gustConsensus=consensus(day=>day.gust),guardedStrength=confidence>=65&&families>=2?Math.min(.46,strength):0,initialMax=Math.abs(maxConsensus-anchor.max)>=1.4?safeFusionValue(anchor.max,maxConsensus,guardedStrength,horizon<=2?1.5:2):anchor.max,initialMin=Math.abs(minConsensus-anchor.min)>=1.2?safeFusionValue(anchor.min,minConsensus,guardedStrength,horizon<=2?1.4:1.8):anchor.min,initialWind=Math.abs(windConsensus-anchor.wind)>=3?Math.max(0,safeFusionValue(anchor.wind,windConsensus,guardedStrength,5)):anchor.wind,initialGust=Math.max(Number.isFinite(initialWind)?initialWind:0,Math.abs(gustConsensus-anchor.gust)>=4?safeFusionValue(anchor.gust,gustConsensus,guardedStrength,8):anchor.gust);
+  const contributors=[...new Set([...nonAnchor.map(row=>row.model.label),weatherSource?.label].filter(Boolean))],sunshineDuration=fusionNullableSunshine(weatherDay.sunshineDuration??anchor.sunshineDuration),baseRow={date:anchor.date,max:Number(initialMax.toFixed(2)),min:Number(initialMin.toFixed(2)),precipitation:Number(Math.max(0,weatherDay.precipitation).toFixed(2)),rain:optionalDayValue(weatherDay.rain),showers:optionalDayValue(weatherDay.showers),snowfall:optionalDayValue(weatherDay.snowfall),precipitationHours:optionalDayValue(weatherDay.precipitationHours,1),probability:Math.round(clamp(weatherDay.probability,0,100)),code:optionalDayValue(weatherDay.code,0),wind:Number(initialWind.toFixed(2)),gust:Number(initialGust.toFixed(2)),sunshineDuration:sunshineDuration==null?null:Math.round(sunshineDuration),weatherSourceId:weatherSource?.id||'best_match',weatherSourceLabel:weatherSource?.label||'Open-Meteo Best Match',confidence,confidenceLabel,strength:Number(strength.toFixed(3)),families,applied:guardedStrength>0,mosmixApplied:false,contributors};
   const mosmixDay=mosmix.successful?mosmix.days.find(day=>day.date===anchor.date):undefined,mosmixBase=horizon<=2?.52:horizon<=7?.42:0,mosmixStrength=mosmixDay&&confidence>=52?mosmixBase*clamp(Number(mosmix.quality)||0,0,1):0,mosmixApplied=mosmixStrength>=.12;
-  const max=mosmixApplied?safeFusionValue(initialMax,mosmixDay.max,mosmixStrength,horizon<=2?1.6:2.2):initialMax,min=mosmixApplied?safeFusionValue(initialMin,mosmixDay.min,mosmixStrength,horizon<=2?1.5:2):initialMin,wind=mosmixApplied?Math.max(0,safeFusionValue(initialWind,mosmixDay.wind,mosmixStrength*.62,6)):initialWind,gust=mosmixApplied?Math.max(wind,safeFusionValue(initialGust,mosmixDay.gust,mosmixStrength*.62,9)):initialGust;
+  const max=mosmixApplied?safeFusionValue(initialMax,mosmixDay.max,mosmixStrength,horizon<=2?1.6:2.2):initialMax,min=mosmixApplied?safeFusionValue(initialMin,mosmixDay.min,mosmixStrength,horizon<=2?1.5:2):initialMin,{wind,gust}=mosmixApplied?mosmixDailyWindCorrection(initialWind,initialGust,mosmixDay,mosmixStrength):{wind:initialWind,gust:initialGust};
   const finalRow={...baseRow,max:Number(max.toFixed(2)),min:Number(min.toFixed(2)),wind:Number(wind.toFixed(2)),gust:Number(gust.toFixed(2)),strength:Number(Math.max(guardedStrength,mosmixStrength).toFixed(3)),applied:baseRow.applied||mosmixApplied,mosmixApplied,contributors:[...contributors,...(mosmixApplied?['DWD MOSMIX (Temperatur/Wind)']:[])]};
   return{model:baseRow,final:finalRow,weighting}
  }),modelDays=rows.map(row=>row.model),days=rows.map(row=>row.final),weightingByDate=rows.map(row=>row.weighting),applied=days.filter(day=>day.applied),mosmixAppliedDays=days.filter(day=>day.mosmixApplied).length,repairedHours=weatherHours.filter(hour=>hour.sourceRole==='repair').length,rucAppliedHours=weatherHours.filter(hour=>hour.rucApplied).length,rucEpsAppliedHours=weatherHours.filter(hour=>hour.rucEpsApplied).length,mosmixPrecipitationAppliedHours=weatherHours.filter(hour=>Number(hour.mosmixPrecipitationWeight)>0).length,repairSources=[...new Set(weatherHours.filter(hour=>hour.sourceRole==='repair').map(hour=>hour.sourceLabel))],meanConfidence=applied.length?Math.round(applied.reduce((sum,day)=>sum+day.confidence,0)/applied.length):0,active=weatherHours.length>=18||applied.length>=1||mosmixAppliedDays>0;
  mosmixMeta.applied=mosmixAppliedDays>0;mosmixMeta.precipitationConsensusApplied=mosmixPrecipitationAppliedHours>0;
  const usedDaysById=new Map(),repairHoursById=new Map();rows.forEach((row,index)=>{if(!modelDays[index]?.applied)return;for(const contributor of row.weighting?.contributors||[])usedDaysById.set(contributor.id,(usedDaysById.get(contributor.id)||0)+1)});for(const hour of weatherHours)if(hour.sourceRole==='repair'&&hour.sourceId)repairHoursById.set(hour.sourceId,(repairHoursById.get(hour.sourceId)||0)+1);
  const canonicalSources=sources.map(source=>{let usedDays=usedDaysById.get(source.id)||0,usedHours=repairHoursById.get(source.id)||0;if(source.id==='best_match'){usedDays=anchorDays.length;usedHours=weatherHours.filter(hour=>hour.sourceRole==='best-match').length}if(source.id==='icon_d2_ruc')usedHours=Math.max(usedHours,rucAppliedHours);if(source.id==='icon_d2_ruc_eps')usedHours=rucEpsAppliedHours;if(source.id==='dwd_mosmix'){usedDays=mosmixAppliedDays;usedHours=Math.max(usedHours,weatherHours.filter(hour=>Number(hour.mosmixPrecipitationWeight)>0).length)};const usedInCanonical=usedDays>0||usedHours>0;let usageDetail;if(source.id==='best_match'&&usedInCanonical)usageDetail=`Leitprognose · ${usedHours} h stündliche Basis · ${usedDays} Tage`;else if(source.id==='icon_d2_ruc'&&usedInCanonical)usageDetail=`Kurzfristkalibrierung in ${usedHours} h`;else if(source.id==='icon_d2_ruc_eps'&&usedInCanonical)usageDetail=`Niederschlagswahrscheinlichkeit in ${usedHours} h kalibriert`;else if(source.id==='dwd_mosmix'&&usedInCanonical)usageDetail=`Lokale Temperatur-/Windanpassung an ${usedDays} Tagen · RR1c-Niederschlagskonsens in ${usedHours} h · MOSMIX-S stündliche Kurzfrist-Aktualität separat von MOSMIX-L (03/09/15/21 UTC) verifiziert`;else if(usedInCanonical)usageDetail=[usedHours?`${usedHours} h als stündliche Reparaturquelle`:'',usedDays?`${usedDays} Tage in der Tageskonsens-Anpassung`:'' ].filter(Boolean).join(' · ');else usageDetail=source.successful?'Lauf geladen und geprüft, in diesem kanonischen Prognosestand aber nicht benötigt.':'Lauf für diesen Prognosestand nicht geladen.';return{...source,usedInCanonical,usedDays,usedHours,usageDetail}});
- return json({schema:'mid.forecast-fusion.v1',version:9,generatedAt:new Date().toISOString(),active,summary:`Best Match als Hauptprognose · ${weatherHours.length} geprüfte Modellstunden · ${rucAppliedHours} h RUC · ${rucEpsAppliedHours} h RUC-EPS · ${repairedHours} notwendige Bündelreparaturen${mosmixAppliedDays?` · MOSMIX lokal an ${mosmixAppliedDays} Tagen`:''}`,strategy:'Best Match bleibt die kohärente Basis; innerhalb des DWD-RUC-Gebiets kalibriert ICON-D2-RUC die kanonischen Stunden innerhalb der tatsächlichen nativen Laufabdeckung bis +27 h seit UTC-Initialisierung; die begrenzte MID-Heuristik gewichtet frühe Laufstunden am stärksten und läuft bis +27 h gegen null aus. Dies ist keine empirische Gütekalibrierung. Bei deutlich nasserem RUC wird die Mengenwirkung kontinuierlich gegen Best Match, DWD MOSMIX-RR1c und RUC-EPS gestützt; ein nasser RUC erhöht sein eigenes Niederschlagsgewicht nicht mehr. MOSMIX bleibt korreliertes DWD-Postprocessing und keine zusätzliche unabhängige Modellstimme. RUC-EPS stützt die Niederschlagswahrscheinlichkeit innerhalb seiner eigenen geprüften Laufabdeckung; native Rapid-Produkte bleiben auf +6 h und der Extremwetter-Ausblick auf +14 h begrenzt. Nur intern unvollständige Best-Match-Stunden werden als vollständiges Bündel repariert. Temperatur, Taupunkt, Druck und Wind bleiben eng begrenzt. Radar, beobachtete Blitze und Stationen bleiben nachgelagerte hyperlokale Korrekturen. Der Blitznachweis klassifiziert aktuelle Radar-/KONRAD3D-Zellen, sperrt aber keine numerische Gewitterprognose; Rapid-Konvektion wird aus mehreren physikalisch unabhängigen Zutaten statt aus einem Einzelparameter bewertet.',sources:canonicalSources,days,modelDays,hours:mosmix.successful?mosmix.hours:[],weatherHours,rapidMinutes15,mosmix:mosmixMeta,diagnostics:{bestMatchPreferred:true,repairedHours,rucAppliedHours,rucEpsAppliedHours,rucEpsMemberCount:rucEps.memberCount||0,mosmixPrecipitationAppliedHours,repairSources,multiModelSuffixes:Boolean(modelFetch.multiModelSuffixes),modelSuffixes:modelFetch.modelSuffixes||{},forceRefreshed:refresh,weightingByDate,independenceBudget:'one-budget-per-independence-group',localSkillStage:'weather-twin-on-device'},timezone:anchorResult?.timezone||'UTC'},200,{'cache-control':refresh?'no-store':'public, max-age=1200, stale-while-revalidate=21600'});
+ return json({schema:'mid.forecast-fusion.v1',version:9,generatedAt:new Date().toISOString(),active,summary:`Best Match als Hauptprognose · ${weatherHours.length} geprüfte Modellstunden · ${rucAppliedHours} h RUC · ${rucEpsAppliedHours} h RUC-EPS · ${repairedHours} notwendige Bündelreparaturen${mosmixAppliedDays?` · MOSMIX lokal an ${mosmixAppliedDays} Tagen`:''}`,strategy:'Best Match bleibt die kohärente Basis; innerhalb des DWD-RUC-Gebiets kalibriert ICON-D2-RUC die kanonischen Stunden innerhalb der tatsächlichen nativen Laufabdeckung bis +27 h seit UTC-Initialisierung; die begrenzte MID-Heuristik gewichtet frühe Laufstunden am stärksten und läuft bis +27 h gegen null aus. Dies ist keine empirische Gütekalibrierung. Bei deutlich nasserem RUC wird die Mengenwirkung kontinuierlich gegen Best Match, DWD MOSMIX-RR1c und RUC-EPS gestützt; ein nasser RUC erhöht sein eigenes Niederschlagsgewicht nicht mehr. MOSMIX bleibt korreliertes DWD-Postprocessing und keine zusätzliche unabhängige Modellstimme. RUC-EPS stützt die Niederschlagswahrscheinlichkeit innerhalb seiner eigenen geprüften Laufabdeckung; native Rapid-Produkte bleiben auf +6 h und der Extremwetter-Ausblick auf +14 h begrenzt. Nur intern unvollständige Best-Match-Stunden werden als vollständiges Bündel repariert. Temperatur, Taupunkt, Druck und Wind bleiben eng begrenzt. Radar, beobachtete Blitze und Stationen bleiben nachgelagerte hyperlokale Korrekturen. Der Blitznachweis klassifiziert aktuelle Radar-/KONRAD3D-Zellen, sperrt aber keine numerische Gewitterprognose; Rapid-Konvektion wird aus mehreren physikalisch unabhängigen Zutaten statt aus einem Einzelparameter bewertet.',sources:canonicalSources,days,modelDays,hours:mosmix.successful?mosmix.hours:[],weatherHours,rapidMinutes15,weatherFallbackHours:weatherFallbackHours(anchorResult,weatherHours),mosmix:mosmixMeta,diagnostics:{bestMatchPreferred:true,repairedHours,rucAppliedHours,rucEpsAppliedHours,rucEpsMemberCount:rucEps.memberCount||0,mosmixPrecipitationAppliedHours,repairSources,multiModelSuffixes:Boolean(modelFetch.multiModelSuffixes),modelSuffixes:modelFetch.modelSuffixes||{},forceRefreshed:refresh,weightingByDate,independenceBudget:'one-budget-per-independence-group',localSkillStage:'weather-twin-on-device'},timezone:anchorResult?.timezone||'UTC'},200,{'cache-control':refresh?'no-store':'public, max-age=1200, stale-while-revalidate=21600'});
 }
 
 function widgetAstronomicalIsDay(time,daily,fallback=true){const stamp=String(time||''),date=stamp.slice(0,10),dates=Array.isArray(daily?.time)?daily.time.map(String):[],index=dates.indexOf(date),sunrise=index>=0?String(at(daily.sunrise,index)||''):'' ,sunset=index>=0?String(at(daily.sunset,index)||''):'';return sunrise&&sunset&&sunset>sunrise?stamp>=sunrise&&stamp<sunset:Boolean(fallback)}
@@ -1453,7 +1487,20 @@ function widgetSunshineSeconds(value,cap){const parsed=typeof value==='number'?v
 function coherentWidgetSunshineSeconds(value,cap,context={}){const raw=widgetSunshineSeconds(value,cap);if(raw===null)return null;const explicitDaylight=number(context.daylightSeconds),solarCap=Number.isFinite(explicitDaylight)?clamp(explicitDaylight,0,cap):context.isDay===false?0:cap;if(solarCap<=0)return 0;const code=Math.round(number(context.code)??-1),cloud=number(context.cloud),lowCloud=number(context.lowCloud),probability=number(context.probability),precipitation=Math.max(0,number(context.precipitation)??0),rain=Math.max(0,number(context.rain)??0),showers=Math.max(0,number(context.showers)??0),snowfall=Math.max(0,number(context.snowfall)??0),wetAmount=Math.max(precipitation,rain+showers,snowfall),showery=[80,81,82,83,84,85,86,95,96,97,99].includes(code)||showers>=Math.max(.05,rain*.65),finish=fraction=>Math.min(raw,solarCap*fraction);if([45,48].includes(code)&&(cloud>=82||lowCloud>=72))return finish(1/12);if(code===3&&cloud>=88||cloud>=96&&lowCloud>=88)return finish(1/12);const stratiform=[51,53,55,56,57,61,63,65,66,67,68,69,71,73,75,77].includes(code),wetSupported=!Number.isFinite(probability)||probability>=30,skySupported=cloud>=75||lowCloud>=65||wetAmount>=.3;if(!showery&&stratiform&&wetAmount>=.05&&wetSupported&&skySupported)return finish(wetAmount>=1||cloud>=95||lowCloud>=90||[55,57,65,67,69,75].includes(code)?1/12:1/6);return Math.min(raw,solarCap)}
 function widgetWeatherDescriptor(rawCode,isDay=true){const code=Math.round(number(rawCode)??3);if(code===0)return{condition:'Klar',symbolName:isDay?'sun.max.fill':'moon.stars.fill'};if(code<=2)return{condition:code===1?'Überwiegend klar':'Wolken und Sonne',symbolName:isDay?'cloud.sun.fill':'cloud.moon.fill'};if(code===3)return{condition:'Bedeckt',symbolName:'cloud.fill'};if([45,48].includes(code))return{condition:'Nebel',symbolName:'cloud.fog.fill'};if([56,57].includes(code))return{condition:'Gefrierender Sprühregen',symbolName:'cloud.sleet.fill'};if([66,67].includes(code))return{condition:'Gefrierender Regen',symbolName:'cloud.sleet.fill'};if([68,69].includes(code))return{condition:'Schneeregen',symbolName:'cloud.sleet.fill'};if([83,84].includes(code))return{condition:'Schneeregenschauer',symbolName:'cloud.sleet.fill'};if([51,53,55].includes(code))return{condition:'Sprühregen',symbolName:'cloud.drizzle.fill'};if([61,63,65].includes(code))return{condition:'Regen',symbolName:'cloud.rain.fill'};if([71,73,75,77].includes(code))return{condition:'Schnee',symbolName:'cloud.snow.fill'};if([80,81,82].includes(code))return{condition:'Schauer',symbolName:'cloud.heavyrain.fill'};if([85,86].includes(code))return{condition:'Schneeschauer',symbolName:'cloud.snow.fill'};if([95,96,97,99].includes(code))return{condition:'Gewitter',symbolName:'cloud.bolt.rain.fill'};return{condition:'Wolkig',symbolName:'cloud.fill'}}
 function nativeWidgetTemperatureValue(...values){for(const value of values){const parsed=typeof value==='number'?value:typeof value==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value.trim())?Number(value):NaN;if(Number.isFinite(parsed))return parsed}return null}
+function nativeWidgetWindValue(...values){for(const value of values){const parsed=nativeWidgetTemperatureValue(value);if(parsed!==null&&parsed>=0)return parsed}return null}
+function nativeWidgetWindDirection(...values){for(const value of values){const parsed=nativeWidgetWindValue(value);if(parsed!==null&&parsed<=360)return parsed%360}return null}
+function nativeWidgetWindFields(speedValue,gustValue,directionValue){
+ const speed=nativeWidgetWindValue(speedValue),gust=nativeWidgetWindValue(gustValue),direction=nativeWidgetWindDirection(directionValue);
+ return{windSpeed:speed??0,windSpeedAvailable:speed!==null,windGust:gust===null?0:Math.max(speed??0,gust),windGustAvailable:gust!==null,windDirection:direction??0,windDirectionAvailable:direction!==null};
+}
 function widgetWindUnit(value){return['kn','kmh','ms','mph'].includes(String(value))?String(value):'kn'}
+// The daily code is the provider's highest WMO number, so snow (71) hides freezing rain (66).
+// Same rule as the app: freezing precipitation names the day from 0.01 mm or 30 %, only thunder leads.
+function widgetDayWeatherCode(code,rows){
+ if(code>=95)return code;
+ const freezing=rows.filter(row=>[56,57,66,67].includes(Math.round(number(row.code)))&&((number(row.precipitation)??0)>=.01||(number(row.probability)??0)>=30)&&!((number(row.temperature)??-Infinity)>=3)).map(row=>Math.round(Number(row.code)));
+ return freezing.length?Math.max(...freezing):code;
+}
 function nativeWidgetDailyPrecipitation(raw,probability,code,rain,showers,snowfall,leadHours){
  const signal=fusionDailyPrecipitation(raw,probability,code,rain,showers,snowfall,leadHours),precipitationAvailable=Number.isFinite(signal.precipitation),probabilityAvailable=Number.isFinite(signal.probability);
  // v1 keeps its numeric decoder fields. Zero is only a wire placeholder when
@@ -1468,7 +1515,7 @@ function nativeWidgetHourlyPrecipitation(rawValue,probabilityValue,codeValue,clo
  const component=name=>availability.precipitationComponentsAvailable?.[name]===false?NaN:amount(context[name]);
  const rain=component('rain'),showers=component('showers'),snowfall=component('snowfall'),code=typeof codeValue==='number'&&Number.isFinite(codeValue)?Math.round(codeValue):3;
  const precipitationAvailable=Number.isFinite(precipitation),probabilityAvailable=Number.isFinite(probability);
- const signal=precipitationAvailable&&probabilityAvailable?reconcileForecastPrecipitation(precipitation,probability,code,cloud,{...context,rain:Number.isFinite(rain)?rain:0,showers:Number.isFinite(showers)?showers:0,snowfall:Number.isFinite(snowfall)?snowfall:0}):{precipitation,rain,showers,snowfall,probability,code,traceSuppressed:false};
+ const signal=precipitationAvailable&&probabilityAvailable?reconcileForecastPrecipitation(precipitation,probability,code,cloud,{...context,rain,showers,snowfall}):{precipitation,rain,showers,snowfall,probability,code,traceSuppressed:false};
  return{...signal,rain:Number.isFinite(rain)?signal.rain:NaN,showers:Number.isFinite(showers)?signal.showers:NaN,snowfall:Number.isFinite(snowfall)?signal.snowfall:NaN,precipitationAvailable,probabilityAvailable,precipitationProbability:probabilityAvailable?signal.probability:0};
 }
 async function nativeWidgetFeed(url,env){
@@ -1477,15 +1524,16 @@ async function nativeWidgetFeed(url,env){
  const query=new URLSearchParams({latitude:String(lat),longitude:String(lon),timezone:'auto',forecast_hours:'12',forecast_days:'5',models:'best_match',temperature_unit:'celsius',precipitation_unit:'mm',wind_speed_unit:unit,current:'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,showers,snowfall,weather_code,cloud_cover,cloud_cover_low,cape,is_day,sunshine_duration,wind_speed_10m,wind_gusts_10m,wind_direction_10m',hourly:'temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,rain,showers,snowfall,weather_code,cloud_cover,cloud_cover_low,cape,lifted_index,convective_inhibition,sunshine_duration,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,rain_sum,showers_sum,snowfall_sum,precipitation_hours,precipitation_probability_max,wind_gusts_10m_max,sunrise,sunset,sunshine_duration'});if(Number.isFinite(elevation))query.set('elevation',String(Math.max(-500,Math.min(9000,elevation))));
  const fusionUrl=new URL('https://mid.internal/?mode=forecast-fusion');fusionUrl.searchParams.set('lat',String(lat));fusionUrl.searchParams.set('lon',String(lon));if(Number.isFinite(elevation))fusionUrl.searchParams.set('elevation',String(elevation));const[response,fusionResponse]=await Promise.all([fetchWithDeadline(`${OPEN_METEO_FORECAST}?${query}`,{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`},cf:{cacheTtl:900,cacheEverything:true}},14000),forecastFusionResponse(fusionUrl,env).catch(()=>null)]),body=await response.text();let payload={},fusion={};try{payload=JSON.parse(body)}catch{}if(!response.ok||payload?.error)return json({error:payload?.reason||payload?.error||`Open-Meteo HTTP ${response.status}`,schema:'mid.native.widget.v1',version:WORKER_VERSION},response.status>=500?502:response.status,{'cache-control':'no-store'});if(fusionResponse?.ok)try{fusion=await fusionResponse.json()}catch{}
  const current=payload?.current??{},hourly=payload?.hourly??{},daily=payload?.daily??{},fusionHours=Array.isArray(fusion?.weatherHours)?fusion.weatherHours:[],fusionDays=Array.isArray(fusion?.days)?fusion.days:[],fusionHourByTime=new Map(fusionHours.map(hour=>[String(hour?.time||''),hour])),fusionDayByDate=new Map(fusionDays.map(day=>[String(day?.date||''),day])),currentIsDay=widgetAstronomicalIsDay(current.time,daily,Number(current.is_day)===1),currentSignal=reconcileForecastPrecipitation(current.precipitation,100,current.weather_code,current.cloud_cover,{rain:current.rain,showers:current.showers,snowfall:current.snowfall,lowCloud:current.cloud_cover_low,humidity:current.relative_humidity_2m,cape:current.cape,isDay:currentIsDay,observed:true}),currentDescriptor=widgetWeatherDescriptor(currentSignal.code,currentIsDay),hourTimes=Array.isArray(hourly.time)?hourly.time:[],dayTimes=Array.isArray(daily.time)?daily.time:[],generatedAt=new Date().toISOString(),expiresAt=new Date(Date.now()+30*60000).toISOString();
- const hourRows=hourTimes.slice(0,12).map((time,index)=>{const fused=fusionHourByTime.get(String(time)),isDay=widgetAstronomicalIsDay(time,daily,Number(at(hourly.is_day,index))===1),rawSignal=nativeWidgetHourlyPrecipitation(at(hourly.precipitation,index),at(hourly.precipitation_probability,index),at(hourly.weather_code,index),at(hourly.cloud_cover,index),{rain:at(hourly.rain,index),showers:at(hourly.showers,index),snowfall:at(hourly.snowfall,index),lowCloud:at(hourly.cloud_cover_low,index),humidity:at(hourly.relative_humidity_2m,index),cape:at(hourly.cape,index),liftedIndex:at(hourly.lifted_index,index),convectiveInhibition:at(hourly.convective_inhibition,index),sunshineDuration:at(hourly.sunshine_duration,index),isDay,leadHours:index}),signal=fused?nativeWidgetHourlyPrecipitation(fused.precipitation,fused.probability,fused.code,fused.cloud,{rain:fused.rain,showers:fused.showers,snowfall:fused.snowfall,lowCloud:fused.lowCloud,humidity:fused.humidity,cape:fused.cape,liftedIndex:fused.liftedIndex,convectiveInhibition:fused.convectiveInhibition,sunshineDuration:fused.sunshineDuration,isDay,leadHours:index},fused):rawSignal,descriptor=widgetWeatherDescriptor(signal.code,isDay),rawWind=number(at(hourly.wind_speed_10m,index))??0,rawGust=number(at(hourly.wind_gusts_10m,index)),convertKn=value=>unit==='kn'?value:unit==='kmh'?value*1.852:unit==='ms'?value*.514444:value*1.15078,windSpeed=fused&&Number.isFinite(number(fused.wind))?convertKn(Number(fused.wind)):rawWind,canonicalGust=fused&&Number.isFinite(number(fused.gust))?convertKn(Number(fused.gust)):rawGust,sunshineDurationSeconds=coherentWidgetSunshineSeconds(fused?.sunshineDuration??at(hourly.sunshine_duration,index),3600,{isDay,daylightSeconds:widgetIntervalDaylightSeconds(time,daily,3600),code:signal.code,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,probability:signal.probability,cloud:fused?.cloud??at(hourly.cloud_cover,index),lowCloud:fused?.lowCloud??at(hourly.cloud_cover_low,index)});const temperature=nativeWidgetTemperatureValue(fused?.temperature,at(hourly.temperature_2m,index));return{time:String(time),temperature:temperature??0,temperatureAvailable:temperature!==null,precipitation:signal.precipitation,precipitationAvailable:signal.precipitationAvailable,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,precipitationProbability:signal.precipitationProbability,probabilityAvailable:signal.probabilityAvailable,weatherCode:signal.code,condition:descriptor.condition,symbolName:descriptor.symbolName,windSpeed,windGust:Number.isFinite(canonicalGust)?Math.max(windSpeed,canonicalGust):windSpeed,windDirection:((number(fused?.direction)??number(at(hourly.wind_direction_10m,index))??0)%360+360)%360,sunshineDurationSeconds,isDay}});
+ const hourRows=hourTimes.slice(0,12).map((time,index)=>{const fused=fusionHourByTime.get(String(time)),isDay=widgetAstronomicalIsDay(time,daily,Number(at(hourly.is_day,index))===1),rawSignal=nativeWidgetHourlyPrecipitation(at(hourly.precipitation,index),at(hourly.precipitation_probability,index),at(hourly.weather_code,index),at(hourly.cloud_cover,index),{rain:at(hourly.rain,index),showers:at(hourly.showers,index),snowfall:at(hourly.snowfall,index),lowCloud:at(hourly.cloud_cover_low,index),humidity:at(hourly.relative_humidity_2m,index),cape:at(hourly.cape,index),liftedIndex:at(hourly.lifted_index,index),convectiveInhibition:at(hourly.convective_inhibition,index),sunshineDuration:at(hourly.sunshine_duration,index),isDay,leadHours:index}),signal=fused?nativeWidgetHourlyPrecipitation(fused.precipitation,fused.probability,fused.code,fused.cloud,{rain:fused.rain,showers:fused.showers,snowfall:fused.snowfall,lowCloud:fused.lowCloud,humidity:fused.humidity,cape:fused.cape,liftedIndex:fused.liftedIndex,convectiveInhibition:fused.convectiveInhibition,sunshineDuration:fused.sunshineDuration,isDay,leadHours:index},fused):rawSignal,descriptor=widgetWeatherDescriptor(signal.code,isDay),convertKn=value=>{const parsed=nativeWidgetWindValue(value);return parsed===null?null:unit==='kn'?parsed:unit==='kmh'?parsed*1.852:unit==='ms'?parsed*.514444:parsed*1.15078},wind=nativeWidgetWindFields(nativeWidgetWindValue(convertKn(fused?.wind),at(hourly.wind_speed_10m,index)),nativeWidgetWindValue(convertKn(fused?.gust),at(hourly.wind_gusts_10m,index)),nativeWidgetWindDirection(fused?.direction,at(hourly.wind_direction_10m,index))),sunshineDurationSeconds=coherentWidgetSunshineSeconds(fused?.sunshineDuration??at(hourly.sunshine_duration,index),3600,{isDay,daylightSeconds:widgetIntervalDaylightSeconds(time,daily,3600),code:signal.code,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,probability:signal.probability,cloud:fused?.cloud??at(hourly.cloud_cover,index),lowCloud:fused?.lowCloud??at(hourly.cloud_cover_low,index)});const temperature=nativeWidgetTemperatureValue(fused?.temperature,at(hourly.temperature_2m,index));return{time:String(time),temperature:temperature??0,temperatureAvailable:temperature!==null,precipitation:signal.precipitation,precipitationAvailable:signal.precipitationAvailable,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,precipitationProbability:signal.precipitationProbability,probabilityAvailable:signal.probabilityAvailable,weatherCode:signal.code,condition:descriptor.condition,symbolName:descriptor.symbolName,...wind,sunshineDurationSeconds,isDay}});
  const dayRows=dayTimes.slice(0,5).map((date,index)=>{
   const candidate=fusionDayByDate.get(String(date)),fused=fusion.active&&candidate?.applied&&candidate.confidence>=48&&typeof candidate.precipitation==='number'&&Number.isFinite(candidate.precipitation)&&candidate.precipitation>=0?candidate:undefined;
-  const signal=nativeWidgetDailyPrecipitation(fused?.precipitation??at(daily.precipitation_sum,index),fused?.probability??at(daily.precipitation_probability_max,index),fused?.code??at(daily.weather_code,index),fused?.rain??at(daily.rain_sum,index),fused?.showers??at(daily.showers_sum,index),fused?.snowfall??at(daily.snowfall_sum,index),(index+.5)*24);
-  const descriptor=widgetWeatherDescriptor(signal.code,true),sunshineDurationSeconds=widgetSunshineSeconds(at(daily.sunshine_duration,index),widgetDaylightSeconds(daily,index)),rawGust=Math.max(0,number(at(daily.wind_gusts_10m_max,index))??0),canonicalGust=Number.isFinite(number(fused?.gust))?(unit==='kn'?Number(fused.gust):unit==='kmh'?Number(fused.gust)*1.852:unit==='ms'?Number(fused.gust)*.514444:Number(fused.gust)*1.15078):rawGust;
-  const temperatureMax=nativeWidgetTemperatureValue(fused?.max,at(daily.temperature_2m_max,index)),temperatureMin=nativeWidgetTemperatureValue(fused?.min,at(daily.temperature_2m_min,index));return{date:String(date),temperatureMax:temperatureMax??0,temperatureMaxAvailable:temperatureMax!==null,temperatureMin:temperatureMin??0,temperatureMinAvailable:temperatureMin!==null,precipitationSum:signal.precipitationSum,precipitationAvailable:signal.precipitationAvailable,rainSum:signal.rain,showersSum:signal.showers,snowfallSum:signal.snowfall,precipitationHours:Number.isFinite(number(fused?.precipitationHours))?Math.max(0,Number(fused.precipitationHours)):Math.max(0,number(at(daily.precipitation_hours,index))??0),precipitationProbabilityMax:signal.precipitationProbabilityMax,probabilityAvailable:signal.probabilityAvailable,weatherCode:signal.code,condition:descriptor.condition,symbolName:descriptor.symbolName,windGustMax:canonicalGust,sunshineDurationSeconds,sunrise:at(daily.sunrise,index)?String(at(daily.sunrise,index)):undefined,sunset:at(daily.sunset,index)?String(at(daily.sunset,index)):undefined};
+  const dayHours=(fusionHours.length?fusionHours:hourTimes.map((time,row)=>({time,code:at(hourly.weather_code,row),precipitation:at(hourly.precipitation,row),probability:at(hourly.precipitation_probability,row),temperature:at(hourly.temperature_2m,row)}))).filter(hour=>String(hour?.time||'').slice(0,10)===String(date));
+  const signal=nativeWidgetDailyPrecipitation(fused?.precipitation??at(daily.precipitation_sum,index),fused?.probability??at(daily.precipitation_probability_max,index),fused?.code??at(daily.weather_code,index),fused?.rain??at(daily.rain_sum,index),fused?.showers??at(daily.showers_sum,index),fused?.snowfall??at(daily.snowfall_sum,index),(index+.5)*24);signal.code=widgetDayWeatherCode(signal.code,dayHours);
+  const descriptor=widgetWeatherDescriptor(signal.code,true),sunshineDurationSeconds=widgetSunshineSeconds(at(daily.sunshine_duration,index),widgetDaylightSeconds(daily,index)),fusedGust=nativeWidgetWindValue(fused?.gust),canonicalGust=nativeWidgetWindValue(fusedGust===null?null:unit==='kn'?fusedGust:unit==='kmh'?fusedGust*1.852:unit==='ms'?fusedGust*.514444:fusedGust*1.15078,at(daily.wind_gusts_10m_max,index));
+  const temperatureMax=nativeWidgetTemperatureValue(fused?.max,at(daily.temperature_2m_max,index)),temperatureMin=nativeWidgetTemperatureValue(fused?.min,at(daily.temperature_2m_min,index));return{date:String(date),temperatureMax:temperatureMax??0,temperatureMaxAvailable:temperatureMax!==null,temperatureMin:temperatureMin??0,temperatureMinAvailable:temperatureMin!==null,precipitationSum:signal.precipitationSum,precipitationAvailable:signal.precipitationAvailable,rainSum:signal.rain,showersSum:signal.showers,snowfallSum:signal.snowfall,precipitationHours:Number.isFinite(number(fused?.precipitationHours))?Math.max(0,Number(fused.precipitationHours)):Math.max(0,number(at(daily.precipitation_hours,index))??0),precipitationProbabilityMax:signal.precipitationProbabilityMax,probabilityAvailable:signal.probabilityAvailable,weatherCode:signal.code,condition:descriptor.condition,symbolName:descriptor.symbolName,windGustMax:canonicalGust??0,windGustMaxAvailable:canonicalGust!==null,sunshineDurationSeconds,sunrise:at(daily.sunrise,index)?String(at(daily.sunrise,index)):undefined,sunset:at(daily.sunset,index)?String(at(daily.sunset,index)):undefined};
  });
- const currentTemperature=nativeWidgetTemperatureValue(current.temperature_2m),currentApparentTemperature=nativeWidgetTemperatureValue(current.apparent_temperature),currentWind=number(current.wind_speed_10m)??0,currentRawGust=number(current.wind_gusts_10m);
- return json({schema:'mid.native.widget.v1',version:WORKER_VERSION,generatedAt,expiresAt,location:{name,latitude:lat,longitude:lon,elevation:Number.isFinite(number(payload?.elevation))?number(payload.elevation):elevation,timezone:String(payload?.timezone||url.searchParams.get('timezone')||'UTC')},units:{temperature:'°C',precipitation:'mm',wind:unit,sunshineDuration:'s'},current:{time:String(current.time||generatedAt),temperature:currentTemperature??0,temperatureAvailable:currentTemperature!==null,apparentTemperature:currentApparentTemperature??currentTemperature??0,apparentTemperatureAvailable:currentApparentTemperature!==null,precipitation:currentSignal.precipitation,rain:currentSignal.rain,showers:currentSignal.showers,snowfall:currentSignal.snowfall,weatherCode:currentSignal.code,condition:currentDescriptor.condition,symbolName:currentDescriptor.symbolName,windSpeed:currentWind,windGust:Number.isFinite(currentRawGust)?Math.max(currentWind,currentRawGust):currentWind,windDirection:((number(current.wind_direction_10m)??0)%360+360)%360,sunshineDurationSeconds:coherentWidgetSunshineSeconds(current.sunshine_duration,Math.max(60,number(current.interval)??900),{isDay:currentIsDay,daylightSeconds:widgetIntervalDaylightSeconds(current.time,daily,Math.max(60,number(current.interval)??900)),code:currentSignal.code,precipitation:currentSignal.precipitation,rain:currentSignal.rain,showers:currentSignal.showers,snowfall:currentSignal.snowfall,probability:100,cloud:current.cloud_cover,lowCloud:current.cloud_cover_low}),isDay:currentIsDay},hourly:hourRows,daily:dayRows,source:{provider:fusionHours.length?'MID Forecast Fusion · Open-Meteo':'Open-Meteo',model:fusionHours.length?'Kanonische MID-Ortsprognose':'Best Match',license:'Open-Meteo / jeweilige Modelldaten-Attribution'}},200,{'cache-control':'public, max-age=600, stale-while-revalidate=300'});
+ const currentTemperature=nativeWidgetTemperatureValue(current.temperature_2m),currentApparentTemperature=nativeWidgetTemperatureValue(current.apparent_temperature),currentWind=nativeWidgetWindFields(current.wind_speed_10m,current.wind_gusts_10m,current.wind_direction_10m);
+ return json({schema:'mid.native.widget.v1',version:WORKER_VERSION,generatedAt,expiresAt,location:{name,latitude:lat,longitude:lon,elevation:Number.isFinite(number(payload?.elevation))?number(payload.elevation):elevation,timezone:String(payload?.timezone||url.searchParams.get('timezone')||'UTC')},units:{temperature:'°C',precipitation:'mm',wind:unit,sunshineDuration:'s'},current:{time:String(current.time||generatedAt),temperature:currentTemperature??0,temperatureAvailable:currentTemperature!==null,apparentTemperature:currentApparentTemperature??currentTemperature??0,apparentTemperatureAvailable:currentApparentTemperature!==null,precipitation:currentSignal.precipitation,rain:currentSignal.rain,showers:currentSignal.showers,snowfall:currentSignal.snowfall,weatherCode:currentSignal.code,condition:currentDescriptor.condition,symbolName:currentDescriptor.symbolName,...currentWind,sunshineDurationSeconds:coherentWidgetSunshineSeconds(current.sunshine_duration,Math.max(60,number(current.interval)??900),{isDay:currentIsDay,daylightSeconds:widgetIntervalDaylightSeconds(current.time,daily,Math.max(60,number(current.interval)??900)),code:currentSignal.code,precipitation:currentSignal.precipitation,rain:currentSignal.rain,showers:currentSignal.showers,snowfall:currentSignal.snowfall,probability:100,cloud:current.cloud_cover,lowCloud:current.cloud_cover_low}),isDay:currentIsDay},hourly:hourRows,daily:dayRows,source:{provider:fusionHours.length?'MID Forecast Fusion · Open-Meteo':'Open-Meteo',model:fusionHours.length?'Kanonische MID-Ortsprognose':'Best Match',license:'Open-Meteo / jeweilige Modelldaten-Attribution'}},200,{'cache-control':'public, max-age=600, stale-while-revalidate=300'});
 }
 function openMeteoQuotaResetAt(headers,now=Date.now()){
  const read=name=>{const value=headers.get(name)?.trim();if(!value||!/^\d+(?:\.\d+)?$/.test(value))return NaN;const number=Number(value);return Number.isFinite(number)?number:NaN};
@@ -1571,6 +1619,15 @@ function dwdEpisodesDomain(lat,lon){return lat>=47&&lat<=55.3&&lon>=5&&lon<=15.7
 async function c3sSeasonalPoint(request,env){const url=new URL(request.url),lat=Number(url.searchParams.get('lat')),lon=Number(url.searchParams.get('lon')),refresh=url.searchParams.get('refresh')==='1';if(!validSeasonalCoordinates(lat,lon))return json({error:'Gültige lat/lon erforderlich.',version:WORKER_VERSION},400,{'cache-control':'no-store'});if(!seasonalAdapterConfigured(env,'MID_C3S_SEASONAL_POINT_ENDPOINT'))return json({available:false,configured:false,models:[],detail:'C3S-CDS-Punktdatenpfad vorbereitet; MID_C3S_SEASONAL_POINT_ENDPOINT ist noch nicht gesetzt. Es werden keine Kartenfarben in Zahlen zurückgerechnet.',required:['MID_C3S_SEASONAL_POINT_ENDPOINT','optional MID_C3S_SEASONAL_POINT_TOKEN'],dataset:'seasonal-monthly-single-levels',anomalyDataset:'seasonal-postprocessed-single-levels',systems:C3S_SEASONAL_POINT_SYSTEMS,version:WORKER_VERSION},200,{'cache-control':'public, max-age=900'});try{const payload=await callSeasonalAdapter('MID_C3S_SEASONAL_POINT_ENDPOINT','MID_C3S_SEASONAL_POINT_TOKEN',{schema:'mid-seasonal-point-v1',source:'C3S CDS',dataset:'seasonal-monthly-single-levels',anomalyDataset:'seasonal-postprocessed-single-levels',latitude:lat,longitude:lon,selection:'nearest-grid-point',variables:['2m_temperature','total_precipitation'],representation:['ensemble-members','monthly-anomalies'],leadtimeMonths:['1','2','3','4','5','6','7'],systems:C3S_SEASONAL_POINT_SYSTEMS,processing:'Numerische Memberwerte/Anomalien dekodieren; keine Rekonstruktion aus Kartenfarben.',refresh},env);return json({...payload,available:Array.isArray(payload?.models)&&payload.models.length>0,configured:true,source:payload?.source||'Copernicus Climate Change Service · Climate Data Store',version:WORKER_VERSION},200,{'cache-control':refresh?'no-store':'public, max-age=14400, stale-while-revalidate=14400'})}catch(error){return json({available:false,configured:true,models:[],error:'Wetterquelle vorübergehend nicht verfügbar.',detail:'C3S-CDS-Adapter erreichbar, numerische Punktdaten konnten jedoch nicht geladen werden.',version:WORKER_VERSION},200,{'cache-control':'no-store'})}}
 async function dwdGcfsEpisodesPoint(request,env){const url=new URL(request.url),lat=Number(url.searchParams.get('lat')),lon=Number(url.searchParams.get('lon')),refresh=url.searchParams.get('refresh')==='1';if(!validSeasonalCoordinates(lat,lon))return json({error:'Gültige lat/lon erforderlich.',version:WORKER_VERSION},400,{'cache-control':'no-store'});if(!dwdEpisodesDomain(lat,lon))return json({available:false,configured:seasonalAdapterConfigured(env,'MID_DWD_GCFS_EPISODES_POINT_ENDPOINT'),outsideDomain:true,periods:[],detail:'DWD GCFS2.2 / EPISODES wird als Deutschland-Perspektive nur innerhalb des Deutschlandbereichs abgefragt.',version:WORKER_VERSION},200,{'cache-control':'public, max-age=86400'});if(!seasonalAdapterConfigured(env,'MID_DWD_GCFS_EPISODES_POINT_ENDPOINT'))return json({available:false,configured:false,periods:[],modelVersion:'GCFS2.2',downscaling:'EPISODES',referencePeriod:'1991–2020',detail:'DWD-GCFS2.2/EPISODES-Punktdatenpfad vorbereitet; MID_DWD_GCFS_EPISODES_POINT_ENDPOINT ist noch nicht gesetzt. Archivierte GCFS2.1-QA-Karten werden nicht als aktuelle GCFS2.2-Werte ausgegeben.',required:['MID_DWD_GCFS_EPISODES_POINT_ENDPOINT','optional MID_DWD_GCFS_EPISODES_POINT_TOKEN'],version:WORKER_VERSION},200,{'cache-control':'public, max-age=900'});try{const payload=await callSeasonalAdapter('MID_DWD_GCFS_EPISODES_POINT_ENDPOINT','MID_DWD_GCFS_EPISODES_POINT_TOKEN',{schema:'mid-dwd-episodes-point-v1',source:'DWD ClimatePredictionsDE',experiment:'seasonal qa',drivingModel:'GCFS22',modelVersion:'GCFS2.2',downscaling:'EPISODES',domain:'DE-015x01',gridHint:'0.15° × 0.1° · etwa 10 km',latitude:lat,longitude:lon,selection:'nearest-grid-point',aggregation:'3-month',forecastPeriods:['1-3','2-4','3-5','4-6'],variables:['tasAnom','prAnom'],qualityMetrics:['mse','corr_pea','MSESS','RPSS'],referencePeriod:'1991–2020',refresh},env);return json({...payload,available:Array.isArray(payload?.periods)&&payload.periods.length>0,configured:true,modelVersion:payload?.modelVersion||'GCFS2.2',downscaling:payload?.downscaling||'EPISODES',referencePeriod:payload?.referencePeriod||'1991–2020',version:WORKER_VERSION},200,{'cache-control':refresh?'no-store':'public, max-age=14400, stale-while-revalidate=14400'})}catch(error){return json({available:false,configured:true,periods:[],modelVersion:'GCFS2.2',downscaling:'EPISODES',referencePeriod:'1991–2020',error:'Wetterquelle vorübergehend nicht verfügbar.',detail:'DWD-EPISODES-Adapter erreichbar, numerische Punktdaten konnten jedoch nicht geladen werden.',version:WORKER_VERSION},200,{'cache-control':'no-store'})}}
 
+// Official municipality areas decide Germany exactly, also next to a border.
+async function dwdMunicipalityExists(lat,lon){
+ if(lat<47.2||lat>55.1||lon<5.8||lon>15.1)return false;
+ for(const endpoint of[DWD_WFS_PRIMARY,DWD_WFS_BACKUP])try{
+  const u=new URL(endpoint);for(const[key,value]of Object.entries({service:'WFS',version:'2.0.0',request:'GetFeature',typeName:'dwd:Warngebiete_Gemeinden',outputFormat:'application/json',srsName:'CRS:84',propertyName:'WARNCELLID',count:'1',bbox:`${lon},${lat},${lon+.0001},${lat+.0001},CRS:84`}))u.searchParams.set(key,value);
+  const data=await fetchJson(u.toString(),{},AbortSignal.timeout(2500));if(Array.isArray(data?.features))return data.features.length>0;
+ }catch{}
+ return false;
+}
 async function resolveCountryCode(value,lat,lon,name='',region=''){
  const direct=directCountryCode(value);if(direct)return direct;
  const named=namedCountryHeuristic(name,region);if(named)return named;
@@ -1578,6 +1635,7 @@ async function resolveCountryCode(value,lat,lon,name='',region=''){
   const u=new URL(BIGDATA_REVERSE);u.searchParams.set('latitude',String(lat));u.searchParams.set('longitude',String(lon));u.searchParams.set('localityLanguage','en');
   const data=await fetchJson(u.toString());const reverse=directCountryCode(data?.countryCode||data?.countryName);if(reverse)return reverse;
  }catch{}
+ if(await dwdMunicipalityExists(lat,lon))return'DE';
  return coordinateCountryFallback(lat,lon);
 }
 const AREA_TERM_GROUPS=[
@@ -1595,6 +1653,35 @@ function areaDescriptionMatches(value,terms){const area=normalize(value),tokens=
 function pointInRing(lat,lon,ring){let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const xi=Number(ring[i]?.[0]),yi=Number(ring[i]?.[1]),xj=Number(ring[j]?.[0]),yj=Number(ring[j]?.[1]);if(![xi,yi,xj,yj].every(Number.isFinite))continue;const hit=((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/((yj-yi)||1e-12)+xi);if(hit)inside=!inside}return inside}
 function pointInPolygonCoords(lat,lon,rings){if(!Array.isArray(rings)||!rings.length||!pointInRing(lat,lon,rings[0]))return false;return !rings.slice(1).some(r=>pointInRing(lat,lon,r))}
 function pointInGeometry(lat,lon,g){if(!g)return false;if(g.type==='Polygon')return pointInPolygonCoords(lat,lon,g.coordinates);if(g.type==='MultiPolygon')return(g.coordinates||[]).some(p=>pointInPolygonCoords(lat,lon,p));if(g.type==='GeometryCollection')return(g.geometries||[]).some(x=>pointInGeometry(lat,lon,x));return false}
+// DWD WFS serves official polygonal warning areas in CRS:84. A bounding box
+// is only a spatial query filter, never proof that the point is affected.
+// Require structurally evaluable rings; topology is supplied by the official
+// DWD GeoServer. This is not a general OGC topology validator.
+// Keep the shared CAP, MeteoAlarm and aviation geometry helpers unchanged.
+function dwdRingLocation(lat,lon,ring){
+ const valid=p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<=180&&Math.abs(p[1])<=90;
+ if(!Array.isArray(ring)||ring.length<4||!ring.every(valid)||ring[0][0]!==ring.at(-1)[0]||ring[0][1]!==ring.at(-1)[1])throw new Error('DWD-WFS ungültiger Polygonring');
+ const [ox,oy]=ring[0],epsilon=1e-10;let inside=false,boundary=false,area=0;
+ for(let i=1;i<ring.length;i++){const [x,y]=ring[i-1],[nx,ny]=ring[i],dx=nx-x,dy=ny-y;
+  area+=(x-ox)*(ny-oy)-(nx-ox)*(y-oy);
+  if((dx||dy)&&lon>=Math.min(x,nx)-epsilon&&lon<=Math.max(x,nx)+epsilon&&lat>=Math.min(y,ny)-epsilon&&lat<=Math.max(y,ny)+epsilon&&Math.abs((lon-x)*dy-(lat-y)*dx)<=epsilon*Math.hypot(dx,dy))boundary=true;
+  if((y>lat)!==(ny>lat)&&lon<(nx-x)*(lat-y)/(ny-y)+x)inside=!inside;
+ }
+ if(!Number.isFinite(area)||area===0)throw new Error('DWD-WFS flächenloser Polygonring');
+ return boundary?2:inside?1:0;
+}
+function dwdPointInPolygonCoords(lat,lon,rings){
+ if(!Array.isArray(rings)||!rings.length)throw new Error('DWD-WFS ohne Polygonringe');
+ const [outer,...holes]=rings.map(r=>dwdRingLocation(lat,lon,r));
+ return outer!==0&&(outer===2||holes.includes(2)||!holes.includes(1));
+}
+function dwdPointInGeometry(lat,lon,g){
+ if(g?.type==='Polygon')return dwdPointInPolygonCoords(lat,lon,g.coordinates);
+ // Validate every member, not only the first matching polygon.
+ if(g?.type==='MultiPolygon'&&Array.isArray(g.coordinates)&&g.coordinates.length)return g.coordinates.map(p=>dwdPointInPolygonCoords(lat,lon,p)).some(Boolean);
+ if(g?.type==='GeometryCollection'&&Array.isArray(g.geometries)&&g.geometries.length)return g.geometries.map(x=>dwdPointInGeometry(lat,lon,x)).some(Boolean);
+ throw new Error('DWD-WFS ohne auswertbare Warngeometrie');
+}
 function parseCapPolygon(value){return String(value).trim().split(/\s+/).map(pair=>pair.split(',').map(Number)).filter(x=>x.length>=2&&x.every(Number.isFinite)).map(([lat,lon])=>[lon,lat])}
 function parseCircle(value){const m=String(value).trim().match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)\s+([\d.]+)$/);return m?{lat:Number(m[1]),lon:Number(m[2]),radiusKm:Number(m[3])}:null}
 function officialWarningAreaNamesEquivalent(leftRaw,rightRaw){
@@ -1665,7 +1752,7 @@ function parseCap(xml,source,url,lat,lon,name,region,district,language='de',offi
  if(!capLocalMatch(xml,info,lat,lon,name,region,district,officialAreaNames))return(msgType==='update'&&references.length||tagValue(xml,'identifier')&&blocks(info,'area').some(area=>tagValues(area,'polygon').length||tagValues(area,'circle').length))?withdrawn():null;
  const headline=preferredCapHeadline(info,xml);if(!headline)return null;
  const severity=tagValue(info,'severity'),description=cleanText(tagValue(info,'description')||tagValue(xml,'description')||tagValue(xml,'summary')),instruction=cleanText(tagValue(info,'instruction')),areaCodes=capGeocodes(info),messageLanguage=tagValue(info,'language'),probability=capWarningProbability(info);
- return{id:tagValue(xml,'identifier')||tagValue(xml,'guid')||url||headline,headline,description:description||EMPTY_ALERT_DESCRIPTION,instruction:instruction||undefined,language:messageLanguage||undefined,level:/meteoalarm/i.test(source)?meteoalarmCapLevel(info,severity):awarenessLevel(info,severity),severity:severity||undefined,event:tagValue(info,'event')||undefined,source:tagValue(info,'senderName')||source,area:tagValues(info,'areaDesc').join(', ')||undefined,areaCodes:areaCodes.length?areaCodes:undefined,references:references.length?references:undefined,effective:safeDate(tagValue(info,'effective')),onset:safeDate(tagValue(info,'onset')),expires,updatedAt:safeDate(tagValue(xml,'sent')||tagValue(xml,'updated')),url:tagValue(info,'web')||url||undefined,probability};
+ return{id:tagValue(xml,'identifier')||tagValue(xml,'guid')||url||headline,headline,description:description||EMPTY_ALERT_DESCRIPTION,instruction:instruction||undefined,language:messageLanguage||undefined,level:/meteoalarm/i.test(source)?meteoalarmCapLevel(info,severity):awarenessLevel(info,severity),severity:severity||undefined,event:tagValue(info,'event')||undefined,source:tagValue(info,'senderName')||source,area:tagValues(info,'areaDesc').join(', ')||undefined,areaCodes:areaCodes.length?areaCodes:undefined,...capAltitudeRange(info,source,lat,lon,termsFor(name,district||region),officialAreaNames),references:references.length?references:undefined,effective:safeDate(tagValue(info,'effective')),onset:safeDate(tagValue(info,'onset')),expires,updatedAt:safeDate(tagValue(xml,'sent')||tagValue(xml,'updated')),url:tagValue(info,'web')||url||undefined,probability};
 }
 function linkObjects(block){const out=[];for(const m of String(block).matchAll(/<(?:(?:\w+):)?link\b([^>]*)\/?\s*>/gi)){const attrs={};for(const a of m[1].matchAll(/([\w:-]+)=["']([^"']*)["']/g))attrs[a[1].toLowerCase()]=decodeXml(a[2]);if(attrs.href)out.push(attrs)}return out}
 function capLink(block,base=''){
@@ -1748,7 +1835,7 @@ async function meteoalarmPointAlerts(context,language,report={}){
 }
 function alertAreaSignature(alert){if(Array.isArray(alert?.areaCodes)&&alert.areaCodes.length)return alert.areaCodes.map(normalize).sort().join(',');return String(alert?.area||'').split(',').map(normalize).filter(Boolean).sort().join(',')}
 function alertTimeSignature(value){const date=safeDate(value);return date?date.slice(0,16):''}
-function alertSemanticKey(alert){return['semantic',normalize(alert?.event||alert?.headline),alertAreaSignature(alert),alertTimeSignature(alert?.onset||alert?.effective),alertTimeSignature(alert?.expires),String(alert?.level||'unknown')].join('|')}
+function alertSemanticKey(alert){return['semantic',normalize(alert?.event||alert?.headline),alertAreaSignature(alert),alertTimeSignature(alert?.onset||alert?.effective),alertTimeSignature(alert?.expires),String(alert?.level||'unknown'),`${alert?.altitudeMinM??''}-${alert?.altitudeMaxM??''}`].join('|')}
 function alertQuality(alert){return String(alert?.description||'').length+String(alert?.instruction||'').length*2+(alert?.areaCodes?.length||0)*20}
 function alertShouldReplace(current,candidate){
  const currentUpdated=Date.parse(String(current?.updatedAt||'')),candidateUpdated=Date.parse(String(candidate?.updatedAt||''));
@@ -1763,21 +1850,37 @@ function dedupeAlerts(alerts,retainWithdrawn=false){
  for(let i=0;i<rows.length;i++){const alert=rows[i],identities=[alert.id?`id:${alert.id}`:'',...(alert.references||[]).map(id=>`id:${id}`)].filter(Boolean);for(const key of identities){if(keys.has(key))parents[root(i)]=root(keys.get(key));else keys.set(key,i)}}
  const groups=new Map();for(let i=0;i<rows.length;i++){const key=root(i),current=groups.get(key);if(!current||alertShouldReplace(current,rows[i]))groups.set(key,rows[i])}
  const aliases=new Map();for(let i=0;i<rows.length;i++){const key=root(i),values=aliases.get(key)||new Set();for(const id of [rows[i].id,...(rows[i].references||[])])if(id)values.add(id);aliases.set(key,values)}
- const resolved=[...groups.entries()].map(([key,alert])=>({...alert,references:[...aliases.get(key)]})),semantic=new Map();if(!retainWithdrawn)for(const alert of resolved){if(alert._capWithdrawn)continue;const key=alertSemanticKey(alert),current=semantic.get(key);if(!current||alertShouldReplace(current,alert))semantic.set(key,alert)}
+ // The map service omits the height range that the CAP copy of the same warning carries.
+ const ranges=new Map();for(let i=0;i<rows.length;i++){const {altitudeMinM,altitudeMaxM}=rows[i];if(altitudeMinM!==undefined||altitudeMaxM!==undefined)ranges.set(`${root(i)}|${rows[i].updatedAt||''}`,{...(altitudeMinM===undefined?{}:{altitudeMinM}),...(altitudeMaxM===undefined?{}:{altitudeMaxM})})}
+ const resolved=[...groups.entries()].map(([key,alert])=>({...ranges.get(`${key}|${alert.updatedAt||''}`),...alert,references:[...aliases.get(key)]})),semantic=new Map();if(!retainWithdrawn)for(const alert of resolved){if(alert._capWithdrawn)continue;const key=alertSemanticKey(alert),current=semantic.get(key);if(!current||alertShouldReplace(current,alert))semantic.set(key,alert)}
  const order={purple:4,red:3,orange:2,yellow:1,unknown:0};return(retainWithdrawn?resolved:[...semantic.values()]).sort((a,b)=>(order[b.level]??0)-(order[a.level]??0)||String(a.onset||a.effective||'').localeCompare(String(b.onset||b.effective||'')));
 }
 function featureProp(properties,...keys){if(!properties||typeof properties!=='object')return undefined;const map=new Map(Object.entries(properties).map(([k,v])=>[k.toLowerCase(),v]));for(const k of keys){const v=map.get(k.toLowerCase());if(v!==undefined&&v!==null&&v!=='')return v}return undefined}
 function dwdColorLevel(value){const rgb=String(value||'').match(/\d+(?:\.\d+)?/g)?.slice(0,3).map(Number);if(!rgb||rgb.length<3)return undefined;const[r,g,b]=rgb;if((b>120&&b>g)||(r>170&&b>130&&g<190))return'purple';if(r>190&&g<110)return'red';if(r>190&&g>=110&&g<220)return'orange';if(r>170&&g>=170)return'yellow';return undefined}
+// DWD publishes the affected height range in feet above sea level: 0 = from sea level,
+// 9842.52 ft (3000 m) = no upper limit. Missing or contradictory limits stay undefined.
+function dwdAltitudeRange(altitude,ceiling,metresPerUnit=.3048){
+ const metres=value=>{const feet=value===null||value===undefined||value===''?NaN:Number(value);return Number.isFinite(feet)&&feet>=0?Math.round(feet*metresPerUnit/10)*10:undefined},low=metres(altitude),high=metres(ceiling);
+ if(low!==undefined&&high!==undefined&&low>=high)return{};
+ return{...(low>0?{altitudeMinM:low}:{}),...(high<3000?{altitudeMaxM:high}:{})};
+}
+// Several CAP areas can hit the same place. Only a range shared by all of them is stated.
+// MeteoSwiss fills the CAP fields in metres (0, 1800, 3000). Other MeteoAlarm services are unchecked.
+function capAltitudeRange(info,source,lat,lon,terms,officialAreaNames){
+ const swiss=/^meteo(?:swiss|schweiz|suisse|svizzera)$/i.test(tagValue(info,'senderName').trim());if(/meteoalarm/i.test(source)&&!swiss)return{};
+ const areas=capWarningAreas(info),hits=areas.filter(area=>localAreaMatch(area,lat,lon,terms,officialAreaNames)),ranges=(hits.length?hits:areas).map(area=>dwdAltitudeRange(tagValue(area,'altitude'),tagValue(area,'ceiling'),swiss?1:.3048));
+ return ranges.length&&ranges.every(range=>JSON.stringify(range)===JSON.stringify(ranges[0]))?ranges[0]:{};
+}
 function dwdFeatureAlert(feature){
  const p=feature?.properties??{},expires=safeDate(featureProp(p,'EXPIRES'));if(expires&&new Date(expires).getTime()<Date.now())return null;
  const status=String(featureProp(p,'STATUS')||'Actual').toLowerCase(),msgType=String(featureProp(p,'MSGTYPE')||'Alert').toLowerCase();if(status!=='actual'||['cancel','error'].includes(msgType))return null;
  const headline=String(featureProp(p,'HEADLINE','EVENT')||'Amtliche Wetterwarnung'),severity=String(featureProp(p,'SEVERITY')||''),probability=warningProbabilityValue(featureProp(p,'PROBABILITY','PROBABILITY_VALUE','PROBABILITYVALUE','LIKELIHOOD'));
- return{preliminary:/vorabinformation|vorwarnung|preliminary/i.test(headline),id:String(featureProp(p,'IDENTIFIER')||feature?.id||headline),headline,description:cleanText(String(featureProp(p,'DESCRIPTION')||'Für diese amtliche Warnung liegt kein zusätzlicher Meldungstext vor.')),instruction:cleanText(String(featureProp(p,'INSTRUCTION')||''))||undefined,level:awarenessLevel('',severity,dwdColorLevel(featureProp(p,'EC_AREA_COLOR'))||featureProp(p,'WARNLEVEL','WARNING_LEVEL','LEVEL')),severity:severity||undefined,event:String(featureProp(p,'EVENT')||'')||undefined,source:String(featureProp(p,'SENDERNAME','CONTACT')||'Deutscher Wetterdienst (DWD)'),area:String(featureProp(p,'NAME','AREADESC')||'')||undefined,effective:safeDate(featureProp(p,'EFFECTIVE','SENT')),onset:safeDate(featureProp(p,'ONSET')),expires,url:String(featureProp(p,'WEB')||'https://www.dwd.de/warnungen'),probability};
+ return{preliminary:/vorabinformation|vorwarnung|preliminary/i.test(headline),id:String(featureProp(p,'IDENTIFIER')||feature?.id||headline),headline,description:cleanText(String(featureProp(p,'DESCRIPTION')||'Für diese amtliche Warnung liegt kein zusätzlicher Meldungstext vor.')),instruction:cleanText(String(featureProp(p,'INSTRUCTION')||''))||undefined,level:awarenessLevel('',severity,dwdColorLevel(featureProp(p,'EC_AREA_COLOR'))||featureProp(p,'WARNLEVEL','WARNING_LEVEL','LEVEL')),severity:severity||undefined,event:String(featureProp(p,'EVENT')||'')||undefined,source:String(featureProp(p,'SENDERNAME','CONTACT')||'Deutscher Wetterdienst (DWD)'),area:String(featureProp(p,'NAME','AREADESC')||'')||undefined,...dwdAltitudeRange(featureProp(p,'ALTITUDE'),featureProp(p,'CEILING')),effective:safeDate(featureProp(p,'EFFECTIVE','SENT')),onset:safeDate(featureProp(p,'ONSET')),expires,url:String(featureProp(p,'WEB')||'https://www.dwd.de/warnungen'),probability};
 }
 async function dwdWfsFrom(base,lat,lon,signal){
  const delta=.025,u=new URL(base);u.searchParams.set('service','WFS');u.searchParams.set('version','2.0.0');u.searchParams.set('request','GetFeature');u.searchParams.set('typeName','dwd:Warnungen_Gemeinden');u.searchParams.set('outputFormat','application/json');u.searchParams.set('CRS','CRS:84');u.searchParams.set('srsName','CRS:84');u.searchParams.set('bbox',`${(lon-delta).toFixed(5)},${(lat-delta).toFixed(5)},${(lon+delta).toFixed(5)},${(lat+delta).toFixed(5)},CRS:84`);
  const data=await fetchJson(u.toString(),{},signal);if(!Array.isArray(data?.features))throw new Error('DWD-WFS ohne Warnliste');const features=data.features;
- const exact=features.filter(f=>pointInGeometry(lat,lon,f.geometry));return dedupeAlerts((exact.length?exact:features.filter(f=>{const b=f?.bbox;return Array.isArray(b)&&b.length>=4&&lon>=Number(b[0])&&lon<=Number(b[2])&&lat>=Number(b[1])&&lat<=Number(b[3])})).map(dwdFeatureAlert).filter(Boolean));
+ const exact=[];for(const feature of features){const alert=dwdFeatureAlert(feature);if(alert&&dwdPointInGeometry(lat,lon,feature?.geometry))exact.push(alert)}return dedupeAlerts(exact);
 }
 // Both DWD servers publish the same warnings. A slow primary must not use up the app's 12 s limit:
 // the second server is asked after 1.5 s (or at once after an error) and the first valid answer wins.
@@ -1926,7 +2029,6 @@ function stormTrackPoints(cell){
  for(let minutes=remainingStart;minutes<=60;minutes+=10){const elapsedMinutes=minutes-Number(last.minutes),projected=destinationPoint(last.latitude,last.longitude,motion.direction,motion.speedKmh*elapsedMinutes/60),uncertaintyKm=Math.min(22,Math.max(Number(last.uncertaintyKm)||0,1.4+minutes*.13));deduped.push({...projected,minutes,time:undefined,uncertaintyKm,synthetic:true})}
  return deduped.sort((a,b)=>a.minutes-b.minutes)
 }
-function stormCorridorBounds(cell){const points=stormTrackPoints(cell);if(!points.length)return null;const impact=Math.max(3,Number(cell.currentImpactRadiusKm)||6),padding=Math.max(impact,...points.map(point=>impact+Math.max(0,Number(point.uncertaintyKm)||0)),8),latitudes=points.map(point=>point.latitude),longitudes=points.map(point=>point.longitude),midLat=latitudes.reduce((sum,value)=>sum+value,0)/Math.max(1,latitudes.length),latPad=padding/111,lonPad=padding/(111*Math.max(.25,Math.cos(midLat*Math.PI/180)));return{south:Math.max(-89.9,Math.min(...latitudes)-latPad),west:Math.max(-179.9,Math.min(...longitudes)-lonPad),north:Math.min(89.9,Math.max(...latitudes)+latPad),east:Math.min(179.9,Math.max(...longitudes)+lonPad),paddingKm:padding}}
 function stormCatalogCacheKey(track,impact){return`${track.filter((_,index)=>index===0||index===track.length-1||index%2===0).map(point=>`${point.latitude.toFixed(2)},${point.longitude.toFixed(2)},${Math.round(point.minutes)}`).join('|')}:${Math.round(impact)}`}
 function stormTrackQuerySamples(track){const samples=[];for(const point of track){if(point.minutes===0||point.minutes>=60||Math.round(point.minutes)%10===0)samples.push(point)}return samples.slice(0,8)}
 function parseOverpassStormPlaces(raw){return(Array.isArray(raw?.elements)?raw.elements:[]).map(element=>{const latitude=number(element?.lat??element?.center?.lat),longitude=number(element?.lon??element?.center?.lon),name=normalizeStormPlaceName(element?.tags?.['name:de']||element?.tags?.name),placeType=String(element?.tags?.place||'').toLowerCase(),population=number(String(element?.tags?.population||'').replace(/[^0-9.]/g,''));if(latitude===undefined||longitude===undefined||!name)return null;return{name,latitude,longitude,placeType,population,countryCode:String(element?.tags?.['addr:country']||element?.tags?.['is_in:country_code']||'').toUpperCase()||undefined}}).filter(Boolean)}
@@ -2020,7 +2122,7 @@ function dwdCdcStationCatalogText(text){const rows=[];for(const rawLine of Strin
 async function dwdCdcCatalog(kind){const cfg=DWD_CDC_10MIN_DATASETS[kind];if(!cfg)return[];if(dwdCdcCatalogCache.expires>Date.now()&&Array.isArray(dwdCdcCatalogCache.catalogs[kind]))return dwdCdcCatalogCache.catalogs[kind];const root=cfg.base||DWD_CDC_10MIN_ROOT,text=await fetchText(`${root}${cfg.path}${cfg.catalog}`,{Accept:'text/plain,*/*'}),rows=dwdCdcStationCatalogText(text);dwdCdcCatalogCache.catalogs={...dwdCdcCatalogCache.catalogs,[kind]:rows};dwdCdcCatalogCache.expires=Date.now()+6*3600000;return rows}
 function zipU16(view,offset){return view.getUint16(offset,true)}
 function zipU32(view,offset){return view.getUint32(offset,true)}
-async function unzipFirstText(bytes){const array=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes),view=new DataView(array.buffer,array.byteOffset,array.byteLength);let eocd=-1;for(let i=array.length-22;i>=Math.max(0,array.length-65557);i--){if(zipU32(view,i)===0x06054b50){eocd=i;break}}if(eocd<0)throw new Error('ZIP-Endverzeichnis fehlt');const entries=zipU16(view,eocd+10),centralOffset=zipU32(view,eocd+16);let ptr=centralOffset;for(let index=0;index<entries&&ptr+46<=array.length;index++){if(zipU32(view,ptr)!==0x02014b50)break;const method=zipU16(view,ptr+10),compressedSize=zipU32(view,ptr+20),nameLength=zipU16(view,ptr+28),extraLength=zipU16(view,ptr+30),commentLength=zipU16(view,ptr+32),localOffset=zipU32(view,ptr+42),name=new TextDecoder().decode(array.slice(ptr+46,ptr+46+nameLength));ptr+=46+nameLength+extraLength+commentLength;if(!/\.txt$/i.test(name)||/^meta_data/i.test(name)||/Beschreibung_Stationen/i.test(name))continue;if(localOffset+30>array.length||zipU32(view,localOffset)!==0x04034b50)continue;const localNameLength=zipU16(view,localOffset+26),localExtraLength=zipU16(view,localOffset+28),start=localOffset+30+localNameLength+localExtraLength,end=start+compressedSize;if(end>array.length)continue;const compressed=array.slice(start,end);let raw;if(method===0)raw=compressed;else if(method===8){const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));raw=new Uint8Array(await new Response(stream).arrayBuffer())}else continue;return new TextDecoder().decode(raw)}throw new Error('Keine lesbare Produktdatei im ZIP')}
+async function unzipFirstText(bytes,accept=()=>true){const array=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes),view=new DataView(array.buffer,array.byteOffset,array.byteLength);let eocd=-1;for(let i=array.length-22;i>=Math.max(0,array.length-65557);i--){if(zipU32(view,i)===0x06054b50){eocd=i;break}}if(eocd<0)throw new Error('ZIP-Endverzeichnis fehlt');const entries=zipU16(view,eocd+10),centralOffset=zipU32(view,eocd+16);let ptr=centralOffset;for(let index=0;index<entries&&ptr+46<=array.length;index++){if(zipU32(view,ptr)!==0x02014b50)break;const method=zipU16(view,ptr+10),compressedSize=zipU32(view,ptr+20),nameLength=zipU16(view,ptr+28),extraLength=zipU16(view,ptr+30),commentLength=zipU16(view,ptr+32),localOffset=zipU32(view,ptr+42),name=new TextDecoder().decode(array.slice(ptr+46,ptr+46+nameLength));ptr+=46+nameLength+extraLength+commentLength;if(!/\.txt$/i.test(name)||/^meta_data/i.test(name)||/Beschreibung_Stationen/i.test(name)||!accept(name))continue;if(localOffset+30>array.length||zipU32(view,localOffset)!==0x04034b50)continue;const localNameLength=zipU16(view,localOffset+26),localExtraLength=zipU16(view,localOffset+28),start=localOffset+30+localNameLength+localExtraLength,end=start+compressedSize;if(end>array.length)continue;const compressed=array.slice(start,end);let raw;if(method===0)raw=compressed;else if(method===8){const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));raw=new Uint8Array(await new Response(stream).arrayBuffer())}else continue;return new TextDecoder().decode(raw)}throw new Error('Keine lesbare Produktdatei im ZIP')}
 function dwdCdcRecentRecords(text){const lines=String(text||'').split(/\r?\n/).filter(Boolean);if(lines.length<2)return [];const headers=csvCells(lines[0]).map(x=>String(x).trim()),records=[];for(const line of lines.slice(1)){const row=csvObject(headers,csvCells(line)),time=dwdCdcTimestamp(row.MESS_DATUM??row.MESS_DATUM_ENDE??row.DATUM);if(!time)continue;records.push({row,time,epoch:Date.parse(time)})}return records.filter(item=>Number.isFinite(item.epoch)&&item.epoch<=Date.now()+15*60000&&item.epoch>=Date.now()-3*3600000).sort((a,b)=>b.epoch-a.epoch)}
 /** Highest gust of the hour ending at the newest valid report, the period used by the models and DWD SYNOP (#1045). */
 function dwdCdcHourlyGust(records){const rows=records.map(({row,time,epoch})=>({time,epoch,gust:localeNumber(row.FX_10??row.FX_10M)})).filter(item=>item.gust!==undefined&&item.gust>=0),latest=rows[0];return latest?{time:latest.time,gust:Math.max(...rows.filter(item=>item.epoch>latest.epoch-3600000).map(item=>item.gust))}:null}
@@ -2178,7 +2280,8 @@ async function geoSphereSnowMeasurement(lat,lon,elevation){
  return{available:false,provider,reason:'keine aktuelle, höhennahe Schneehöhenmessung'};
 }
 
-/** ALBINA local Tirol feed, CC BY 4.0, automatic unverified station values.
+/** ALBINA local Tirol feed, automatic unverified station values. The licence of lawinen.report covers only the avalanche
+ * services; Land Tirol publishes both operators below as open data (CC BY 4.0, data.gv.at bb43170b-30fb-48aa-893f-51c60d27056f).
  * Deliberately excludes unsupported operators and never treats HSD_24 as fresh snow. */
 const ALPINE_OBSERVATION_URL='https://static.avalanche.report/weather_stations/linea.geojson';
 const ALPINE_OBSERVATION_TTL=5*60_000,ALPINE_OBSERVATION_MAX_BYTES=1024*1024;
@@ -2202,7 +2305,7 @@ function alpineObservationRows(raw){
   if(p.operatorLicense!=null&&p.operatorLicense!=='CC BY 4.0'&&p.operatorLicense!=='CC-BY-4.0')return [];
   const [lon,lat,stationElevation]=c,ms=alpineObservationTime(p.date);
   if(alpineNumber(lat,-90,90)===undefined||alpineNumber(lon,-180,180)===undefined||alpineNumber(stationElevation,-500,9000)===undefined||ms===undefined)return [];
-  const depth=alpineNumber(p.HS,0,20),change=alpineNumber(p.HSD_24,-20,20),ta=alpineNumber(p.TA,190,340),rh=alpineNumber(p.RH,0,1),vw=alpineNumber(p.VW,0,120),vg=alpineNumber(p.VW_MAX,0,150);
+  const depth=alpineNumber(p.HS,0,20),change=alpineNumber(p.HSD_24,-20,20),ta=alpineNumber(p.TA,190,340),rh=alpineNumber(p.RH,0,1),iced=p.VW===0&&p.VW_MAX===0&&ta!==undefined&&ta<=275.15,vw=iced?undefined:alpineNumber(p.VW,0,120),vg=iced?undefined:alpineNumber(p.VW_MAX,0,150); // vereister Windmesser
   return [{stationId:id,stationName:p.name.trim(),stationElevation,lat,lon,operator:p.operator,provider:'ALBINA / Lawinen.report',qcLabel:'Rohdaten, nicht qualitätsgeprüft',observedAt:new Date(ms).toISOString(),valueCm:depth===undefined?undefined:depth*100,change24Cm:depth===undefined||change===undefined?undefined:change*100,temperatureC:ta===undefined?undefined:ta-273.15,humidityPercent:rh===undefined?undefined:rh*100,windKmh:vw===undefined?undefined:vw*3.6,windMaxKmh:vg===undefined||vw!==undefined&&vg<vw?undefined:vg*3.6}];
  });
 }
@@ -2234,7 +2337,7 @@ async function alpineObservationFeed(origin){
    if(hit){const r=await hit.json();if(Number.isFinite(r?.storedAt)&&now-r.storedAt>=0&&now-r.storedAt<ALPINE_OBSERVATION_TTL){const rows=alpineObservationRows(r.payload);if(rows.length){alpineFeedMemo={expiresAt:r.storedAt+ALPINE_OBSERVATION_TTL,rows};return rows}}}
   }catch{}
   try{
-   const r=await fetch(ALPINE_OBSERVATION_URL,{headers:{Accept:'application/geo+json, application/json'},redirect:'error',signal:AbortSignal.timeout(8000)});
+   const r=await fetch(ALPINE_OBSERVATION_URL,{headers:{Accept:'application/geo+json, application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION} (+https://github.com/MeteoMartini/MID)`},redirect:'error',signal:AbortSignal.timeout(8000)});
    if(!r.ok||!r.body||Number(r.headers.get('content-length'))>ALPINE_OBSERVATION_MAX_BYTES)throw Error('ALBINA feed unavailable');
    const reader=r.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let length=0,body='';
    try{while(true){const {done,value}=await reader.read();if(done)break;length+=value.byteLength;if(length>ALPINE_OBSERVATION_MAX_BYTES)throw Error('ALBINA feed exceeds byte limit');body+=decoder.decode(value,{stream:true})}body+=decoder.decode()}finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
@@ -2298,18 +2401,56 @@ async function xweatherRows(lat,lon,radiusKm,clientId,clientSecret){
 function dwdPollenNativeIndex(value){
  const valid=typeof value==='number'||(typeof value==='string'&&value.trim()!=='');
  const index=valid?Number(value):NaN;
- return Number.isFinite(index)&&index>=-1&&index<=3?index:-1;
+ return Number.isFinite(index)&&index>=-1&&index<=6?index:-1;
 }
 
-async function dwdPollenForecast(){const params=new URLSearchParams({service:'WFS',version:'2.0.0',request:'GetFeature',typeName:'dwd:Pollenflug',outputFormat:'application/json',count:'1296'});const url=`${DWD_POLLEN_WFS}?${params.toString()}`;const response=await fetchWithDeadline(url,{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION} https://midwx.app/`}},20000);if(!response.ok)throw new Error(`DWD Pollenflug WFS HTTP ${response.status}`);const text=await response.text();let payload;try{payload=JSON.parse(text)}catch{throw new Error('DWD Pollenflug WFS: ungültige JSON-Antwort')}
-const features=payload?.features||[];
-const regionsMap=new Map(),forecasts=[];
-for(const feature of features){const props=feature?.properties||{};
-const cellId=Number(props.CELL_ID),regionName=String(props.GEN||''),pollenType=String(props.PARAMETER_NAME||''),pollenValue=String(props.PARAMETER_VALUE??''),pollenInt=dwdPollenNativeIndex(props.POLLENINT),forecastDate=String(props.FORECAST_DATE||''),expires=String(props.EXPIRES||''),effective=String(props.EFFECTIVE||'');
-if(!regionsMap.has(cellId))regionsMap.set(cellId,{id:cellId,name:regionName,geometry:feature?.geometry||null});
-forecasts.push({regionId:cellId,regionName,pollenType,pollenValue,pollenInt,forecastDate,expires,effective});}
-const regions=[...regionsMap.values()].sort((a,b)=>a.id-b.id),effectiveTimes=forecasts.map(row=>Date.parse(row.effective)).filter(Number.isFinite),expiresTimes=forecasts.map(row=>Date.parse(row.expires)).filter(Number.isFinite),productUpdatedAt=effectiveTimes.length?new Date(Math.max(...effectiveTimes)).toISOString():undefined,productExpiresAt=expiresTimes.length?new Date(Math.max(...expiresTimes)).toISOString():undefined;
-return{regions,pollenTypes:POLLEN_TYPES,forecasts,provider:'Deutscher Wetterdienst',source:'DWD Geoserver WFS - dwd:Pollenflug',productUpdatedAt,productExpiresAt}}
+/** Die sieben Stufen der amtlichen DWD-Legende (POLLENINT 0 bis 6) als DWD-Code. Der Text gilt zuerst;
+ * bei unbekanntem Wortlaut hilft der Index. Eine 0 ohne passenden Text bleibt unbekannt, weil sie auch ein Leerwert sein kann. */
+function dwdPollenLevelCode(text,index){
+ const codes=['0','0-1','1','1-2','2','2-3','3'],words=['keine','keine bis gering','gering','gering bis mittel','mittel','mittel bis hoch','hoch'];
+ const word=text.trim().toLowerCase().replace(/\s*belastung$/,'').replaceAll('geringe','gering').replaceAll('mittlere','mittel').replaceAll('hohe','hoch'),level=words.indexOf(word);
+ return level>=0?codes[level]:codes.includes(word)?word:index>0?codes[index]??text:text;
+}
+
+/** Der DWD liefert eine Region je nach Lage in mehreren Teilflächen, jeweils als eigenes Feature mit derselben CELL_ID.
+ * Jede Teilfläche bleibt als einfaches Polygon erhalten. Flächen mit Löchern stehen am Ende, weil ältere App-Stände Löcher nicht auswerten. */
+function dwdPollenRegions(features){
+ const seen=new Set(),regions=[];
+ for(const feature of features){
+  const id=Number(feature?.properties?.CELL_ID),name=String(feature?.properties?.GEN||''),geometry=feature?.geometry;
+  const polygons=geometry?.type==='MultiPolygon'?geometry.coordinates:geometry?.type==='Polygon'?[geometry.coordinates]:[];
+  for(const coordinates of polygons){const key=`${id}:${JSON.stringify(coordinates)}`;if(seen.has(key))continue;seen.add(key);regions.push({id,name,geometry:{type:'Polygon',coordinates}})}
+ }
+ return regions.sort((a,b)=>Number(a.geometry.coordinates.length>1)-Number(b.geometry.coordinates.length>1)||a.id-b.id);
+}
+/** Eine Zeile je Region, Pollenart und Tag. Widersprechen sich Teilflächen, gilt der Wert als fehlend. */
+function dwdPollenRows(features){
+ const rows=new Map();
+ for(const feature of features){
+  const props=feature?.properties||{},pollenValue=String(props.PARAMETER_VALUE??''),pollenInt=dwdPollenNativeIndex(props.POLLENINT),row={regionId:Number(props.CELL_ID),regionName:String(props.GEN||''),pollenType:String(props.PARAMETER_NAME||'').replace('ß','ss'),pollenValue:dwdPollenLevelCode(pollenValue,pollenInt),pollenInt,forecastDate:String(props.FORECAST_DATE||'').slice(0,10),expires:String(props.EXPIRES||''),effective:String(props.EFFECTIVE||'')},key=`${row.regionId}|${row.pollenType}|${row.forecastDate}`,known=rows.get(key);
+  if(!known)rows.set(key,row);else if(known.pollenValue!==row.pollenValue)rows.set(key,{...known,pollenValue:'-1',pollenInt:-1});
+ }
+ return[...rows.values()];
+}
+/** EFFECTIVE enthält nur das Datum. Der Ausgabezeitpunkt steht in SYSTEM_DATE; fehlt er, bleibt der Produktstand offen. */
+function dwdPollenIssuedAt(features){
+ const times=features.map(feature=>Date.parse(String(feature?.properties?.SYSTEM_DATE||''))).filter(Number.isFinite);
+ return times.length?new Date(times.reduce((latest,time)=>Math.max(latest,time))).toISOString():undefined;
+}
+async function dwdPollenFeatures(params){
+ const query=new URLSearchParams({service:'WFS',version:'2.0.0',request:'GetFeature',typeName:'dwd:Pollenflug',outputFormat:'application/json',count:'5000',...params});
+ const response=await fetchWithDeadline(`${DWD_POLLEN_WFS}?${query.toString()}`,{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION} https://midwx.app/`}},20000);if(!response.ok)throw new Error(`DWD Pollenflug WFS HTTP ${response.status}`);
+ const text=await response.text();let payload;try{payload=JSON.parse(text)}catch{throw new Error('DWD Pollenflug WFS: ungültige JSON-Antwort')}
+ const features=Array.isArray(payload?.features)?payload.features:[];if(!features.length)throw new Error('DWD Pollenflug WFS: leere Antwort');return features;
+}
+/** Die Flächen sind für jede Pollenart und jeden Tag gleich. Darum kommen die Werte ohne Geometrie und die Flächen nur einmal:
+ * rund 2 statt 25 MB. Große Antworten bleiben beim DWD zeitweise hängen. */
+async function dwdPollenForecast(){
+ const valueFeatures=await dwdPollenFeatures({propertyName:'CELL_ID,GEN,PARAMETER_NAME,PARAMETER_VALUE,POLLENINT,FORECAST_DATE,EXPIRES,EFFECTIVE,SYSTEM_DATE'});
+ const areaFeatures=await dwdPollenFeatures({cql_filter:`PARAMETER_NAME='${POLLEN_TYPES[0]}' AND FORECAST_DATE='${valueFeatures[0]?.properties?.FORECAST_DATE}'`});
+ const regions=dwdPollenRegions(areaFeatures),forecasts=dwdPollenRows(valueFeatures),expiresTimes=forecasts.map(row=>Date.parse(row.expires)).filter(Number.isFinite),productUpdatedAt=dwdPollenIssuedAt(valueFeatures),productExpiresAt=expiresTimes.length?new Date(Math.max(...expiresTimes)).toISOString():undefined;
+ return{regions,pollenTypes:POLLEN_TYPES,forecasts,provider:'Deutscher Wetterdienst',source:'DWD Geoserver WFS - dwd:Pollenflug',productUpdatedAt,productExpiresAt}
+}
 const KNMI_EPS_TAR_INDEX_SCHEMA='mid.knmi.harmonie-eps.tar-index.v1';
 const KNMI_EPS_TAR_CACHE_PREFIX='cache:knmi-eps:tar-index:v1:';
 const KNMI_EPS_TAR_INDEX_TTL_SECONDS=72*60*60;
@@ -2655,9 +2796,13 @@ const RADAR_RATE_LIMIT=400;
 function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
 function dwdWorkspaceEndpoint(base){return /\/geoserver\/dwd\/wms(?:$|\?)/i.test(String(base||''))}
 function dwdLayerForEndpoint(layer,base){return dwdWorkspaceEndpoint(base)?String(layer||'').replace(/^dwd:/i,''):String(layer||'')}
-function dwdRadarApplies(lat,lon,country=''){return directCountryCode(country)==='DE'}
+// DWD weather radars. Within 130 km the RV analysis has no gaps; forecasts lose coverage at the edge first.
+const DWD_RADAR_SITES=[[54.0043,10.0468],[51.1246,13.7686],[49.5407,12.4028],[53.3387,7.0237],[51.4056,6.9671],[47.8736,8.0036],[51.3112,8.802],[52.4601,9.6945],[48.1747,12.1018],[48.0421,10.2192],[50.5001,11.135],[50.1097,6.5485],[49.9847,8.7129],[52.6487,13.8582],[54.1757,12.0581],[48.5853,9.7827],[52.1601,11.1761],[47.8015,11.0092]];
+// [distance km, minutes]: longest lead with at most about 2 % of the cells without data (96 runs, 22.–24.12.2026).
+const DWD_DRY_LEADS=[[60,115],[70,110],[80,100],[90,90],[100,80],[110,70],[120,55],[130,45]];
+function dwdRadarDryLeadMinutes(lat,lon){const km=Math.min(...DWD_RADAR_SITES.map(site=>distance(lat,lon,site[0],site[1])))/1000;return DWD_DRY_LEADS.find(row=>km<=row[0])?.[1]??0}
+function dwdRadarApplies(lat,lon,country=''){return directCountryCode(country)==='DE'||dwdRadarDryLeadMinutes(lat,lon)>0}
 function operaRadarApplies(lat,lon){return lat>=31.5&&lat<=72.5&&lon>=-30.5&&lon<=50.5}
-function isoFloor5(epochMs=Date.now()){return new Date(Math.floor(epochMs/300000)*300000).toISOString().replace('.000Z','Z')}
 function mmhFromDbz(dbz){const z=10**(dbz/10);return Math.max(0,(z/200)**(1/1.6))}
 function validRadarRate(value){const v=number(value);return v===undefined||v<0||v>RADAR_RATE_LIMIT?undefined:v}
 function radarRateLabel(rate){if(rate>=50)return'extremes Radarecho';if(rate>=20)return'sehr stark';if(rate>=8)return'stark';if(rate>=2.5)return'mäßig';if(rate>=.5)return'leicht';if(rate>=.1)return'sehr leicht';return'kein messbarer Niederschlag'}
@@ -2800,15 +2945,21 @@ function brightSkyRvFrames(data,now=Date.now()){
  }
  return [...frames.values()].sort((a,b)=>a.time-b.time);
 }
+// Bright Sky encodes cells without radar data as 0. Beyond the established lead a zero is therefore unknown, not dry.
+function dwdFramesWithinReach(frames,dryLeadMinutes){
+ const base=Math.max(...frames.filter(frame=>!frame.future).map(frame=>frame.time));
+ return frames.map(frame=>frame.future&&frame.center===0&&frame.time-base>dryLeadMinutes*60000?{...frame,validPoints:0,rateSource:'radar-edge',dataAvailable:false}:frame);
+}
 async function brightSkyRvPointSeries(lat,lon,now=Date.now()){
  const bucket=Math.floor(now/300000)*300000,u=new URL('https://api.brightsky.dev/radar');u.searchParams.set('lat',String(lat));u.searchParams.set('lon',String(lon));u.searchParams.set('distance','1000');u.searchParams.set('format','plain');u.searchParams.set('date',new Date(bucket-90*60000).toISOString());u.searchParams.set('last_date',new Date(bucket+125*60000).toISOString());
  const response=await fetchWithDeadline(u.toString(),{headers:{Accept:'application/json','Accept-Encoding':'gzip'},cf:{cacheTtl:60,cacheEverything:true}},7000);
  if(!response.ok)throw new Error(`Bright Sky RV HTTP ${response.status}`);
  const frames=brightSkyRvFrames(await response.json(),now);if(!frames.some(frame=>!frame.future&&frame.dataAvailable)||!frames.some(frame=>frame.future&&frame.dataAvailable))throw new Error('Bright Sky RV ohne frische Beobachtungs-/Prognosereihe');return frames;
 }
-async function dwdRadarNowcast(lat,lon,fast=false){
- const now=Date.now(),nativeFrames=await brightSkyRvPointSeries(lat,lon,now).catch(()=>[]),nativeByTime=new Map(nativeFrames.map(frame=>[frame.time,frame]));
- if(nativeFrames.length&&(fast||nativeFrames.filter(frame=>frame.future&&frame.dataAvailable!==false).length>=24)){const result=radarResultFromFrames('dwd','DWD RV · native 5-Minuten-Werte via Bright Sky','high',nativeFrames,'Daten: Deutscher Wetterdienst · Bereitstellung: Bright Sky',{rateApproximate:false,latitude:lat});return{...result,timeline:nativeFrames.map(frame=>new Date(frame.time).toISOString()),diagnostics:{...result.diagnostics,fast:false,detailLimited:true,nativePointSeries:true,pointProvider:'Bright Sky / DWD RV'}}}
+async function dwdRadarNowcast(lat,lon,fast=false,dryLeadMinutes=Infinity){
+ const now=Date.now(),abroad=dryLeadMinutes<Infinity,series=await brightSkyRvPointSeries(lat,lon,now).catch(()=>[]),nativeFrames=abroad?dwdFramesWithinReach(series,dryLeadMinutes):series,nativeByTime=new Map(nativeFrames.map(frame=>[frame.time,frame]));
+ if(abroad&&!nativeFrames.length)throw new Error('DWD RV außerhalb Deutschlands ohne native Punktreihe.');
+ if(nativeFrames.length&&(abroad||fast||nativeFrames.filter(frame=>frame.future&&frame.dataAvailable!==false).length>=24)){const result=radarResultFromFrames('dwd','DWD RV · native 5-Minuten-Werte via Bright Sky',abroad?'medium':'high',nativeFrames,'Daten: Deutscher Wetterdienst · Bereitstellung: Bright Sky',{rateApproximate:false,latitude:lat});return{...result,timeline:nativeFrames.map(frame=>new Date(frame.time).toISOString()),diagnostics:{...result.diagnostics,fast:false,detailLimited:true,nativePointSeries:true,pointProvider:'Bright Sky / DWD RV'}}}
  const query=await findDwdQuery(lat,lon,now),selectedTimes=selectDwdTimes(query.times,now),mapTimes=dwdAnalysisTimes(selectedTimes,now,query.validatedTime),observed=mapTimes.filter(time=>time<=now+90000),future=mapTimes.filter(time=>time>now+90000),analysisTimes=fast?[...observed.slice(-3),...future.slice(0,4)]:mapTimes;let featureInfoHits=0,mapFallbacks=0,exactPointFrames=0;
  const mapRows=await Promise.all(analysisTimes.map(async time=>{let sample;if(time===query.validatedTime)sample=query.validatedSample;else{try{sample=await dwdMapFrame(query.base,query.layer,lat,lon,time)}catch{return null}}let precise;const native=nativeByTime.get(time);if(native?.dataAvailable){precise={rate:native.center,source:'feature-info',intervalStartAt:native.intervalStartAt,intervalEndAt:native.intervalEndAt}}else if(fast){precise={rate:validRadarRate(sample.center)??0,source:'map-fast'}}else{try{precise=await dwdPointRate(query.base,query.layer,lat,lon,time,sample.center,false)}catch{precise={rate:validRadarRate(sample.center)??0,source:'map-fallback'}}}if(precise.source==='feature-info')featureInfoHits++;else mapFallbacks++;return{time,intervalStartAt:precise.intervalStartAt,intervalEndAt:precise.intervalEndAt,center:precise.rate,nearby:sample.nearby,nearestWetKm:sample.nearestWetKm,siteSupport:sample.siteSupport,centroidEastKm:sample.centroidEastKm,centroidNorthKm:sample.centroidNorthKm,precipMass:sample.precipMass,motionAnchors:sample.motionAnchors,future:time>now+90000,validPoints:19,rateSource:precise.source}}));
  const mapped=new Map(mapRows.filter(Boolean).map(row=>[row.time,row]));for(const frame of nativeFrames){const context=mapped.get(frame.time)||{};mapped.set(frame.time,{...context,...frame,nearby:context.nearby??0})}const missing=nativeFrames.length?[]:fast?[]:selectedTimes.filter(time=>!mapped.has(time));for(let offset=0;offset<missing.length;offset+=12){const batch=missing.slice(offset,offset+12),exact=await Promise.all(batch.map(async time=>{try{const precise=await dwdPointRate(query.base,query.layer,lat,lon,time,undefined,false);if(precise.source!=='feature-info')return null;exactPointFrames++;featureInfoHits++;return{time,intervalStartAt:precise.intervalStartAt,intervalEndAt:precise.intervalEndAt,center:precise.rate,nearby:0,nearestWetKm:undefined,siteSupport:precise.rate>0?1:0,future:time>now+90000,validPoints:1,rateSource:'feature-info'}}catch{return null}}));for(const row of exact)if(row)mapped.set(row.time,row)}
@@ -2868,7 +3019,6 @@ async function openFreeMapGlyphResponse(request){const url=new URL(request.url),
 
 
 function coherentDisplayRate(frame){const center=validRadarRate(frame?.center)??0,nearby=validRadarRate(frame?.nearby)??0;if(center>=120&&nearby<Math.max(8,center*.12))return{rate:Math.max(nearby,50),raw:center,uncertain:true};return{rate:center,raw:center,uncertain:center>=50}}
-function contiguousWetEvent(future,firstIndex,wet){const event=[];let dryCount=0;for(let i=firstIndex;i<future.length;i++){const frame=future[i];if(wet(frame)){event.push(frame);dryCount=0}else if(event.length&&++dryCount>1)break}return event}
 function radarFrameEnd(frames,index){const current=Number(frames[index]?.time),next=Number(frames[index+1]?.time),previous=Number(frames[index-1]?.time),forward=next-current,backward=current-previous,step=Number.isFinite(forward)&&forward>0&&forward<=30*60000?forward:Number.isFinite(backward)&&backward>0&&backward<=30*60000?backward:5*60000;return current+step}
 function ongoingWetEnd(future,wet,observedTime){if(!future.length)return{};let firstDryTime,consecutiveDry=0,lastWetTime=observedTime;
  for(const frame of future){if(frame.dataAvailable===false)continue;if(wet(frame)){lastWetTime=frame.time;firstDryTime=undefined;consecutiveDry=0;continue}if(firstDryTime===undefined)firstDryTime=frame.time;consecutiveDry++;if(consecutiveDry>=2)return{endAt:firstDryTime,endMinutes:Math.max(5,Math.round((firstDryTime-observedTime)/60000)),endOpenEnded:false}}
@@ -2954,7 +3104,7 @@ async function mrmsRadarNowcast(lat,lon,env){const endpoint=adapterEndpoint(env,
 
 async function radarNowcastForPoint(lat,lon,country='',stage='all',fast=false,env){
  const errors=[],countryCode=String(country||'').toUpperCase(),dwdExpected=dwdRadarApplies(lat,lon,country),operaExpected=operaRadarApplies(lat,lon),dwdOnly=stage==='dwd',rainViewerOnly=stage==='rainviewer';
- if(!rainViewerOnly&&dwdExpected){try{return await dwdRadarNowcast(lat,lon,fast)}catch(error){errors.push(`DWD: ${'Wetterquelle vorübergehend nicht verfügbar.'}`)}}
+ if(!rainViewerOnly&&dwdExpected){try{return await dwdRadarNowcast(lat,lon,fast,directCountryCode(country)==='DE'?Infinity:dwdRadarDryLeadMinutes(lat,lon))}catch(error){errors.push(`DWD: ${'Wetterquelle vorübergehend nicht verfügbar.'}`)}}
  // Das echte OPERA-CIRRUS-HDF5 wird im Frontend strikt zwischen der DWD-Stufe
  // und der RainViewer-Stufe dekodiert und für die Niederschlagswahrscheinlichkeit ausgewertet.
  if(!dwdOnly&&countryCode==='US'&&adapterEndpoint(env,'MID_NOAA_MRMS_POINT_ENDPOINT'))try{const mrms=await mrmsRadarNowcast(lat,lon,env);if(mrms)return{...mrms,diagnostics:{...(mrms.diagnostics||{}),requestedStage:stage,regionalPrimary:'NOAA MRMS'}}}catch(error){errors.push(`MRMS: ${'Wetterquelle vorübergehend nicht verfügbar.'}`)}
@@ -3054,7 +3204,8 @@ async function px250FileResponse(request){
  if(!Number.isFinite(ageMinutes)||ageMinutes>55||ageMinutes<-10)return json({error:'Der angeforderte PX250-Stand ist nicht aktuell und wird nicht als Livebild ausgeliefert.',version:WORKER_VERSION,observedAt},409,{'cache-control':'no-store'});
  let upstream,lastStatus=502;for(const root of DWD_PX250_ROOTS){upstream=await fetch(`${root}/${site.code}/${file}`,{headers:{Accept:'application/octet-stream,*/*'},cf:{cacheTtl:180,cacheEverything:true}});lastStatus=upstream.status;if(upstream.ok)break}if(!upstream?.ok)return json({error:`DWD-PX250-Datei HTTP ${lastStatus}`,version:WORKER_VERSION},lastStatus,{'cache-control':'no-store'});const headers=new Headers();headers.set('content-type',upstream.headers.get('content-type')||'application/x-hdf5');headers.set('cache-control','public, max-age=180');headers.set('access-control-allow-origin','*');headers.set('access-control-allow-methods','GET,OPTIONS');const length=upstream.headers.get('content-length');if(length)headers.set('content-length',length);return new Response(upstream.body,{status:200,headers});
 }
-const OPERA_S3_ROOT='https://s3.waw3-1.cloudferro.com/openradar-24h';
+// Address named by the official ORD catalogue. The former CloudFerro bucket answers with an empty index.
+const OPERA_S3_ROOT='https://s3.r1.cloud.eumetsat.int/openradar-24h';
 const OPERA_BACKUP_ROOT='https://object-store.os-api.cci1.ecmwf.int/openradar-24h-backup';
 function operaNominalTime(value=Date.now()){const date=new Date(value);date.setUTCSeconds(0,0);date.setUTCMinutes(Math.floor(date.getUTCMinutes()/5)*5);return date.getTime()}
 function operaStamp(value){const date=new Date(value),pad=number=>String(number).padStart(2,'0');return`${date.getUTCFullYear()}${pad(date.getUTCMonth()+1)}${pad(date.getUTCDate())}T${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}`}
@@ -3065,7 +3216,7 @@ function decodeXmlText(value){return String(value||'').replace(/&quot;/g,'\"').r
 function operaTimeFromKey(key){const match=String(key||'').match(/^(\d{4})\/(\d{2})\/(\d{2})\/OPERA\/COMP\/OPERA@(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})@0@DBZH\.h5$/);if(!match||match[1]!==match[4]||match[2]!==match[5]||match[3]!==match[6])return NaN;const value=Date.UTC(Number(match[4]),Number(match[5])-1,Number(match[6]),Number(match[7]),Number(match[8])),date=new Date(value);return date.getUTCFullYear()===Number(match[4])&&date.getUTCMonth()+1===Number(match[5])&&date.getUTCDate()===Number(match[6])&&date.getUTCHours()===Number(match[7])&&date.getUTCMinutes()===Number(match[8])?value:NaN}
 function validOperaKey(key,reference=Date.now()){const time=operaTimeFromKey(key);return Number.isFinite(time)&&time<=reference+10*60000&&time>=reference-30*60*60000}
 function operaListPrefix(value){const date=new Date(value),pad=number=>String(number).padStart(2,'0');return`${date.getUTCFullYear()}/${pad(date.getUTCMonth()+1)}/${pad(date.getUTCDate())}/OPERA/COMP/`}
-async function operaListDay(value){const url=new URL(OPERA_S3_ROOT);url.searchParams.set('list-type','2');url.searchParams.set('prefix',operaListPrefix(value));url.searchParams.set('max-keys','1000');const response=await fetch(url.toString(),{headers:{Accept:'application/xml,text/xml,*/*'},cf:{cacheTtl:90,cacheEverything:true}});if(!response.ok)throw new Error(`OPERA-S3-Index HTTP ${response.status}`);const xml=await response.text(),keys=[...xml.matchAll(/<Key>([\s\S]*?)<\/Key>/g)].map(match=>decodeXmlText(match[1]).trim()).filter(key=>validOperaKey(key));if(!keys.length)throw new Error('OPERA-S3-Index enthält keine aktuellen DBZH-Objekte.');return keys}
+async function operaListDay(value,root){const url=new URL(root);url.searchParams.set('list-type','2');url.searchParams.set('prefix',operaListPrefix(value));url.searchParams.set('max-keys','1000');const response=await fetch(url.toString(),{headers:{Accept:'application/xml,text/xml,*/*'},cf:{cacheTtl:90,cacheEverything:true}});if(!response.ok)throw new Error(`OPERA-S3-Index HTTP ${response.status}`);const xml=await response.text(),keys=[...xml.matchAll(/<Key>([\s\S]*?)<\/Key>/g)].map(match=>decodeXmlText(match[1]).trim()).filter(key=>validOperaKey(key));if(!keys.length)throw new Error('OPERA-S3-Index enthält keine aktuellen DBZH-Objekte.');return keys}
 const OPERA_ORD_API='https://api.meteogate.eu/eu-eumetnet-weather-radar/collections/observations/locations/0-20010-0-OPERA';
 function operaOrdWindow(reference=Date.now()){const end=operaNominalTime(reference+5*60000),start=end-95*60000;return`${new Date(start).toISOString().replace(/\.000Z$/,'Z')}/${new Date(end).toISOString().replace(/\.000Z$/,'Z')}`}
 async function operaOrdFrames(reference=Date.now()){
@@ -3090,7 +3241,16 @@ async function operaOrdFrames(reference=Date.now()){
  if(!frames.size)throw new Error('OPERA-ORD-API enthielt keine direkt nutzbaren DBZH-HDF5-Links.');
  return [...frames.values()].sort((a,b)=>a.time-b.time)
 }
-async function operaListedFrames(reference=Date.now()){const results=await Promise.allSettled([operaOrdFrames(reference),(async()=>{const days=[operaNominalTime(reference),operaNominalTime(reference-24*60*60000)],listed=await Promise.allSettled(days.map(operaListDay)),errors=listed.filter(result=>result.status==='rejected').map(result=>'Wetterquelle vorübergehend nicht verfügbar.'),keys=[...new Set(listed.flatMap(result=>result.status==='fulfilled'?result.value:[]))];if(!keys.length)throw new Error(errors.join(' | ')||'OPERA-S3-Index lieferte keine verwertbaren Frames.');return keys.map(key=>({key,time:operaTimeFromKey(key)})).filter(frame=>Number.isFinite(frame.time)).sort((a,b)=>a.time-b.time)})()]),errors=results.filter(result=>result.status==='rejected').map(result=>'Wetterquelle vorübergehend nicht verfügbar.'),frames=[...new Map([...results].reverse().flatMap(result=>result.status==='fulfilled'?result.value:[]).map(frame=>[frame.key,frame])).values()].sort((a,b)=>a.time-b.time);if(!frames.length)throw new Error(errors.join(' | ')||'OPERA-Datenermittlung lieferte keine verwertbaren Frames.');return frames}
+async function operaIndexedFrames(reference){
+ const days=[operaNominalTime(reference),operaNominalTime(reference-24*60*60000)];const frames=[];
+ for(const [root,storage] of [[OPERA_S3_ROOT,'primary'],[OPERA_BACKUP_ROOT,'backup']]){
+  const listed=await Promise.allSettled(days.map(day=>operaListDay(day,root))),keys=[...new Set(listed.flatMap(result=>result.status==='fulfilled'?result.value:[]))];
+  frames.push(...keys.map(key=>({key,time:operaTimeFromKey(key),storage})));
+  if(frames.some(frame=>frame.time>=reference-45*60000))break;
+ }
+ if(!frames.length)throw new Error('OPERA-S3-Index lieferte keine verwertbaren Frames.');return[...new Map([...frames].reverse().map(frame=>[frame.key,frame])).values()].sort((a,b)=>a.time-b.time)
+}
+async function operaListedFrames(reference=Date.now()){const results=await Promise.allSettled([operaOrdFrames(reference),operaIndexedFrames(reference)]),errors=results.filter(result=>result.status==='rejected').map(result=>'Wetterquelle vorübergehend nicht verfügbar.'),frames=[...new Map([...results].reverse().flatMap(result=>result.status==='fulfilled'?result.value:[]).map(frame=>[frame.key,frame])).values()].sort((a,b)=>a.time-b.time);if(!frames.length)throw new Error(errors.join(' | ')||'OPERA-Datenermittlung lieferte keine verwertbaren Frames.');return frames}
 async function operaFrameExists(value){const upstream=operaS3Url(value);try{const probe=await fetch(upstream,{headers:{Accept:'application/octet-stream,*/*','Range':'bytes=0-7'},cf:{cacheTtl:120,cacheEverything:true}}),ok=probe.ok||probe.status===206;try{await probe.body?.cancel()}catch{}return ok}catch{return false}}
 async function operaProbedFrames(reference=Date.now()){const start=operaNominalTime(reference),candidates=Array.from({length:19},(_,index)=>start-index*5*60000),frames=[];for(let offset=0;offset<candidates.length;offset+=6){const batch=candidates.slice(offset,offset+6),results=await Promise.all(batch.map(async time=>({time,exists:await operaFrameExists(time)})));for(const result of results)if(result.exists)frames.push({time:result.time,key:operaObjectKey(result.time)})}return frames.sort((a,b)=>a.time-b.time)}
 function operaProxyFileUrl(request,frame){const url=new URL(request.url);url.search='';url.searchParams.set('mode','opera-raster-file');url.searchParams.set('key',frame.key);if(frame.storage==='backup')url.searchParams.set('storage','backup');return url.toString()}
@@ -3379,7 +3539,7 @@ const RAPID_PHASE_MODELS=[
  {id:'ukv-ruc',label:'UKMO UKV / Seamless',apiIds:['ukmo_uk_deterministic_2km','ukmo_seamless'],metaIds:['ukmo_uk_deterministic_2km','ukmo_seamless'],bbox:[-12,48,4,62],resolutionKm:2,rapidUpdate:true,native15:false,maxHours:48,latencyHours:4},
  {id:'icon-d2',label:'DWD ICON-D2 15 min (Open-Meteo)',apiIds:['dwd_icon_d2','icon_d2'],metaIds:['dwd_icon_d2_15min','dwd_icon_d2','icon_d2'],bbox:[-6,43,26,58],resolutionKm:2,rapidUpdate:false,native15:true,maxHours:48},
  {id:'geosphere-arome',label:'GeoSphere AROME Austria',apiIds:['geosphere_arome_austria'],metaIds:['geosphere_arome_austria'],bbox:[8,45,18,50],resolutionKm:2.5,rapidUpdate:false,native15:false,maxHours:60,retired:true},
- {id:'dmi-harmonie',label:'DMI HARMONIE Europe',apiIds:['dmi_harmonie_arome_europe'],metaIds:['dmi_harmonie_arome_europe'],bbox:[-15,35,32,72],resolutionKm:2,rapidUpdate:false,native15:false,maxHours:60}
+ {id:'dmi-harmonie',label:'DMI HARMONIE Europe',apiIds:['dmi_harmonie_arome_europe'],metaIds:['dmi_harmonie_arome_europe'],bbox:[-44,37,41,70],resolutionKm:2,rapidUpdate:false,native15:false,maxHours:60}
 ];
 function precipitationPhaseGridCacheKey(lat,lon,roundedMs){return`${lat.toFixed(2)}:${lon.toFixed(2)}:${roundedMs}`}
 function precipitationPhaseRateLimited(message){return /(?:request|rate|minute|minutes|429).*limit|limit.*(?:request|rate|minute|minutes)|too many requests/i.test(String(message||''))}
@@ -3387,7 +3547,7 @@ function precipitationPhaseStale(lat,lon,targetMs){
  const prefix=`${lat.toFixed(2)}:${lon.toFixed(2)}:`,now=Date.now(),candidates=[...precipitationPhaseGridCache.entries()].filter(([key,item])=>key.startsWith(prefix)&&item&&now-item.storedAt<=60*60000&&Math.abs(Date.parse(item.data?.frame?.time||'')-targetMs)<=45*60000).map(([,item])=>item).sort((a,b)=>Math.abs(Date.parse(a.data.frame.time)-targetMs)-Math.abs(Date.parse(b.data.frame.time)-targetMs));return candidates[0]?.data;
 }
 function rememberPrecipitationPhase(key,data){precipitationPhaseGridCache.set(key,{storedAt:Date.now(),data});if(precipitationPhaseGridCache.size>18){const oldest=[...precipitationPhaseGridCache.entries()].sort((a,b)=>a[1].storedAt-b[1].storedAt).slice(0,precipitationPhaseGridCache.size-18);for(const[item]of oldest)precipitationPhaseGridCache.delete(item)}}
-function phaseModelApplies(model,lat,lon){if(model.retired||model.id==='geosphere-arome')return false;const[minLon,minLat,maxLon,maxLat]=model.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}
+function phaseModelApplies(model,lat,lon){if(model.retired||model.id==='geosphere-arome')return false;if(model.id==='dmi-harmonie')return inDiniGrid(lat,lon);const[minLon,minLat,maxLon,maxLat]=model.bbox;return lon>=minLon&&lon<=maxLon&&lat>=minLat&&lat<=maxLat}
 function midPhaseProviderEnvelope(wkt){
  // Open-Meteo WGS84 model-grid CRS WKT BBOX is south,west,north,east.
  // This is only a request SHORTLIST, never a valid original-cell bitmap.
@@ -3412,7 +3572,10 @@ async function midPhaseJsonResponse(input,init={},timeoutMs=6000,budget=null){
  if(budget&&(ms<250||!budget.claim('provider')))throw Error('Phasen-Subrequestbudget erreicht; unbestätigte Zellen bleiben NoData');
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(new DOMException('Phase JSON body deadline','TimeoutError')),ms);
  try{
-  const response=await fetch(input,{...init,redirect:budget?'manual':init.redirect,signal:controller.signal});
+  let response=await fetch(input,{...init,redirect:budget?'manual':init.redirect,signal:controller.signal});
+  // The provider renames model directories by redirect. One hop on the same host, charged to the same budget and deadline.
+  const moved=budget&&[301,302,307,308].includes(response.status)?response.headers.get('location'):null,target=moved?new URL(moved,input):null;
+  if(target&&target.origin===new URL(input).origin&&budget.claim('provider'))response=await fetch(target.toString(),{...init,redirect:'manual',signal:controller.signal});
   rememberOpenMeteoQuota(response,origin);
   let payload={};
   try{payload=await response.json()}catch(error){if(controller.signal.aborted)throw error}
@@ -3424,15 +3587,6 @@ async function phaseModelMetadata(model,deadlineMs=Infinity,budget=null){
  const cached=precipitationPhaseModelMetaCache.get(model.id);if(cached&&Date.now()-cached.storedAt<10*60000)return cached.value;
  let value=null;for(const metaId of model.metaIds||model.apiIds){try{const timeoutMs=Number.isFinite(deadlineMs)?Math.min(6000,deadlineMs-Date.now()-750):6000;if(timeoutMs<1200)return null;const {response,payload:meta}=await midPhaseJsonResponse(`https://api.open-meteo.com/data/${metaId}/static/meta.json?cache_buster=${Math.floor(Date.now()/300000)}`,{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`},cf:{cacheTtl:300,cacheEverything:true}},timeoutMs,budget);if(!response.ok)continue;const raw=number(meta?.last_run_initialisation_time),available=number(meta?.last_run_availability_time),initMs=Number.isFinite(raw)?raw*(raw>1e12?1:1000):NaN,availableMs=Number.isFinite(available)?available*(available>1e12?1:1000):NaN,updateSeconds=Math.max(3600,number(meta?.update_interval_seconds)||Number(model.rapidUpdate?3600:10800)),maxRunAgeMs=model.rapidUpdate?Math.max(5*3600000,(Math.max(0,Number(model.latencyHours)||0)+5)*3600000):Math.max(8*3600000,updateSeconds*2.5*1000);if(!Number.isFinite(initMs)||Date.now()-initMs>maxRunAgeMs)continue;value={...model,metaId,providerEnvelope:midPhaseProviderEnvelope(meta?.crs_wkt),initialisationTime:new Date(initMs).toISOString(),availabilityTime:Number.isFinite(availableMs)?new Date(availableMs).toISOString():undefined,updateIntervalSeconds:updateSeconds,ageHours:Math.max(0,(Date.now()-(Number.isFinite(availableMs)?availableMs:initMs))/3600000)};break}catch{}}
  precipitationPhaseModelMetaCache.set(model.id,{storedAt:Date.now(),value});return value;
-}
-function phaseModelScore(model){const age=Math.max(0,Number(model.ageHours)||0)+Math.max(0,Number(model.latencyHours)||0),resolution=Math.max(.8,Number(model.resolutionKm)||8),rapid=Boolean(model.rapidUpdate),native15=Boolean(model.native15);return 100-age*15-Math.log2(resolution)*9+(rapid?12:0)+(native15?5:0)}
-async function orderedPhaseModels(lat,lon){
- const candidates=RAPID_PHASE_MODELS.filter(model=>phaseModelApplies(model,lat,lon)),metas=(await Promise.all(candidates.map(phaseModelMetadata))).filter(Boolean).sort((a,b)=>phaseModelScore(b)-phaseModelScore(a));
- // Der Radar-Phasenlayer benötigt weiterhin ein räumliches JSON-Raster. Der direkte
- // DWD→Pages/R2→Worker-RUC-Punktpfad der Kurzfristfusion ersetzt dieses Flächenraster nicht.
- // Open-Meteo ICON-D2 15 min bleibt hier ein 3-stündlich aktualisierter Regionalfallback;
- // stündliche Rapid-Refresh-Priorität erhalten nur tatsächlich stündlich verfügbare Modelle.
- return metas;
 }
 // Preserve absent/invalid model values through JSON (NaN -> null); real zero remains zero.
 function phaseGridAmount(value){return typeof value==='number'&&Number.isFinite(value)&&value>=0?value:NaN}
@@ -3522,8 +3676,12 @@ async function precipitationPhaseGridData(lat,lon,target,env){
   return points;
  };
  for(const model of MID_ICON_PHASE_FALLBACKS){
-  const shortlisted=coordinates.map((point,i)=>!phaseSourceByCell[i]&&phaseModelApplies(model,point.lat,point.lon)?i:null).filter(Number.isInteger);
+  // RUC and D2 share one native grid: a cell confirmed outside its mask would only refuse the whole request.
+  const shortlisted=coordinates.map((point,i)=>!phaseSourceByCell[i]&&!(ruc?.outside?.[i]&&model.id.startsWith('icon-d2'))&&phaseModelApplies(model,point.lat,point.lon)?i:null).filter(Number.isInteger);
   if(!shortlisted.length)continue;
+  // Splitting requests at a ragged D2 edge must leave enough budget for the wider models.
+  const reserveReached=()=>model.id.startsWith('icon-d2')&&phaseFetchBudget.used>=phaseFetchBudget.limit-MID_PHASE_FALLBACK_RESERVE;
+  if(reserveReached()){errors.push(model.label+': Abrufreserve fuer ICON-EU und ICON Global erreicht');continue}
   const meta=await phaseModelMetadata(model,phaseWallDeadlineMs,phaseFetchBudget);
   if(!meta){errors.push(model.label+': keine verifizierten aktuellen Metadaten');continue}
   // Respect the provider's current grid envelope, including D2's actual
@@ -3549,6 +3707,7 @@ async function precipitationPhaseGridData(lat,lon,target,env){
    const requestValid=async(indices)=>{
     if(rateLimited||!indices.length)return[];
     if(Date.now()>=phaseWallDeadlineMs-1200){errors.push(model.label+': Phasen-Gesamtbudget erreicht; fehlende Zellen bleiben NoData');return[]}
+    if(reserveReached()){errors.push(model.label+': Abrufreserve fuer ICON-EU und ICON Global erreicht; naechstes Modell uebernimmt');return[]}
     if(batches>=48||modelBatches>=28){errors.push(model.label+': Phasenrequest-Budget erreicht; fehlende Zellen bleiben NoData');return[]}
     modelPointRequests+=indices.length;batches++;modelBatches++;
     try{
@@ -3941,33 +4100,39 @@ const DACH_EXTREME_PERIOD_SPECS=[
  {id:'12-24',label:'+12–24 h',startHour:12,endHour:24},
  {id:'24-48',label:'+24–48 h',startHour:24,endHour:48}
 ];
+// Rain and snow use the DWD warning levels of src/dwdWarnings.ts. DWD has no level 1 for rain, and its
+// level 1 for snow is any light snowfall: I1 therefore equals I2 there and never appears on its own.
+/* Levels follow the DWD warning criteria as used for places in src/dwdWarnings.ts. The DWD has no yellow
+ * level for rain and no violet level for ice; the terrain bands and hail classes remain for older apps. */
 const DACH_EXTREME_THRESHOLDS={
  probability:{bands:[{id:'P0',min:0,max:9,label:'unter 10 %'},{id:'P1',min:10,max:29,label:'10–29 %'},{id:'P2',min:30,max:59,label:'30–59 %'},{id:'P3',min:60,max:79,label:'60–79 %'},{id:'P4',min:80,max:100,label:'ab 80 %'}],overviewMin:40,hazardMin:10,extremeExceptionMin:5},
  intensity:{levels:[{id:1,label:'Wettergefahr'},{id:2,label:'markante Wettergefahr'},{id:3,label:'Unwetterpotenzial'},{id:4,label:'extremes Unwetterpotenzial'}]},
- rain:{unit:'mm',windows:[1,6,24],levels:[{intensity:1,values:{1:15,6:20,24:40}},{intensity:2,values:{1:25,6:35,24:60}},{intensity:3,values:{1:40,6:60,24:90}},{intensity:4,values:{1:60,6:90,24:140}}]},
- wind:{unit:'km/h',terrainBands:[{id:'lowland',label:'Tiefland',maxElevationM:599,levels:[70,90,110,140]},{id:'upland',label:'Mittelgebirge',maxElevationM:1199,levels:[80,100,125,155]},{id:'alpine',label:'Hochlagen',maxElevationM:null,levels:[90,110,140,170]}]},
- snow:{unit:'cm',windows:[6,24],terrainMultipliers:{lowland:1,upland:1.5,alpine:2},levels:[{intensity:1,values:{6:5,24:10}},{intensity:2,values:{6:10,24:20}},{intensity:3,values:{6:20,24:35}},{intensity:4,values:{6:30,24:50}}]},
- ice:{unit:'mm glaze equivalent',levels:[{intensity:1,value:.1},{intensity:2,value:.5},{intensity:3,value:2,durationHours:3},{intensity:4,value:5}]},
- thunderstorm:{capeJkg:[400,800,1500,2500],lapseRateKkm:[5.5,6,6.5,7],shearMs:[5,10,15,22],hailCm:[1,2,5,10],note:'CAPE is evaluated only together with CIN, 850–500-hPa lapse rate, 700-hPa humidity, vector shear, deterministic lift, precipitation and freezing level. Hail sizes are environmental reference classes, not direct forecasts.'}
+ rain:{unit:'mm',windows:[1,6,12,24],levels:[{intensity:1,values:{1:15,6:20,12:25,24:30}},{intensity:2,values:{1:15,6:20,12:25,24:30}},{intensity:3,values:{1:25,6:35,12:40,24:50}},{intensity:4,values:{1:40,6:60,12:70,24:80}}]},
+ wind:{unit:'km/h',terrainBands:[{id:'lowland',label:'Tiefland',maxElevationM:599,levels:[50,65,105,140]},{id:'upland',label:'Mittelgebirge',maxElevationM:1199,levels:[50,65,105,140]},{id:'alpine',label:'Hochlagen',maxElevationM:null,levels:[50,65,105,140]}]},
+ snow:{unit:'cm',windows:[6,12,24],mountainAboveM:800,terrainMultipliers:{lowland:1,upland:1,alpine:1},levels:[{intensity:1,values:{6:5,12:10,24:15},mountainValues:{6:5,12:10,24:15}},{intensity:2,values:{6:5,12:10,24:15},mountainValues:{6:5,12:10,24:15}},{intensity:3,values:{6:10,12:15,24:30},mountainValues:{6:20,12:30,24:40}},{intensity:4,values:{6:20,12:25,24:40},mountainValues:{6:30,12:50,24:60}}]},
+ ice:{unit:'mm glaze equivalent',levels:[{intensity:1,value:.1},{intensity:2,value:.1},{intensity:3,value:2,durationHours:3}]},
+ thunderstorm:{capeJkg:[400,800,1500,2500],lapseRateKkm:[5.5,6,6.5,7],shearMs:[5,10,15,22],hailCm:[1,2,5,10],companions:{gustKmh:[50,65,105,140],rainMm:[null,15,25,40]},note:'CAPE is evaluated only together with CIN, 850–500-hPa lapse rate, 700-hPa humidity, vector shear, deterministic lift, precipitation and freezing level. Thunderstorms with gusts or hourly rain at a DWD level reach at least that level.'}
 };
 function dachExtremeRotatedToGeographic(rlonDeg,rlatDeg){const domain=DACH_EXTREME_ROTATED_DOMAIN,rlon=rlonDeg*Math.PI/180,rlat=rlatDeg*Math.PI/180,poleLon=domain.poleLon*Math.PI/180,poleLat=domain.poleLat*Math.PI/180,lon=poleLon-Math.atan2(Math.cos(rlat)*Math.sin(rlon),Math.sin(rlat)*Math.cos(poleLat)-Math.sin(poleLat)*Math.cos(rlat)*Math.cos(rlon)),lat=Math.asin(Math.sin(rlat)*Math.sin(poleLat)+Math.cos(rlat)*Math.cos(poleLat)*Math.cos(rlon)),lonDeg=lon*180/Math.PI;return[Number((((lonDeg+540)%360)-180).toFixed(5)),Number((lat*180/Math.PI).toFixed(5))]}
 function dachExtremeDomainPolygon(samples=24){const domain=DACH_EXTREME_ROTATED_DOMAIN,points=[];for(let index=0;index<=samples;index++)points.push(dachExtremeRotatedToGeographic(domain.west+(domain.east-domain.west)*index/samples,domain.south));for(let index=1;index<=samples;index++)points.push(dachExtremeRotatedToGeographic(domain.east,domain.south+(domain.north-domain.south)*index/samples));for(let index=1;index<=samples;index++)points.push(dachExtremeRotatedToGeographic(domain.east-(domain.east-domain.west)*index/samples,domain.north));for(let index=1;index<samples;index++)points.push(dachExtremeRotatedToGeographic(domain.west,domain.north-(domain.north-domain.south)*index/samples));return points}
 const DACH_EXTREME_MASKS=[dachExtremeDomainPolygon()];
 const DACH_EXTREME_REGIONS=[
- ['Nordsee',55.2,2.0],['Südostengland',51.3,.3],['Dänemark',56.2,9.4],['Ostsee',55.2,16.1],
+ ['Nordsee',56.6,2.4],['Nordsee',54.6,2.4],['Deutsche Bucht',54.5,6.6],['Skagerrak/Kattegat',57.7,9.6],['Schottland',56.4,-3.4],['Nordengland',54.6,-1.9],['Mittelengland',52.8,-1.4],['Südostengland',51.4,.3],['Ärmelkanal',50.2,-.6],
+ ['Dänemark',56.0,9.4],['Südschweden',57.2,14.6],['Ostsee',56.0,17.4],['Ostsee',54.9,14.4],
  ['Nordniederlande',53.1,6.0],['Niederlande',52.1,5.3],['Belgien',50.8,4.6],['Luxemburg',49.7,6.1],
- ['Nordfrankreich',50.0,2.6],['Île-de-France',48.8,2.4],['Ostfrankreich',48.0,5.3],['Südwestfrankreich',44.8,1.2],['Südfrankreich',44.5,4.1],
+ ['Nordfrankreich',50.0,2.6],['Normandie',49.0,-.1],['Île-de-France',48.8,2.4],['Loire-Region',47.4,.6],['Zentralfrankreich',46.4,2.6],['Ostfrankreich',48.2,5.2],['Elsass/Vogesen',48.3,7.2],['Champagne/Ardennen',49.4,4.7],['Burgund/Jura',47.0,4.7],['Rhône-Alpen',45.5,4.9],['Südwestfrankreich',44.8,.6],['Südfrankreich',44.4,3.4],['Provence/Seealpen',44.4,6.0],
  ['Schleswig-Holstein',54.25,9.75],['Hamburg/Niedersachsen',52.95,9.35],['Mecklenburg-Vorpommern',53.75,12.45],['Berlin/Brandenburg',52.45,13.35],
- ['Nordrhein-Westfalen',51.35,7.45],['Mitteldeutschland',51.0,10.15],['Sachsen',51.0,13.45],['Rheinland-Pfalz/Saarland',49.65,7.1],['Baden-Württemberg',48.55,9.0],['Nordbayern',50.0,11.25],['Südbayern',48.55,11.65],
- ['Westschweiz',46.7,6.65],['Wallis',46.2,7.6],['Schweizer Mittelland',47.25,8.05],['Zentralschweiz',46.95,8.55],['Tessin',46.2,8.95],['Ostschweiz',47.35,9.25],['Graubünden',46.65,9.75],
+ ['Nordrhein-Westfalen',51.35,7.45],['Mitteldeutschland',51.2,10.15],['Thüringen',50.75,11.3],['Sachsen',51.0,13.45],['Rheinland-Pfalz/Saarland',49.65,7.1],['Baden-Württemberg',48.55,9.0],['Nordbayern',50.0,11.25],['Südbayern',48.55,11.65],
+ ['Westschweiz',46.7,6.65],['Wallis',46.25,7.5],['Schweizer Mittelland',47.25,8.05],['Zentralschweiz',46.95,8.55],['Tessin',46.2,8.95],['Ostschweiz',47.35,9.25],['Graubünden',46.65,9.75],
  ['Vorarlberg',47.25,9.95],['Tirol',47.2,11.3],['Salzburg/Oberösterreich',48.0,13.45],['Steiermark/Kärnten',46.8,14.45],['Niederösterreich/Wien',48.2,16.15],
- ['Böhmen',50.0,14.2],['Mähren',49.3,17.0],['Westpolen',52.2,16.3],['Schlesien/Südpolen',50.5,18.2],['Westslowakei',48.6,18.2],['Westungarn',47.2,17.2],
- ['Slowenien',46.1,14.8],['Nordwestkroatien',45.7,15.8],['Piemont/Lombardei',45.2,8.8],['Poebene',45.0,10.8],['Venetien/Friaul',45.8,12.7]
+ ['Böhmen',50.0,14.2],['Mähren',49.3,17.0],['Pommern',54.0,17.2],['Westpolen',52.3,16.6],['Zentralpolen',52.4,18.8],['Schlesien/Südpolen',50.5,18.2],['Westslowakei',48.6,18.2],['Westungarn',47.2,17.2],
+ ['Slowenien',46.1,14.8],['Nordwestkroatien',45.7,16.0],['Slawonien',45.7,17.9],['Nördliche Adria',44.6,13.6],['Kroatische Küste',44.6,15.3],['Bosnien',44.5,17.0],['Piemont/Lombardei',45.2,8.6],['Ligurien',44.4,9.0],['Südtirol/Trentino',46.1,11.1],['Poebene',45.0,11.0],['Venetien/Friaul',45.8,12.9]
 ];
-const DACH_EXTREME_GRID_PROFILES={full:{rows:13,cols:23,batchSize:32,concurrency:2,label:'regionales Analyseraster etwa 75–130 km'},fallback:{rows:11,cols:19,batchSize:32,concurrency:1,label:'resilientes Direktabruf-Raster etwa 90–160 km'}};
+const DACH_EXTREME_GRID_PROFILES={full:{rows:13,cols:23,batchSize:32,concurrency:3,label:'regionales Analyseraster etwa 75–130 km'},fallback:{rows:11,cols:19,batchSize:32,concurrency:1,label:'resilientes Direktabruf-Raster etwa 90–160 km'}};
 const DACH_EXTREME_MIN_DATA_COVERAGE=.65;
 const DACH_EXTREME_BATCH_CACHE_MS=6*60*60*1000;
 const DACH_EXTREME_BATCH_RETRIES=2;
+let dachShortRefreshAt=0;
 const dachExtremeOutlookCache=new Map(),dachExtremeBatchCache=new Map();
 
 function dachExtremePointInPolygon(lat,lon,polygon){let inside=false;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){const xi=polygon[i][0],yi=polygon[i][1],xj=polygon[j][0],yj=polygon[j][1],denominator=Math.abs(yj-yi)<1e-9?(yj>=yi?1e-9:-1e-9):yj-yi,cross=(yi>lat)!==(yj>lat)&&lon<(xj-xi)*(lat-yi)/denominator+xi;if(cross)inside=!inside}return inside}
@@ -3982,22 +4147,36 @@ function dachExtremeBelow(mean,spread,threshold){if(!Number.isFinite(mean))retur
 function dachExtremeProbabilityBand(probability){return probability>=80?'P4':probability>=60?'P3':probability>=30?'P2':probability>=10?'P1':'P0'}
 function dachExtremeRoundedProbability(value){return clamp(Math.round(Math.max(0,value)/5)*5,0,100)}
 function dachExtremeAny(probabilities){const values=probabilities.filter(Number.isFinite).map(value=>clamp(value/100,0,1)).sort((a,b)=>b-a);if(!values.length)return 0;const maximum=values[0],union=1-values.reduce((product,value)=>product*(1-value),1);return clamp((maximum+.3*(union-maximum))*100,0,100)}
-function dachExtremeRolling(means,spreads,start,end,windowHours){const result=[];for(let endIndex=start;endIndex<end;endIndex++){const first=endIndex-windowHours+1;if(first<start)continue;const mean=means.slice(first,endIndex+1).reduce((sum,value)=>sum+(Number.isFinite(value)?Math.max(0,value):0),0),sigma=spreads.slice(first,endIndex+1).map(value=>Number.isFinite(value)?Math.max(0,value):0),variance=(1-.35)*sigma.reduce((sum,value)=>sum+value*value,0)+.35*sigma.reduce((sum,value)=>sum+value,0)**2;result.push({mean,spread:Math.sqrt(Math.max(0,variance)),endIndex})}return result}
+/* ICON-D2-EPS ends before +48 h. A 24-h total may lack its last hours: it is then a
+ * lower bound (a sum cannot shrink). Shorter windows need every hour; gaps are never zero. */
+function dachExtremeMissingHoursAllowed(windowHours){return windowHours>=24?6:0}
+/* Hourly sums and gusts carry the END of their hour: +0–6 h are the steps 1…6. */
+function dachExtremeSteps(period){return{start:period.startHour+1,end:period.endHour+1}}
+function dachExtremeFieldComplete(row,fields,start,end){return fields.every(field=>{const values=dachExtremeSeries(row,field);for(let index=start;index<end;index++)if(!Number.isFinite(values[index]))return false;return true})}
+/* One time origin for all rows, also for batches fetched in another hour or taken from the partial cache. */
+function dachExtremeAlignRow(row,originMs){const times=row?.hourly?.time;if(!Array.isArray(times))return null;const shift=times.findIndex(value=>Date.parse(`${value}Z`)===originMs);if(shift<0)return null;if(!shift)return row;return{...row,hourly:Object.fromEntries(Object.entries(row.hourly).map(([key,values])=>[key,Array.isArray(values)?values.slice(shift):values]))}}
+/* Longer totals (12/24 h) may begin before the period, but not before now: they count where they end
+ * and where at least half of their hours and a quarter of their amount lie, so rain that has ended does not
+ * mark the next period. Otherwise steady rain in the first day stays invisible. */
+function dachExtremeRolling(means,spreads,start,end,windowHours,earliest=start){const result=[];for(let endIndex=start;endIndex<end;endIndex++){const first=endIndex-windowHours+1;if(!dachExtremeWindowAdmitted(first,endIndex,start,windowHours,earliest))continue;const missing=windowHours-means.slice(first,endIndex+1).filter(Number.isFinite).length;if(missing>dachExtremeMissingHoursAllowed(windowHours))continue;const mean=means.slice(first,endIndex+1).reduce((sum,value)=>sum+(Number.isFinite(value)?Math.max(0,value):0),0),sigma=spreads.slice(first,endIndex+1).map(value=>Number.isFinite(value)?Math.max(0,value):0),variance=(1-.35)*sigma.reduce((sum,value)=>sum+value*value,0)+.35*sigma.reduce((sum,value)=>sum+value,0)**2;if(first<start&&means.slice(start,endIndex+1).reduce((sum,value)=>sum+(Number.isFinite(value)?Math.max(0,value):0),0)<mean/4)continue;result.push({mean,spread:Math.sqrt(Math.max(0,variance)),endIndex})}return result}
 function dachExtremeMax(values,start,end){let value=NaN,index=start;for(let i=start;i<end;i++){const candidate=number(values[i]);if(Number.isFinite(candidate)&&(!Number.isFinite(value)||candidate>value)){value=candidate;index=i}}return{value,index}}
 function dachExtremeTerrain(elevation){return elevation>=1200?'alpine':elevation>=600?'upland':'lowland'}
 function dachExtremeIntensityLabel(intensity){return['','Wettergefahr','markante Wettergefahr','Unwetterpotenzial','extremes Unwetterpotenzial'][intensity]||''}
 function dachExtremeSignal(levelProbabilities,metrics,drivers,subhazards=[]){const probabilities=levelProbabilities.map(value=>Math.round(clamp(number(value)||0,0,100)));for(let index=1;index<probabilities.length;index++)probabilities[index]=Math.min(probabilities[index-1],probabilities[index]);let intensity=0,probability=0;for(let level=4;level>=1;level--){const candidate=probabilities[level-1]||0,minimum=level===4?5:10;if(candidate>=minimum){intensity=level;probability=candidate;break}}const displayProbability=dachExtremeRoundedProbability(probability),signal=intensity?{intensity,intensityLabel:dachExtremeIntensityLabel(intensity),probability:displayProbability,probabilityBand:dachExtremeProbabilityBand(displayProbability),drivers,subhazards,metrics}:null;return{signal,probabilities}}
-function dachExtremeAttachThresholdEvidence(assessment,kind){if(!assessment?.signal)return assessment;const signal=assessment.signal,intensity=Math.max(1,Math.min(4,Math.round(number(signal.intensity)||1))),metrics={...(signal.metrics||{})};if(kind==='rain'){let window=Math.round(number(metrics.thresholdWindowHours)||number(metrics.windowHours)||6);if(!DACH_EXTREME_THRESHOLDS.rain.levels[intensity-1]?.values?.[window])window=[1,6,24].find(value=>DACH_EXTREME_THRESHOLDS.rain.levels[intensity-1]?.values?.[value])||6;metrics.thresholdWindowHours=window;metrics.thresholdMm=DACH_EXTREME_THRESHOLDS.rain.levels[intensity-1].values[window]}else if(kind==='wind'){const terrain=String(metrics.terrain||'lowland'),band=DACH_EXTREME_THRESHOLDS.wind.terrainBands.find(item=>item.id===terrain)||DACH_EXTREME_THRESHOLDS.wind.terrainBands[0];metrics.thresholdGustKmh=band.levels[intensity-1]}else if(kind==='snow'){let window=Math.round(number(metrics.thresholdWindowHours)||number(metrics.windowHours)||6);if(!DACH_EXTREME_THRESHOLDS.snow.levels[intensity-1]?.values?.[window])window=[6,24].find(value=>DACH_EXTREME_THRESHOLDS.snow.levels[intensity-1]?.values?.[value])||6;const terrain=String(metrics.terrain||'lowland'),multiplier=DACH_EXTREME_THRESHOLDS.snow.terrainMultipliers[terrain]||1;metrics.thresholdWindowHours=window;metrics.thresholdSnowCm=DACH_EXTREME_THRESHOLDS.snow.levels[intensity-1].values[window]*multiplier}else if(kind==='ice'){const level=DACH_EXTREME_THRESHOLDS.ice.levels[intensity-1];metrics.thresholdGlazeMm=level.value;if(level.durationHours)metrics.thresholdDurationHours=level.durationHours}else if(kind==='thunderstorm'){metrics.thresholdCapeJkg=DACH_EXTREME_THRESHOLDS.thunderstorm.capeJkg[intensity-1];metrics.thresholdLapseRateKkm=DACH_EXTREME_THRESHOLDS.thunderstorm.lapseRateKkm[intensity-1];metrics.thresholdShearMs=DACH_EXTREME_THRESHOLDS.thunderstorm.shearMs[intensity-1];metrics.thresholdHailCm=DACH_EXTREME_THRESHOLDS.thunderstorm.hailCm[intensity-1]}metrics.thresholdProbability=signal.probability;return{...assessment,signal:{...signal,metrics}}}
+function dachExtremeAttachThresholdEvidence(assessment,kind){if(!assessment?.signal)return assessment;const signal=assessment.signal,intensity=Math.max(1,Math.min(4,Math.round(number(signal.intensity)||1))),metrics={...(signal.metrics||{})};if(kind==='rain'){let window=Math.round(number(metrics.thresholdWindowHours)||number(metrics.windowHours)||6);if(!DACH_EXTREME_THRESHOLDS.rain.levels[intensity-1]?.values?.[window])window=[1,6,12,24].find(value=>DACH_EXTREME_THRESHOLDS.rain.levels[intensity-1]?.values?.[value])||6;metrics.thresholdWindowHours=window;metrics.thresholdMm=DACH_EXTREME_THRESHOLDS.rain.levels[intensity-1].values[window]}else if(kind==='wind'){const terrain=String(metrics.terrain||'lowland'),band=DACH_EXTREME_THRESHOLDS.wind.terrainBands.find(item=>item.id===terrain)||DACH_EXTREME_THRESHOLDS.wind.terrainBands[0];metrics.thresholdGustKmh=band.levels[intensity-1]}else if(kind==='snow'){let window=Math.round(number(metrics.thresholdWindowHours)||number(metrics.windowHours)||6);if(!DACH_EXTREME_THRESHOLDS.snow.levels[intensity-1]?.values?.[window])window=[6,12,24].find(value=>DACH_EXTREME_THRESHOLDS.snow.levels[intensity-1]?.values?.[value])||6;metrics.thresholdWindowHours=window;metrics.thresholdSnowCm=dachExtremeSnowValues(DACH_EXTREME_THRESHOLDS.snow.levels[intensity-1],number(metrics.elevationM)||0)[window]}else if(kind==='ice'){const level=DACH_EXTREME_THRESHOLDS.ice.levels[intensity-1];metrics.thresholdGlazeMm=level.value;if(level.durationHours)metrics.thresholdDurationHours=level.durationHours}else if(kind==='thunderstorm'){metrics.thresholdCapeJkg=DACH_EXTREME_THRESHOLDS.thunderstorm.capeJkg[intensity-1];metrics.thresholdLapseRateKkm=DACH_EXTREME_THRESHOLDS.thunderstorm.lapseRateKkm[intensity-1];metrics.thresholdShearMs=DACH_EXTREME_THRESHOLDS.thunderstorm.shearMs[intensity-1];metrics.thresholdHailCm=DACH_EXTREME_THRESHOLDS.thunderstorm.hailCm[intensity-1]}metrics.thresholdProbability=signal.probability;return{...assessment,signal:{...signal,metrics}}}
 function dachExtremeWindVector(speedKmh,directionDeg){if(!Number.isFinite(speedKmh)||!Number.isFinite(directionDeg))return{u:NaN,v:NaN};const radians=directionDeg*Math.PI/180,speed=speedKmh/3.6;return{u:-speed*Math.sin(radians),v:-speed*Math.cos(radians)}}
 function dachExtremeShear(speed850,direction850,speed500,direction500){const low=dachExtremeWindVector(speed850,direction850),high=dachExtremeWindVector(speed500,direction500);return Number.isFinite(low.u)&&Number.isFinite(high.u)?Math.hypot(high.u-low.u,high.v-low.v):NaN}
 function dachExtremeModelRows(payload,expected,label){const rows=openMeteoRows(payload);if(rows.length!==expected)throw new Error(`${label}: ${rows.length} statt ${expected} Rasterpunkte.`);return rows}
 async function dachExtremeFetchJson(url,label,cacheTtl=600){const response=await fetchWithDeadline(url.toString(),{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`},cf:{cacheTtl,cacheEverything:true}},22000),body=await response.text();let payload={};try{payload=JSON.parse(body)}catch{}if(!response.ok||payload?.error)throw new Error(payload?.reason||payload?.error||`${label} HTTP ${response.status}`);return payload}
+// Original model values at model height. With a terrain height the source shifts temperature and turns
+// snow into rain (or back), so amounts and height would no longer belong together.
+function dachExtremeNativeHeight(points){return points.map(()=>'nan').join(',')}
 async function dachExtremeFetchBatch(points){
  const latitudes=points.map(point=>point.lat.toFixed(4)).join(','),longitudes=points.map(point=>point.lon.toFixed(4)).join(','),ensembleUrl=new URL(OPEN_METEO_ENSEMBLE),diagnosticUrl=new URL('https://api.open-meteo.com/v1/dwd-icon');
- for(const url of[ensembleUrl,diagnosticUrl]){url.searchParams.set('latitude',latitudes);url.searchParams.set('longitude',longitudes);url.searchParams.set('forecast_hours','49');url.searchParams.set('timezone','GMT');url.searchParams.set('cell_selection','nearest');url.searchParams.set('temperature_unit','celsius');url.searchParams.set('wind_speed_unit','kmh');url.searchParams.set('precipitation_unit','mm')}
- ensembleUrl.searchParams.set('models','dwd_icon_d2_eps_ensemble_mean');ensembleUrl.searchParams.set('hourly','precipitation,precipitation_spread,snowfall,snowfall_spread,wind_gusts_10m,wind_gusts_10m_spread,temperature_2m,temperature_2m_spread,wet_bulb_temperature_2m,wet_bulb_temperature_2m_spread,cape,cape_spread,convective_inhibition,convective_inhibition_spread,freezing_level_height,freezing_level_height_spread');
+ for(const url of[ensembleUrl,diagnosticUrl]){url.searchParams.set('latitude',latitudes);url.searchParams.set('longitude',longitudes);url.searchParams.set('elevation',dachExtremeNativeHeight(points));url.searchParams.set('forecast_hours','49');url.searchParams.set('timezone','GMT');url.searchParams.set('cell_selection','nearest');url.searchParams.set('temperature_unit','celsius');url.searchParams.set('wind_speed_unit','kmh');url.searchParams.set('precipitation_unit','mm')}
+ ensembleUrl.searchParams.set('models','dwd_icon_d2_eps_ensemble_mean');ensembleUrl.searchParams.set('hourly','precipitation,precipitation_spread,rain,rain_spread,snowfall,snowfall_spread,wind_gusts_10m,wind_gusts_10m_spread,temperature_2m,temperature_2m_spread,wet_bulb_temperature_2m,wet_bulb_temperature_2m_spread,cape,cape_spread,convective_inhibition');
  diagnosticUrl.searchParams.set('models','dwd_icon_d2');diagnosticUrl.searchParams.set('hourly','temperature_500hPa,temperature_850hPa,relative_humidity_700hPa,wind_speed_850hPa,wind_direction_850hPa,wind_speed_500hPa,wind_direction_500hPa,freezing_level_height,wet_bulb_temperature_2m,lightning_potential,updraft,convective_inhibition,cape,weather_code,precipitation,snowfall,wind_gusts_10m');
- const ensemblePayload=await dachExtremeFetchJson(ensembleUrl,'ICON-D2-EPS'),diagnosticResult=await dachExtremeFetchJson(diagnosticUrl,'ICON-D2-Diagnostik').catch(()=>null),ensemble=dachExtremeModelRows(ensemblePayload,points.length,'ICON-D2-EPS'),diagnostic=diagnosticResult?dachExtremeModelRows(diagnosticResult,points.length,'ICON-D2-Diagnostik'):Array(points.length).fill(null);return{ensemble,diagnostic};
+ const [ensemblePayload,diagnosticResult]=await Promise.all([dachExtremeFetchJson(ensembleUrl,'ICON-D2-EPS'),dachExtremeFetchJson(diagnosticUrl,'ICON-D2-Diagnostik').catch(()=>null)]),ensemble=dachExtremeModelRows(ensemblePayload,points.length,'ICON-D2-EPS'),diagnostic=diagnosticResult?dachExtremeModelRows(diagnosticResult,points.length,'ICON-D2-Diagnostik'):Array(points.length).fill(null);return{ensemble,diagnostic};
 }
 function dachExtremeBatchKey(points){return points.map(point=>point.id).join(',')}
 function dachExtremeSleep(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
@@ -4006,21 +4185,53 @@ async function dachExtremeFetchBatches(batches,concurrency=2){const results=new 
 async function dachExtremeModelRun(){try{const response=await fetchWithDeadline('https://api.open-meteo.com/data/dwd_icon_d2_eps_ensemble_mean/static/meta.json',{headers:{Accept:'application/json','User-Agent':`MID-weather-dashboard/${WORKER_VERSION}`},cf:{cacheTtl:600,cacheEverything:true}},7000);if(!response.ok)return undefined;const meta=await response.json(),raw=number(meta?.last_run_initialisation_time),epoch=Number.isFinite(raw)?raw*(raw>1e12?1:1000):NaN;return Number.isFinite(epoch)?new Date(epoch).toISOString():undefined}catch{return undefined}}
 function dachExtremeBestWindowEvidence(candidates,threshold,window){const ranked=candidates.map(item=>({...item,window,threshold,exceedance:dachExtremeExceedance(item.mean,item.spread,Number(threshold))})),probability=dachExtremeAny(ranked.map(item=>item.exceedance)),driver=[...ranked].sort((a,b)=>b.exceedance-a.exceedance||b.mean-a.mean)[0];return{probability,driver}}
 function dachExtremeEvidenceMetrics(prefix,evidence){const metrics={};for(let index=0;index<evidence.length;index++){const item=evidence[index];if(!item)continue;const level=index+1;metrics[`${prefix}I${level}Mean`]=Number((item.mean||0).toFixed(1));metrics[`${prefix}I${level}Spread`]=Number((item.spread||0).toFixed(1));metrics[`${prefix}I${level}WindowHours`]=item.window;metrics[`${prefix}I${level}Probability`]=Number((item.probability||0).toFixed(1))}return metrics}
-function dachExtremeRain(ensemble,start,end,elevation,minWindow=1){const means=dachExtremeSeries(ensemble,'precipitation'),spreads=dachExtremeSeries(ensemble,'precipitation_spread'),levelProbabilities=[],levelEvidence=[];for(const level of DACH_EXTREME_THRESHOLDS.rain.levels){let best=null;for(const[windowText,threshold]of Object.entries(level.values)){const window=Number(windowText);if(window<minWindow)continue;const candidates=dachExtremeRolling(means,spreads,start,end,window);if(!candidates.length)continue;const result=dachExtremeBestWindowEvidence(candidates,Number(threshold),window);if(!best||result.probability>best.probability||result.probability===best.probability&&(result.driver?.mean||0)>(best.driver?.mean||0))best=result}levelProbabilities.push(best?.probability||0);levelEvidence.push(best?.driver?{...best.driver,probability:best.probability}:null)}const baseMetrics={elevationM:Math.round(elevation),...dachExtremeEvidenceMetrics('rain',levelEvidence)},assessment=dachExtremeSignal(levelProbabilities,baseMetrics,[elevation>=600?'Ensemble-Niederschlag und orografische Exposition':'Ensemble-Niederschlag in 1-/6-/24-h-Fenstern','EPS-Streuung und zeitlich korrelierte Überschreitung']);if(!assessment.signal)return assessment;const evidence=levelEvidence[assessment.signal.intensity-1],metrics={...assessment.signal.metrics,rainMm:Number((evidence?.mean||0).toFixed(1)),rainSpreadMm:Number((evidence?.spread||0).toFixed(1)),windowHours:evidence?.window||1,evidenceSource:'ICON-D2-EPS'};return{...assessment,signal:{...assessment.signal,metrics}}}
-function dachExtremeWind(ensemble,start,end,elevation){const means=dachExtremeSeries(ensemble,'wind_gusts_10m'),spreads=dachExtremeSeries(ensemble,'wind_gusts_10m_spread'),terrain=dachExtremeTerrain(elevation),thresholds=DACH_EXTREME_THRESHOLDS.wind.terrainBands.find(item=>item.id===terrain)?.levels||DACH_EXTREME_THRESHOLDS.wind.terrainBands[0].levels,levelProbabilities=[],levelEvidence=[];for(let level=0;level<4;level++){const threshold=thresholds[level],ranked=Array.from({length:Math.max(0,end-start)},(_,offset)=>{const mean=dachExtremeValue(means,start+offset),spread=dachExtremeValue(spreads,start+offset,0);return{mean,spread,exceedance:dachExtremeExceedance(mean,spread,threshold)}}),probability=dachExtremeAny(ranked.map(item=>item.exceedance)),driver=[...ranked].sort((a,b)=>b.exceedance-a.exceedance||b.mean-a.mean)[0];levelProbabilities.push(probability);levelEvidence.push(driver?{...driver,probability}:null)}const baseMetrics={elevationM:Math.round(elevation),terrain,...dachExtremeEvidenceMetrics('wind',levelEvidence)},assessment=dachExtremeSignal(levelProbabilities,baseMetrics,['ICON-D2-EPS-Böenspitzen','Höhenabhängige Expositionsschwelle','Zeitlich korrelierte Überschreitungswahrscheinlichkeit']);if(!assessment.signal)return assessment;const evidence=levelEvidence[assessment.signal.intensity-1],metrics={...assessment.signal.metrics,gustKmh:Number((evidence?.mean||0).toFixed(0)),gustSpreadKmh:Number((evidence?.spread||0).toFixed(0)),evidenceSource:'ICON-D2-EPS'};return{...assessment,signal:{...assessment.signal,metrics}}}
-function dachExtremeSnow(ensemble,start,end,elevation,minWindow=6){const means=dachExtremeSeries(ensemble,'snowfall'),spreads=dachExtremeSeries(ensemble,'snowfall_spread'),terrain=dachExtremeTerrain(elevation),multiplier=DACH_EXTREME_THRESHOLDS.snow.terrainMultipliers[terrain]||1,levelProbabilities=[],levelEvidence=[];for(const level of DACH_EXTREME_THRESHOLDS.snow.levels){let best=null;for(const[windowText,baseThreshold]of Object.entries(level.values)){const window=Number(windowText);if(window<minWindow)continue;const threshold=Number(baseThreshold)*multiplier,candidates=dachExtremeRolling(means,spreads,start,end,window);if(!candidates.length)continue;const result=dachExtremeBestWindowEvidence(candidates,threshold,window);if(!best||result.probability>best.probability||result.probability===best.probability&&(result.driver?.mean||0)>(best.driver?.mean||0))best=result}levelProbabilities.push(best?.probability||0);levelEvidence.push(best?.driver?{...best.driver,probability:best.probability}:null)}const baseMetrics={elevationM:Math.round(elevation),terrain,...dachExtremeEvidenceMetrics('snow',levelEvidence)},assessment=dachExtremeSignal(levelProbabilities,baseMetrics,['EPS-Neuschnee in 6-/24-h-Fenstern','Höhenabhängige Wirkungsschwelle','Schneefall-Streuung des Ensembles']);if(!assessment.signal)return assessment;const evidence=levelEvidence[assessment.signal.intensity-1],metrics={...assessment.signal.metrics,snowCm:Number((evidence?.mean||0).toFixed(1)),snowSpreadCm:Number((evidence?.spread||0).toFixed(1)),windowHours:evidence?.window||6,evidenceSource:'ICON-D2-EPS'};return{...assessment,signal:{...assessment.signal,metrics}}}
-function dachExtremeIce(ensemble,diagnostic,start,end,elevation){const precipitation=dachExtremeSeries(ensemble,'precipitation'),precipitationSpread=dachExtremeSeries(ensemble,'precipitation_spread'),temperature=dachExtremeSeries(ensemble,'temperature_2m'),temperatureSpread=dachExtremeSeries(ensemble,'temperature_2m_spread'),wetBulb=dachExtremeSeries(ensemble,'wet_bulb_temperature_2m'),wetBulbSpread=dachExtremeSeries(ensemble,'wet_bulb_temperature_2m_spread'),diagnosticWetBulb=dachExtremeSeries(diagnostic,'wet_bulb_temperature_2m'),weatherCode=dachExtremeSeries(diagnostic,'weather_code'),snowfall=dachExtremeSeries(ensemble,'snowfall'),hourly=[],glazeMeans=[],glazeSpreads=[];for(let index=start;index<end;index++){const mean=dachExtremeValue(wetBulb,index,dachExtremeValue(diagnosticWetBulb,index,dachExtremeValue(temperature,index))),spread=dachExtremeValue(wetBulbSpread,index,dachExtremeValue(temperatureSpread,index,1)),freeze=dachExtremeBelow(mean,spread,.3),wet=dachExtremeExceedance(dachExtremeValue(precipitation,index,0),dachExtremeValue(precipitationSpread,index,0),.1),code=Math.round(dachExtremeValue(weatherCode,index,0)),explicit=[56,57,66,67].includes(code),snowWater=Math.max(0,dachExtremeValue(snowfall,index,0))/.7,totalWater=Math.max(0,dachExtremeValue(precipitation,index,0)),liquidWater=Math.max(0,totalWater-snowWater),liquidFraction=totalWater>0?liquidWater/totalWater:0,phase=explicit?clamp(Math.min(freeze,wet)*liquidFraction,0,100):0,rain=liquidWater,rainSpread=Math.max(0,dachExtremeValue(precipitationSpread,index,0));hourly.push(phase);glazeMeans.push(rain*phase/100*.7);glazeSpreads.push(rainSpread*phase/100*.7)}const base=dachExtremeAny(hourly),glazeMean=glazeMeans.reduce((sum,value)=>sum+value,0),glazeSpread=Math.sqrt(glazeSpreads.reduce((sum,value)=>sum+value*value,0)),durationHours=hourly.filter(value=>value>=30).length,levelProbabilities=DACH_EXTREME_THRESHOLDS.ice.levels.map(level=>{let probability=Math.min(base,dachExtremeExceedance(glazeMean,glazeSpread,level.value));if(level.durationHours&&durationHours>=level.durationHours)probability=Math.max(probability,Math.min(base,45+5*(durationHours-level.durationHours)));return probability}),minimumWetBulb=Math.min(...Array.from({length:Math.max(0,end-start)},(_,offset)=>dachExtremeValue(wetBulb,start+offset,dachExtremeValue(diagnosticWetBulb,start+offset,NaN))).filter(Number.isFinite)),metrics={glazeMm:Number(glazeMean.toFixed(1)),freezingRainHours:durationHours,wetBulbC:Number.isFinite(minimumWetBulb)?Number(minimumWetBulb.toFixed(1)):undefined,elevationM:Math.round(elevation)};return dachExtremeSignal(levelProbabilities,metrics,['Explizite gefrierende ICON-D2-Niederschlagsart erforderlich','Flüssiger Wasseranteil ohne Schneewasser; EPS-Temperaturverteilung','Glatteisäquivalent als Modellindikator, keine gemessene Eisdicke'])}
-function dachExtremeThunder(ensemble,diagnostic,start,end,elevation){const cape=dachExtremeSeries(ensemble,'cape'),capeSpread=dachExtremeSeries(ensemble,'cape_spread'),ensembleCin=dachExtremeSeries(ensemble,'convective_inhibition'),detCin=dachExtremeSeries(diagnostic,'convective_inhibition'),t850=dachExtremeSeries(diagnostic,'temperature_850hPa'),t500=dachExtremeSeries(diagnostic,'temperature_500hPa'),rh700=dachExtremeSeries(diagnostic,'relative_humidity_700hPa'),wind850=dachExtremeSeries(diagnostic,'wind_speed_850hPa'),direction850=dachExtremeSeries(diagnostic,'wind_direction_850hPa'),wind500=dachExtremeSeries(diagnostic,'wind_speed_500hPa'),direction500=dachExtremeSeries(diagnostic,'wind_direction_500hPa'),lpi=dachExtremeSeries(diagnostic,'lightning_potential'),updraft=dachExtremeSeries(diagnostic,'updraft'),freezingLevel=dachExtremeSeries(diagnostic,'freezing_level_height'),precip=dachExtremeSeries(ensemble,'precipitation'),probabilities=[[],[],[],[]],diagnostics=[];for(let index=start;index<end;index++){const cin=Math.max(0,dachExtremeValue(ensembleCin,index,dachExtremeValue(detCin,index,100))),lapse=(dachExtremeValue(t850,index)-dachExtremeValue(t500,index))/3.8,rh=dachExtremeValue(rh700,index,55),shear=dachExtremeShear(dachExtremeValue(wind850,index),dachExtremeValue(direction850,index),dachExtremeValue(wind500,index),dachExtremeValue(direction500,index)),lift=Math.max(clamp(dachExtremeValue(lpi,index,0)/180,0,1),clamp((dachExtremeValue(updraft,index,0)-.25)/5,0,1),dachExtremeValue(precip,index,0)>.2?.3:.08),cinGate=clamp((210-cin)/190,.08,1),moisture=clamp((rh-30)/55,.12,1);for(let level=0;level<4;level++){const capeProbability=dachExtremeExceedance(dachExtremeValue(cape,index,0),dachExtremeValue(capeSpread,index,0),DACH_EXTREME_THRESHOLDS.thunderstorm.capeJkg[level]),lapseGate=clamp((lapse-(DACH_EXTREME_THRESHOLDS.thunderstorm.lapseRateKkm[level]-1.2))/1.8,.08,1),shearGate=Number.isFinite(shear)?clamp((shear-(DACH_EXTREME_THRESHOLDS.thunderstorm.shearMs[level]-6))/9,.12,1):.35,updraftGate=level<2?.55+.45*lift:.3+.7*lift,probability=capeProbability*cinGate*lapseGate*(.45+.55*moisture)*(.5+.5*shearGate)*updraftGate;probabilities[level].push(probability)}diagnostics.push({index,cape:dachExtremeValue(cape,index,0),cin,lapse,rh,shear,lpi:dachExtremeValue(lpi,index,0),updraft:dachExtremeValue(updraft,index,0),freezingLevel:dachExtremeValue(freezingLevel,index),rain:dachExtremeValue(precip,index,0),score:probabilities[0].at(-1)||0})}const levelProbabilities=probabilities.map(dachExtremeAny),best=diagnostics.sort((a,b)=>b.score-a.score)[0],subhazards=[];if(best){const hailScore=clamp((best.cape-700)/1800,0,1)*clamp((best.shear-8)/18,0,1)*clamp((best.lapse-5.8)/1.6,0,1)*(best.freezingLevel>=1700&&best.freezingLevel<=3900?1:.55);if(hailScore>=.25)subhazards.push(`Hagelpotenzial ${hailScore>=.65?'hoch':hailScore>=.42?'erhöht':'vorhanden'} (Umfeldsignal)`);const downburst=clamp((best.cape-500)/1700,0,1)*clamp((best.lapse-6.2)/1.4,0,1)*clamp((75-best.rh)/35,0,1);if(downburst>=.25)subhazards.push(`Downburstpotenzial ${downburst>=.6?'hoch':'erhöht'}`);const heavyRain=clamp((best.rh-55)/35,0,1)*clamp(best.rain/5,0,1)*clamp((35-dachExtremeValue(wind500,best.index,35))/25,0,1);if(heavyRain>=.2)subhazards.push(`Starkregenpotenzial ${heavyRain>=.55?'hoch':'erhöht'}`)}const metrics={capeJkg:Math.round(best?.cape||0),cinJkg:Math.round(best?.cin||0),lapseRateKkm:Number((best?.lapse||0).toFixed(1)),shearMs:Number((best?.shear||0).toFixed(1)),rh700Pct:Math.round(best?.rh||0),updraftMs:Number((best?.updraft||0).toFixed(1)),lpiJkg:Number((best?.lpi||0).toFixed(0)),freezingLevelM:Number.isFinite(best?.freezingLevel)?Math.round(best.freezingLevel):undefined,elevationM:Math.round(elevation)};return dachExtremeSignal(levelProbabilities,metrics,['CAPE und CIN gemeinsam','850–500-hPa-Temperaturgradient und Feuchte','Vektorielle 850–500-hPa-Scherung','ICON-D2-Hebung, LPI und Nullgradgrenze'],subhazards)}
+/* Where the original members are at hand (long range), amounts are counted instead of approximated. */
+function dachExtremeMembers(row,field){return Object.keys(row?.hourly||{}).filter(key=>new RegExp(`^${field}_member\\d{2}$`).test(key)).map(key=>dachExtremeSeries(row,key))}
+function dachExtremeWindowAdmitted(first,endIndex,start,windowHours,earliest){return first>=earliest&&(first>=start||windowHours>=12&&2*(endIndex-start+1)>=windowHours)}
+/* Share of members that reach the level in any admitted window; evidence is the window most members reach. */
+function dachExtremeMemberLevels(members,levels,start,end,minWindow,earliest){
+ const hits=levels.map(()=>new Set()),evidence=levels.map(()=>null);
+ for(const window of Object.keys(levels[0]).map(Number))if(window>=minWindow)for(let endIndex=start;endIndex<end;endIndex++){
+  const first=endIndex-window+1;if(!dachExtremeWindowAdmitted(first,endIndex,start,window,earliest))continue;
+  const sums=members.map(member=>{let sum=0,missing=0;for(let index=first;index<=endIndex;index++){const value=member[index];if(Number.isFinite(value))sum+=Math.max(0,value);else missing++}return missing>dachExtremeMissingHoursAllowed(window)?NaN:sum}),valid=sums.filter(Number.isFinite);
+  if(valid.length<members.length*.8)continue;
+  const mean=valid.reduce((sum,value)=>sum+value,0)/valid.length,spread=Math.sqrt(valid.reduce((sum,value)=>sum+(value-mean)**2,0)/valid.length);
+  levels.forEach((values,level)=>{const threshold=Number(values[window]);let count=0;sums.forEach((sum,member)=>{if(sum>=threshold-1e-6){hits[level].add(member);count++}});const best=evidence[level];if(!best||count>best.count||count===best.count&&mean/threshold>best.mean/best.threshold)evidence[level]={mean,spread,window,threshold,count}});
+ }
+ const levelProbabilities=hits.map(set=>100*set.size/members.length);
+ return{levelProbabilities,levelEvidence:evidence.map((item,level)=>item?{...item,probability:levelProbabilities[level]}:null)};
+}
+function dachExtremeAmountLevels(ensemble,field,levels,start,end,minWindow,earliest){
+ const members=dachExtremeMembers(ensemble,field);if(members.length)return dachExtremeMemberLevels(members,levels,start,end,minWindow,earliest);
+ const means=dachExtremeSeries(ensemble,field),spreads=dachExtremeSeries(ensemble,`${field}_spread`),levelProbabilities=[],levelEvidence=[];
+ for(const values of levels){let best=null;for(const[windowText,threshold]of Object.entries(values)){const window=Number(windowText);if(window<minWindow)continue;const candidates=dachExtremeRolling(means,spreads,start,end,window,earliest);if(!candidates.length)continue;const result=dachExtremeBestWindowEvidence(candidates,Number(threshold),window);if(!best||result.probability>best.probability||result.probability===best.probability&&(result.driver?.mean||0)>(best.driver?.mean||0))best=result}levelProbabilities.push(best?.probability||0);levelEvidence.push(best?.driver?{...best.driver,probability:best.probability}:null)}
+ return{levelProbabilities,levelEvidence};
+}
+function dachExtremeRain(ensemble,start,end,elevation,minWindow=1,earliest=start){const{levelProbabilities,levelEvidence}=dachExtremeAmountLevels(ensemble,Array.isArray(ensemble?.hourly?.rain)?'rain':'precipitation',DACH_EXTREME_THRESHOLDS.rain.levels.map(level=>level.values),start,end,minWindow,earliest);const baseMetrics={elevationM:Math.round(elevation),...dachExtremeEvidenceMetrics('rain',levelEvidence)},assessment=dachExtremeSignal(levelProbabilities,baseMetrics,[elevation>=600?'Ensemble-Niederschlag und orografische Exposition':'Ensemble-Niederschlag in 1-/6-/12-/24-h-Fenstern','EPS-Streuung und zeitlich korrelierte Überschreitung']);if(!assessment.signal)return assessment;const evidence=levelEvidence[assessment.signal.intensity-1],metrics={...assessment.signal.metrics,rainMm:Number((evidence?.mean||0).toFixed(1)),rainSpreadMm:Number((evidence?.spread||0).toFixed(1)),windowHours:evidence?.window||1,evidenceSource:'ICON-D2-EPS'};return{...assessment,signal:{...assessment.signal,metrics}}}
+function dachExtremeWind(ensemble,start,end,elevation){const means=dachExtremeSeries(ensemble,'wind_gusts_10m'),spreads=dachExtremeSeries(ensemble,'wind_gusts_10m_spread'),terrain=dachExtremeTerrain(elevation),thresholds=DACH_EXTREME_THRESHOLDS.wind.terrainBands.find(item=>item.id===terrain)?.levels||DACH_EXTREME_THRESHOLDS.wind.terrainBands[0].levels,levelProbabilities=[],levelEvidence=[];for(let level=0;level<4;level++){const threshold=thresholds[level],ranked=Array.from({length:Math.max(0,end-start)},(_,offset)=>{const mean=dachExtremeValue(means,start+offset),spread=dachExtremeValue(spreads,start+offset,0);return{mean,spread,exceedance:dachExtremeExceedance(mean,spread,threshold)}}),probability=dachExtremeAny(ranked.map(item=>item.exceedance)),driver=[...ranked].sort((a,b)=>b.exceedance-a.exceedance||b.mean-a.mean)[0];levelProbabilities.push(probability);levelEvidence.push(driver?{...driver,probability}:null)}const baseMetrics={elevationM:Math.round(elevation),terrain,...dachExtremeEvidenceMetrics('wind',levelEvidence)},assessment=dachExtremeSignal(levelProbabilities,baseMetrics,['ICON-D2-EPS-Böenspitzen','DWD-Böenschwellen','Zeitlich korrelierte Überschreitungswahrscheinlichkeit']);if(!assessment.signal)return assessment;const evidence=levelEvidence[assessment.signal.intensity-1],metrics={...assessment.signal.metrics,gustKmh:Number((evidence?.mean||0).toFixed(0)),gustSpreadKmh:Number((evidence?.spread||0).toFixed(0)),evidenceSource:'ICON-D2-EPS'};return{...assessment,signal:{...assessment.signal,metrics}}}
+/* Snow thresholds by DWD: separate values above 800 m. */
+function dachExtremeSnowValues(level,elevation){return elevation>DACH_EXTREME_THRESHOLDS.snow.mountainAboveM?level.mountainValues:level.values}
+function dachExtremeSnow(ensemble,start,end,elevation,minWindow=6,earliest=start){const terrain=dachExtremeTerrain(elevation),{levelProbabilities,levelEvidence}=dachExtremeAmountLevels(ensemble,'snowfall',DACH_EXTREME_THRESHOLDS.snow.levels.map(level=>dachExtremeSnowValues(level,elevation)),start,end,minWindow,earliest);const baseMetrics={elevationM:Math.round(elevation),terrain,...dachExtremeEvidenceMetrics('snow',levelEvidence)},assessment=dachExtremeSignal(levelProbabilities,baseMetrics,['EPS-Neuschnee in 6-/12-/24-h-Fenstern','Höhenabhängige Wirkungsschwelle','Schneefall-Streuung des Ensembles']);if(!assessment.signal)return assessment;const evidence=levelEvidence[assessment.signal.intensity-1],metrics={...assessment.signal.metrics,snowCm:Number((evidence?.mean||0).toFixed(1)),snowSpreadCm:Number((evidence?.spread||0).toFixed(1)),windowHours:evidence?.window||6,evidenceSource:'ICON-D2-EPS'};return{...assessment,signal:{...assessment.signal,metrics}}}
+function dachExtremeIce(ensemble,diagnostic,start,end,elevation){const precipitation=dachExtremeSeries(ensemble,'precipitation'),precipitationSpread=dachExtremeSeries(ensemble,'precipitation_spread'),temperature=dachExtremeSeries(ensemble,'temperature_2m'),temperatureSpread=dachExtremeSeries(ensemble,'temperature_2m_spread'),wetBulb=dachExtremeSeries(ensemble,'wet_bulb_temperature_2m'),wetBulbSpread=dachExtremeSeries(ensemble,'wet_bulb_temperature_2m_spread'),diagnosticWetBulb=dachExtremeSeries(diagnostic,'wet_bulb_temperature_2m'),weatherCode=dachExtremeSeries(diagnostic,'weather_code'),snowfall=dachExtremeSeries(ensemble,'snowfall'),known=index=>[precipitation,temperature].every(values=>Number.isFinite(values[index]));let unknown=false;const hourly=[],glazeMeans=[],glazeSpreads=[];for(let index=start;index<end;index++){const mean=dachExtremeValue(wetBulb,index,dachExtremeValue(diagnosticWetBulb,index,dachExtremeValue(temperature,index))),spread=dachExtremeValue(wetBulbSpread,index,dachExtremeValue(temperatureSpread,index,1)),freeze=dachExtremeBelow(mean,spread,.3),wet=dachExtremeExceedance(dachExtremeValue(precipitation,index,0),dachExtremeValue(precipitationSpread,index,0),.1),code=Math.round(dachExtremeValue(weatherCode,index,-1)),explicit=[56,57,66,67].includes(code),snowWater=Math.max(0,dachExtremeValue(snowfall,index,0))/.7,totalWater=Math.max(0,dachExtremeValue(precipitation,index,0)),liquidWater=Math.max(0,totalWater-snowWater),liquidFraction=totalWater>0?liquidWater/totalWater:0,phase=explicit?clamp(Math.min(freeze,wet)*liquidFraction,0,100):0,rain=liquidWater,rainSpread=Math.max(0,dachExtremeValue(precipitationSpread,index,0));/* Unknown precipitation type matters only where freezing rain is possible at all. */if(!known(index)||code<0&&Math.min(freeze,wet)>=5)unknown=true;hourly.push(phase);glazeMeans.push(rain*phase/100*.7);glazeSpreads.push(rainSpread*phase/100*.7)}if(unknown)return{signal:null,probabilities:null};const base=dachExtremeAny(hourly),glazeMean=glazeMeans.reduce((sum,value)=>sum+value,0),glazeSpread=Math.sqrt(glazeSpreads.reduce((sum,value)=>sum+value*value,0)),durationHours=hourly.filter(value=>value>=30).length,levelProbabilities=DACH_EXTREME_THRESHOLDS.ice.levels.map(level=>{let probability=Math.min(base,dachExtremeExceedance(glazeMean,glazeSpread,level.value));if(level.durationHours&&durationHours>=level.durationHours)probability=Math.max(probability,Math.min(base,45+5*(durationHours-level.durationHours)));return probability});levelProbabilities.push(0);const minimumWetBulb=Math.min(...Array.from({length:Math.max(0,end-start)},(_,offset)=>dachExtremeValue(wetBulb,start+offset,dachExtremeValue(diagnosticWetBulb,start+offset,NaN))).filter(Number.isFinite)),metrics={glazeMm:Number(glazeMean.toFixed(1)),freezingRainHours:durationHours,wetBulbC:Number.isFinite(minimumWetBulb)?Number(minimumWetBulb.toFixed(1)):undefined,elevationM:Math.round(elevation)};return dachExtremeSignal(levelProbabilities,metrics,['Explizite gefrierende ICON-D2-Niederschlagsart erforderlich','Flüssiger Wasseranteil ohne Schneewasser; EPS-Temperaturverteilung','Glatteisäquivalent als Modellindikator, keine gemessene Eisdicke'])}
+/* Hypsometric 850–500-hPa thickness (about 4.1 km), not a fixed 3.8 km. */
+function dachExtremeLapseRate(t850,t500){if(!Number.isFinite(t850)||!Number.isFinite(t500))return NaN;const thicknessKm=.029271*((t850+t500)/2+273.15)*Math.log(850/500);return(t850-t500)/thicknessKm}
+function dachExtremeThunder(ensemble,diagnostic,start,end,elevation){const cape=dachExtremeSeries(ensemble,'cape'),capeSpread=dachExtremeSeries(ensemble,'cape_spread'),ensembleCin=dachExtremeSeries(ensemble,'convective_inhibition'),detCin=dachExtremeSeries(diagnostic,'convective_inhibition'),t850=dachExtremeSeries(diagnostic,'temperature_850hPa'),t500=dachExtremeSeries(diagnostic,'temperature_500hPa'),rh700=dachExtremeSeries(diagnostic,'relative_humidity_700hPa'),wind850=dachExtremeSeries(diagnostic,'wind_speed_850hPa'),direction850=dachExtremeSeries(diagnostic,'wind_direction_850hPa'),wind500=dachExtremeSeries(diagnostic,'wind_speed_500hPa'),direction500=dachExtremeSeries(diagnostic,'wind_direction_500hPa'),lpi=dachExtremeSeries(diagnostic,'lightning_potential'),updraft=dachExtremeSeries(diagnostic,'updraft'),freezingLevel=dachExtremeSeries(diagnostic,'freezing_level_height'),precip=dachExtremeSeries(ensemble,'precipitation'),gust=dachExtremeSeries(ensemble,'wind_gusts_10m'),gustSpread=dachExtremeSeries(ensemble,'wind_gusts_10m_spread'),rainField=Array.isArray(ensemble?.hourly?.rain)?'rain':'precipitation',rain=dachExtremeSeries(ensemble,rainField),rainSpread=dachExtremeSeries(ensemble,`${rainField}_spread`),companions=DACH_EXTREME_THRESHOLDS.thunderstorm.companions,probabilities=[[],[],[],[]],byGust=[[],[],[],[]],byRain=[[],[],[],[]],diagnostics=[];/* Without diagnostics only CAPE too low for I1 proves “no signal”. */let unknown=false;for(let index=start;index<end;index++){const cin=Math.max(0,dachExtremeValue(ensembleCin,index,dachExtremeValue(detCin,index,100))),lapse=dachExtremeLapseRate(dachExtremeValue(t850,index),dachExtremeValue(t500,index)),rh=dachExtremeValue(rh700,index,55),shear=dachExtremeShear(dachExtremeValue(wind850,index),dachExtremeValue(direction850,index),dachExtremeValue(wind500,index),dachExtremeValue(direction500,index)),lift=Math.max(clamp(dachExtremeValue(lpi,index,0)/180,0,1),clamp((dachExtremeValue(updraft,index,0)-.25)/5,0,1),dachExtremeValue(precip,index,0)>.2?.3:.08),cinGate=clamp((210-cin)/190,.08,1),moisture=clamp((rh-30)/55,.12,1);const capeUpper=dachExtremeExceedance(dachExtremeValue(cape,index),dachExtremeValue(capeSpread,index,0),DACH_EXTREME_THRESHOLDS.thunderstorm.capeJkg[0])*cinGate;if(!Number.isFinite(number(cape[index]))||!Number.isFinite(lapse)&&capeUpper>=5)unknown=true;for(let level=0;level<4;level++){const capeProbability=dachExtremeExceedance(dachExtremeValue(cape,index,0),dachExtremeValue(capeSpread,index,0),DACH_EXTREME_THRESHOLDS.thunderstorm.capeJkg[level]),lapseGate=clamp((lapse-(DACH_EXTREME_THRESHOLDS.thunderstorm.lapseRateKkm[level]-1.2))/1.8,.08,1),shearGate=Number.isFinite(shear)?clamp((shear-(DACH_EXTREME_THRESHOLDS.thunderstorm.shearMs[level]-6))/9,.12,1):.35,updraftGate=level<2?.55+.45*lift:.3+.7*lift,probability=capeProbability*cinGate*lapseGate*(.45+.55*moisture)*(.5+.5*shearGate)*updraftGate;probabilities[level].push(probability)}
+ /* Product of both probabilities: gusts and rain favour thunderstorms, so this never overstates the pair. */
+ for(let level=1;level<4;level++){const storm=probabilities[0].at(-1)/100;byGust[level].push(storm*dachExtremeExceedance(dachExtremeValue(gust,index),dachExtremeValue(gustSpread,index,0),companions.gustKmh[level]));byRain[level].push(storm*dachExtremeExceedance(dachExtremeValue(rain,index),dachExtremeValue(rainSpread,index,0),companions.rainMm[level]))}
+ diagnostics.push({index,cape:dachExtremeValue(cape,index,0),cin,lapse,rh,shear,lpi:dachExtremeValue(lpi,index,0),updraft:dachExtremeValue(updraft,index,0),freezingLevel:dachExtremeValue(freezingLevel,index),rain:dachExtremeValue(precip,index,0),score:probabilities[0].at(-1)||0})}if(unknown)return{signal:null,probabilities:null};const basis={},levelProbabilities=probabilities.map((values,level)=>{const environment=dachExtremeAny(values);if(!level)return environment;const wind=dachExtremeAny(byGust[level]),wet=dachExtremeAny(byRain[level]);if(Math.max(wind,wet)>environment)basis[`thunderI${level+1}Basis`]=wind>=wet?'gust':'rain';return Math.max(environment,wind,wet)}),best=diagnostics.sort((a,b)=>b.score-a.score)[0],subhazards=[];if(best){const hailScore=clamp((best.cape-700)/1800,0,1)*clamp((best.shear-8)/18,0,1)*clamp((best.lapse-5.8)/1.6,0,1)*(best.freezingLevel>=1700&&best.freezingLevel<=3900?1:.55);if(hailScore>=.25)subhazards.push(`Hagelpotenzial ${hailScore>=.65?'hoch':hailScore>=.42?'erhöht':'vorhanden'} (Umfeldsignal)`);const downburst=clamp((best.cape-500)/1700,0,1)*clamp((best.lapse-6.2)/1.4,0,1)*clamp((75-best.rh)/35,0,1);if(downburst>=.25)subhazards.push(`Downburstpotenzial ${downburst>=.6?'hoch':'erhöht'}`);const heavyRain=clamp((best.rh-55)/35,0,1)*clamp(best.rain/5,0,1)*clamp((35-dachExtremeValue(wind500,best.index,35))/25,0,1);if(heavyRain>=.2)subhazards.push(`Starkregenpotenzial ${heavyRain>=.55?'hoch':'erhöht'}`)}const metrics={capeJkg:Math.round(best?.cape||0),cinJkg:Math.round(best?.cin||0),lapseRateKkm:Number((best?.lapse||0).toFixed(1)),shearMs:Number((best?.shear||0).toFixed(1)),rh700Pct:Math.round(best?.rh||0),updraftMs:Number((best?.updraft||0).toFixed(1)),lpiJkg:Number((best?.lpi||0).toFixed(0)),freezingLevelM:Number.isFinite(best?.freezingLevel)?Math.round(best.freezingLevel):undefined,elevationM:Math.round(elevation),...basis};return dachExtremeSignal(levelProbabilities,metrics,['CAPE und CIN gemeinsam','850–500-hPa-Temperaturgradient und Feuchte','Vektorielle 850–500-hPa-Scherung','ICON-D2-Hebung, LPI und Nullgradgrenze'],subhazards)}
+/* The map reads the probability field, so the observation has to raise the field itself. */
 function dachExtremeNowcastThunder(assessment,point,snapshot,periodId){
  if(periodId!=='0-6'||!assessment?.signal||!snapshot?.available||!Array.isArray(snapshot.cells)||!snapshot.cells.length)return assessment;
  let nearest=null,nearestKm=Infinity;for(const cell of snapshot.cells){const km=distance(point.lat,point.lon,cell.latitude,cell.longitude)/1000;if(km<nearestKm){nearest=cell;nearestKm=km}}if(!nearest||nearestKm>70)return assessment;
  const lightning=Math.max(0,number(nearest.lightningRate)||0),severity=clamp(number(nearest.severity)||0,0,4),meso=Boolean(nearest.mesocycloneDetected),hazardFlags=(nearest.heavyRainFlag?1:0)+(nearest.hailFlag?1:0)+(nearest.gustFlag?1:0),distanceWeight=clamp(1-nearestKm/90,.18,1),confirmation=clamp((severity*.12+Math.min(.35,lightning*.035)+(meso?.22:0)+hazardFlags*.07)*distanceWeight,0,.65);if(confirmation<=.05)return assessment;
- const signal=assessment.signal,probability=dachExtremeRoundedProbability(Math.max(signal.probability,signal.probability+(100-signal.probability)*confirmation*.45)),intensity=Math.min(4,Math.max(signal.intensity,meso&&nearestKm<=45&&signal.probability>=35?signal.intensity+1:signal.intensity)),subhazards=[...(signal.subhazards||[])];if(lightning>=1)subhazards.push(`KONRAD3D: elektrische Aktivität beobachtet (${Math.round(nearestKm)} km)`);if(meso)subhazards.push(`DWD-Mesozyklonensignal im Umfeld (${Math.round(nearestKm)} km)`);else if(severity>=2)subhazards.push(`KONRAD3D-Zelle im Umfeld (${Math.round(nearestKm)} km)`);
- return{...assessment,signal:{...signal,intensity,intensityLabel:dachExtremeIntensityLabel(intensity),probability,probabilityBand:dachExtremeProbabilityBand(probability),drivers:[...(signal.drivers||[]),'KONRAD3D-/Mesozyklonen-Beobachtung (0–6 h)'],subhazards:[...new Set(subhazards)],metrics:{...(signal.metrics||{}),konradDistanceKm:Number(nearestKm.toFixed(1)),konradSeverity:severity,konradLightningRate:lightning,mesocycloneDetected:meso}}}
+ const raised=assessment.probabilities.map(value=>value>=5?value+(100-value)*confirmation*.45:value),updated=dachExtremeSignal(raised,assessment.signal.metrics,assessment.signal.drivers,assessment.signal.subhazards),signal=updated.signal||assessment.signal,subhazards=[...(signal.subhazards||[])];if(lightning>=1)subhazards.push(`KONRAD3D: elektrische Aktivität beobachtet (${Math.round(nearestKm)} km)`);if(meso)subhazards.push(`DWD-Mesozyklonensignal im Umfeld (${Math.round(nearestKm)} km)`);else if(severity>=2)subhazards.push(`KONRAD3D-Zelle im Umfeld (${Math.round(nearestKm)} km)`);
+ return{...assessment,probabilities:updated.probabilities,signal:{...signal,drivers:[...(signal.drivers||[]),'KONRAD3D-/Mesozyklonen-Beobachtung (0–6 h)'],subhazards:[...new Set(subhazards)],metrics:{...(signal.metrics||{}),konradDistanceKm:Number(nearestKm.toFixed(1)),konradSeverity:severity,konradLightningRate:lightning,mesocycloneDetected:meso}}}
 }
 
 function dachExtremeNearestRucRapid(point,snapshot){if(!snapshot?.cells?.length)return null;let best=null,bestKm=Infinity;for(const cell of snapshot.cells){const km=distance(point.lat,point.lon,cell.latitude,cell.longitude)/1000;if(km<bestKm){best=cell;bestKm=km}}return best&&bestKm<=140?{cell:best,distanceKm:bestKm}:null}
-function dachExtremeRucPeriodForOutlook(cell,snapshot,period){if(!cell||!period)return null;if(cell.periods&&typeof cell.periods==='object'){let best=null,bestOverlap=0;for(const[id,row]of Object.entries(cell.periods)){const start=number(row?.startHour),end=number(row?.endHour);if(!Number.isFinite(start)||!Number.isFinite(end))continue;const overlap=Math.max(0,Math.min(period.endHour,end)-Math.max(period.startHour,start));if(overlap>bestOverlap){best={id,...row,startHour:start,endHour:end,overlapHours:overlap};bestOverlap=overlap}}if(best)return best}if(period.id==='0-6'&&['mid.dwd.ruc.rapid-extreme.v1','mid.dwd.ruc.rapid-extreme.v2'].includes(snapshot?.schema))return{id:'0-6',startHour:0,endHour:6,overlapHours:6,coverageHours:6,source:'legacy-native-rapid',precipitationMm:number(cell.precipitation6h),max1hMm:NaN,max15mMm:number(cell.max15m),peak5mRateMmh:number(cell.peak5mRate),cape:number(cell.cape),cin:number(cell.cin),capeMu:number(cell.capeMu),cinMu:number(cell.cinMu),dbzCmax:number(cell.dbzCmax),uhMax:number(cell.uhMax),lpiMax:number(cell.lpiMax),echoTopM:number(cell.echoTopM),hailGspMax:number(cell.hailGspMax)};return null}
+/* RUC hours count from the RUC run, outlook hours from now: compare valid times. */
+function dachExtremeRucLeadOffset(snapshot,period){const raw=String(snapshot?.run||''),run=Date.parse(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(raw)?`${raw}Z`:raw),start=Date.parse(period?.start||'');return Number.isFinite(run)&&Number.isFinite(start)?(start-run)/3600000-period.startHour:0}
+function dachExtremeRucPeriodForOutlook(cell,snapshot,period){if(!cell||!period)return null;if(cell.periods&&typeof cell.periods==='object'){const offset=dachExtremeRucLeadOffset(snapshot,period);let best=null,bestOverlap=0;for(const[id,row]of Object.entries(cell.periods)){const start=number(row?.startHour)-offset,end=number(row?.endHour)-offset;if(!Number.isFinite(start)||!Number.isFinite(end))continue;const overlap=Math.max(0,Math.min(period.endHour,end)-Math.max(period.startHour,start));if(overlap>bestOverlap&&overlap>=(end-start)/2){best={id,...row,startHour:Math.max(0,start),endHour:end,overlapHours:overlap,coverageHours:Math.min(overlap,number(row?.coverageHours)??overlap)};bestOverlap=overlap}}if(best)return best}if(period.id==='0-6'&&['mid.dwd.ruc.rapid-extreme.v1','mid.dwd.ruc.rapid-extreme.v2'].includes(snapshot?.schema))return{id:'0-6',startHour:0,endHour:6,overlapHours:6,coverageHours:6,source:'legacy-native-rapid',precipitationMm:number(cell.precipitation6h),max1hMm:NaN,max15mMm:number(cell.max15m),peak5mRateMmh:number(cell.peak5mRate),cape:number(cell.cape),cin:number(cell.cin),capeMu:number(cell.capeMu),cinMu:number(cell.cinMu),dbzCmax:number(cell.dbzCmax),uhMax:number(cell.uhMax),lpiMax:number(cell.lpiMax),echoTopM:number(cell.echoTopM),hailGspMax:number(cell.hailGspMax)};return null}
 function dachExtremeRucSupportProbability(value,threshold){if(!Number.isFinite(value)||!Number.isFinite(threshold)||value<threshold)return 0;const ratio=value/Math.max(.001,threshold);return Math.min(50,20+20*Math.min(1.5,Math.max(0,ratio-1)))}
 function dachExtremeRucEpsArray(support,key){const values=support?.[key];return Array.isArray(values)?values.map(value=>number(value)):[]}
 function dachExtremeRucEpsWeight(support){const end=number(support?.endHour);return end<=6?.48:end<=12?.36:.22}
@@ -4029,19 +4240,23 @@ function dachExtremeRucPreserveEstablished(base,candidate,index){const minimum=d
 function dachExtremeRucEpsCalibrate(base,rapidProbability,index,weight){const source=Math.max(0,number(base)||0),rapid=number(rapidProbability);if(!Number.isFinite(rapid))return source;let candidate=source+(rapid-source)*weight;candidate=clamp(candidate,Math.max(0,source-8),Math.min(100,source+18));return clamp(dachExtremeRucPreserveEstablished(source,candidate,index),0,100)}
 function dachExtremeRucConditionExisting(base,delta,index,{allowNew=false}={}){const source=Math.max(0,number(base)||0),minimum=dachExtremeRucLevelMinimum(index);let candidate=clamp(source+delta,0,100);if(source>=minimum)candidate=Math.max(minimum,candidate);else if(!allowNew)candidate=Math.min(candidate,Math.max(0,minimum-1));return candidate}
 function dachExtremeApplyRucSupport(assessment,point,snapshot,period,kind){
- if(!assessment||!snapshot||!period)return dachExtremeAttachThresholdEvidence(assessment,kind);const hit=dachExtremeNearestRucRapid(point,snapshot);if(!hit)return dachExtremeAttachThresholdEvidence(assessment,kind);const support=dachExtremeRucPeriodForOutlook(hit.cell,snapshot,period);if(!support)return dachExtremeAttachThresholdEvidence(assessment,kind);
+ if(!assessment?.probabilities||!snapshot||!period)return dachExtremeAttachThresholdEvidence(assessment,kind);const hit=dachExtremeNearestRucRapid(point,snapshot);if(!hit)return dachExtremeAttachThresholdEvidence(assessment,kind);const support=dachExtremeRucPeriodForOutlook(hit.cell,snapshot,period);if(!support)return dachExtremeAttachThresholdEvidence(assessment,kind);
  const base=Array.isArray(assessment.probabilities)?assessment.probabilities.map(value=>Math.max(0,number(value)||0)):[0,0,0,0],calibrated=[...base],rapid=[0,0,0,0],rucEvidence=[null,null,null,null],metrics={...(assessment.signal?.metrics||{}),rucDistanceKm:Number(hit.distanceKm.toFixed(1)),rucSupportPeriod:String(support.id),rucSupportStartHour:number(support.startHour),rucSupportEndHour:number(support.endHour),rucCoverageHours:number(support.coverageHours)||number(support.overlapHours)||0};const native=String(support.source||'').includes('rapid'),epsMemberCount=Math.max(0,number(support.epsMemberCount)||0),epsWet=number(support.epsWetProbabilityPct),epsSignificant=number(support.epsSignificantProbabilityPct),epsWeight=dachExtremeRucEpsWeight(support);
  if(epsMemberCount)metrics.rucEpsMemberCount=epsMemberCount;if(Number.isFinite(epsWet))metrics.rucEpsWetProbabilityPct=Math.round(epsWet);if(Number.isFinite(epsSignificant))metrics.rucEpsSignificantProbabilityPct=Math.round(epsSignificant);if(Number.isFinite(number(support.epsMax1hQ75Mm)))metrics.rucEpsMax1hQ75Mm=Number(number(support.epsMax1hQ75Mm).toFixed(1));if(Number.isFinite(number(support.epsTotalQ75Mm)))metrics.rucEpsTotalQ75Mm=Number(number(support.epsTotalQ75Mm).toFixed(1));
  if(Number.isFinite(number(support.precipitationMm)))metrics.rucPrecipitationMm=Number(number(support.precipitationMm).toFixed(1));if(Number.isFinite(number(support.max1hMm)))metrics.rucMax1hMm=Number(number(support.max1hMm).toFixed(1));if(Number.isFinite(number(support.max15mMm)))metrics.rucMax15mMm=Number(number(support.max15mMm).toFixed(2));if(Number.isFinite(number(support.peak5mRateMmh)))metrics.rucPeak5mRateMmh=Number(number(support.peak5mRateMmh).toFixed(1));if(Number.isFinite(number(support.gustKt)))metrics.rucGustKmh=Number((number(support.gustKt)*1.852).toFixed(0));if(Number.isFinite(number(support.windKt)))metrics.rucWindKmh=Number((number(support.windKt)*1.852).toFixed(0));if(Number.isFinite(number(support.cape)))metrics.rucCapeJkg=Math.round(number(support.cape));if(Number.isFinite(number(support.cin)))metrics.rucCinJkg=Math.round(number(support.cin));if(Number.isFinite(number(support.temperatureMinC)))metrics.rucTemperatureMinC=Number(number(support.temperatureMinC).toFixed(1));if(Number.isFinite(number(support.temperatureMaxC)))metrics.rucTemperatureMaxC=Number(number(support.temperatureMaxC).toFixed(1));if(Number.isFinite(number(support.dewPointMaxC)))metrics.rucDewPointMaxC=Number(number(support.dewPointMaxC).toFixed(1));if(Number.isFinite(number(support.rhMaxPct)))metrics.rucRhMaxPct=Math.round(number(support.rhMaxPct));if(Number.isFinite(number(support.freezingLevelMinM)))metrics.rucFreezingLevelMinM=Math.round(number(support.freezingLevelMinM));if(Number.isFinite(number(support.snowlineMinM)))metrics.rucSnowlineMinM=Math.round(number(support.snowlineMinM));if(Number.isFinite(number(support.rainPhaseMm)))metrics.rucRainPhaseMm=Number(number(support.rainPhaseMm).toFixed(1));if(Number.isFinite(number(support.snowPhaseWaterEquivalentMm)))metrics.rucSnowPhaseWaterEquivalentMm=Number(number(support.snowPhaseWaterEquivalentMm).toFixed(1));
  let driver='',epsCalibrationUsed=false;
  if(kind==='rain'){
-  const eps1=dachExtremeRucEpsArray(support,'epsRain1hProbabilityPct'),eps6=dachExtremeRucEpsArray(support,'epsRain6hProbabilityPct'),total=Math.max(0,number(support.precipitationMm)||0),max1=Math.max(0,number(support.max1hMm)||0),coverage=Math.max(0,number(support.coverageHours)||number(support.overlapHours)||0);
+  // RUC totals include snow; without mostly liquid precipitation they cannot support a rain level.
+  const liquidMm=number(support.rainPhaseMm),solidMm=number(support.snowPhaseWaterEquivalentMm),warmest=number(support.temperatureMaxC);
+  if(Number.isFinite(liquidMm)&&Number.isFinite(solidMm)?solidMm>liquidMm:Number.isFinite(warmest)&&warmest<=.5)return dachExtremeAttachThresholdEvidence(assessment,kind);
+  // The RUC file holds probabilities for 15/25/40/60 mm (1 h) and 20/35/60/90 mm (6 h): pick those of the DWD levels.
+  const byLevel=values=>[0,0,1,2].map(index=>values[index]),eps1=byLevel(dachExtremeRucEpsArray(support,'epsRain1hProbabilityPct')),eps6=byLevel(dachExtremeRucEpsArray(support,'epsRain6hProbabilityPct')),total=Math.max(0,number(support.precipitationMm)||0),max1=Math.max(0,number(support.max1hMm)||0),coverage=Math.max(0,number(support.coverageHours)||number(support.overlapHours)||0);
   for(let i=0;i<4;i++){const epsProbability=Math.max(Number.isFinite(eps1[i])?eps1[i]:-1,Number.isFinite(eps6[i])?eps6[i]:-1);if(epsProbability>=0){calibrated[i]=dachExtremeRucEpsCalibrate(base[i],epsProbability,i,epsWeight);epsCalibrationUsed=epsCalibrationUsed||Math.abs(calibrated[i]-base[i])>=.5}const level=DACH_EXTREME_THRESHOLDS.rain.levels[i],one=dachExtremeRucSupportProbability(max1,level.values[1]),six=coverage>=5.9?dachExtremeRucSupportProbability(total,level.values[6]):0;rapid[i]=Math.max(one,six);if(rapid[i]>0)rucEvidence[i]=six>=one?{value:total,window:6}:{value:max1,window:1}}
   metrics.rucEpsCalibrationWeight=Number(epsWeight.toFixed(2));driver=native?'ICON-D2-RUC Niederschlag 5/15 min + RUC-EPS-Kurzfristkalibrierung':'ICON-D2-RUC Zustandskern + RUC-EPS-Kurzfristkalibrierung';
  }
  else if(kind==='wind'){const gust=Math.max(0,number(metrics.rucGustKmh)||0),terrain=String(metrics.terrain||'lowland'),thresholds=DACH_EXTREME_THRESHOLDS.wind.terrainBands.find(item=>item.id===terrain)?.levels||DACH_EXTREME_THRESHOLDS.wind.terrainBands[0].levels;for(let i=0;i<4;i++){rapid[i]=dachExtremeRucSupportProbability(gust,thresholds[i]);if(rapid[i]>0)rucEvidence[i]={value:gust}}driver=`ICON-D2-RUC Böen-Zustandskern (+${support.startHour}–${support.endHour} h)`}
  else if(kind==='thunderstorm'){
-  const cape=Math.max(0,number(support.capeMu)||number(support.cape)||0),cin=Math.max(0,number(support.cinMu)||number(support.cin)||999),precip=Math.max(0,number(support.precipitationMm)||0),dbz=number(support.dbzCmax),organized=Math.max(Math.max(0,number(support.uhMax)||0)/100,Math.max(0,number(support.lpiMax)||0)/250,Math.max(0,(number(support.echoTopM)||0)-4500)/6500),cinLimits=[220,180,140,100],occurrence=Number.isFinite(epsWet)?clamp(epsWet/55,.2,1):.7,significantBonus=Number.isFinite(epsSignificant)?clamp((epsSignificant-20)/40,0,1)*4:0;
+  const cape=Math.max(0,number(support.capeMu)??number(support.cape)??0),cin=Math.max(0,number(support.cinMu)??number(support.cin)??999),precip=Math.max(0,number(support.precipitationMm)||0),dbz=number(support.dbzCmax),organized=Math.max(Math.max(0,number(support.uhMax)||0)/100,Math.max(0,number(support.lpiMax)||0)/250,Math.max(0,(number(support.echoTopM)||0)-4500)/6500),cinLimits=[220,180,140,100],occurrence=Number.isFinite(epsWet)?clamp(epsWet/55,.2,1):.7,significantBonus=Number.isFinite(epsSignificant)?clamp((epsSignificant-20)/40,0,1)*4:0;
   for(let i=0;i<4;i++){const threshold=DACH_EXTREME_THRESHOLDS.thunderstorm.capeJkg[i],ingredientGate=cape>=threshold&&cin<=cinLimits[i]&&(i<2?precip>.05||Number.isFinite(dbz):precip>.2||organized>=.25||Number.isFinite(dbz)&&dbz>=35);if(ingredientGate&&base[i]>=5){let candidate=base[i]+(native?10:5)*occurrence+significantBonus;if(!Number.isFinite(epsWet)||epsWet>=20)candidate=Math.max(candidate,15);rapid[i]=Math.min(45,candidate)}}
   driver=native?'ICON-D2-RUC CAPE/CIN + Konvektionsdiagnostik + RUC-EPS-Niederschlag':'ICON-D2-RUC CAPE/CIN-Zustandskern + RUC-EPS-Niederschlag';
  }
@@ -4061,9 +4276,10 @@ function dachExtremeApplyRucSupport(assessment,point,snapshot,period,kind){
  return dachExtremeAttachThresholdEvidence(updated,kind)
 }
 function dachExtremeDominant(hazards){return Object.entries(hazards).sort((a,b)=>(b[1]?.intensity||0)-(a[1]?.intensity||0)||(b[1]?.probability||0)-(a[1]?.probability||0))[0]?.[0]}
+function dachExtremeLastHour(row){const ends=['rain','wind_gusts_10m','snowfall'].map(field=>dachExtremeSeries(row,field).findLastIndex(Number.isFinite)).filter(index=>index>=0);return ends.length?Math.min(...ends):0}
 async function dachExtremeOutlookData(profile='full',env={}){
  const now=Date.now(),cacheKey=profile,cachedOutlook=dachExtremeOutlookCache.get(cacheKey);if(cachedOutlook&&now-cachedOutlook.storedAt<30*60000)return cachedOutlook.data;
- try{const [regionalNowcast,rucRapid]=await Promise.all([typeof dwdKonrad3dRegionalSnapshot==='function'?dwdKonrad3dRegionalSnapshot().catch(()=>null):Promise.resolve(null),typeof dwdRucRapidExtremeSnapshot==='function'?dwdRucRapidExtremeSnapshot(env).catch(()=>null):Promise.resolve(null)]),grid=dachExtremeGrid(profile),config=grid.config,batches=[];for(let index=0;index<grid.points.length;index+=config.batchSize)batches.push(grid.points.slice(index,index+config.batchSize));const fetched=await dachExtremeFetchBatches(batches,config.concurrency),ensembleById=new Map(),diagnosticById=new Map();let staleBatches=0,failedBatches=0;for(const batch of fetched){if(!batch?.ensemble){failedBatches++;continue}if(batch.fromCache)staleBatches++;for(let index=0;index<batch.points.length;index++){const id=batch.points[index].id,ensemble=batch.ensemble[index],diagnostic=batch.diagnostic?.[index];if(ensemble)ensembleById.set(id,ensemble);if(diagnostic)diagnosticById.set(id,diagnostic)}}const availablePoints=grid.points.filter(point=>ensembleById.has(point.id)),dataCoverage=availablePoints.length/Math.max(1,grid.points.length);if(dataCoverage<DACH_EXTREME_MIN_DATA_COVERAGE)throw new Error(`ICON-D2-EPS-Datenabdeckung zu gering: ${availablePoints.length}/${grid.points.length} Rasterpunkte (${Math.round(dataCoverage*100)} %).`);const firstEnsemble=ensembleById.get(availablePoints[0]?.id),times=firstEnsemble?.hourly?.time||[];if(times.length<48)throw new Error('ICON-D2-EPS stellt weniger als 48 auswertbare Vorhersagestunden bereit.');const startEpoch=Date.parse(`${times[0]}Z`),periods=DACH_EXTREME_PERIOD_SPECS.map(period=>({...period,start:new Date(startEpoch+period.startHour*3600000).toISOString(),end:new Date(startEpoch+period.endHour*3600000).toISOString()})),cells=[];let diagnosticPoints=0;for(const point of availablePoints){const ensemble=ensembleById.get(point.id),diagnostic=diagnosticById.get(point.id),elevation=Math.round(number(ensemble?.elevation)??number(diagnostic?.elevation)??0);if(diagnostic?.hourly)diagnosticPoints++;const periodHazards={};for(const period of periods){const start=period.startHour,end=period.endHour,assessments={thunderstorm:dachExtremeAttachThresholdEvidence(dachExtremeThunder(ensemble,diagnostic,start,end,elevation),'thunderstorm'),rain:dachExtremeAttachThresholdEvidence(dachExtremeRain(ensemble,start,end,elevation),'rain'),wind:dachExtremeAttachThresholdEvidence(dachExtremeWind(ensemble,start,end,elevation),'wind'),snow:dachExtremeAttachThresholdEvidence(dachExtremeSnow(ensemble,start,end,elevation),'snow'),ice:dachExtremeAttachThresholdEvidence(dachExtremeIce(ensemble,diagnostic,start,end,elevation),'ice')};for(const kind of Object.keys(assessments))assessments[kind]=dachExtremeApplyRucSupport(assessments[kind],point,rucRapid,period,kind);assessments.thunderstorm=dachExtremeAttachThresholdEvidence(dachExtremeNowcastThunder(assessments.thunderstorm,point,regionalNowcast,period.id),'thunderstorm');const hazards={},probabilityFields={};for(const[kind,assessment]of Object.entries(assessments)){probabilityFields[kind]=assessment.probabilities;if(assessment.signal)hazards[kind]=assessment.signal}periodHazards[period.id]={hazards,probabilityFields,dominant:dachExtremeDominant(hazards)}}cells.push({...point,elevationM:elevation,periods:periodHazards})}const rucEpsExtreme=Boolean(rucRapid?.cells?.some(cell=>Object.values(cell?.periods||{}).some(row=>Number(row?.epsMemberCount)>0))),modelLabel=`DWD ICON-D2-EPS + ICON-D2${rucRapid?` · ICON-D2-RUC${rucEpsExtreme?'/RUC-EPS':''} 0–14 h (Rapid 0–6 h)`:''}${regionalNowcast?.available?' · KONRAD3D/Meso 0–6 h':''}`,modelRun=await dachExtremeModelRun(),coveragePct=Math.round(dataCoverage*100),partial=coveragePct<100||staleBatches>0,partialReason=partial?`${coveragePct} % des Analyserasters aktuell verfügbar${staleBatches?` · ${staleBatches} Batch${staleBatches===1?'':'es'} aus kurzzeitigem Teilcache`:''}${failedBatches?` · ${failedBatches} Batch${failedBatches===1?'':'es'} ausgelassen`:''}.`:undefined,limitations=['Mitteleuropäischer Ausblick über das vollständige ICON-D2-Modellgebiet, keine ortsscharfe Warnung.','Wahrscheinlichkeiten werden aus Ensemble-Mittel und -Streuung angenähert und auf 5 Prozentpunkte gerundet.','Hagel, Downbursts und Eisregen sind Umfeld- bzw. Wirkungsindikatoren, keine direkten Beobachtungen.'];if(rucRapid)limitations.splice(2,0,`ICON-D2-RUC ergänzt +0–6 h mit nativen 5-/15-min-Diagnosen, +6–12 h mit dem stündlichen Zustandskern und im +12–24-h-Fenster nur die tatsächlich verfügbare Teilabdeckung +12–14 h.${rucEpsExtreme?' RUC-EPS kalibriert kurzfristig Niederschlagswahrscheinlichkeiten; bei Schnee/Eis dient es nur als Niederschlagsstützung zusammen mit RUC-Phasen-/Temperaturdiagnostik und erzeugt keine eigenständige hohe Intensitätsstufe.':''} Ab +14 h bleibt die EPS/ICON-D2-Basis allein maßgeblich.`);if(partial)limitations.unshift(`Temporär reduzierte Datenabdeckung: ${partialReason}`);const data={scope:'Mitteleuropa',provider:'Eigene MID-Prognose',model:modelLabel,modelRun,checkedAt:new Date().toISOString(),periods,cells,partial,partialReason,grid:{rows:grid.rows,cols:grid.cols,latStep:Number(grid.latStep.toFixed(4)),lonStep:Number(grid.lonStep.toFixed(4)),bounds:DACH_EXTREME_BOUNDS,analysisBounds:grid.analysisBounds,pointCount:grid.points.length,availablePointCount:cells.length},thresholds:DACH_EXTREME_THRESHOLDS,quality:{ensembleMembers:20,probabilityMethod:'Überschreitungswahrscheinlichkeit aus EPS-Mittel und EPS-Streuung; zeitliche Abhängigkeit wird konservativ korreliert. ICON-D2-RUC darf bis +14 h nur bei tatsächlich überschrittener Intensitätsschwelle kurzfristig stützen; subthreshold RUC-Werte erzeugen keine höhere I-Stufe.',modelResolution:'ICON-D2 / ICON-D2-EPS etwa 2 km',displayGrid:`Gesamtes ICON-D2-Gebiet · ${config.label}`,dataCoveragePct:coveragePct,diagnosticCoveragePct:Math.round(diagnosticPoints/Math.max(1,cells.length)*100),rucRapid:rucRapid?{run:rucRapid.run,cells:Number(rucRapid.cells?.length)||0,nativePrecipitationSeconds:Number(rucRapid.nativePrecipitationSeconds)||300,convectiveSeconds:Number(rucRapid.convectiveSeconds)||900,horizonHours:Number(rucRapid.horizonHours)||6,rucEpsCalibrated:rucEpsExtreme,epsMemberCount:rucEpsExtreme?Math.max(0,...rucRapid.cells.flatMap(cell=>Object.values(cell?.periods||{}).map(row=>Number(row?.epsMemberCount)||0))):0}:undefined,nowcastObservation:regionalNowcast?.available?{provider:regionalNowcast.provider,observedAt:regionalNowcast.observedAt,ageMinutes:regionalNowcast.ageMinutes,cells:Number(regionalNowcast.cells?.length)||0}:undefined,limitations},officialWarning:false};dachExtremeOutlookCache.set(cacheKey,{storedAt:Date.now(),data});return data}catch(error){if(cachedOutlook&&now-cachedOutlook.storedAt<2*3600000)return{...cachedOutlook.data,stale:true,staleReason:'Wetterquelle vorübergehend nicht verfügbar.'};throw error}
+ try{const snapshots=Promise.all([typeof dwdKonrad3dRegionalSnapshot==='function'?dwdKonrad3dRegionalSnapshot().catch(()=>null):Promise.resolve(null),typeof dwdRucRapidExtremeSnapshot==='function'?dwdRucRapidExtremeSnapshot(env).catch(()=>null):Promise.resolve(null)]),grid=dachExtremeGrid(profile),config=grid.config,batches=[];for(let index=0;index<grid.points.length;index+=config.batchSize)batches.push(grid.points.slice(index,index+config.batchSize));const [[regionalNowcast,rucRapid],fetched]=await Promise.all([snapshots,dachExtremeFetchBatches(batches,config.concurrency)]),ensembleById=new Map(),diagnosticById=new Map();let staleBatches=0,failedBatches=0;for(const batch of fetched){if(!batch?.ensemble){failedBatches++;continue}if(batch.fromCache)staleBatches++;for(let index=0;index<batch.points.length;index++){const id=batch.points[index].id,ensemble=batch.ensemble[index],diagnostic=batch.diagnostic?.[index];if(ensemble)ensembleById.set(id,ensemble);if(diagnostic)diagnosticById.set(id,diagnostic)}}const availablePoints=grid.points.filter(point=>ensembleById.has(point.id)),dataCoverage=availablePoints.length/Math.max(1,grid.points.length);if(dataCoverage<DACH_EXTREME_MIN_DATA_COVERAGE)throw new Error(`ICON-D2-EPS-Datenabdeckung zu gering: ${availablePoints.length}/${grid.points.length} Rasterpunkte (${Math.round(dataCoverage*100)} %).`);const startEpoch=Math.max(...availablePoints.map(point=>Date.parse(`${ensembleById.get(point.id)?.hourly?.time?.[0]}Z`)).filter(Number.isFinite));for(const rows of[ensembleById,diagnosticById])for(const[id,row]of rows){const aligned=dachExtremeAlignRow(row,startEpoch);if(aligned)rows.set(id,aligned);else rows.delete(id)}const lastHours=availablePoints.map(point=>dachExtremeLastHour(ensembleById.get(point.id))).sort((a,b)=>b-a),horizon=Math.min(48,lastHours[Math.ceil(availablePoints.length*DACH_EXTREME_MIN_DATA_COVERAGE)-1]||0);if(!(horizon>=36))throw new Error('ICON-D2-EPS stellt weniger als 36 auswertbare Vorhersagestunden bereit.');const periods=DACH_EXTREME_PERIOD_SPECS.map(period=>({...period,...(period.endHour>horizon?{endHour:horizon,label:`+${period.startHour}–${horizon} h`}:{})})).map(period=>({...period,start:new Date(startEpoch+period.startHour*3600000).toISOString(),end:new Date(startEpoch+period.endHour*3600000).toISOString()})),cells=[];let diagnosticPoints=0;for(const point of availablePoints){const ensemble=ensembleById.get(point.id);if(!ensemble)continue;const diagnostic=diagnosticById.get(point.id),elevation=Math.round(number(ensemble?.elevation)??number(diagnostic?.elevation)??0);if(diagnostic?.hourly)diagnosticPoints++;const periodHazards={};for(const period of periods){const{start,end}=dachExtremeSteps(period),sumEnd=Math.max(end,period.startHour===24?49:0),assessments={thunderstorm:dachExtremeAttachThresholdEvidence(dachExtremeThunder(ensemble,diagnostic,start,end,elevation),'thunderstorm'),rain:dachExtremeAttachThresholdEvidence(dachExtremeRain(ensemble,start,sumEnd,elevation,1,1),'rain'),wind:dachExtremeAttachThresholdEvidence(dachExtremeWind(ensemble,start,end,elevation),'wind'),snow:dachExtremeAttachThresholdEvidence(dachExtremeSnow(ensemble,start,sumEnd,elevation,6,1),'snow'),ice:dachExtremeAttachThresholdEvidence(dachExtremeIce(ensemble,diagnostic,start,end,elevation),'ice')};for(const[kind,fields]of Object.entries({rain:['rain'],wind:['wind_gusts_10m'],snow:['snowfall']}))if(!dachExtremeFieldComplete(ensemble,fields,start,end))assessments[kind]={signal:null,probabilities:null};for(const kind of Object.keys(assessments))assessments[kind]=dachExtremeApplyRucSupport(assessments[kind],point,rucRapid,period,kind);assessments.thunderstorm=dachExtremeAttachThresholdEvidence(dachExtremeNowcastThunder(assessments.thunderstorm,point,regionalNowcast,period.id),'thunderstorm');const hazards={},probabilityFields={};for(const[kind,assessment]of Object.entries(assessments)){if(!assessment?.probabilities)continue;probabilityFields[kind]=assessment.probabilities;if(assessment.signal)hazards[kind]=assessment.signal}periodHazards[period.id]={hazards,probabilityFields,dominant:dachExtremeDominant(hazards)}}cells.push({...point,elevationM:elevation,periods:periodHazards})}const rucEpsExtreme=Boolean(rucRapid?.cells?.some(cell=>Object.values(cell?.periods||{}).some(row=>Number(row?.epsMemberCount)>0))),modelLabel=`DWD ICON-D2-EPS + ICON-D2${rucRapid?` · ICON-D2-RUC${rucEpsExtreme?'/RUC-EPS':''} 0–14 h (Rapid 0–6 h)`:''}${regionalNowcast?.available?' · KONRAD3D/Meso 0–6 h':''}`,modelRun=await dachExtremeModelRun(),coveragePct=Math.round(dataCoverage*100),partial=coveragePct<100||staleBatches>0,partialReason=partial?`${coveragePct} % des Analyserasters aktuell verfügbar${staleBatches?` · ${staleBatches} Batch${staleBatches===1?'':'es'} aus kurzzeitigem Teilcache`:''}${failedBatches?` · ${failedBatches} Batch${failedBatches===1?'':'es'} ausgelassen`:''}.`:undefined,limitations=['Mitteleuropäischer Ausblick über das vollständige ICON-D2-Modellgebiet, keine ortsscharfe Warnung.','Wahrscheinlichkeiten werden aus Ensemble-Mittel und -Streuung angenähert und auf 5 Prozentpunkte gerundet. Höhen und Werte gelten für die Modellzelle, nicht für den genauen Ort.','Hagel, Downbursts und Eisregen sind Umfeld- bzw. Wirkungsindikatoren, keine direkten Beobachtungen.',`12- und 24-h-Summen zählen in dem Zeitraum, in dem sie enden und mindestens zur Hälfte liegen, sofern dort noch ein Viertel der Menge fällt; sie beginnen frühestens jetzt.${horizon<48?` ICON-D2-EPS reicht derzeit bis +${horizon} h; 24-h-Summen sind am Ende Mindestwerte aus den vorhandenen Stunden.`:''}`,'Überfrierende Nässe und Schneeglätte werden nicht bewertet, nur gefrierender Regen.'];if(rucRapid)limitations.splice(2,0,`ICON-D2-RUC ergänzt +0–6 h mit nativen 5-/15-min-Diagnosen, +6–12 h mit dem stündlichen Zustandskern und im +12–24-h-Fenster nur die tatsächlich verfügbare Teilabdeckung +12–14 h.${rucEpsExtreme?' RUC-EPS kalibriert kurzfristig Niederschlagswahrscheinlichkeiten; bei Schnee/Eis dient es nur als Niederschlagsstützung zusammen mit RUC-Phasen-/Temperaturdiagnostik und erzeugt keine eigenständige hohe Intensitätsstufe.':''} Ab +14 h bleibt die EPS/ICON-D2-Basis allein maßgeblich.`);if(partial)limitations.unshift(`Temporär reduzierte Datenabdeckung: ${partialReason}`);const data={scope:'Mitteleuropa',provider:'Eigene MID-Prognose',model:modelLabel,modelRun,checkedAt:new Date().toISOString(),periods,cells,partial,partialReason,grid:{rows:grid.rows,cols:grid.cols,latStep:Number(grid.latStep.toFixed(4)),lonStep:Number(grid.lonStep.toFixed(4)),bounds:DACH_EXTREME_BOUNDS,analysisBounds:grid.analysisBounds,pointCount:grid.points.length,availablePointCount:cells.length},thresholds:DACH_EXTREME_THRESHOLDS,quality:{ensembleMembers:20,probabilityMethod:'Überschreitungswahrscheinlichkeit aus EPS-Mittel und EPS-Streuung; zeitliche Abhängigkeit wird konservativ korreliert. ICON-D2-RUC darf bis +14 h nur bei tatsächlich überschrittener Intensitätsschwelle kurzfristig stützen; subthreshold RUC-Werte erzeugen keine höhere I-Stufe.',modelResolution:'ICON-D2 / ICON-D2-EPS etwa 2 km',displayGrid:`Gesamtes ICON-D2-Gebiet · ${config.label}`,dataCoveragePct:coveragePct,diagnosticCoveragePct:Math.round(diagnosticPoints/Math.max(1,cells.length)*100),rucRapid:rucRapid?{run:rucRapid.run,cells:Number(rucRapid.cells?.length)||0,nativePrecipitationSeconds:Number(rucRapid.nativePrecipitationSeconds)||300,convectiveSeconds:Number(rucRapid.convectiveSeconds)||900,horizonHours:Number(rucRapid.horizonHours)||6,rucEpsCalibrated:rucEpsExtreme,epsMemberCount:rucEpsExtreme?Math.max(0,...rucRapid.cells.flatMap(cell=>Object.values(cell?.periods||{}).map(row=>Number(row?.epsMemberCount)||0))):0}:undefined,nowcastObservation:regionalNowcast?.available?{provider:regionalNowcast.provider,observedAt:regionalNowcast.observedAt,ageMinutes:regionalNowcast.ageMinutes,cells:Number(regionalNowcast.cells?.length)||0}:undefined,limitations},officialWarning:false};dachExtremeOutlookCache.set(cacheKey,{storedAt:Date.now(),data});return data}catch(error){if(cachedOutlook&&now-cachedOutlook.storedAt<2*3600000)return{...cachedOutlook.data,stale:true,staleReason:'Wetterquelle vorübergehend nicht verfügbar.'};throw error}
 }
 
 /* Coarse regional potential beyond ICON-D2. No convective/icing inference. */
@@ -4076,7 +4292,7 @@ function dachExtendedMemberStatistics(point,expectedMembers=40){
    if(values.length<Math.ceil(expectedMembers*.8)){means.push(null);spreads.push(null);continue}
    const mean=values.reduce((sum,value)=>sum+value,0)/values.length;
    means.push(mean);spreads.push(Math.sqrt(values.reduce((sum,value)=>sum+(value-mean)**2,0)/values.length));
-  }result[output]=means;result[`${output}_spread`]=spreads;
+  }result[output]=means;result[`${output}_spread`]=spreads;if(input!=='wind_gusts_10m')members.forEach((member,index)=>{result[`${output}_member${String(index).padStart(2,'0')}`]=member});
  }return{...point,hourly:result};
 }
 // A common UTC origin is mandatory: asynchronously fetched EPS batches may
@@ -4089,7 +4305,7 @@ function dachExtendedTimeAxis(row){
  for(let i=1;i<times.length;i++)if(Date.parse(`${times[i]}Z`)!==start+i*3600000)return undefined;
  return start;
 }
-function dachExtendedComplete(row,kind,period){const fields=kind==='rain'?['precipitation','precipitation_spread']:kind==='wind'?['wind_gusts_10m','wind_gusts_10m_spread']:['snowfall','snowfall_spread'];return fields.every(field=>dachExtremeSeries(row,field).slice(period.startHour,period.endHour).filter(Number.isFinite).length===period.endHour-period.startHour)}
+function dachExtendedComplete(row,kind,period){const fields=kind==='rain'?['precipitation','precipitation_spread']:kind==='wind'?['wind_gusts_10m','wind_gusts_10m_spread']:['snowfall','snowfall_spread'];return fields.every(field=>dachExtremeSeries(row,field).slice(period.startHour+1,period.endHour+1).filter(Number.isFinite).length===period.endHour-period.startHour)}
 // Two bounded upstream batches run together; missing batches remain missing evidence.
 async function dachExtendedEachBatch(points,visit){
  const batches=[];for(let i=0;i<points.length;i+=16)batches.push(points.slice(i,i+16));
@@ -4101,7 +4317,7 @@ async function dachExtendedEachBatch(points,visit){
 async function dachExtendedExtremeOutlookData(){
  const key='extended-v4',cached=dachExtremeOutlookCache.get(key);if(cached&&Date.now()-cached.storedAt<6*60*60*1000)return cached.data;
  const grid=dachExtremeGrid('fallback'),points=grid.points.filter(point=>point.row%2===0&&point.col%2===0),byId=new Map();
- await dachExtendedEachBatch(points,async batch=>{const url=new URL(OPEN_METEO_ENSEMBLE);for(const[k,v]of Object.entries({latitude:batch.map(p=>p.lat).join(','),longitude:batch.map(p=>p.lon).join(','),models:'dwd_icon_seamless_eps',hourly:'rain,wind_gusts_10m,snowfall',forecast_hours:'169',timezone:'GMT',wind_speed_unit:'kmh',precipitation_unit:'mm',cell_selection:'nearest'}))url.searchParams.set(k,v);
+ await dachExtendedEachBatch(points,async batch=>{const url=new URL(OPEN_METEO_ENSEMBLE);for(const[k,v]of Object.entries({latitude:batch.map(p=>p.lat).join(','),longitude:batch.map(p=>p.lon).join(','),elevation:dachExtremeNativeHeight(batch),models:'dwd_icon_seamless_eps',hourly:'rain,wind_gusts_10m,snowfall',forecast_hours:'169',timezone:'GMT',wind_speed_unit:'kmh',precipitation_unit:'mm',cell_selection:'nearest'}))url.searchParams.set(k,v);
   try{const rows=dachExtremeModelRows(await dachExtremeFetchJson(url,'ICON-EPS Langfrist',6*60*60),batch.length,'ICON-EPS');batch.forEach((p,j)=>byId.set(p.id,dachExtendedMemberStatistics(rows[j])))}catch{ /* Incomplete ICON batches remain unknown; below-65% coverage fails closed. */ }
  });
  if(byId.size<points.length*.65)throw new Error('Regionaler Langfristausblick: zu geringe Datenabdeckung.');
@@ -4111,7 +4327,7 @@ async function dachExtendedExtremeOutlookData(){
  for(const [id,row] of byId)if(dachExtendedTimeAxis(row)!==origin)byId.delete(id);
  if(byId.size<points.length*.65)throw new Error('Regionaler Langfristausblick: inkonsistente Zeitachsen oder Modellläufe.');
  const first=points.map(point=>byId.get(point.id)).filter(Boolean).sort((a,b)=>b.hourly.time.length-a.hourly.time.length)[0],times=first.hourly?.time||[],startEpoch=origin,specs=[{id:'48-72',label:'+48–72 h',startHour:48,endHour:72},{id:'72-96',label:'+72–96 h',startHour:72,endHour:96},{id:'96-120',label:'+96–120 h',startHour:96,endHour:120},{id:'120-144',label:'Tag 6',startHour:120,endHour:144},{id:'144-168',label:'Tag 7',startHour:144,endHour:168}];
- const periods=specs.filter(p=>times.length>=p.endHour&&Number.isFinite(startEpoch)).map(p=>({...p,start:new Date(startEpoch+p.startHour*3600000).toISOString(),end:new Date(startEpoch+p.endHour*3600000).toISOString()}));if(!periods.length)throw new Error('Keine vollständigen Langfrist-Zeitfenster verfügbar.');
+ const periods=specs.filter(p=>times.length>p.endHour&&Number.isFinite(startEpoch)).map(p=>({...p,start:new Date(startEpoch+p.startHour*3600000).toISOString(),end:new Date(startEpoch+p.endHour*3600000).toISOString()}));if(!periods.length)throw new Error('Keine vollständigen Langfrist-Zeitfenster verfügbar.');
  // Retain every real 24-hour period even if its fields are unavailable; missing
  // fields display explicitly as unknown, never as a zero-probability all-clear.
  const anyComplete=periods.some(p=>['rain','wind','snow'].some(kind=>[...byId.values()].filter(row=>dachExtendedComplete(row,kind,p)).length>=points.length*.65));
@@ -4119,7 +4335,7 @@ async function dachExtendedExtremeOutlookData(){
  const windById=new Map();
  // Only gusts are supplemented; models are never pooled into an artificial ensemble.
  if(periods.some(p=>[...byId.values()].filter(row=>dachExtendedComplete(row,'wind',p)).length<points.length*.65)){
-  await dachExtendedEachBatch(points,async batch=>{const url=new URL(OPEN_METEO_ENSEMBLE);for(const[k,v]of Object.entries({latitude:batch.map(p=>p.lat).join(','),longitude:batch.map(p=>p.lon).join(','),models:'ecmwf_ifs025',hourly:'wind_gusts_10m',forecast_hours:'169',timezone:'GMT',wind_speed_unit:'kmh',cell_selection:'nearest'}))url.searchParams.set(k,v);
+  await dachExtendedEachBatch(points,async batch=>{const url=new URL(OPEN_METEO_ENSEMBLE);for(const[k,v]of Object.entries({latitude:batch.map(p=>p.lat).join(','),longitude:batch.map(p=>p.lon).join(','),elevation:dachExtremeNativeHeight(batch),models:'ecmwf_ifs025',hourly:'wind_gusts_10m',forecast_hours:'169',timezone:'GMT',wind_speed_unit:'kmh',cell_selection:'nearest'}))url.searchParams.set(k,v);
    try{const rows=dachExtremeModelRows(await dachExtremeFetchJson(url,'ECMWF-EPS Böen',6*60*60),batch.length,'ECMWF-EPS');batch.forEach((p,j)=>{const row=dachExtendedMemberStatistics(rows[j],51);if(JSON.stringify(row.hourly.time)===JSON.stringify(byId.get(p.id)?.hourly.time))windById.set(p.id,row)})}catch{ /* Other fully supported hazards remain available. */ }
   });
  }
@@ -4138,10 +4354,32 @@ async function dachExtendedExtremeOutlookData(){
   admissionByPeriod.set(p.id,kinds);
  }
  const cells=[];for(const point of points){const ensemble=byId.get(point.id);if(!ensemble)continue;const elevation=Math.round(number(ensemble.elevation)||0),cellPeriods={};for(const p of periods){const hazards={},probabilityFields={};for(const kind of['rain','wind','snow']){const {useIfs,sourceRows,available}=admissionByPeriod.get(p.id)[kind],source=sourceRows.get(point.id);if(!available||!dachExtendedComplete(source,kind,p))continue;
-   const assessment=dachExtremeAttachThresholdEvidence(kind==='rain'?dachExtremeRain(ensemble,p.startHour,p.endHour,elevation,24):kind==='wind'?dachExtremeWind(source,p.startHour,p.endHour,elevation):dachExtremeSnow(ensemble,p.startHour,p.endHour,elevation,24),kind);probabilityFields[kind]=assessment.probabilities;if(assessment.signal)hazards[kind]={...assessment.signal,drivers:[`Regionales ${useIfs?'ECMWF-IFS-EPS':'ICON-EPS'}-Langfristsignal; Lage und Zeitfenster unsicher`],metrics:{...assessment.signal.metrics,evidenceSource:useIfs?'ECMWF-IFS-EPS':'ICON-EPS'}};
+   const assessment=dachExtremeAttachThresholdEvidence(kind==='rain'?dachExtremeRain(ensemble,p.startHour+1,p.endHour+1,elevation,24):kind==='wind'?dachExtremeWind(source,p.startHour+1,p.endHour+1,elevation):dachExtremeSnow(ensemble,p.startHour+1,p.endHour+1,elevation,24),kind);probabilityFields[kind]=assessment.probabilities;if(assessment.signal)hazards[kind]={...assessment.signal,drivers:[`Regionales ${useIfs?'ECMWF-IFS-EPS':'ICON-EPS'}-Langfristsignal; Lage und Zeitfenster unsicher`],metrics:{...assessment.signal.metrics,evidenceSource:useIfs?'ECMWF-IFS-EPS':'ICON-EPS'}};
   }cellPeriods[p.id]={hazards,probabilityFields,dominant:dachExtremeDominant(hazards)}}cells.push({...point,row:point.row/2,col:point.col/2,elevationM:elevation,periods:cellPeriods})}
- const data={scope:'Mitteleuropa',provider:'Eigene MID-Prognose',model:`DWD ICON-EPS Seamless${windById.size?' + ECMWF-IFS-EPS Böen':''} · regionaler Langfristausblick`,checkedAt:new Date().toISOString(),officialWarning:false,periods,cells,grid:{rows:6,cols:10,latStep:grid.latStep*2,lonStep:grid.lonStep*2,bounds:DACH_EXTREME_BOUNDS,analysisBounds:grid.analysisBounds,pointCount:points.length,availablePointCount:cells.length},thresholds:DACH_EXTREME_THRESHOLDS,quality:{ensembleMembers:40,probabilityMethod:'Unkalibrierte Näherung aus Mittel und Streuung der tatsächlichen EPS-Mitglieder (mindestens 32/40 ICON bzw. 41/51 ECMWF je Stunde; Modelle getrennt); keine gesicherte Eintrittswahrscheinlichkeit.',modelResolution:'ICON-D2-/EU-/Global-EPS etwa 2/6,5/26 km; ECMWF-IFS025 etwa 25 km; stündliche API-Werte können interpoliert sein',displayGrid:'Grobes regionales Raster etwa 180–320 km',dataCoveragePct:Math.round(cells.length/points.length*100),diagnosticCoveragePct:0,limitations:['48–120 h: regionale Vorhinweise. Tag 6–7: unsicherer Gefahrenausblick.','Keine ortsscharfen Warnungen; keine Gewitter-/Eisregenbewertung im Langfristraster.','Böen werden bis Tag 7 nur bei vollständigen Tagesfenstern bewertet. Hinter dem ICON-Böenhorizont ergänzt ECMWF-IFS-EPS; fehlende Ergänzung bleibt eine Datenlücke. Keine Vorhinweise nach +168 h.','Regen und Schnee ausschließlich aus vollständigen 24-h-Summen; keine lokalen Starkregen- oder Eisregenwarnungen. Fehlende Zeitfenster werden nicht als Entwarnung dargestellt.']}};
+ const data={scope:'Mitteleuropa',provider:'Eigene MID-Prognose',model:`DWD ICON-EPS Seamless${windById.size?' + ECMWF-IFS-EPS Böen':''} · regionaler Langfristausblick`,checkedAt:new Date().toISOString(),officialWarning:false,periods,cells,grid:{rows:6,cols:10,latStep:grid.latStep*2,lonStep:grid.lonStep*2,bounds:DACH_EXTREME_BOUNDS,analysisBounds:grid.analysisBounds,pointCount:points.length,availablePointCount:cells.length},thresholds:DACH_EXTREME_THRESHOLDS,quality:{ensembleMembers:40,probabilityMethod:'Unkalibriert: Regen und Schnee als Anteil der EPS-Mitglieder über der Schwelle, Böen als Näherung aus Mittel und Streuung (mindestens 32/40 ICON bzw. 41/51 ECMWF je Stunde; Modelle getrennt); keine gesicherte Eintrittswahrscheinlichkeit.',modelResolution:'ICON-D2-/EU-/Global-EPS etwa 2/6,5/26 km; ECMWF-IFS025 etwa 25 km; stündliche API-Werte können interpoliert sein',displayGrid:'Grobes regionales Raster etwa 180–320 km',dataCoveragePct:Math.round(cells.length/points.length*100),diagnosticCoveragePct:0,limitations:['48–120 h: regionale Vorhinweise. Tag 6–7: unsicherer Gefahrenausblick.','Keine ortsscharfen Warnungen; keine Gewitter-/Eisregenbewertung im Langfristraster.','Böen werden bis Tag 7 nur bei vollständigen Tagesfenstern bewertet. Hinter dem ICON-Böenhorizont ergänzt ECMWF-IFS-EPS; fehlende Ergänzung bleibt eine Datenlücke. Keine Vorhinweise nach +168 h.','Regen und Schnee ausschließlich aus vollständigen 24-h-Summen; keine lokalen Starkregen- oder Eisregenwarnungen. Fehlende Zeitfenster werden nicht als Entwarnung dargestellt.']}};
  dachExtremeOutlookCache.set(key,{storedAt:Date.now(),data});return data;
+}
+
+// Every isolate used to recompute the whole grid. One shared result per site saves upstream quota;
+// the model itself changes only every three hours.
+// After 30 min the known result is still answered at once and renewed in the background; only a result
+// older than an hour makes the reader wait. A cold computation takes longer than the app is willing to.
+async function dachShortCachedOutlook(request,env,ctx){
+ const cache=typeof caches==='undefined'?undefined:caches.default,key=new Request(new URL('/mid-cache/extreme-short-v7',request.url)),cached=cache?await cache.match(key).catch(()=>undefined):undefined;
+ let previous;try{previous=cached?await cached.json():undefined}catch{}
+ const age=Date.now()-Date.parse(previous?.checkedAt||'');
+ if(previous&&age>=0&&age<30*60*1000)return previous;
+ const refresh=async()=>{const data=await dachExtremeOutlookData('full',env);if(cache&&!data.stale)await cache.put(key,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=10800'}})).catch(()=>{});return data};
+ if(previous&&age>=0&&age<55*60*1000&&typeof ctx?.waitUntil==='function'){
+  // Cloudflare cancels waitUntil work after 30 s without settling it, so the guard is a time, not the promise.
+  if(Date.now()-dachShortRefreshAt>=40000){dachShortRefreshAt=Date.now();ctx.waitUntil(refresh().catch(()=>{}))}
+  return previous;
+ }
+ // One model cycle (3 h) at most, and only for callers that replace it in the same visit: radar-based
+ // thunderstorm evidence ages within minutes, so this answer must never pass as the current one.
+ if(previous&&age>=0&&age<3*60*60*1000&&new URL(request.url).searchParams.get('interim')==='1')return{...previous,stale:true,interim:true};
+ try{return await refresh()}
+ catch(error){if(previous&&age>=0&&age<3*60*60*1000)return{...previous,stale:true,staleReason:'Wetterquelle vorübergehend nicht verfügbar.'};throw error}
 }
 
 // Cache the computed regional result independently of isolate lifetime and client query strings.
@@ -4152,6 +4390,937 @@ async function dachExtendedCachedOutlook(request){
  if(previous&&age>=0&&age<6*60*60*1000)return previous;
  try{const data=await dachExtendedExtremeOutlookData();if(cache)await cache.put(key,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=86400'}})).catch(()=>{});return data}
  catch(error){if(previous&&age>=0&&age<24*60*60*1000)return{...previous,stale:true,staleReason:'Aktualisierung derzeit nicht möglich; letzter vollständiger regionaler Ausblick.'};throw error}
+}
+/* Stationsverzeichnis für gemessene Schneehöhen, Stand 25.12.2026. Auswahl und Quellen: docs/meteorology/MID_MOUNTAIN_SNOW_REPORT_2026_12_25.md
+ * G GeoSphere Austria klima-v2-1d · I SLF IMIS · P SLF-Messfeld · K DWD KL · R DWD Niederschlagsnetz */
+const MOUNTAIN_SNOW_STATIONS=[
+["G","1","Aflenz",47.5459,15.2407,783],
+["G","10005","Mooslandl",47.6475,14.7617,530],
+["G","10200","Aflenz",47.5459,15.2407,783],
+["G","103","Weitensfeld",46.8492,14.1908,704],
+["G","10401","Mürzzuschlag",47.6022,15.6728,705],
+["G","10415","Semmering",47.6332,15.8284,988],
+["G","10500","Mönichkirchen",47.5111,16.0333,991],
+["G","108","Windischgarsten",47.7203,14.3261,600],
+["G","111","Wolfsegg",48.1054,13.6709,635],
+["G","11106","Fraxern",47.3142,9.6744,807],
+["G","11116","Laterns-Gapfohl",47.275,9.7599,1559],
+["G","11135","Alberschwende",47.4575,9.8486,715],
+["G","11203","Schoppernau",47.3114,10.0178,839],
+["G","11301","Schröcken",47.2617,10.0861,1244],
+["G","11305","Warth",47.2558,10.1861,1478],
+["G","11306","Warth",47.2569,10.1856,1475],
+["G","11311","Mittelberg",47.3233,10.1525,1204],
+["G","11403","Holzgau",47.2576,10.3387,1092],
+["G","11410","Tannheim",47.5003,10.5058,1100],
+["G","115","Zeltweg",47.1998,14.7469,678],
+["G","11505","Reutte",47.4944,10.7153,841],
+["G","11506","Reutte",47.495,10.7153,850],
+["G","11604","Ehrwald",47.4042,10.92,982],
+["G","11706","Seefeld",47.3248,11.1754,1182],
+["G","118","Kitzbühel",47.4439,12.3892,772],
+["G","11803","Innsbruck Universität",47.2599,11.3842,578],
+["G","11812","Innsbruck Flughafen",47.26,11.3567,578],
+["G","119","St.Anton am Arlberg",47.1314,10.2667,1304],
+["G","11901","Jenbach",47.3888,11.7581,529],
+["G","12015","Alpbach",47.3967,11.9394,929],
+["G","121","Nauders",46.8911,10.4969,1330],
+["G","122","Kanzelhöhe",46.6772,13.9019,1520],
+["G","12203","Kitzbühel",47.4439,12.3892,772],
+["G","12216","Hahnenkamm-Sonnenrast",47.4092,12.3594,1667],
+["G","12231","Mittersill",47.2792,12.4958,783],
+["G","12302","Saalbach",47.3879,12.6484,975],
+["G","12351","Hochfilzen",47.47,12.625,971],
+["G","12352","Hochfilzen",47.4703,12.6211,960],
+["G","124","Seckau",47.2708,14.7786,872],
+["G","12504","Bischofshofen",47.4067,13.2211,550],
+["G","12513","St. Veit im Pongau",47.3292,13.155,749],
+["G","12530","St. Johann im Pongau",47.3198,13.1867,634],
+["G","12616","Radstadt-Tandalier",47.38,13.4408,835],
+["G","12711","Ramsau am Dachstein",47.4251,13.6343,1207],
+["G","12721","Dachstein-Schladminger Gletscher",47.4744,13.6325,2520],
+["G","129","Lofer Ort",47.5844,12.6953,622],
+["G","130","Sillian",46.7464,12.4236,1081],
+["G","13116","Seckau",47.2708,14.7786,872],
+["G","132","Bad Ischl",47.7062,13.6471,507],
+["G","133","Fraxern",47.3142,9.6744,807],
+["G","13515","Fischbach",47.4442,15.6439,1034],
+["G","136","Umhausen",47.1392,10.9289,1035],
+["G","137","Döllach",46.9581,12.9025,1071],
+["G","138","Prutz",47.0686,10.6647,871],
+["G","139","Steinach am Brenner",47.0983,11.4661,1036],
+["G","14","Bischofshofen",47.4067,13.2211,550],
+["G","14115","Brand",47.1031,9.7383,1029],
+["G","14302","St. Anton am Arlberg",47.1314,10.2667,1304],
+["G","14305","Galzig",47.1297,10.2303,2079],
+["G","14310","Langen am Arlberg",47.135,10.1247,1270],
+["G","14311","Langen am Arlberg",47.1317,10.1233,1221],
+["G","14403","Landeck",47.1403,10.5636,796],
+["G","14513","Imst",47.2369,10.7422,773],
+["G","14521","Prutz",47.0686,10.6647,871],
+["G","146","Holzgau",47.2576,10.3387,1092],
+["G","14631","Umhausen",47.1392,10.9289,1035],
+["G","14701","Neustift/Milders",47.1028,11.2919,1007],
+["G","14802","Brenner",47.0072,11.5108,1412],
+["G","14825","Schmirn",47.0872,11.5803,1464],
+["G","14835","Steinach/Tirol",47.0983,11.4661,1036],
+["G","149","Mallnitz",46.9919,13.1667,1197],
+["G","14912","Hintertux",47.1069,11.675,1505],
+["G","150","Spittal an der Drau",46.7905,13.4872,542],
+["G","15003","Mayrhofen",47.1625,11.8514,640],
+["G","151","Achenkirch",47.4994,11.7067,931],
+["G","15105","Krimml",47.2291,12.182,1009],
+["G","15210","Virgen",47.0028,12.4559,1212],
+["G","15321","Rudolfshütte",47.1349,12.6259,2317],
+["G","15344","Kals",47.0048,12.6465,1352],
+["G","15402","Rauris",47.2235,12.9926,934],
+["G","15411","Sonnblick",47.0542,12.9575,3109],
+["G","156","St.Johann im Pongau",47.3198,13.1867,634],
+["G","15640","Kölnbreinsperre",47.0831,13.3461,1916],
+["G","15702","St. Michael im Lungau",47.0945,13.6227,1052],
+["G","15712","Tamsweg",47.1331,13.8083,1025],
+["G","15715","Katschberg",47.0606,13.6147,1635],
+["G","15912","Stolzalpe",47.123,14.1882,1291],
+["G","16","Brenner",47.0072,11.5108,1412],
+["G","16015","Neumarkt",47.0697,14.4247,869],
+["G","16101","Zeltweg",47.1998,14.7469,678],
+["G","16421","Schöckl",47.1986,15.4664,1443],
+["G","165","Abtenau",47.5667,13.3433,709],
+["G","166","Hall bei Admont",47.5944,14.4908,637],
+["G","167","Mürzzuschlag",47.6022,15.6728,705],
+["G","16906","Gaschurn",46.9803,10.0317,985],
+["G","17003","Galtür",46.9644,10.1892,1615],
+["G","17102","Nauders",46.8911,10.4969,1330],
+["G","172","Schoppernau",47.3114,10.0178,839],
+["G","173","Schröcken",47.2617,10.0861,1244],
+["G","17301","Obergurgl",46.8669,11.0244,1941],
+["G","17315","Pitztaler Gletscher",46.9271,10.8791,2864],
+["G","174","Mittelberg",47.3233,10.1525,1204],
+["G","175","Innsbruck Flughafen",47.26,11.3567,578],
+["G","17701","St. Jakob im Defereggental",46.9169,12.3539,1383],
+["G","178","Hochfilzen",47.47,12.625,971],
+["G","179","Ramsau am Dachstein",47.4251,13.6343,1207],
+["G","17901","Lienz",46.8255,12.8064,661],
+["G","18001","Döllach",46.9581,12.9025,1071],
+["G","18111","Mallnitz",46.9919,13.1667,1197],
+["G","18122","Obervellach",46.9353,13.1944,688],
+["G","18210","Millstatt",46.8081,13.5728,721],
+["G","18225","Spittal an der Drau",46.7905,13.4872,542],
+["G","184","Pitztaler Gletscher",46.9271,10.8791,2864],
+["G","18402","Flattnitz",46.9408,14.0361,1437],
+["G","185","St.Jakob im Defereggental",46.9169,12.3539,1383],
+["G","18502","Weitensfeld",46.8492,14.1908,704],
+["G","186","Flattnitz",46.9408,14.0361,1437],
+["G","18601","Friesach",46.9586,14.4058,640],
+["G","187","Friesach",46.9586,14.4058,640],
+["G","18805","Preitenegg",46.9383,14.9203,1059],
+["G","19","Dellach",46.7419,13.0829,628],
+["G","195","Mittersill",47.2792,12.4958,783],
+["G","19505","Sillian",46.7464,12.4236,1081],
+["G","19700","Dellach",46.7419,13.0829,628],
+["G","19711","Kornat",46.685,12.8889,990],
+["G","19720","Kötschach-Mauthen",46.6764,12.9983,705],
+["G","19911","Hermagor",46.6097,13.4922,562],
+["G","2","Aigen im Ennstal",47.5328,14.1383,641],
+["G","20","Ehrwald",47.4042,10.92,982],
+["G","20002","Bad Bleiberg",46.6253,13.6844,909],
+["G","20011","Fresach",46.7153,13.6853,683],
+["G","20021","Villacher Alpe",46.6036,13.6728,2117],
+["G","20041","Petzen",46.5173,14.771,1704],
+["G","20101","Kanzelhöhe",46.6772,13.9019,1520],
+["G","20105","Arriach",46.7277,13.8524,890],
+["G","203","Fresach",46.7153,13.6853,683],
+["G","20412","Feistritz ob Bleiburg",46.5614,14.765,523],
+["G","205","Feuerkogel",47.8167,13.7178,1618],
+["G","206","Loibl Tunnel",46.4439,14.2492,1097],
+["G","21","Bad Eisenkappel",46.4906,14.5933,623],
+["G","21101","Loibl Tunnel",46.4439,14.2492,1097],
+["G","213","Sonnblick",47.0542,12.9575,3109],
+["G","21300","Bad Eisenkappel",46.4906,14.5933,623],
+["G","220","Gaschurn",46.9803,10.0317,985],
+["G","25","Fischbach",47.4442,15.6439,1034],
+["G","38","Imst",47.2369,10.7422,773],
+["G","39","Innsbruck Universität",47.2599,11.3842,578],
+["G","40","Irdning-Gumpenstein",47.495,14.0997,697],
+["G","42","Jenbach",47.3888,11.7581,529],
+["G","43","Kals",47.0048,12.6465,1352],
+["G","47","Krimml",47.2291,12.182,1009],
+["G","4815","Wolfsegg",48.1054,13.6709,635],
+["G","5","Bad Aussee",47.6105,13.7584,743],
+["G","50","Landeck",47.1403,10.5636,796],
+["G","55","Lienz",46.8255,12.8064,661],
+["G","59","Mariazell/St.Sebastian Flugfeld",47.7892,15.3022,864],
+["G","6","Bad Bleiberg",46.6253,13.6844,909],
+["G","61","Mayrhofen",47.1625,11.8514,640],
+["G","62","Millstatt",46.8081,13.5728,721],
+["G","63","Mönichkirchen",47.5111,16.0333,991],
+["G","64","Neumarkt",47.0697,14.4247,869],
+["G","66","Obergurgl",46.8669,11.0244,1941],
+["G","6611","Feuerkogel",47.8167,13.7178,1618],
+["G","69","Obervellach",46.9353,13.1944,688],
+["G","71","Preitenegg",46.9383,14.9203,1059],
+["G","7110","Lunz am See",47.8544,15.0676,612],
+["G","7221","Mariazell/St. Sebastian",47.7892,15.3022,864],
+["G","73","Radstadt-Tandalier",47.38,13.4408,835],
+["G","7301","Kernhof-St. Aegyd am Neuwalde",47.8193,15.548,679],
+["G","76","Reutte",47.4944,10.7153,841],
+["G","78","Rauris",47.2235,12.9926,934],
+["G","82","Rudolfshütte",47.1349,12.6259,2317],
+["G","83","Saalbach",47.3879,12.6484,975],
+["G","8301","Sulzberg",47.5219,9.9142,1014],
+["G","86","Schöckl",47.1986,15.4664,1443],
+["G","87","Seefeld",47.3248,11.1754,1182],
+["G","88","Semmering",47.6332,15.8284,988],
+["G","8808","Achenkirch",47.4994,11.7067,931],
+["G","91","Feistritz ob Bleiburg",46.5614,14.765,523],
+["G","9105","Kirchdorf in Tirol",47.5661,12.4631,637],
+["G","9110","Kössen",47.6629,12.3938,588],
+["G","92","St.Michael im Lungau",47.0945,13.6227,1052],
+["G","9211","Lofer Ort",47.5844,12.6953,622],
+["G","9501","Abtenau",47.5667,13.3433,709],
+["G","9618","Bad Ischl",47.7062,13.6471,507],
+["G","9643","Bad Aussee",47.6105,13.7584,743],
+["G","97","Stolzalpe",47.123,14.1882,1291],
+["G","98","Tamsweg",47.1331,13.8083,1025],
+["G","9801","Aigen im Ennstal",47.5328,14.1383,641],
+["G","9811","Irdning-Gumpenstein",47.495,14.0997,697],
+["G","9911","Hall bei Admont",47.5944,14.4908,637],
+["G","9919","Windischgarsten",47.7203,14.3261,600],
+["I","ADE2","Engstligenalp",46.4344,7.5826,2304],
+["I","ALB2","Teststation Albula",46.5809,9.8362,2322],
+["I","ALI2","Chenau",46.4886,6.9933,1708],
+["I","AMD2","Bärenfall",47.1708,9.1469,1610],
+["I","ANV2","Orzival",46.1883,7.5354,2640],
+["I","ANV3","Tracuit",46.1212,7.6564,2589],
+["I","ARO2","Les Fontanesses",46.0288,7.4459,2847],
+["I","ARO3","Bréona",46.0874,7.5621,2602],
+["I","ATT2","Lac des Vaux",46.1053,7.2699,2550],
+["I","BED3","Cassinello",46.4912,8.5219,2101],
+["I","BED4","Sabbioni",46.5256,8.4964,2305],
+["I","BEL2","Belalp",46.3948,7.9742,2554],
+["I","BER2","Motta Bianca",46.4206,10.0292,2447],
+["I","BER3","Puoz Bass",46.4409,9.9159,2625],
+["I","BEV2","Valetta",46.5396,9.8371,2512],
+["I","BIN4","Schapleralpa",46.3482,8.209,2354],
+["I","BOG2","Hendar Furggu",46.3338,8.4716,2299],
+["I","BOR2","Bortelsee",46.2905,8.1093,2517],
+["I","BOV2","Pointe de Toules",45.9848,7.2372,2687],
+["I","BRU2","Ganda Plana",46.2617,10.167,2355],
+["I","CAM2","Fontane",46.4657,8.7175,2216],
+["I","CHA2","Pierres Fendues",46.377,7.164,2218],
+["I","CHA3","Col de Bretaye",46.3252,7.0737,1780],
+["I","CMA2","La Fuorcla",46.8469,9.1835,2325],
+["I","CON2","Etang de Trente Pas",46.2897,7.2742,2229],
+["I","CSL2","Col du Chasseral",47.1163,7.0313,1455],
+["I","DAV2","Bärentälli",46.6989,9.8194,2558],
+["I","DAV3","Hanengretji",46.7888,9.774,2455],
+["I","DAV6","Luksch Alp",46.7826,9.8913,2290],
+["I","DIA2","Tsanfleuron",46.3154,7.241,2569],
+["I","DTR2","Preda",46.5429,8.8691,2057],
+["I","EGH2","Flesch",46.4168,8.0917,2500],
+["I","ELA2","Tschitta",46.5914,9.7147,2726],
+["I","ELM2","Chüebodensee",46.9356,9.1365,2058],
+["I","ELS2","Elsige",46.5296,7.6416,2143],
+["I","ENG2","Fitteren",46.9928,9.1894,2162],
+["I","FAE2","Färmel",46.5204,7.4952,1971],
+["I","FIR2","Schmidigen-Bidmeren",46.6688,8.0644,2111],
+["I","FIS2","Fisi",46.4715,7.6739,2155],
+["I","FLU2","Flüelapass",46.7527,9.9464,2394],
+["I","FNH2","L'Ecreuleuse",46.1008,6.9641,2252],
+["I","FOU2","Glacier de l'Evole",45.9718,7.0672,2800],
+["I","FRA2","Efra",46.3382,8.8532,2100],
+["I","FUL2","Grand Cor",46.1947,7.0897,2602],
+["I","FUS2","Alpe di Röd",46.4364,8.6204,2390],
+["I","GAD2","Gschletteregg",46.7442,8.3975,2063],
+["I","GAN2","Gandegg",46.4293,7.7606,2710],
+["I","GLA2","Guppen",46.9966,9.0376,1632],
+["I","GOM2","Bodmerchumma",46.4205,8.2325,2439],
+["I","GOM3","Treichbode",46.4891,8.2286,2427],
+["I","GOR2","Gornergratsee",45.9872,7.7836,2953],
+["I","GOS2","Rientallücke",46.6733,8.6318,2325],
+["I","GOS3","Gütsch",46.6564,8.607,2209],
+["I","GRA2","Loz",46.3461,6.7835,1984],
+["I","GUT2","Homad",46.6793,8.2897,2115],
+["I","HTR2","Alp Piänetsch",46.5444,9.2043,2147],
+["I","HTR3","Unter Surettasee",46.5365,9.3485,2200],
+["I","ILI2","Les Collines",46.1914,6.8278,2022],
+["I","JAU2","Fochsen",46.633,7.2745,1707],
+["I","JUL2","Vairana",46.4785,9.6923,2426],
+["I","KES2","Porta d'Es-cha",46.6213,9.8981,2727],
+["I","KLO2","Madrisa",46.9091,9.8739,2147],
+["I","KLO3","Gatschiefer",46.8413,9.9317,2299],
+["I","KLT3","Ruoggis, Unter Stafel",47.0306,8.9692,1258],
+["I","KLT4","Schiiterböden",47.047,8.9859,1745],
+["I","LAG2","Tscheppa",46.4514,9.7446,2730],
+["I","LAG3","Materdell",46.4245,9.6978,2300],
+["I","LAU2","Trüttlisbergpass",46.426,7.3799,1970],
+["I","LHO2","Russisprung",46.5828,7.9437,2150],
+["I","LUK2","Lai Verd",46.6042,8.7835,2555],
+["I","MAE2","Itramen",46.6186,7.9435,2162],
+["I","MEI2","Laucheren",46.7438,8.551,2220],
+["I","MES2","Pian Grand",46.414,9.1603,2384],
+["I","MLB2","Bärgtälli",47.0885,9.6118,1974],
+["I","MTR2","Predanass",46.4087,8.9176,1884],
+["I","MUN2","Chiematte",46.3331,7.9252,2205],
+["I","MUO2","Rupperslaui",46.9382,8.7456,2083],
+["I","MUT2","Mutten",46.8588,9.0175,2481],
+["I","NAR2","Bassa di Nara",46.473,8.8686,2077],
+["I","NAS2","Schlivèra",46.815,10.2553,2350],
+["I","NEN3","Combatzeline",46.1432,7.3353,2203],
+["I","OBM2","Obere Meiel",46.4218,7.2144,2097],
+["I","OBW2","Jostsee",46.5452,8.316,2432],
+["I","OBW3","Mällige",46.5079,8.3545,2194],
+["I","OFE2","Murtaröl",46.6317,10.2891,2359],
+["I","ORT2","Ortstock Matt",46.9181,8.9585,1824],
+["I","OTT2","Ottere",46.5397,7.5616,2017],
+["I","PAR2","Kreuzweg",46.8517,9.8048,2290],
+["I","PMA2","Colms da Parsonz",46.5801,9.5374,2429],
+["I","PUZ2","Ils Plauns",46.6264,8.8625,2196],
+["I","RNZ3","Rienzenstock",46.6848,8.626,2390],
+["I","ROA2","Rotschalp",46.7743,7.9939,1875],
+["I","ROT3","Plang Bi",46.7331,9.6044,2495],
+["I","SAA2","Seetal",46.1718,7.8794,2480],
+["I","SAA4","Gibidum",46.1245,7.9055,2680],
+["I","SAA5","Mälliga",46.1275,7.9814,2952],
+["I","SCA2","Seewli",46.813,8.7173,2032],
+["I","SCA3","Alpler Tor",46.8915,8.7795,2338],
+["I","SCB2","Schönbüel",46.7794,8.1034,1777],
+["I","SCH2","Türliboden",46.5769,7.8347,2332],
+["I","SHE2","Schibe",46.7488,7.8124,1852],
+["I","SIM2","Piano del Simano",46.4675,8.9808,2450],
+["I","SLF2","Davos Stilli (SLF)",46.8128,9.8483,1563],
+["I","SMN2","Ravaischer Salaas",46.9564,10.3383,2512],
+["I","SPN2","Ze Seewe",46.2294,8.1176,2620],
+["I","SPN3","Wenghorn",46.178,8.0452,2424],
+["I","STH2","Vorderstocken",46.682,7.5196,1791],
+["I","STN2","Oberer Stelligletscher",46.1678,7.7506,2914],
+["I","TAM2","Wildsee",46.9684,9.3909,2468],
+["I","TAM3","Schaftäli",46.891,9.4582,2166],
+["I","TIT2","Titlisboden",46.786,8.4095,2149],
+["I","TRU2","Trubelboden",46.371,7.5856,2459],
+["I","TUJ2","Culmatsch",46.6839,8.7238,2262],
+["I","TUJ3","Nual",46.647,8.7402,2211],
+["I","TUM2","Val Miez",46.7811,9.0215,2191],
+["I","URS2","Giltnasen",46.5868,8.5139,2169],
+["I","VAL2","Vallascia",46.549,8.6138,2268],
+["I","VDS2","Donin du Jour",46.3215,7.3675,2385],
+["I","VIN2","Alpetta",46.9318,10.4428,2729],
+["I","VLS2","Alp Calasa",46.6744,9.2052,2064],
+["I","VRG3","Porcaresc",46.2404,8.475,2038],
+["I","VSC2","Trigl",46.7488,10.3529,2914],
+["I","WFJ2","Weissfluhjoch",46.8296,9.8093,2536],
+["I","YBR2","Wanne",47.0355,8.8254,1701],
+["I","ZER2","Triftchumme",46.0422,7.7274,2752],
+["I","ZER4","Stafelalp",45.998,7.7024,2408],
+["I","ZNZ2","Pülschezza",46.6977,10.0188,2677],
+["K","00125","Altenstadt",47.8342,10.8667,739],
+["K","00154","Amerang-Pfaffing",48.0197,12.2925,516],
+["K","00217","Attenkam",47.8774,11.3643,670],
+["K","00390","Berleburg, Bad-Stünzel",50.9837,8.3683,611],
+["K","00656","Braunlage",51.7234,10.6021,607],
+["K","00722","Brocken",51.7986,10.6183,1135],
+["K","00840","Carlsfeld",50.4313,12.6114,895],
+["K","00856","Chieming",47.8843,12.5404,551],
+["K","01103","Ebersberg-Halbing",48.1003,11.9872,592],
+["K","01207","Elster, Bad-Sohl",50.2705,12.2742,558],
+["K","01346","Feldberg/Schwarzwald",47.8748,8.0038,1486],
+["K","01357","Fichtelberg/Oberfranken-Hüttstadl",49.9807,11.8376,655],
+["K","01358","Fichtelberg",50.4283,12.9536,1213],
+["K","01411","Birx/Rhön",50.5309,10.0479,747],
+["K","01468","Freudenstadt",48.4538,8.409,797],
+["K","01550","Garmisch-Partenkirchen",47.483,11.0621,719],
+["K","01587","Gelbelsee",48.9481,11.4289,536],
+["K","01721","Gräfenberg-Kasberg",49.664,11.2239,506],
+["K","01735","Grainet-Rehberg",48.7894,13.629,628],
+["K","01832","Großer Arber",49.1129,13.1338,1436],
+["K","02023","Harburg",48.7918,10.7062,501],
+["K","02074","Hechingen",48.3752,8.98,518],
+["K","02261","Hof",50.3123,11.876,565],
+["K","02290","Hohenpeißenberg",47.8009,11.0108,977],
+["K","02319","Holzkirchen",47.8823,11.6961,685],
+["K","02483","Kahler Asten",51.1803,8.4891,839],
+["K","02497","Kall-Sistig",50.5014,6.5264,505],
+["K","02559","Kempten",47.7233,10.3348,705],
+["K","02601","Kleiner Feldberg/Taunus",50.2218,8.4469,822],
+["K","02638","Klippeneck",48.1054,8.7548,974],
+["K","02708","Kohlgrub, Bad (Rosshof)",47.6652,11.0805,742],
+["K","02886","Laupheim",48.2175,9.9097,539],
+["K","02905","Lechfeld",48.1849,10.8507,550],
+["K","02953","Lenzkirch-Ruhbühl",47.8597,8.2308,854],
+["K","03166","Marienberg",50.6511,13.1469,639],
+["K","03167","Marienberg, Bad",50.6621,7.9603,547],
+["K","03244","Memmingen",47.9821,10.1384,614],
+["K","03268","Meßstetten-Appental",48.1694,8.9433,900],
+["K","03307","Mittenwald-Buckelwiesen",47.4814,11.2649,983],
+["K","03379","München-Stadt",48.1632,11.5429,515],
+["K","03402","Münsingen-Apfelstetten",48.3851,9.4837,755],
+["K","03513","Neuhaus am Rennweg",50.5003,11.1345,845],
+["K","03527","Neukirchen-Hauptschwenda",50.8923,9.405,500],
+["K","03679","Kiefersfelden-Gach",47.6187,12.1665,518],
+["K","03730","Oberstdorf",47.3984,10.2759,806],
+["K","03739","Oberviechtach",49.4521,12.4365,596],
+["K","03857","Oy-Mittelberg-Petersthal",47.6362,10.3892,886],
+["K","03875","Parsberg/Oberpfalz-Eglwang",49.151,11.6897,549],
+["K","03927","Pfullendorf",47.9345,9.2869,630],
+["K","03975","Pommelsbrunn-Mittelburg",49.4777,11.5357,522],
+["K","04189","Altheim, Kreis Biberach",48.1479,9.4596,534],
+["K","04300","Rottweil",48.1815,8.6356,589],
+["K","04377","Sandberg",50.3518,10.0034,518],
+["K","04445","Wernigerode-Schierke",51.7659,10.6533,614],
+["K","04464","Schleiz",50.5679,11.8041,501],
+["K","04501","Schmücke",50.6545,10.7696,938],
+["K","04508","Schneifelforsthaus",50.2968,6.4194,653],
+["K","04548","Schönwald/Ofr.-Brunn",50.1847,12.0791,608],
+["K","04703","Sigmaringen-Laiz",48.0719,9.1943,581],
+["K","04704","Sigmarszell-Zeisertsweiler",47.5776,9.7404,508],
+["K","04878","Oberharz am Brocken-Stiege",51.6647,10.881,505],
+["K","04887","Stötten",48.6656,9.8648,734],
+["K","05017","Teuschnitz",50.4002,11.3888,633],
+["K","05046","Tirschenreuth-Lodermühl",49.8576,12.3542,501],
+["K","05111","Trostberg",48.0311,12.5396,560],
+["K","05229","Villingen-Schwenningen",48.0453,8.4608,719],
+["K","05371","Wasserkuppe",50.4973,9.9427,920],
+["K","05426","Weinbiet",49.3758,8.1212,553],
+["K","05538","Wielenbach (Demollstr.)",47.8827,11.1576,551],
+["K","05562","Neubulach-Oberhaugstett",48.6516,8.6801,571],
+["K","05688","Dachsberg-Wolpadingen",47.7004,8.1057,881],
+["K","05779","Zinnwald-Georgenfeld",50.7313,13.7516,877],
+["K","05800","Zwiesel",49.028,13.2385,615],
+["K","06259","Großerlach-Mannenweiler",49.021,9.6033,524],
+["K","06346","Maisach-Galgen",48.207,11.2035,531],
+["K","07343","Deutschneudorf-Brüderwiese",50.62,13.4817,689],
+["K","07394","Wunsiedel-Schönbrunn",50.0315,11.9745,622],
+["K","07396","Hoherodskopf/Vogelsberg",50.5084,9.2246,740],
+["K","07403","Leutkirch-Herlazhofen",47.7955,10.0325,672],
+["K","07431","Oberhaching-Laufzorn",48.013,11.5524,604],
+["K","15444","Ulm-Mähringen",48.4418,9.9216,593],
+["K","15555","Kaufbeuren-Oberbeuren",47.8761,10.5849,815],
+["K","19856","Schönau am Königssee",47.6134,12.9819,625],
+["K","19912","Bichl",47.7147,11.4166,630],
+["K","20098","Seebach (Nationalpark Schwarzwald)",48.5651,8.2284,1019],
+["K","20278","Zugspitze Plattform",47.421,10.9848,2956],
+["P","1AD0","Adelboden",46.492,7.5607,1325],
+["P","1GA0","Gadmen",46.7367,8.3523,1190],
+["P","1GB0","Grindelwald Bort",46.6473,8.0514,1565],
+["P","1GD0","Grindel",46.6579,8.0643,1950],
+["P","1GH0","Grimsel Hospiz",46.5715,8.3328,1970],
+["P","1GS0","Gsteig",46.3793,7.2754,1190],
+["P","1GT0","Gantrisch",46.7177,7.4399,1510],
+["P","1HB0","Hasliberg",46.7569,8.2203,1825],
+["P","1JA0","Jaunpass",46.5935,7.3395,1520],
+["P","1LB0","Lauterbrunnen",46.5889,7.9119,800],
+["P","1LC0","La Comballaz",46.38,7.083,1360],
+["P","1LS0","Leysin",46.3519,7.0251,1300],
+["P","1MI0","Morgins",46.2362,6.8594,1320],
+["P","1MR0","Mürren",46.5584,7.8902,1650],
+["P","1PL0","Planachaux",46.1744,6.8429,1870],
+["P","1SH0","Stockhorn",46.6838,7.5418,1646],
+["P","1SM0","Saanenmöser",46.5188,7.2975,1390],
+["P","1WE0","Wengen",46.6064,7.9213,1280],
+["P","2AN0","Andermatt",46.6332,8.5919,1440],
+["P","2EN0","Engelberg",46.8189,8.424,1023],
+["P","2GA0","Göscheneralp",46.6518,8.5182,1550],
+["P","2GU0","Gurtnellen",46.7375,8.6265,950],
+["P","2ME0","Meien",46.7245,8.5568,1320],
+["P","2OG0","Oberiberg",47.04,8.7787,1060],
+["P","2SO0","Sörenberg",46.8255,8.0281,1150],
+["P","2ST0","Stoos",46.9743,8.6745,1280],
+["P","2TR0","Trübsee",46.7915,8.3953,1780],
+["P","2UR0","Isenthal",46.8921,8.5616,1395],
+["P","3BR0","Braunwald",46.9381,8.9884,1310],
+["P","3EL0","Elm",46.9275,9.152,1690],
+["P","3FB0","Flumserberg",47.0919,9.2813,1310],
+["P","3MB0","Malbun",47.1031,9.6087,1610],
+["P","3MG0","St.Margrethenberg",46.9816,9.5073,1190],
+["P","3SW0","Schwägalp",47.2566,9.3165,1350],
+["P","3UI0","Unterwasser Iltios",47.1856,9.3114,1340],
+["P","4AO0","Arolla",46.0281,7.4803,2070],
+["P","4BN0","Binn",46.3646,8.1861,1410],
+["P","4BP0","Bourg-St-Pierre",45.9461,7.2083,1670],
+["P","4CR0","La Creusaz",46.1193,6.9965,1720],
+["P","4EG0","Egginer",46.0783,7.9151,2645],
+["P","4FY0","Fionnay",46.0314,7.3091,1500],
+["P","4GR0","Grimentz",46.1857,7.5808,1560],
+["P","4KU0","Kühboden",46.4151,8.1046,2210],
+["P","4LA0","Lauchernalp",46.4121,7.7751,1976],
+["P","4MO0","Montana",46.3138,7.4771,1590],
+["P","4MS0","Münster",46.4902,8.2635,1430],
+["P","4OW0","Oberwald",46.5322,8.3503,1370],
+["P","4RU0","Ruinettes",46.0915,7.253,2200],
+["P","4SF0","Saas Fee",46.1039,7.9267,1790],
+["P","4SH0","Simplon Hospiz",46.2467,8.0299,2000],
+["P","4SM0","Simplon Dorf",46.1969,8.056,1470],
+["P","4UL0","Ulrichen",46.5049,8.3083,1345],
+["P","4WI0","Wiler",46.4053,7.7838,1450],
+["P","4ZE0","Zermatt",46.0238,7.7506,1600],
+["P","5AR0","Arosa",46.7923,9.6829,1845],
+["P","5BE0","Bergün",46.6305,9.7483,1380],
+["P","5BI0","Bivio",46.4689,9.651,1770],
+["P","5CU0","Curaglia",46.6727,8.8591,1345],
+["P","5DF0","Davos Flüelastr.",46.8127,9.8483,1560],
+["P","5IG0","Innerglas",46.68,9.3284,1820],
+["P","5IN0","Innerferrera",46.5203,9.4427,1460],
+["P","5JU0","Juf",46.4455,9.5782,2117],
+["P","5KK0","Klosters KW",46.8634,9.8881,1190],
+["P","5KU0","Küblis",46.9152,9.7691,815],
+["P","5MA0","Matta Frauenkirch",46.7665,9.7895,1655],
+["P","5OB0","Obersaxen",46.7473,9.111,1420],
+["P","5PL0","Plaun Laax",46.8456,9.2312,1630],
+["P","5PU0","Pusserein",46.9833,9.7102,942],
+["P","5SA0","St.Antönien",46.9739,9.8341,1510],
+["P","5SE0","Sedrun",46.679,8.7675,1413],
+["P","5SI0","Siat",46.7898,9.1637,1273],
+["P","5SP0","Splügen",46.5477,9.3094,1470],
+["P","5TH0","Thusis",46.6981,9.4406,701],
+["P","5VA0","Vals",46.6204,9.1808,1260],
+["P","5VZ0","Valzeina",46.9565,9.6054,1090],
+["P","5WJ0","Weissfluhjoch",46.8296,9.8092,2536],
+["P","5ZV0","Zervreila",46.5788,9.1188,1735],
+["P","6BE0","Bellinzona",46.1921,9.0064,230],
+["P","6BG0","Bosco Gurin",46.3189,8.4971,1525],
+["P","6CB0","Campo Blenio",46.5554,8.9367,1215],
+["P","6PE0","Pesciüm",46.5133,8.6049,1770],
+["P","6RI0","Ritom Piora",46.5272,8.6722,1800],
+["P","6RO0","Robiei",46.4424,8.513,1890],
+["P","6SB0","San Bernardino",46.4635,9.1846,1640],
+["P","7AG0","Alp Grüm",46.3737,10.0325,2090],
+["P","7BP0","Berninapass",46.4089,10.0199,2260],
+["P","7BR0","Brusio",46.2605,10.1247,800],
+["P","7CA0","Cavaglia",46.3647,10.0443,1690],
+["P","7CO0","Corvatsch",46.4322,9.8224,2690],
+["P","7DI0","Bernina Diavolezza",46.441,9.9842,2090],
+["P","7FA0","Ftan",46.7921,10.238,1707],
+["P","7LD0","La Drossa",46.6539,10.1901,1710],
+["P","7MA0","Maloja",46.4046,9.6975,1810],
+["P","7MT0","Motta Naluns",46.8106,10.2711,2150],
+["P","7MZ0","St.Moritz",46.4992,9.8384,1850],
+["P","7PV0","Poschiavo",46.3244,10.0538,1015],
+["P","7SD0","Samedan",46.5329,9.8667,1750],
+["P","7SN0","Samnaun",46.9605,10.3952,1750],
+["P","7ST0","Sta.Maria",46.5999,10.4246,1387],
+["P","7ZU0","Zuoz",46.6046,9.9627,1710],
+["R","00055","Aibling, Bad-Ellmosen",47.8778,12.024,508],
+["R","00063","Aitrang",47.8173,10.5376,744],
+["R","00145","Altusried-Krugzell",47.7965,10.2779,648],
+["R","00160","Andechs-Erling",47.9636,11.1778,682],
+["R","00163","Anger-Stoißberg",47.803,12.8193,828],
+["R","00203","Aschau-Innerkoy",47.786,12.3368,607],
+["R","00205","Aschau-Stein",47.7275,12.2982,681],
+["R","00262","Bärnau-Naab",49.7983,12.4288,607],
+["R","00269","Baiersbronn-Mitteltal",48.5116,8.3176,597],
+["R","00275","Balderschwang",47.465,10.1043,1039],
+["R","00277","Balingen-Heselwangen",48.2772,8.883,573],
+["R","00301","Bartholomä",48.7584,9.9855,659],
+["R","00310","Battenberg-Hof Karlsburg",51.0662,8.5375,590],
+["R","00318","Bayersoien, Bad",47.6921,10.9954,811],
+["R","00319","Eggenthal-Grub",47.9209,10.5024,753],
+["R","00349","Benediktbeuern",47.7064,11.4137,635],
+["R","00351","Oberharz am Brocken-Sorge",51.6926,10.6978,502],
+["R","00364","Berchtesgaden-Oberau",47.6525,13.056,716],
+["R","00440","Bernau-Goldbach",47.815,8.0256,928],
+["R","00443","Bernbeuren-Prachtsried",47.7388,10.7448,936],
+["R","00498","Ühlingen-Birkendorf",47.7452,8.3111,763],
+["R","00509","Bischofsgrün (Hohe Reuth)",50.0509,11.7936,664],
+["R","00515","Bischofswiesen-Loipl",47.6523,12.9253,867],
+["R","00516","Bischofswiesen-Winkl",47.6871,12.9412,689],
+["R","00537","Blaubeuren-Wennenden",48.4369,9.7443,705],
+["R","00551","Weischlitz-Heinersgrün",50.3887,11.9955,519],
+["R","00552","Bobingen",48.2637,10.8214,515],
+["R","00583","Börfink-Thranenweier",49.7067,7.0973,585],
+["R","00606","Boos",48.079,10.1977,571],
+["R","00647","Brand/Oberpfalz",49.9589,11.9125,592],
+["R","00677","Breitenbrunn-Fürbuch",48.1266,10.3649,610],
+["R","00684","Breitnau",47.9385,8.0761,1000],
+["R","00708","Brennes",49.1333,13.1426,1035],
+["R","00745","Brünnsteinhaus",47.6446,12.0982,1345],
+["R","00759","Buchenberg-Kreuzthal",47.7083,10.1311,845],
+["R","00833","Neuhausen/Erzgeb.-Rauschenbach",50.6951,13.4975,615],
+["R","00857","Chiemsee-Herrenchiemsee",47.8665,12.395,535],
+["R","00902","Dahlem-Schmidtheim",50.4115,6.5615,573],
+["R","00931","Deggenhausertal-Azenweiler",47.8007,9.4108,712],
+["R","01022","Dorfchemnitz-Wolfsgrund",50.7684,13.4108,535],
+["R","01060","Drognitz",50.5892,11.5766,504],
+["R","01118","Eckertalsperre",51.8421,10.577,504],
+["R","01119","Edelsfeld",49.5767,11.6975,535],
+["R","01140","Egling/Isar-Attenham",47.932,11.5588,708],
+["R","01153","Eibenstock-Neidhardtsthal",50.5312,12.5997,543],
+["R","01176","Eisenbach",47.9634,8.2693,976],
+["R","01227","Emmingen-Liptingen",47.9317,8.8584,744],
+["R","01235","Endorf, Bad-Jolling",47.9229,12.283,520],
+["R","01237","Tacherting-Spreit",48.089,12.5073,507],
+["R","01256","Eppishausen-Haselbach",48.1994,10.5108,531],
+["R","01282","Erlbach-Eubabrunn",50.3043,12.3834,565],
+["R","01283","Erndtebrück-Birkelbach",51.0149,8.2824,500],
+["R","01290","Eschbronn-Mariazell",48.1868,8.4672,716],
+["R","01325","Eurasburg-Freienried",48.3299,11.1325,524],
+["R","01333","Falkenstein/Weiße Göltzsch",50.4683,12.3783,540],
+["R","01343","Feilnbach,Bad",47.7956,12.0161,530],
+["R","01382","Flintsbach/Inn-Asten",47.6997,12.1163,1099],
+["R","01392","Flossenbürg",49.7316,12.3489,621],
+["R","01401","Forstinning",48.1723,11.9061,508],
+["R","01408","Frankenhain/Lütsche",50.7369,10.7658,588],
+["R","01432","Frauenneuharting",48.0378,12.0499,509],
+["R","01435","Ilmenau-Frauenwald",50.5921,10.8575,768],
+["R","01470","Freudenstadt-Kniebis",48.472,8.305,898],
+["R","01530","Stollberg-Gablenz",50.6686,12.7609,511],
+["R","01621","Geroda-Platz",50.2777,9.9144,553],
+["R","01627","Gerstetten-Dettingen",48.5995,10.1313,561],
+["R","01642","Gilching",48.1085,11.2781,550],
+["R","01682","Görisried",47.7034,10.5135,819],
+["R","01727","Grafenhausen/Hochschwarzwald",47.7728,8.2576,892],
+["R","01734","Grainau-Eibsee",47.4562,10.9939,1008],
+["R","01844","Feldkirchen-Westerham-Lenzmühle",47.9411,11.9004,517],
+["R","01909","Haag, Kreis Mühldorf",48.153,12.1704,530],
+["R","01933","Haidmühle-Bischofsreut",48.8479,13.7271,1015],
+["R","01937","Haigerloch-Weildorf",48.3705,8.7666,525],
+["R","02037","Hartmannsdorf-Reichenau",50.8323,13.5894,527],
+["R","02088","Heidenheim/Brenz",48.6849,10.142,522],
+["R","02117","Hellenthal-Udenbreth",50.4104,6.3901,650],
+["R","02119","Helmbrechts",50.238,11.7033,650],
+["R","02123","Hemau-Aichkirchen",49.0098,11.7544,564],
+["R","02146","Heiligenberg/Tübingen",47.874,9.2447,652],
+["R","02274","Hohenberg/Eger",50.092,12.2134,518],
+["R","02317","Rechenberg-Bienenmühle-Holzhau",50.7225,13.598,760],
+["R","02340","Horb-Betra",48.4095,8.6594,544],
+["R","02359","Hüfingen-Fürstenberg",47.8904,8.5531,786],
+["R","02372","Stützengrün-Hundshübel",50.5467,12.5707,605],
+["R","02387","Buchloe",48.0443,10.7375,622],
+["R","02403","Immenstadt",47.5621,10.2157,727],
+["R","02405","Immenstadt-Reute",47.6078,10.202,959],
+["R","02415","Irschenberg-Kasthub",47.8177,11.8681,713],
+["R","02416","Isen-Westach",48.2022,12.0382,549],
+["R","02598","Kißlegg",47.7746,9.9096,698],
+["R","02676","Königsfeld-Poxdorf",49.9374,11.12,506],
+["R","02724","Krailling",48.0949,11.4051,553],
+["R","02740","Kreuth-Glashütte",47.6105,11.6462,897],
+["R","02754","Kronburg",47.9084,10.1514,670],
+["R","02759","Krün",47.5041,11.2814,873],
+["R","02820","Palling-Lampertsham",47.9916,12.6858,566],
+["R","02850","Langenenslingen-Ittenhausen",48.1994,9.3327,778],
+["R","02882","Altenberg-Lauenstein",50.7842,13.8185,502],
+["R","02894","Lauterhofen-Traunfeld",49.4128,11.4753,541],
+["R","02943","Lenggries",47.68,11.5826,697],
+["R","02979","Lichtenberg/Erzgeb.",50.8111,13.4502,518],
+["R","02984","Schwarzatal-Lichtenhain/Bergbahn",50.5914,11.1265,640],
+["R","03012","Lindberg-Buchenau",49.0315,13.3272,750],
+["R","03041","Löffingen-Dittishausen",47.914,8.3681,776],
+["R","03059","Lonsee-Ettlenschieß",48.5659,9.924,663],
+["R","03065","Loßburg",48.4142,8.4522,667],
+["R","03113","Luisenthal/Ohra",50.7663,10.7201,528],
+["R","03121","Mähring",49.9113,12.5276,677],
+["R","03131","Waldsassen-Hatzenreuth",50.012,12.3779,503],
+["R","03175","Raschau",50.5219,12.8282,504],
+["R","03188","Marktleuthen-Neudorf",50.1141,11.9712,550],
+["R","03190","Marktoberdorf-Sulzschneid",47.7196,10.6433,790],
+["R","03192","Marktschellenberg",47.7046,13.0372,506],
+["R","03247","Mengen-Ennetach",48.0557,9.3185,559],
+["R","03248","Frankenblick-Mengersgereuth-Hämmern",50.3904,11.1324,516],
+["R","03253","Sankt Blasien-Menzenschwand",47.8309,8.0698,882],
+["R","03288","Langenneufnach-Unterrothan",48.2709,10.6237,577],
+["R","03293","Mindelheim",48.064,10.4839,590],
+["R","03339","Monschau-Kalterherberg",50.5202,6.2084,541],
+["R","03341","Moorenweis-Grunertshofen",48.1862,11.0888,543],
+["R","03381","München-Kirchtrudering",48.1283,11.6715,526],
+["R","03415","Muldenberg/Zwickauer Mulde",50.4119,12.4065,710],
+["R","03418","Ehingen-Kirchen",48.2754,9.6355,594],
+["R","03424","Murnau",47.6689,11.2238,625],
+["R","03440","Nattheim-Fleinheim",48.7071,10.2997,531],
+["R","03460","Raitenbuch",49.0091,11.1244,559],
+["R","03464","Nesselwang",47.6348,10.5077,878],
+["R","03465","Netphen (Lahnhof)",50.8945,8.2426,613],
+["R","03491","Föritztal-Neuenbau",50.441,11.2401,734],
+["R","03519","Neuhausen ob Eck-Unterschwandorf",47.9519,8.9932,663],
+["R","03549","Neureichenau-Duschlberg",48.79,13.7287,880],
+["R","03550","Neureichenau-Klafferstraß",48.7309,13.8065,669],
+["R","03570","Harztor-Ilfeld-Hufhaus",51.5985,10.8504,528],
+["R","03677","Oberammergau",47.603,11.0607,832],
+["R","03689","Untrasried-Maneberg",47.8345,10.3683,820],
+["R","03710","Westendorf, Kreis Ostallgäu",47.9329,10.717,679],
+["R","03711","Oberpframmern",48.0184,11.806,606],
+["R","03713","Oberreichenbach",48.7366,8.6561,646],
+["R","03714","Oberreute",47.5538,9.9406,896],
+["R","03731","Oberstdorf-Birgsau",47.3388,10.266,941],
+["R","03741","Schwarzatal-Oberweißbach",50.5867,11.1558,588],
+["R","03746","Obing-Ilzham",48.0036,12.3772,596],
+["R","03750","Ochsenhausen",48.0579,9.948,621],
+["R","03799","Opfenbach",47.6288,9.8355,598],
+["R","03835","Osterzell",47.8796,10.7445,724],
+["R","03849","Ottobeuren",47.9303,10.31,667],
+["R","03855","Owingen",47.8064,9.1663,528],
+["R","03907","Röhrnbach-Reisersberg",48.7789,13.4946,533],
+["R","03926","Pfronten-Rehbichel",47.6063,10.5593,884],
+["R","03930","Philippsreut",48.8805,13.6631,922],
+["R","03934","Pilsach-Laaber",49.3159,11.5609,517],
+["R","03972","Polsingen-Döckingen",48.9344,10.7585,507],
+["R","03999","Pressath-Mühlberg",49.7844,12.0331,597],
+["R","04000","Presseck",50.2277,11.5486,640],
+["R","04103","Regen",48.9661,13.1427,584],
+["R","04107","Regnitzlosau",50.29,12.027,503],
+["R","04109","Rehau",50.2214,12.0275,586],
+["R","04149","Marienberg-Reitzenhain",50.5477,13.2239,774],
+["R","04159","Tagmersheim-Blossenau",48.8104,10.936,523],
+["R","04165","Rettenberg-Kranzegg",47.5855,10.323,855],
+["R","04219","Rodder",50.3965,6.8568,512],
+["R","04319","Ruhpolding-Seehaus",47.711,12.6212,746],
+["R","04374","Samerberg-Geisenkam",47.7774,12.2102,687],
+["R","04387","Sankt Englmar",49.0029,12.8237,805],
+["R","04392","Sankt Oswald-Riedlhütte",48.8861,13.4261,755],
+["R","04409","Saulgau, Bad-Bolstern",47.9874,9.4583,630],
+["R","04413","Schäftlarn-Kloster Schäftlarn",47.9767,11.4693,555],
+["R","04515","Schöfweg",48.8367,13.2305,754],
+["R","04528","Schönberg/Niederbayern",48.8397,13.34,549],
+["R","04546","Schönsee-Dietersdorf",49.5273,12.5705,684],
+["R","04579","Schwabmünchen",48.2008,10.7293,538],
+["R","04607","Naila-Lippertsgrün",50.308,11.643,637],
+["R","04609","Schwarzenbach-Götzmannsgrün",50.1926,11.8932,522],
+["R","04617","Obere Firstalm/Schlierseer Berge",47.6705,11.8539,1373],
+["R","04657","Görwihl-Burg",47.6587,8.0759,782],
+["R","04675","Neu-Ulm-Hausen",48.3455,10.0624,514],
+["R","04697","Siegsdorf-Maria Eck",47.7932,12.6194,838],
+["R","04710","Simmersfeld",48.6191,8.5247,718],
+["R","04755","Sonnen",48.6819,13.7351,847],
+["R","04757","Sonnenbühl-Genkingen",48.4064,9.1891,782],
+["R","04759","Sontheim",48.0023,10.356,625],
+["R","04818","Stammbach-Querenbach",50.1531,11.7402,597],
+["R","04824","Starnberg",48.0,11.3542,585],
+["R","04827","Grassau",47.7941,12.486,540],
+["R","04850","Steingaden-Lauterbach",47.7112,10.8758,779],
+["R","04854","Neuhaus-Steinheid",50.4714,11.084,792],
+["R","04867","Tanna-Spielmes",50.4638,11.9333,544],
+["R","04875","Stetten-Frohnstetten",48.1417,9.0965,780],
+["R","04881","Stockach",47.8591,9.0152,533],
+["R","04946","Schweitenkirchen-Sünzhausen",48.5151,11.6545,500],
+["R","04982","Tannenberg",50.6074,12.939,528],
+["R","05015","Teunz-Wildstein",49.5238,12.4175,670],
+["R","05034","Thurnau-Tannfeld",49.9842,11.4008,513],
+["R","05054","Tittling",48.7264,13.35,506],
+["R","05059","Todtmoos",47.7279,7.9988,781],
+["R","05065","Töpen",50.3936,11.8735,536],
+["R","05073","Traunreut-Frühling",47.9526,12.6265,588],
+["R","05128","Tuttlingen-Möhringen-Vorstadt",47.9682,8.7899,668],
+["R","05160","Unterföhring",48.1839,11.6574,504],
+["R","05161","Untergriesbach-Glotzing",48.5599,13.7495,573],
+["R","05169","Kraftisried",47.7674,10.4604,831],
+["R","05186","Uttenweiler-Ahlen",48.1249,9.6511,612],
+["R","05216","Viechtach-Bühling",49.1098,12.927,662],
+["R","05227","Vilgertshofen-Pflugdorf",47.9692,10.9151,682],
+["R","05251","Vohenstrauß",49.6323,12.3309,553],
+["R","05285","Waidhaus-Pfrentsch",49.618,12.4895,501],
+["R","05303","Waldershof-Schafbruck",49.936,12.0935,723],
+["R","05318","Waldsee, Bad-Dinnenried",47.881,9.7327,597],
+["R","05336","Pollenfeld-Götzelshard",48.9576,11.2658,521],
+["R","05376","Wattendorf",50.0333,11.1243,522],
+["R","05389","Wegscheid",48.5964,13.7858,669],
+["R","05444","Weißenhorn-Oberreichenbach",48.3091,10.2049,500],
+["R","05475","Werda",50.4478,12.3048,595],
+["R","05496","Wertach-Bichel",47.593,10.4086,974],
+["R","05511","Westerheim",48.5206,9.6187,825],
+["R","05615","Babenhausen",48.1496,10.2559,566],
+["R","05650","Wörishofen, Bad-Kirchdorf",48.0407,10.5706,639],
+["R","05723","Wurzach, Bad-Oberschwarzach",47.9562,9.8802,717],
+["R","05724","Rot an der Rot-Buch",47.9589,10.0139,690],
+["R","05753","Zell/Oberpfalz-Mattenzell",49.1133,12.4338,500],
+["R","05785","Syrgenstein-Altenberg",48.6618,10.3106,549],
+["R","05798","Zwiefalten",48.2198,9.4862,529],
+["R","06190","Berchtesgaden",47.6392,13.0068,599],
+["R","06191","Kirchberg/Niederbayern -Zell",48.9023,13.1442,684],
+["R","06203","Ramsau-Schwarzeck/Schmuck",47.6279,12.9015,1088],
+["R","06214","Ettal-Graswang",47.5728,11.0264,867],
+["R","06215","Lam-Lambach",49.2154,13.0662,689],
+["R","06257","Jachenau-Tannern",47.6278,11.5154,724],
+["R","06279","Aßling",47.9869,11.9942,500],
+["R","06280","Aying (Brauerei)",47.971,11.7747,600],
+["R","06293","Lenggries (Sylvenstein)",47.5899,11.5504,737],
+["R","06294","Weiler-Simmerberg",47.5738,9.9033,600],
+["R","06295","Miesbach (Kläranlage)",47.8023,11.8251,650],
+["R","06298","Plößberg-Liebenstein (Speicher)",49.8128,12.3287,516],
+["R","06299","Ruhpolding (Kläranlage)",47.7733,12.6441,650],
+["R","06303","Willingen/Hochsauerland",51.2915,8.5981,584],
+["R","06338","Steben, Bad",50.3618,11.6223,605],
+["R","07103","Wessobrunn-Puitl",47.8533,11.0084,755],
+["R","07138","Burladingen-Hausen",48.2962,9.0701,686],
+["R","07287","Berchtesgaden/Jenner",47.605,13.0153,980],
+["R","07322","Malsburg-Marzell",47.7667,7.7205,716],
+["R","07333","Marienberg-Rübenau",50.5803,13.2966,727],
+["R","07356","Sehmatal-Neudorf",50.5057,13.0055,714],
+["R","07363","Vöhrenbach-Urach",48.0028,8.2296,936],
+["R","07381","Gammertingen",48.2597,9.2295,753],
+["R","07382","Wangen/Allgäu-Schwaderberg",47.7096,9.866,666],
+["R","13694","Teisendorf-Babing",47.8317,12.8222,590],
+["R","13695","Teisendorf-Neukirchen (Wildberg)",47.8219,12.7715,780],
+["R","13715","Biberach an der Riß-Bergerhausen",48.1003,9.8058,604],
+["R","13781","Gerolstein",50.237,6.6609,530],
+["R","14300","Obersöchering-Reinthal",47.7479,11.2554,672],
+["R","14303","Beuren, Kreis Trier-Saarburg",49.7291,6.9174,505],
+["R","14305","Bruchweiler",49.7995,7.2274,545],
+["R","14313","Kaltenborn-Hochacht",50.3941,6.9918,568],
+["R","14315","Kleinich-Götzeroth",49.8843,7.1725,508],
+["R","14316","Landau/Pfalz-Taubensuhl",49.2844,7.9122,525],
+["R","14351","Geretsried (Feuerwehrschule)",47.8529,11.4999,610],
+["R","15109","Neresheim",48.7595,10.3364,536],
+["R","15180","Waldkirchen-Richardsreut",48.7474,13.6142,503],
+["R","15197","Egling/Paar-Heinrichshofen",48.1988,10.9856,538],
+["R","15232","Schmücke/Thür.",50.6545,10.7696,937],
+["R","15249","Liebenscheid",50.6936,8.0884,560],
+["R","15455","Schleiden-Morsbach",50.5636,6.4483,500],
+["R","15478","Dietenheim",48.2095,10.0654,515],
+["R","15810","Aulendorf-Blönried",47.9261,9.5926,567],
+["R","15918","Neualbenreuth, Bad-Egglasgrün",49.9523,12.3719,596],
+["R","15936","Suhl-Gehlberg",50.6742,10.7907,737],
+["R","15944","Trochtelfingen-Hausen an der Lauchert",48.303,9.1974,704],
+["R","15945","Hindelang, Bad-Gailenberg",47.5121,10.3555,980],
+["R","19039","Trossingen-Schura",48.0559,8.6447,731],
+["R","19041","Zinnwald",50.7313,13.7529,871],
+["R","19128","Traunreut-Stein",47.98,12.5479,506],
+["R","19208","Utzenfeld",47.821,7.8969,670],
+["R","19305","Schönthal-Öd",49.3218,12.5873,562],
+["R","19436","Brambach, Bad-Hohendorf",50.2073,12.3003,631],
+["R","19806","Ormont",50.3289,6.4402,549],
+["R","20003","Beuron-Langenbrunn",48.0764,9.0221,607],
+["R","20189","Reit im Winkl (Kaiserweg)",47.6759,12.47,687],
+["R","20383","Altenau-Schulenberg/Oberharz",51.7966,10.4476,522],
+["R","20389","Steinbach-Hallenberg-Bermbach",50.6754,10.5963,521]
+];
+/* Gemessene Schneehöhen je Höhenstufe eines Berg- oder Skigebiets.
+ * Nur frei nutzbare amtliche bzw. offene Quellen; jede Station behält Ort, Höhe und Messzeit. Fehlend bleibt fehlend.
+ * Bezugszeiten: GeoSphere, SLF-Messfelder und DWD 06 UTC; SLF-IMIS-Tageswert 18 UTC des Vortags (an 30-Minuten-Werten bestimmt). */
+const MOUNTAIN_SNOW_SOURCES={
+ T:{provider:'Land Tirol - data.tirol.gv.at (Lawinenwarndienst des Landes Tirol, Hydrographischer Dienst)',url:'https://www.data.gv.at/katalog/datasets/bb43170b-30fb-48aa-893f-51c60d27056f',license:'CC BY 4.0',kind:'automatic',maxAgeH:6},
+ G:{provider:'GeoSphere Austria',url:'https://data.hub.geosphere.at/dataset/klima-v2-1d',license:'CC BY 4.0',kind:'daily',maxAgeH:36},
+ I:{provider:'WSL-Institut für Schnee- und Lawinenforschung SLF',url:'https://www.slf.ch',license:'CC BY 4.0',kind:'automatic',maxAgeH:36},
+ P:{provider:'WSL-Institut für Schnee- und Lawinenforschung SLF',url:'https://www.slf.ch',license:'CC BY 4.0',kind:'manual',maxAgeH:36},
+ B:{provider:'Wetterdienst der Autonomen Provinz Bozen',url:'https://opendatahub.com',license:'CC0',kind:'automatic',maxAgeH:6},
+ O:{provider:'Skigebietsmeldung (LTS / Open Data Hub Südtirol)',url:'https://opendatahub.com',license:'CC0',kind:'resort',maxAgeH:72},
+ K:{provider:'Deutscher Wetterdienst',url:'https://opendata.dwd.de/climate_environment/CDC/',license:'CC BY 4.0',kind:'daily',maxAgeH:60},
+ R:{provider:'Deutscher Wetterdienst',url:'https://opendata.dwd.de/climate_environment/CDC/',license:'CC BY 4.0',kind:'daily',maxAgeH:60}
+};
+const MOUNTAIN_SNOW_MAX_KM=15,MOUNTAIN_SNOW_NEARBY_KM=20,MOUNTAIN_SNOW_MAX_DH=350,MOUNTAIN_SNOW_H=3600000;
+const mountainSnowValue=value=>{const cm=number(value);return cm!==undefined&&cm>=0&&cm<=1000?Math.round(cm*10)/10:undefined};
+function mountainSnowPoints(raw){
+ const parts=String(raw||'').split(';');if(parts.length<1||parts.length>3)return null;
+ const points=parts.map(part=>{const cells=part.split(',');if(cells.length!==3||cells.some(cell=>!/^-?\d+(\.\d+)?$/.test(cell)))return null;const [lat,lon,elevation]=cells.map(Number);return Math.abs(lat)<=90&&Math.abs(lon)<=180&&elevation>=-100&&elevation<=5000?{lat,lon,elevation}:null});
+ return points.every(Boolean)?points:null;
+}
+function mountainSnowCost(point,row){
+ const km=distance(point.lat,point.lon,row.lat,row.lon)/1000,dh=row.elevation-point.elevation;
+ return km<=MOUNTAIN_SNOW_MAX_KM&&Math.abs(dh)<=MOUNTAIN_SNOW_MAX_DH?km+Math.abs(dh)*.045+(row.source==='O'?8:0):Infinity; // Messung vor Skigebietsmeldung
+}
+function mountainSnowCurrent(row,now){
+ const last=row.series.at(-1);if(!last)return false;
+ const age=now-last[0];return age>=-MOUNTAIN_SNOW_H&&age<=MOUNTAIN_SNOW_SOURCES[row.source].maxAgeH*MOUNTAIN_SNOW_H;
+}
+/** Schneehöhe im Hochgebirge: Eine Messung im selben Skigebiet passt auch bei größerem Höhenabstand besser als eine gleich hohe
+ * jenseits des Tals (Bergstation Schwarze Schneid 3340 m: Rettenbachferner 2970 m statt Daunferner im Stubaital). Nur oberhalb der
+ * Waldgrenze, höchstens 5 km entfernt; Temperatur und Wind behalten die engere Grenze. Der Höhenabstand zählt in den Kosten weiter mit. */
+function mountainSnowDepthCost(point,row){
+ const km=distance(point.lat,point.lon,row.lat,row.lon)/1000,dh=Math.abs(row.elevation-point.elevation);
+ return km<=5&&dh<=600&&Math.min(point.elevation,row.elevation)>=2000?km+dh*.045+(row.source==='O'?8:0):mountainSnowCost(point,row);
+}
+/** Eine Station gilt höchstens für eine Höhenstufe, sonst entstünde aus einer Messung scheinbar ein Höhenprofil. */
+function mountainSnowAssign(points,rows,now){
+ const pairs=points.flatMap((point,level)=>rows.filter(row=>mountainSnowCurrent(row,now)).map(row=>({level,row,cost:mountainSnowDepthCost(point,row)}))).filter(pair=>pair.cost<Infinity).sort((a,b)=>a.cost-b.cost),result=points.map(()=>null),used=new Set();
+ for(const {level,row} of pairs){const key=row.source+row.id;if(result[level]||used.has(key))continue;result[level]=row;used.add(key)}
+ return result;
+}
+/** Aktuelle Stationswerte in °C, % und km/h. Mittel und Maximum exakt 0 bei Frost: sehr wahrscheinlich vereister Sensor, daher unbekannt. */
+function mountainWeatherReading(epoch,temperature,humidity,wind,gust){
+ const within=(value,low,high)=>{const n=number(value);return n!==undefined&&n>=low&&n<=high?n:undefined};
+ const t=within(temperature,-60,45),rh=within(humidity,0,100),iced=number(wind)===0&&number(gust)===0&&t!==undefined&&t<=2,mean=iced?undefined:within(wind,0,300),max=iced?undefined:within(gust,mean??0,400);
+ return Number.isFinite(epoch)&&(t!==undefined||mean!==undefined)?{epoch,temperature:t,humidity:rh,wind:mean,gust:max}:undefined;
+}
+/** Temperatur und Wind kommen je Höhenstufe von der jeweils passendsten Station, höchstens drei Stunden alt. */
+function mountainWeatherAssign(points,rows,now){
+ const pick=key=>{
+  const pairs=points.flatMap((point,level)=>rows.filter(row=>row.weather?.[key]!==undefined&&now-row.weather.epoch<=3*MOUNTAIN_SNOW_H&&now-row.weather.epoch>=-MOUNTAIN_SNOW_H).map(row=>({level,row,cost:mountainSnowCost(point,row)}))).filter(pair=>pair.cost<Infinity).sort((a,b)=>a.cost-b.cost),result=points.map(()=>undefined),used=new Set();
+  for(const {level,row} of pairs){const id=row.source+row.id;if(result[level]||used.has(id))continue;result[level]=row;used.add(id)}
+  return result.map(row=>row&&{name:row.name,elevation:row.elevation,epoch:row.weather.epoch,provider:MOUNTAIN_SNOW_SOURCES[row.source].provider,url:MOUNTAIN_SNOW_SOURCES[row.source].url,license:MOUNTAIN_SNOW_SOURCES[row.source].license,value:row.weather[key],...(key==='wind'?{gust:row.weather.gust}:{humidity:row.weather.humidity})});
+ };
+ const temperature=pick('temperature'),wind=pick('wind');
+ return points.map((_,level)=>({temperature:temperature[level],wind:wind[level]}));
+}
+function mountainSnowGeoSphereSeries(raw){
+ const result=new Map(),times=Array.isArray(raw?.timestamps)?raw.timestamps:[];
+ for(const feature of raw?.features??[]){
+  // Hand- und Pegelmessung stehen oft an verschiedenen Stellen: je Station nur eine Reihe, die mit dem jüngsten Wert.
+  const read=key=>times.flatMap((time,index)=>{const raw=feature?.properties?.parameters?.[key]?.data?.[index],value=raw===-1?0:mountainSnowValue(raw),epoch=Date.parse(String(time).slice(0,10)+'T06:00:00Z');return value===undefined||!Number.isFinite(epoch)?[]:[[epoch,value]]});
+  const manual=read('sh_manu'),automatic=read('sh'),series=(manual.at(-1)?.[0]??-Infinity)>=(automatic.at(-1)?.[0]??-Infinity)?manual:automatic;
+  result.set(String(feature?.properties?.station),series);
+ }
+ return result;
+}
+function mountainSnowImisSeries(daily,live){
+ const result=new Map(),add=(id,epoch,value)=>{const cm=mountainSnowValue(value);if(cm===undefined||!Number.isFinite(epoch))return;result.set(id,[...(result.get(id)??[]),[epoch,cm]])};
+ for(const row of daily??[])add(row.station_code,Date.parse(String(row.measure_date).slice(0,10)+'T00:00:00Z')-6*MOUNTAIN_SNOW_H,row.HS);
+ const latest=new Map();
+ for(const row of live??[]){const epoch=Date.parse(row.measure_date);if(mountainSnowValue(row.HS)!==undefined&&epoch>(latest.get(row.station_code)?.[0]??-Infinity))latest.set(row.station_code,[epoch,row.HS])}
+ for(const [id,[epoch,value]] of latest)add(id,epoch,value);
+ for(const series of result.values())series.sort((a,b)=>a[0]-b[0]);
+ return result;
+}
+function mountainSnowDwdSeries(text,source,now){
+ const lines=String(text||'').trim().split(/\r?\n/),header=lines[0]?.split(';').map(cell=>cell.trim())??[],column=header.indexOf(source==='K'?'SHK_TAG':'SH_TAG'),date=header.indexOf('MESS_DATUM');if(column<0||date<0)return[];
+ return lines.slice(1).slice(-14).flatMap(line=>{const cells=line.split(';'),day=String(cells[date]).trim(),value=mountainSnowValue(cells[column]?.trim()),epoch=Date.parse(`${day.slice(0,4)}-${day.slice(4,6)}-${day.slice(6,8)}T06:00:00Z`);return value===undefined||!Number.isFinite(epoch)||now-epoch>8.5*24*MOUNTAIN_SNOW_H?[]:[[epoch,value]]});
+}
+function mountainSnowRomeEpoch(value){
+ const text=String(value||'');if(!/^20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}/.test(text))return undefined;
+ const utc=Date.parse(text.slice(0,16)+':00Z');if(!Number.isFinite(utc))return undefined;
+ for(const offset of [1,2]){const epoch=utc-offset*MOUNTAIN_SNOW_H,local=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome',dateStyle:'short',timeStyle:'short'}).format(epoch);if(local.replace(' ','T')===text.slice(0,16))return epoch}
+ return undefined;
+}
+function mountainSnowBolzanoRows(realtime,points){
+ const rows=[],add=(source,id,name,lat,lon,elevation,value,epoch,weather)=>{const cm=value===null||value===''||value==='--'?undefined:mountainSnowValue(value),geo=[lat,lon,elevation].map(number);if(cm===undefined&&!weather||epoch===undefined||geo.some(v=>v===undefined))return;rows.push({source,id:String(id),name:String(name||'Messpunkt').slice(0,80),lat:geo[0],lon:geo[1],elevation:Math.round(geo[2]),series:cm===undefined?[]:[[epoch,cm]],...(weather?{weather}:{})})};
+ for(const row of Array.isArray(realtime)?realtime:[]){const epoch=mountainSnowRomeEpoch(row.lastUpdated);add('B',row.id,row.name,row.latitude,row.longitude,row.altitude,row.hs,epoch,mountainWeatherReading(epoch,row.t,row.rh,row.ff,row.wMax))}
+ for(const item of points?.Items??[]){const gps=item?.GpsInfo?.[0];if(item?.Active!==false)add('O',item.Id,item.Shortname,gps?.Latitude,gps?.Longitude,gps?.Altitude,item.SnowHeight,mountainSnowRomeEpoch(String(item.LastSnowDate||'').slice(0,10)+'T08:00:00'))}
+ return rows;
+}
+const mountainSnowMemo=new Map();
+/** Kleine, auf das Nötige verdichtete Zwischenspeicher je Quelle. Fehler werden nicht gespeichert. */
+async function mountainSnowCached(origin,name,ttlSeconds,load){
+ const now=Date.now(),memo=mountainSnowMemo.get(name);if(memo&&memo.until>now)return memo.value;
+ const cache=globalThis.caches?.default,key=new Request(new URL('/__mid-cache/mountain-snow-v1/'+encodeURIComponent(name),origin));
+ try{const hit=await cache?.match(key);if(hit){const value=await hit.json();mountainSnowMemo.set(name,{until:now+60000,value});return value}}catch{}
+ const value=await load();if(mountainSnowMemo.size>60)mountainSnowMemo.clear();mountainSnowMemo.set(name,{until:now+Math.min(ttlSeconds,600)*1000,value});
+ try{await cache?.put(key,new Response(JSON.stringify(value),{headers:{'content-type':'application/json','cache-control':`public, max-age=${ttlSeconds}`}}))}catch{}
+ return value;
+}
+const mountainSnowJson=url=>fetchJson(url,{},AbortSignal.timeout(9000));
+async function mountainSnowTirol(origin,now){
+ const rows=await alpineObservationFeed(origin),series=new Map(rows.map(row=>[row.stationId,[]]));
+ await Promise.all([7,3,1].map(async days=>{
+  const day=new Date(now-days*24*MOUNTAIN_SNOW_H).toISOString().slice(0,10);
+  try{
+   const past=await mountainSnowCached(origin,'tirol-'+day,8*86400,async()=>{const raw=await mountainSnowJson(`https://static.avalanche.report/weather_stations/${day}_06-00_linea.geojson`);return alpineObservationRows(raw).filter(row=>row.valueCm!==undefined).map(row=>[row.stationId,Date.parse(row.observedAt),row.valueCm])});
+   for(const [id,epoch,value] of past){const cm=mountainSnowValue(value);if(cm!==undefined)series.get(id)?.push([epoch,cm])}
+  }catch{}
+ }));
+ return rows.map(row=>{const cm=mountainSnowValue(row.valueCm),epoch=Date.parse(row.observedAt);return{source:'T',id:row.stationId,name:row.stationName,lat:row.lat,lon:row.lon,elevation:Math.round(row.stationElevation),weather:mountainWeatherReading(epoch,row.temperatureC,row.humidityPercent,row.windKmh,row.windMaxKmh??(row.windKmh===0?0:undefined)),series:cm===undefined?[]:[...series.get(row.stationId).sort((a,b)=>a[0]-b[0]),[epoch,cm]]}});
+}
+async function mountainSnowReport(origin,points){
+ const now=Date.now(),inBox=(south,north,west,east)=>points.some(p=>p.lat>=south&&p.lat<=north&&p.lon>=west&&p.lon<=east),near=row=>Math.min(...points.map(p=>distance(p.lat,p.lon,row.lat,row.lon)/1000));
+ // Je Höhenstufe die vier passendsten, dazu die nächsten Stationen für die Übersicht.
+ const catalog=MOUNTAIN_SNOW_STATIONS.map(([source,id,name,lat,lon,elevation])=>({source,id,name,lat,lon,elevation,series:[]})).filter(row=>near(row)<=MOUNTAIN_SNOW_NEARBY_KM),picked=new Map();
+ for(const point of points)for(const row of catalog.filter(row=>mountainSnowDepthCost(point,row)<Infinity).sort((a,b)=>mountainSnowDepthCost(point,a)-mountainSnowDepthCost(point,b)).slice(0,4))picked.set(row.source+row.id,row);
+ for(const row of [...catalog].sort((a,b)=>near(a)-near(b))){if(picked.size>=14)break;picked.set(row.source+row.id,row)}
+ const selected=[...picked.values()],ids=source=>selected.filter(row=>row.source===source),failed=[],rows=[];
+ const task=async(source,run)=>{try{rows.push(...await run())}catch{failed.push(MOUNTAIN_SNOW_SOURCES[source].provider)}};
+ const withSeries=(list,series)=>list.map(row=>({...row,series:series.get(row.id)??[]}));
+ await Promise.all([
+  inBox(46.3,48.2,9.4,13.5)&&task('T',()=>mountainSnowTirol(origin,now)),
+  ids('G').length&&task('G',async()=>{const start=new Date(now-8*24*MOUNTAIN_SNOW_H).toISOString().slice(0,10),end=new Date(now).toISOString().slice(0,10),list=ids('G');return withSeries(list,mountainSnowGeoSphereSeries(await mountainSnowJson(`https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1d?parameters=sh,sh_manu&station_ids=${list.map(row=>row.id).join(',')}&start=${start}&end=${end}`)))}),
+  ids('I').length&&task('I',async()=>{const list=ids('I'),daily=await mountainSnowCached(origin,'slf-daily',1800,async()=>(await mountainSnowJson('https://measurement-api.slf.ch/public/api/imis/daily-snow?period_in_days=7')).map(({station_code,measure_date,HS})=>({station_code,measure_date,HS}))),live=await Promise.all(list.map(row=>mountainSnowCached(origin,'slf-live-v2-'+row.id,900,async()=>{const items=await mountainSnowJson(`https://measurement-api.slf.ch/public/api/imis/station/${row.id}/measurements?period_in_days=1`),latest=items.reduce((found,item)=>!found||item.measure_date>found.measure_date?item:found,undefined),kmh=value=>number(value)===undefined?undefined:Math.round(value*36)/10;return{snow:items.filter(item=>item.HS!==null).slice(0,60).map(({station_code,measure_date,HS})=>({station_code,measure_date,HS})),weather:latest&&mountainWeatherReading(Date.parse(latest.measure_date),latest.TA_30MIN_MEAN,latest.RH_30MIN_MEAN,kmh(latest.VW_30MIN_MEAN),kmh(latest.VW_30MIN_MAX))}}).catch(()=>({snow:[]}))));return withSeries(list,mountainSnowImisSeries(daily,live.flatMap(item=>item.snow))).map((row,index)=>({...row,weather:live[index].weather}))}),
+  ids('P').length&&task('P',async()=>{const list=ids('P'),result=await Promise.all(list.map(row=>mountainSnowCached(origin,'slf-plot-'+row.id,1800,async()=>(await mountainSnowJson(`https://measurement-api.slf.ch/public/api/study-plot/station/${row.id}/measurements?period_in_days=7`)).map(item=>[Date.parse(item.measure_date),item.HS])).catch(()=>[])));return list.map((row,index)=>({...row,series:result[index].flatMap(([epoch,value])=>{const cm=value===null?undefined:mountainSnowValue(value);return cm===undefined||!Number.isFinite(epoch)?[]:[[epoch,cm]]}).sort((a,b)=>a[0]-b[0])}))}),
+  inBox(46.1,47.2,10.2,12.6)&&task('O',()=>mountainSnowCached(origin,'bolzano-v2',900,async()=>{const [realtime,resort]=await Promise.all([mountainSnowJson('https://tourism.api.opendatahub.com/v1/Weather/Realtime').catch(()=>[]),mountainSnowJson('https://tourism.api.opendatahub.com/v1/Weather/Measuringpoint?pagesize=200&fields=Id,Shortname,SnowHeight,LastSnowDate,GpsInfo,Active').catch(()=>({}))]),result=mountainSnowBolzanoRows(realtime,resort);if(!result.length)throw new Error('Südtirol: keine Schneewerte');return result})),
+  ...[...ids('K'),...ids('R')].map(row=>task(row.source,async()=>[{...row,series:await mountainSnowCached(origin,`dwd-${row.source}${row.id}`,10800,async()=>{const url=row.source==='K'?`kl/recent/tageswerte_KL_${row.id}_akt.zip`:`more_precip/recent/tageswerte_RR_${row.id}_akt.zip`,response=await fetch('https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/daily/'+url,{signal:AbortSignal.timeout(9000)});if(!response.ok)throw new Error('DWD CDC HTTP '+response.status);return mountainSnowDwdSeries(await unzipFirstText(await response.arrayBuffer(),name=>/^produkt/i.test(name)),row.source,now)})}]))
+ ].filter(Boolean));
+ const available=rows.filter(row=>mountainSnowCurrent(row,now)&&near(row)<=MOUNTAIN_SNOW_NEARBY_KM),assigned=mountainSnowAssign(points,available,now);
+ const present=(row,point)=>{const {provider,url,license,kind}=MOUNTAIN_SNOW_SOURCES[row.source];return{id:row.source+row.id,name:row.name,provider,url,license,kind,lat:row.lat,lon:row.lon,elevation:row.elevation,distanceKm:Math.round((point?distance(point.lat,point.lon,row.lat,row.lon)/1000:near(row))*10)/10,series:row.series}};
+ // Dieselbe Messstelle erscheint bei mehreren Betreibern; für die Übersicht zählt der jüngste Wert.
+ const shown=assigned.filter(Boolean),others=[];
+ for(const row of available.filter(row=>!shown.includes(row)).sort((a,b)=>near(a)-near(b)||b.series.at(-1)[0]-a.series.at(-1)[0])){
+  if(others.length>=10)break;
+  if(![...shown,...others].some(other=>Math.abs(other.elevation-row.elevation)<=15&&distance(other.lat,other.lon,row.lat,row.lon)<=600))others.push(row);
+ }
+ return{schema:'mid-mountain-snow-v1',conditions:mountainWeatherAssign(points,rows,now),levels:points.map((point,index)=>assigned[index]?present(assigned[index],point):null),nearby:others.map(row=>present(row)).sort((a,b)=>b.elevation-a.elevation),unavailable:[...new Set(failed)]};
 }
 function pushConfigured(env){return Boolean(env?.MID_PUSH_SUBSCRIPTIONS&&env?.VAPID_PUBLIC_KEY&&env?.VAPID_PRIVATE_KEY&&env?.VAPID_SUBJECT)}
 function pushNormaliseOrigin(value){try{const raw=String(value||'').trim();return raw?new URL(raw).origin.toLowerCase():''}catch{return''}}
@@ -4245,7 +5414,7 @@ function pushPrecipitationAmount(signal){return Math.max(0,number(signal?.precip
 function pushRadarFrameAmount(frame){const direct=number(frame?.amountMm);if(Number.isFinite(direct))return Math.max(0,direct);const rate=Math.max(0,number(frame?.rate)||0);return rate*5/60}
 function pushPrecipitationDurationMinutes(group,stepMinutes=15){if(!group?.length)return 0;const first=Number(group[0].time),last=Number(group.at(-1).time),span=Number.isFinite(first)&&Number.isFinite(last)?Math.round((last-first)/60000):0;return Math.max(stepMinutes,span+stepMinutes)}
 function pushPrecipitationEvent(group,alert,stepMinutes){if(!group?.length)return null;const expectedAmountMm=group.reduce((sum,row)=>sum+row.amount,0),durationMinutes=pushPrecipitationDurationMinutes(group,stepMinutes);if(expectedAmountMm<alert.minimumAmountMm||durationMinutes<alert.minimumDurationMinutes)return null;return{upcomingMinutes:Math.max(0,group[0].minutes),upcomingKey:group[0].key,upcomingAt:new Date(group[0].time).toISOString(),expectedAmountMm,durationMinutes,kind:pushPrecipitationKind(group[0].signal)}}
-async function pushRadarPrecipitationState(favorite,alert){const radar=await dwdRadarNowcast(favorite.latitude,favorite.longitude,favorite.country,'all',true).catch(()=>null);if(!radar||radar.source==='model'||radar.coverage===false||radar.temporaryUnavailable)return null;const threshold=Math.max(.05,number(radar.siteEchoThreshold)||.05),now=Date.now(),active=Math.max(0,number(radar.currentRate)||0)>=threshold,series=Array.isArray(radar.nowcastSeries)?radar.nowcastSeries:[],rows=[];for(const frame of series){const time=Date.parse(String(frame?.time||'')),minutes=Math.round((time-now)/60000),rate=Math.max(0,number(frame?.rate)||0),amount=pushRadarFrameAmount(frame),meaningful=rate>=threshold||amount>=.01;if(!Number.isFinite(time)||minutes<0||minutes>Math.max(180,alert.leadMinutes+90)||!meaningful)continue;rows.push({time,minutes,key:String(frame.time||time),amount,rate,signal:{precipitation:amount,rain:amount,showers:0,snowfall:0,code:61}})}let event;if(!active&&rows.length){const groups=[];for(const row of rows){const last=groups.at(-1),previous=last?.at(-1);if(last&&previous&&row.time-previous.time<=10*60000)last.push(row);else groups.push([row])}event=groups.map(group=>pushPrecipitationEvent(group,alert,5)).find(item=>item&&item.upcomingMinutes<=alert.leadMinutes)}return{active,upcomingMinutes:event?.upcomingMinutes,upcomingKey:event?.upcomingKey||'',upcomingAt:event?.upcomingAt||'',kind:event?.kind||'Niederschlag',expectedAmountMm:event?.expectedAmountMm||0,durationMinutes:event?.durationMinutes||0,leadMinutes:alert.leadMinutes,minimumAmountMm:alert.minimumAmountMm,minimumDurationMinutes:alert.minimumDurationMinutes,source:'radar'}}
+async function pushRadarPrecipitationState(favorite,alert){const radar=await radarNowcastForPoint(favorite.latitude,favorite.longitude,favorite.country,'dwd',true).catch(()=>null);if(!radar||radar.source==='model'||radar.coverage===false||radar.temporaryUnavailable)return null;const threshold=Math.max(.05,number(radar.siteEchoThreshold)||.05),now=Date.now(),active=Math.max(0,number(radar.currentRate)||0)>=threshold,series=Array.isArray(radar.nowcastSeries)?radar.nowcastSeries:[],rows=[];for(const frame of series){const time=Date.parse(String(frame?.time||'')),minutes=Math.round((time-now)/60000),rate=Math.max(0,number(frame?.rate)||0),amount=pushRadarFrameAmount(frame),meaningful=rate>=threshold||amount>=.01;if(!Number.isFinite(time)||minutes<0||minutes>Math.max(180,alert.leadMinutes+90)||!meaningful)continue;rows.push({time,minutes,key:String(frame.time||time),amount,rate,signal:{precipitation:amount,rain:amount,showers:0,snowfall:0,code:61}})}let event;if(!active&&rows.length){const groups=[];for(const row of rows){const last=groups.at(-1),previous=last?.at(-1);if(last&&previous&&row.time-previous.time<=10*60000)last.push(row);else groups.push([row])}event=groups.map(group=>pushPrecipitationEvent(group,alert,5)).find(item=>item&&item.upcomingMinutes<=alert.leadMinutes)}return{active,upcomingMinutes:event?.upcomingMinutes,upcomingKey:event?.upcomingKey||'',upcomingAt:event?.upcomingAt||'',kind:event?.kind||'Niederschlag',expectedAmountMm:event?.expectedAmountMm||0,durationMinutes:event?.durationMinutes||0,leadMinutes:alert.leadMinutes,minimumAmountMm:alert.minimumAmountMm,minimumDurationMinutes:alert.minimumDurationMinutes,source:'radar'}}
 async function pushWeatherState(favorite,alertSettings){const alert=validPushPrecipitationAlert(alertSettings),url=new URL('https://api.open-meteo.com/v1/forecast');url.searchParams.set('latitude',String(favorite.latitude));url.searchParams.set('longitude',String(favorite.longitude));url.searchParams.set('timezone','GMT');url.searchParams.set('forecast_minutely_15','24');url.searchParams.set('past_minutely_15','1');url.searchParams.set('current','precipitation,rain,showers,snowfall,weather_code,cloud_cover');url.searchParams.set('minutely_15',CORE_FORECAST_MINUTELY);const[data,radar]=await Promise.all([fetchJson(url.toString()),pushRadarPrecipitationState(favorite,alert)]),current=data?.current??{},currentSignal=reconcileForecastPrecipitation(current.precipitation,100,current.weather_code,current.cloud_cover,{rain:current.rain,showers:current.showers,snowfall:current.snowfall,observed:true}),modelActive=pushPrecipitationAmount(currentSignal)>=.03,times=data?.minutely_15?.time??[],m=data?.minutely_15??{},now=Date.now(),rows=[];for(let i=0;i<times.length;i++){const time=Date.parse(`${times[i]}Z`),minutes=Math.round((time-now)/60000);if(!Number.isFinite(time)||minutes<0||minutes>360)continue;const signal=reconcileForecastPrecipitation(m.precipitation?.[i],m.precipitation_probability?.[i],m.weather_code?.[i],undefined,{rain:m.rain?.[i],showers:m.showers?.[i],snowfall:m.snowfall?.[i],sunshineDuration:m.sunshine_duration?.[i],leadHours:Math.max(0,minutes/60)}),amount=pushPrecipitationAmount(signal),meaningful=amount>=.01||signal.probability>=55&&FORECAST_PRECIPITATION_CODES.has(signal.code);rows.push({time,minutes,key:String(times[i]),signal,amount,meaningful})}let upcomingMinutes,upcomingKey='',upcomingAt='',kind=pushPrecipitationKind(currentSignal),expectedAmountMm=0,durationMinutes=0,source='model';if(!modelActive){const groups=[];for(const row of rows){if(!row.meaningful)continue;const last=groups.at(-1),previous=last?.at(-1);if(last&&previous&&row.time-previous.time<=20*60000)last.push(row);else groups.push([row])}const event=groups.map(group=>pushPrecipitationEvent(group,alert,15)).find(item=>item&&item.upcomingMinutes<=alert.leadMinutes);if(event){upcomingMinutes=event.upcomingMinutes;upcomingKey=event.upcomingKey;upcomingAt=event.upcomingAt;expectedAmountMm=event.expectedAmountMm;durationMinutes=event.durationMinutes;kind=event.kind}}const active=Boolean(radar?.active)||modelActive,radarBetter=radar&&!radar.active&&radar.upcomingMinutes!==undefined&&(upcomingMinutes===undefined||radar.upcomingMinutes<=upcomingMinutes+10||radar.expectedAmountMm>=Math.max(alert.minimumAmountMm,expectedAmountMm));if(radarBetter){upcomingMinutes=radar.upcomingMinutes;upcomingKey=`radar:${radar.upcomingKey}`;upcomingAt=radar.upcomingAt||'';expectedAmountMm=Math.max(expectedAmountMm,radar.expectedAmountMm);durationMinutes=radar.durationMinutes;kind=radar.kind;source='radar'}return{active,upcomingMinutes,upcomingKey,upcomingAt,kind,expectedAmountMm,durationMinutes,leadMinutes:alert.leadMinutes,minimumAmountMm:alert.minimumAmountMm,minimumDurationMinutes:alert.minimumDurationMinutes,source}}
 function pushThunderState(result){const candidates=Array.isArray(result?.nearbyCells)?result.nearbyCells:[],eligible=candidates.map(cell=>{const currentDistanceKm=number(cell?.currentDistanceKm),forecastDistanceKm=number(cell?.forecastDistanceKm),effectiveDistanceKm=number(cell?.forecastEffectiveDistanceKm??cell?.relevanceDistanceKm),arrivalMinutes=number(cell?.arrivalMinutes),near=Number.isFinite(currentDistanceKm)&&currentDistanceKm<=20,approaching=Boolean(!near&&cell?.isApproaching&&Number.isFinite(effectiveDistanceKm)&&effectiveDistanceKm<=35&&(!Number.isFinite(arrivalMinutes)||arrivalMinutes<=60));return{cell,currentDistanceKm,forecastDistanceKm,effectiveDistanceKm,arrivalMinutes,near,approaching,rank:near?currentDistanceKm:(effectiveDistanceKm??999)}}).filter(row=>row.near||row.approaching).sort((a,b)=>Number(a.rank)-Number(b.rank)),selected=eligible[0];if(!selected)return{active:false};const{cell,currentDistanceKm,forecastDistanceKm,effectiveDistanceKm,arrivalMinutes,near,approaching}=selected,status=near?(currentDistanceKm<1?'at-site':'near'):'approaching';return{active:true,key:String(cell.id||`${Math.round(Number(cell.latitude)||0)}:${Math.round(Number(cell.longitude)||0)}`),status,currentDistanceKm,forecastDistanceKm,effectiveDistanceKm,arrivalMinutes:approaching&&Number.isFinite(arrivalMinutes)&&arrivalMinutes>0?arrivalMinutes:undefined}}
 function pushVisibleLocationName(favorite){return String(favorite?.name||'Ort').replace(/^Modelllaufänderung\s*·\s*/i,'').replace(/^Aktueller Standort\s*·\s*/i,'').trim()||'Ort'}
@@ -4761,7 +5930,7 @@ async function oisstSubset(timeRange,latStart,latEnd,lonRange){const expression=
 async function travelWaterClimate(url){const lat=Number(url.searchParams.get('lat')),lon=Number(url.searchParams.get('lon')),start=String(url.searchParams.get('start')||''),end=String(url.searchParams.get('end')||'');if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw travelWaterError('Gültige lat/lon erforderlich.');const days=travelWaterPeriodDays(start,end),timeRanges=contiguousIndexRanges(days.flat()),spatial=oisstSpatialWindow(lat,lon),subsets=await Promise.all(timeRanges.flatMap(timeRange=>spatial.lonRanges.map(lonRange=>oisstSubset(timeRange,spatial.latStart,spatial.latEnd,lonRange)))),cells=new Map();for(const rows of subsets)for(const row of rows){const key=`${row.latIndex}:${row.lonIndex}`,cell=cells.get(key)??{latIndex:row.latIndex,lonIndex:row.lonIndex,values:new Map()};cell.values.set(row.timeIndex,row.value);cells.set(key,cell)}let nearest=null;for(const cell of cells.values()){const daily=days.map(indices=>{const values=indices.map(index=>cell.values.get(index)).filter(Number.isFinite);return values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null});if(daily.some(value=>!Number.isFinite(value)))continue;const gridLatitude=oisstGridLatitude(cell.latIndex),gridLongitude=oisstGridLongitude(cell.lonIndex),gridDistanceKm=distance(lat,lon,gridLatitude,gridLongitude)/1000;if(gridDistanceKm>NOAA_OISST_MAX_DISTANCE_KM)continue;const temperature=daily.reduce((sum,value)=>sum+value,0)/daily.length;if(!nearest||gridDistanceKm<nearest.gridDistanceKm)nearest={temperature,gridDistanceKm,latitude:gridLatitude,longitude:gridLongitude}}const common={schema:NOAA_OISST_SCHEMA,referencePeriod:'1991–2020',source:'NOAA OISST v2.1 · tägliches Langzeitmittel',days:days.length,units:{temperature:'°C'},checkedAt:new Date().toISOString()};if(!nearest)return{...common,available:false,temperature:null,gridDistanceKm:null,grid:null,reason:'Kein vollständiges NOAA-Meeresgitter innerhalb von 80 km.'};return{...common,available:true,temperature:Number(nearest.temperature.toFixed(2)),gridDistanceKm:Number(nearest.gridDistanceKm.toFixed(1)),grid:{latitude:Number(nearest.latitude.toFixed(3)),longitude:Number(nearest.longitude.toFixed(3))}}
 }
 
-export default{async fetch(request,env){
+export default{async fetch(request,env,ctx){
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:CORS});
  const u=new URL(request.url),mode=u.searchParams.get('mode')||'',lat=Number(u.searchParams.get('lat')),lon=Number(u.searchParams.get('lon'));
  if(u.pathname.startsWith('/ruc/'))return midRucDataProxy(request,env);
@@ -4772,6 +5941,11 @@ export default{async fetch(request,env){
  if(mode==='dwd-hymecng-meta'){try{return json({...await dwdHymecNgMetadata(request),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=120, stale-while-revalidate=120'})}catch(error){return json({available:false,error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
  if(mode==='dwd-precipitation-type-meta'){try{return json({...await dwdPrecipitationTypeMeta(),version:WORKER_VERSION},200,{'cache-control':'public, max-age=240, stale-while-revalidate=180'})}catch(error){return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION},502,{'cache-control':'no-store'})}}
  if(mode==='dwd-precipitation-type-info'){try{return json({...await dwdPrecipitationTypeInfo(request),version:WORKER_VERSION},200,{'cache-control':'public, max-age=120'})}catch(error){return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION},502,{'cache-control':'no-store'})}}
+ if(mode==='mountain-snow'){
+  const points=mountainSnowPoints(u.searchParams.get('points'));if(!points)return json({error:'Ungültige Höhenpunkte',version:WORKER_VERSION},400,{'cache-control':'no-store'});
+  try{return json({...await mountainSnowReport(u.origin,points),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=600'})}
+  catch{return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}
+ }
  if(mode==='dwd-pollen'){try{return json({...await dwdPollenForecast(),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'public, max-age=3600, stale-while-revalidate=3600'})}catch(error){return json({regions:[],pollenTypes:[],forecasts:[],error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
  if(mode==='opera-raster-file')return operaRasterFileResponse(request);
  if(mode==='radolan-yw-file')return radolanYwFileResponse(request);
@@ -4783,7 +5957,7 @@ export default{async fetch(request,env){
  if(mode==='c3s-seasonal-point')return c3sSeasonalPoint(request,env);
  if(mode==='dwd-gcfs-episodes-point')return dwdGcfsEpisodesPoint(request,env);
  if(mode==='travel-water-climate'){try{return json({...await travelWaterClimate(u),version:WORKER_VERSION},200,{'cache-control':'public, max-age=2592000, stale-while-revalidate=2592000'})}catch(error){return json({schema:NOAA_OISST_SCHEMA,available:false,error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},Number(error?.midStatus)||502,{'cache-control':'no-store'})}}
- if(mode==='dach-extreme-outlook'){try{return json({...await (u.searchParams.get('range')==='extended'?dachExtendedCachedOutlook(request):dachExtremeOutlookData('full',env)),delivery:'worker',version:WORKER_VERSION},200,{'cache-control':'public, max-age=1800, stale-while-revalidate=21600'})}catch(error){return json({scope:'Mitteleuropa',periods:[],cells:[],error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
+ if(mode==='dach-extreme-outlook'){try{return json({...await (u.searchParams.get('range')==='extended'?dachExtendedCachedOutlook(request):dachShortCachedOutlook(request,env,ctx)),delivery:'worker',version:WORKER_VERSION},200,{'cache-control':'public, max-age=300, stale-while-revalidate=600'})}catch(error){return json({scope:'Mitteleuropa',periods:[],cells:[],error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
  if(mode==='precipitation-phase-grid'){try{const u=new URL(request.url),lat=Number(u.searchParams.get('lat')),lon=Number(u.searchParams.get('lon')),target=String(u.searchParams.get('target')||'');if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error('Ungültiger Standort für die Niederschlagsart.');return json({...await precipitationPhaseGridData(lat,lon,target,env),version:WORKER_VERSION},200,{'cache-control':'public, max-age=600, stale-while-revalidate=1800'})}catch(error){return json({error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
  if(mode==='weather-map-grid'){try{const u=new URL(request.url),lat=Number(u.searchParams.get('lat')),lon=Number(u.searchParams.get('lon')),model=String(u.searchParams.get('model')||'');if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error('Ungültiger Rasterkarten-Standort.');return json({...await weatherMapGridData(lat,lon,model),version:WORKER_VERSION},200,{'cache-control':'public, max-age=600, stale-while-revalidate=900'})}catch(error){return json({frames:[],times:[],error:'Wetterquelle vorübergehend nicht verfügbar.',version:WORKER_VERSION,checkedAt:new Date().toISOString()},502,{'cache-control':'no-store'})}}
  if(mode==='weather-map-catalog'){try{return json({...await weatherMapCatalogAvailability(),version:WORKER_VERSION},200,{'cache-control':'public, max-age=300, stale-while-revalidate=300'})}catch{return json({schema:'mid.weather-map-catalog.v1',layers:{},providers:{dwd:'unchecked',geomet:'unchecked'},version:WORKER_VERSION},503,{'cache-control':'no-store'})}}
@@ -4799,7 +5973,7 @@ export default{async fetch(request,env){
   return json({...health,fast,version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'no-store'});
  }
  if(mode==='ruc-health')return json({...await dwdRucStorageHealth(env),version:WORKER_VERSION,checkedAt:new Date().toISOString()},200,{'cache-control':'no-store'});
- if(mode==='health')return json({ok:true,version:WORKER_VERSION,services:['stations','country-aware-official-observations','dwd-cdc-10min','dwd-synop-poi','road-weather-adapter','regional-ensemble-adapters','knmi-harmonie-eps-productive-cache','ruc-storage-health','alerts','hyperlocal-networks','model-assisted-local-analysis','terrain-surface-context','copernicus-clms-lcm10','radar-nowcast','px250-proxy','opera-cirrus-raster','dwd-konrad3d-nowcast','radolan-yw-accumulations','dwd-rs-nowcast-anchors','radolan-rw-sf-history','dwd-rv-accumulations','kostra-dwd-2020','dwd-rain-station',...(rainViewerUseApproved(env)?['rainviewer-metadata','rainviewer-tile-proxy']:[]),'openfreemap-basemap-proxy','best-location-lightning','dwd-nowcastmix-lightning','composite-product-times','model-contours','official-dwd-surface-analysis','dwd-precipitation-type-image','dwd-precipitation-type-meta','dwd-precipitation-type-info','dwd-pollen','objective-front-candidates','upstream-observation-corridor','front-timing-assimilation','pressure-level-meteogram','flight-route-hazard-briefing','official-aviation-hazards','wafs-sigwx','icao-location','geosphere-snow-depth','uba-air-quality-v4-adapter','eea-air-quality-stations','pegelonline-rest-v2','bafu-hydrology-graphql','meteoalarm-ogc-edr-cap-adapter','noaa-mrms-regional-adapter','wis2-normalized-observation-ingest','copernicus-marine-subset-adapter','glofas-discharge-outlook','open-meteo-core-forecast-proxy','met-norway-locationforecast-adapter','open-meteo-ensemble-proxy','open-meteo-model-meta','dwd-rapid-model-meta','adaptive-priority-forecast-fusion','dwd-mosmix-postprocessing','web-push-rules','push-kv-operations-audit','device-sync','device-sync-archive','connected-weather-stations','netatmo-oauth','ventilation-assistant','native-widget-feed','model-run-change-alerts','cors-safe-composite-wms','dwd-weather-map-wms','dwd-weather-map-point','dach-extreme-outlook','travel-water-climate','weather-map-grid','precipitation-phase-grid','weather-map-metadata','composite-diagnostics','noaa-cfsv2-seasonal-point','c3s-cds-seasonal-point','dwd-gcfs2.2-episodes-point'],providers:{'C3S CDS seasonal adapter':seasonalAdapterConfigured(env,'MID_C3S_SEASONAL_POINT_ENDPOINT'),'DWD GCFS2.2 / EPISODES adapter':seasonalAdapterConfigured(env,'MID_DWD_GCFS_EPISODES_POINT_ENDPOINT'),'NOAA AviationWeather':true,'WAFS SIGWX / WIFS':Boolean(wifsKey(env)),'KNMI Aviation Open Data':Boolean(knmiAviationKey(env)),'DWD CDC 10-Minuten':true,'GIS surface-context adapter':Boolean(adapterEndpoint(env,'MID_SURFACE_CONTEXT_POINT_ENDPOINT')),'Copernicus CLMS / CDSE':clmsConfigured(env),'DWD ICON-D2-RUC point adapter':dwdRucStorageConfigured(env)||Boolean(adapterEndpoint(env,'MID_DWD_RUC_POINT_ENDPOINT')),'DWD ICON-D2-RUC-EPS point adapter':dwdRucStorageConfigured(env)||Boolean(adapterEndpoint(env,'MID_DWD_RUC_EPS_POINT_ENDPOINT')),'DWD SYNOP / OpenData POI':true,'DWD Open Data / Bright Sky fallback':true,'DWD Straßenwetter / GMA adapter':Boolean(adapterEndpoint(env,'MID_DWD_ROAD_WEATHER_POINT_ENDPOINT')),'GeoSphere Austria':true,'MeteoSwiss SwissMetNet STAC adapter':Boolean(adapterEndpoint(env,'MID_METEOSWISS_OBSERVATION_POINT_ENDPOINT')),'KNMI current 10-min EDR adapter':Boolean(adapterEndpoint(env,'MID_KNMI_OBSERVATION_POINT_ENDPOINT')),'UBA Luftdaten API v4 adapter':Boolean(adapterEndpoint(env,'MID_UBA_AIR_QUALITY_POINT_ENDPOINT')),'MeteoAlarm OGC EDR adapter':Boolean(adapterEndpoint(env,'MID_METEOALARM_EDR_POINT_ENDPOINT')),'NOAA MRMS adapter':Boolean(adapterEndpoint(env,'MID_NOAA_MRMS_POINT_ENDPOINT')),'WMO WIS2 normalizer':Boolean(adapterEndpoint(env,'MID_WIS2_OBSERVATION_POINT_ENDPOINT')),'Copernicus Marine subset adapter':Boolean(adapterEndpoint(env,'MID_COPERNICUS_MARINE_POINT_ENDPOINT')),'GloFAS discharge adapter':Boolean(adapterEndpoint(env,'MID_GLOFAS_POINT_ENDPOINT')),'BAFU Hydrologische Beobachtungen':true,'SMHI MetObs':true,'FMI Open Data':true,'US NWS / MADIS':true,'ECCC SWOB / GeoMet':true,'DWD Pollenflug':true,'AEMET OpenData':Boolean(env?.MID_AEMET_API_KEY||env?.AEMET_API_KEY),'Météo-France observation adapter':Boolean(adapterEndpoint(env,'MID_METEOFRANCE_OBSERVATION_POINT_ENDPOINT')),'KNMI HARMONIE EPS point adapter':Boolean(adapterEndpoint(env,'MID_KNMI_HARMONIE_EPS_POINT_ENDPOINT')),'KNMI HARMONIE EPS productive cache':Boolean(knmiEpsCacheBinding(env)),'ECCC REPS point adapter':Boolean(adapterEndpoint(env,'MID_ECCC_REPS_POINT_ENDPOINT')),'MET Norway Locationforecast':true,'openSenseMap / senseBox':env?.ENABLE_OPENSENSEMAP!=='false','Weather Underground':Boolean(env?.WEATHER_COM_API_KEY||env?.WU_API_KEY),Netatmo:Boolean(env?.NETATMO_ACCESS_TOKEN),NetatmoPersonal:netatmoConfigured(env),'Synoptic Data':Boolean(env?.SYNOPTIC_TOKEN),Xweather:Boolean(env?.XWEATHER_CLIENT_ID&&env?.XWEATHER_CLIENT_SECRET),WebPush:pushConfigured(env),DeviceSync:deviceSyncConfigured(env)},timestamp:new Date().toISOString()});
+ if(mode==='health')return json({ok:true,version:WORKER_VERSION,services:['stations','country-aware-official-observations','dwd-cdc-10min','dwd-synop-poi','road-weather-adapter','regional-ensemble-adapters','knmi-harmonie-eps-productive-cache','ruc-storage-health','alerts','hyperlocal-networks','model-assisted-local-analysis','terrain-surface-context','copernicus-clms-lcm10','radar-nowcast','px250-proxy','opera-cirrus-raster','dwd-konrad3d-nowcast','radolan-yw-accumulations','dwd-rs-nowcast-anchors','radolan-rw-sf-history','dwd-rv-accumulations','kostra-dwd-2020','dwd-rain-station',...(rainViewerUseApproved(env)?['rainviewer-metadata','rainviewer-tile-proxy']:[]),'openfreemap-basemap-proxy','best-location-lightning','dwd-nowcastmix-lightning','composite-product-times','model-contours','official-dwd-surface-analysis','dwd-precipitation-type-image','dwd-precipitation-type-meta','dwd-precipitation-type-info','dwd-pollen','objective-front-candidates','upstream-observation-corridor','front-timing-assimilation','pressure-level-meteogram','flight-route-hazard-briefing','official-aviation-hazards','wafs-sigwx','icao-location','geosphere-snow-depth','uba-air-quality-v4-adapter','eea-air-quality-stations','pegelonline-rest-v2','bafu-hydrology-graphql','meteoalarm-ogc-edr-cap-adapter','noaa-mrms-regional-adapter','wis2-normalized-observation-ingest','copernicus-marine-subset-adapter','glofas-discharge-outlook','open-meteo-core-forecast-proxy','met-norway-locationforecast-adapter','open-meteo-ensemble-proxy','open-meteo-model-meta','dwd-rapid-model-meta','adaptive-priority-forecast-fusion','dwd-mosmix-postprocessing','web-push-rules','push-kv-operations-audit','device-sync','device-sync-archive','connected-weather-stations','netatmo-oauth','ventilation-assistant','native-widget-feed','model-run-change-alerts','cors-safe-composite-wms','dwd-weather-map-wms','dwd-weather-map-point','dach-extreme-outlook','travel-water-climate','weather-map-grid','precipitation-phase-grid','weather-map-metadata','composite-diagnostics','noaa-cfsv2-seasonal-point','c3s-cds-seasonal-point','dwd-gcfs2.2-episodes-point'],providers:{'C3S CDS seasonal adapter':seasonalAdapterConfigured(env,'MID_C3S_SEASONAL_POINT_ENDPOINT'),'DWD GCFS2.2 / EPISODES adapter':seasonalAdapterConfigured(env,'MID_DWD_GCFS_EPISODES_POINT_ENDPOINT'),'NOAA AviationWeather':true,'WAFS SIGWX / WIFS':Boolean(wifsKey(env)),'KNMI Aviation Open Data':Boolean(knmiAviationKey(env)),'DWD CDC 10-Minuten':true,'GIS surface-context adapter':Boolean(adapterEndpoint(env,'MID_SURFACE_CONTEXT_POINT_ENDPOINT')),'Copernicus CLMS / CDSE':clmsConfigured(env),'DWD ICON-D2-RUC point adapter':dwdRucStorageConfigured(env)||Boolean(adapterEndpoint(env,'MID_DWD_RUC_POINT_ENDPOINT')),'DWD ICON-D2-RUC-EPS point adapter':dwdRucStorageConfigured(env)||Boolean(adapterEndpoint(env,'MID_DWD_RUC_EPS_POINT_ENDPOINT')),'DWD SYNOP / OpenData POI':true,'DWD Open Data / Bright Sky fallback':true,'DWD Straßenwetter / GMA adapter':Boolean(adapterEndpoint(env,'MID_DWD_ROAD_WEATHER_POINT_ENDPOINT')),'GeoSphere Austria':true,'MeteoSwiss SwissMetNet STAC adapter':Boolean(adapterEndpoint(env,'MID_METEOSWISS_OBSERVATION_POINT_ENDPOINT')),'KNMI current 10-min EDR adapter':Boolean(adapterEndpoint(env,'MID_KNMI_OBSERVATION_POINT_ENDPOINT')),'UBA Luftdaten API v4 adapter':Boolean(adapterEndpoint(env,'MID_UBA_AIR_QUALITY_POINT_ENDPOINT')),'MeteoAlarm OGC EDR adapter':Boolean(adapterEndpoint(env,'MID_METEOALARM_EDR_POINT_ENDPOINT')),'NOAA MRMS adapter':Boolean(adapterEndpoint(env,'MID_NOAA_MRMS_POINT_ENDPOINT')),'WMO WIS2 normalizer':Boolean(adapterEndpoint(env,'MID_WIS2_OBSERVATION_POINT_ENDPOINT')),'Copernicus Marine subset adapter':Boolean(adapterEndpoint(env,'MID_COPERNICUS_MARINE_POINT_ENDPOINT')),'GloFAS discharge adapter':Boolean(adapterEndpoint(env,'MID_GLOFAS_POINT_ENDPOINT')),'BAFU Hydrologische Beobachtungen':true,'SMHI MetObs':true,'FMI Open Data':true,'US NWS / MADIS':true,'ECCC SWOB / GeoMet':true,'DWD Pollenflug':true,'AEMET OpenData':Boolean(env?.MID_AEMET_API_KEY||env?.AEMET_API_KEY),'Météo-France observation adapter':Boolean(adapterEndpoint(env,'MID_METEOFRANCE_OBSERVATION_POINT_ENDPOINT')),'KNMI HARMONIE EPS point adapter':Boolean(adapterEndpoint(env,'MID_KNMI_HARMONIE_EPS_POINT_ENDPOINT')),'KNMI HARMONIE EPS productive cache':Boolean(knmiEpsCacheBinding(env)),'ECCC REPS point adapter':Boolean(adapterEndpoint(env,'MID_ECCC_REPS_POINT_ENDPOINT')),'openSenseMap / senseBox':env?.ENABLE_OPENSENSEMAP!=='false','Weather Underground':Boolean(env?.WEATHER_COM_API_KEY||env?.WU_API_KEY),Netatmo:Boolean(env?.NETATMO_ACCESS_TOKEN),NetatmoPersonal:netatmoConfigured(env),'Synoptic Data':Boolean(env?.SYNOPTIC_TOKEN),Xweather:Boolean(env?.XWEATHER_CLIENT_ID&&env?.XWEATHER_CLIENT_SECRET),WebPush:pushConfigured(env),DeviceSync:deviceSyncConfigured(env)},timestamp:new Date().toISOString()});
  if(mode==='knmi-eps-cache-health')return json({...knmiEpsTarCacheHealth(env),version:WORKER_VERSION},200,{'cache-control':'no-store'});
  if(mode==='push-config')return json({enabled:pushConfigured(env),publicKey:pushConfigured(env)?String(env.VAPID_PUBLIC_KEY):'',requires:['MID_PUSH_SUBSCRIPTIONS','VAPID_PUBLIC_KEY','VAPID_PRIVATE_KEY','VAPID_SUBJECT','Cron */5 * * * *'],version:WORKER_VERSION},200,{'cache-control':'no-store'});
  if(mode==='push-subscribe'){if(request.method!=='POST')return json({error:'POST erforderlich',version:WORKER_VERSION},405,{'cache-control':'no-store'});return pushSubscribe(request,env)}

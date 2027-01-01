@@ -16,13 +16,13 @@ requireTokens('Stufe 2 · Lernkern',engine,[
  'parameterMetrics','type ProbabilityCalibrationBin=','type BiasCorrection=','calibrationBins(','modelBiases(','regularizedWeights(','equal_weighted','mid_local_weighted','best_match','confidenceFromSamples('
 ]);
 requireTokens('Stufe 3 · aktiver Wetterzwilling',engine,[
- 'applyLocalTwinForecast(','applyLocalTwinHours(','return locallyAdjusted;','settings.nowcastAssimilation&&radar','privateSensorUrl','PRIVATE_SENSOR_INTEGRATION_ENABLED=true'
+ 'applyLocalTwinForecastFromReport(','applyLocalTwinHours(','return changed?locallyAdjusted:hours;','settings.nowcastAssimilation&&radar','privateSensorUrl','PRIVATE_SENSOR_INTEGRATION_ENABLED=true'
 ]);
 requireTokens('Stufe 4 · Entscheidungszwilling',engine,[
  'buildTwinRecommendations(','recordTwinRecommendationFeedback(','TwinActivity','bestActivityWindow(','Arbeitsweg','Berg-/Wintersport'
 ]);
 requireTokens('Wetterzwilling-Oberfläche',panel,[
- 'Unabhängige Referenzmessungen','Reanalyse und Modellrückblick sind keine unabhängigen Messungen.','Quellvertrauen (heuristisch)','Räumliche Umfeldanalyse','Lokales Standortprofil','Parametergetrennte Modellgüte','Kalibrierung der Regenwahrscheinlichkeit','Persönlicher Entscheidungszwilling','MID-Gewichtung gegen Best Match'
+ 'Unabhängige Referenzmessungen','Reanalyse und Modellrückblick sind keine unabhängigen Messungen.','Quellvertrauen (heuristisch)','Räumliche Umfeldanalyse','Lokales Standortprofil','Parametergetrennte Modellgüte','Regenwahrscheinlichkeit im Lernvergleich','Persönlicher Entscheidungszwilling','MID-Gewichtung gegen Best Match'
 ]);
 
 // Audit 1.5: readiness and source heuristics are not measured skill; preserve all four stages.

@@ -7,7 +7,7 @@ import {claimIdentity,acquireAtomicClaim} from '../cd-atomic-claim.mjs';
 import {validateReleaseIdentity} from './release-identity-v2.mjs';
 import {logicalDispatchSlot} from './dispatch-identity-shadow.mjs';
 
-const version=/^0(?:\.(?:0|[1-9]\d*)){3}$/;
+const version=/^(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}$/;
 const greater=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);
   assert.ok([...x,...y].every(Number.isSafeInteger));for(let i=0;i<4;i++){if(x[i]!==y[i])return x[i]>y[i];}return false;};
 const sha=/^[a-f0-9]{40}$/;

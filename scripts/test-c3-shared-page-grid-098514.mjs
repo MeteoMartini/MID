@@ -12,7 +12,6 @@ for(const token of [
  "/* MID-C3 · Schritt 2: ein gemeinsames Seitenraster für alle Arbeitsräume.",
  "html[data-mid-design='next'] .mid-page-grid{",
  ".mid-page-grid>.dashboard-section-anchor,.mid-page-grid>.dashboard-planner-section{",
- "[data-dashboard-section='current']{order:-1}",
  ".app>footer{display:flex;align-items:center;",
  '@media(min-width:851px)',
  '@media(max-width:850px)'

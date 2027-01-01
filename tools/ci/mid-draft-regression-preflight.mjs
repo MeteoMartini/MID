@@ -100,6 +100,10 @@ export function assertBudgetBuildIdentity(identity,head,version){
 }
 export function planDraftRegression(paths, directMatches=[],{rechartsChanged=false,dependenciesChanged=false,toolchainChanged=false}={}){
  const tests=new Set(directMatches);
+ // Admission/runtime changes must execute the existing mandatory Swift host
+ // driver in Draft, before an immutable A/B container can qualify for Ready.
+ if(paths.some(path=>['tools/ci/native-inventory-recovery.mjs','tools/ci/native-recovery-authority.mjs','tools/ci/native-repair-admission.mjs','scripts/lib/native-widget-swift-runtime.mjs','scripts/test-local-site-profile-apple-widgets-0870.mjs'].includes(path)))
+  tests.add('scripts/test-local-site-profile-apple-widgets-0870.mjs');
  // Shared amount precision reaches the rendered mountain rows indirectly.
  // Textual source references alone missed this consumer before .645 Source QA.
  if(paths.some(path=>['src/MountainWeather.tsx','src/mountainDisplay.ts','src/weatherValueFormat.ts','src/precipitation.ts'].includes(path)))
@@ -143,6 +147,7 @@ export function planDraftRegression(paths, directMatches=[],{rechartsChanged=fal
  // a missing decoder is not a weather-code regression or an authorized skip.
  const requiresScientificPython=selected.some(file=>
   file==='scripts/test-ruc-composites-horizons-0985308.mjs'||
+  file==='scripts/test-ruc-full-production-0985267.mjs'||
   file==='scripts/test-ruc-map-pipeline-0985305.mjs'||
   file==='scripts/test-ruc-lifecycle-0985344.mjs');
  return {
@@ -151,7 +156,7 @@ export function planDraftRegression(paths, directMatches=[],{rechartsChanged=fal
   browserPilot:map?{
    file:'scripts/verify-unified-map-browser-0985167.mjs',
    native:'scripts/verify-native-model-browser-0985141.mjs',
-   cases:'390/light/next,320/light/classic,844/light/next,844/dark/classic'
+   cases:'390/light/next,320/light/next,844/light/next,844/dark/next'
   }:null,
   coverage:selected.length?'TARGETED_ONLY':'MANUAL_SELECTION_REQUIRED'
  };

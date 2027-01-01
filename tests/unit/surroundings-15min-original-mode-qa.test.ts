@@ -76,7 +76,7 @@ describe('Umfeld Rad/Sat: 15-min selector uses only admitted ORIGINAL source tim
   expect(ui).toContain('Radar und Satellit 15 Minuten vor');
   expect(ui).toContain('onChange={event=>setRadarStep(');
   expect(ui).toContain('radarOriginalForStep(catalog,now,radarStep,dwdArea)');
-  expect(ui).toContain("radarStep>0?undefined:nearestVerifiedOriginal(satellite?.times,radarTarget,now)");
+  expect(ui).toContain('heldSatelliteFrame(sourceOriginalTimes(satellite?.times)');
   expect(ui).toContain('selectVerifiedSurroundingsRadarFrame(loaded,radar,radarOriginal)');
   expect(ui).toContain('displayedOpera=needsOpera');
   expect(ui).not.toContain('Radar-Nowcast-Termin');

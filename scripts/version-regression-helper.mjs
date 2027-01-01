@@ -19,3 +19,9 @@ export function expectedIosNextMilestone(current){
  if(versionAtLeast(current,'0.9.68.0'))return 'native-external-navigation-with-deep-link-return';
  return 'native-location-adapter-with-browser-fallback';
 }
+
+// JJJJ.M.T.n -> iOS JJJJ.M, Build T*100+n. Der Bestand 0.x.y.z behält x.y.z, Build z+1.
+export function iosVersion(version){
+ const [a=0,b=0,c=0,d=0]=String(version).split('.').map(part=>Number.parseInt(part,10)||0);
+ return a>=2026?{marketingVersion:`${a}.${b}`,buildNumber:String(c*100+d)}:{marketingVersion:`${a}.${b}.${c}`,buildNumber:String(d+1)};
+}

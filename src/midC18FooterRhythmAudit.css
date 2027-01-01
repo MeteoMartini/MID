@@ -71,36 +71,9 @@ html[data-mid-design='next']{
 
 /* Footer selbst bleibt eine ruhige Abschlussfläche und darf auf schmalen Geräten
    wachsen/umbrechen, ohne Buttons oder Version abzuschneiden. */
-@media(max-width:620px){
-  html[data-mid-design='next'] .app>footer{
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr) auto auto!important;
-    align-items:center!important;
-    gap:8px!important;
-    min-width:0!important;
-    padding:10px!important;
-  }
-  html[data-mid-design='next'] .app>footer>span{
-    min-width:0!important;
-    overflow:visible!important;
-    text-overflow:clip!important;
-    white-space:normal!important;
-  }
-  html[data-mid-design='next'] .app>footer>.footer-legal-link,
-  html[data-mid-design='next'] .app>footer>.mode-info{
-    justify-self:end!important;
-  }
-}
-@media(max-width:390px){
-  html[data-mid-design='next'] .app>footer{
-    grid-template-columns:1fr 1fr!important;
-  }
-  html[data-mid-design='next'] .app>footer>span{
-    grid-column:1/-1!important;
-  }
-  html[data-mid-design='next'] .app>footer>.footer-legal-link{
-    justify-self:start!important;
-  }
+@media(max-width:850px){
+  html[data-mid-design='next'] .app>footer{flex-wrap:wrap;justify-content:flex-start;gap:.5rem .75rem;padding:.625rem}
+  html[data-mid-design='next'] .app>footer>.mode-info{margin-inline:0}
 }
 
 /* Gemeinsamer Abschlussrhythmus: keine unsichtbaren Mindesthöhen oder

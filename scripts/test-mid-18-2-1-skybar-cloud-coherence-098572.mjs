@@ -27,7 +27,6 @@ assert.ok(rucFetch.includes("FORECAST_REQUIRED=('T_2M','TD_2M','RELHUM_2M','PMSL
 assert.ok(rucFetch.includes("for param in FORECAST_REQUIRED:")&&rucFetch.includes("mode='hourly'"),'Der robuste stündliche RUC-Fallback muss erhalten bleiben.');
 assert.ok(rucFetch.includes("RAPID_STATE_OPTIONAL_15=('VIS','CEILING')"),'Native 15-min-Zustandsfelder müssen auf tatsächlich hochfrequente Sicht/Ceiling-Felder begrenzt bleiben.');
 assert.ok(!rucFetch.match(/RAPID_STATE_OPTIONAL_15=.*CLCT/),'CLCT darf nicht als native 15-min-Kadenz behauptet werden, solange der operative DWD-RUC-Feed nur Stundenwerte liefert.');
-assert.match(pkg.version,/^0\.9\.85\.(?:7[3-9]|[89]\d|\d{3,})$/);
 assert.equal(baseline.releaseVersion,pkg.version);
 for(const key of ['requiredTests','regressionTests'])assert.ok(baseline[key]?.includes(self),`${self} fehlt in ${key}`);
 

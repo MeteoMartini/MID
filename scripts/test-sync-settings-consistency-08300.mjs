@@ -14,7 +14,7 @@ for(const token of ['Automatische Web-App-Synchronisation','Diese Web-App automa
 for(const token of ['Manuelle iCloud-Sicherheitskopie','Eine Sicherungsdatei ist kein laufender Geräteabgleich','Nach dem Einspielen für andere Web-Apps bereitstellen'])need('Backup-Menü',backupUi,token);
 for(const token of ['collectPortableUserData','replacePortableUserData','version:2','snapshot.version>=2'])need('Vollständiger Sync-Vertrag',sync,token);
 for(const token of ['collectPortableUserData','replacePortableUserData','BACKUP_VERSION=3'])need('Vollständiger Backup-Vertrag',backup,token);
-for(const token of ["'mid:ensemble:v9:'",'mid:ensemble:advanced','PORTABLE_USER_DATA_INCLUDED','PORTABLE_USER_DATA_EXCLUDED'])need('Portable Richtlinie',policy,token);
+for(const token of ["'mid:ensemble:v9:'",'PORTABLE_USER_DATA_INCLUDED','PORTABLE_USER_DATA_EXCLUDED'])need('Portable Richtlinie',policy,token);
 if(policy.includes("'mid:ensemble:'"))failures.push('Ensemble-Einstellungen würden pauschal ausgeschlossen.');
 if(failures.length){console.error('Sicherungs-/Synchronisationsmenü-Prüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Widerspruchsfreies Menü und vollständiger portabler Web-App-Abgleich geprüft.');

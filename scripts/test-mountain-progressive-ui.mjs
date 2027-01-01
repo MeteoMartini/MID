@@ -13,7 +13,7 @@ const [app,mountain,forecast,fluidGrid,styles]=await Promise.all([
  read('src/mountainSports.ts'),
  read('src/ForecastCockpit.tsx'),
  read('src/midC18FourteenReplitFluidGrid.css'),
- read('src/styles.css'),
+ read('src/design-recoding/Mountain.module.css'),
 ]);
 
 assert.match(app,/className="mountain-enrichment-disclosure"/,'additional-data status must be a disclosure');
@@ -44,9 +44,9 @@ assert.match(mountain,/void mountainSnowLineEnsemble\(loc,signal\)/,'the snow-li
 // UV maximum in the shared day detail is verified by verifyUnifiedForecastContract.
 assert.match(forecast,/canonical.get\(item.date\)/,'14-day UVI and other day metrics match their exact canonical calendar date');
 // Shared row sunshine and UVI are checked by the common contract, with original formatter and missing-value tests unchanged.
-assert.match(styles,/\.mountain-loading\{[^}]*padding:6px 0/,'the initial mountain loading indicator must be compact');
-assert.match(styles,/\.mountain-enrichment-disclosure>summary\{[^}]*min-height:44px/,'the closed enrichment disclosure summary must preserve a 44px touch target');
-assert.match(styles,/\.mountain-enrichment-content\{display:grid;gap:5px;padding:6px 8px 2px\}/,'opened enrichment statuses must use a compact grid');
-assert.match(styles,/\.mountain-enrichment-content>\.mountain-cache-status\{[^}]*font-size:\.75rem/,'cache details must stay visually secondary and compact');
+assert.match(styles,/\.mountain-loading\)\{display:flex;[^}]*gap:\.5rem/,'the initial mountain loading indicator must be compact');
+assert.match(styles,/\.mountain-enrichment-disclosure[^{]*> summary[^{]*\{[^}]*min-height:56px/,'the closed enrichment disclosure summary must preserve a 44px touch target');
+assert.match(styles,/\.mountain-enrichment-content,\.mountain-methodology-grid\)\)\{display:grid;/,'opened enrichment statuses must use a compact grid');
+assert.match(styles,/& :is\(p,small\)\{[^}]*font-size:\.75rem/,'cache details must stay visually secondary and compact');
 
 console.log('Progressive mountain loading, deferred disclosures, and shared 7d/14d sunshine/UVI metadata contracts passed.');

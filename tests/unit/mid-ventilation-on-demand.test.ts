@@ -55,7 +55,13 @@ describe('MID ventilation assistant – conservative deferred-UI contract',()=>{
    type:'chunk',fileName,facadeModuleId,imports,viteMetadata:{importedCss:new Set(css)}
   });
   const bundle:Record<string,any>={
-   'assets/FourteenDayDevelopment-a.js':chunk('assets/FourteenDayDevelopment-a.js','/app/src/FourteenDayDevelopment.tsx'),
+   'assets/ForecastWeatherPhases-a.js':chunk('assets/ForecastWeatherPhases-a.js','/app/src/ForecastWeatherPhases.tsx'),
+   'assets/ForecastChangePanel-a.js':chunk('assets/ForecastChangePanel-a.js','/app/src/ForecastChangePanel.tsx',['assets/cockpit-shared-a.js']),
+   'assets/ForecastRangeGuide-a.js':chunk('assets/ForecastRangeGuide-a.js','/app/src/ForecastRangeGuide.tsx',['assets/cockpit-shared-a.js']),
+   'assets/PrognoseRadar-a.js':chunk('assets/PrognoseRadar-a.js','/app/src/PrognoseRadar.tsx',['assets/cockpit-shared-a.js','assets/radar-activity-a.js'],['assets/PrognoseRadar-a.css']),
+   'assets/cockpit-shared-a.js':chunk('assets/cockpit-shared-a.js','/app/src/cockpitShared.ts'),
+   'assets/radar-activity-a.js':chunk('assets/radar-activity-a.js','/app/src/radarActivity.ts'),
+   'assets/PrognoseRadar-a.css':{type:'asset',fileName:'assets/PrognoseRadar-a.css'},
    'assets/ForecastWorkspace-a.js':chunk('assets/ForecastWorkspace-a.js','/app/src/design-recoding/ForecastWorkspace.tsx',[],['assets/ForecastWorkspace-a.css']),
    'assets/ForecastWorkspace-a.css':{type:'asset',fileName:'assets/ForecastWorkspace-a.css'},
    'assets/PollenForecast-a.js':chunk('assets/PollenForecast-a.js','/app/src/PollenForecast.tsx'),
@@ -74,6 +80,17 @@ describe('MID ventilation assistant – conservative deferred-UI contract',()=>{
   expect(urls).toContain('./assets/VentilationAssistantPanel-a.js');
   expect(urls).toContain('./assets/ForecastWorkspace-a.js');
   expect(urls).toContain('./assets/ForecastWorkspace-a.css');
+  // The actual offline visitor retains the static closure of all new lazy
+  // cockpit roots, including their common JS and radar-specific JS/CSS.
+  for(const name of ['ForecastChangePanel-a.js','ForecastRangeGuide-a.js','PrognoseRadar-a.js','cockpit-shared-a.js','radar-activity-a.js','PrognoseRadar-a.css']){
+   expect(urls.filter(url=>url==='./assets/'+name).length).toBe(1);
+  }
+  for(const name of ['ForecastChangePanel','ForecastRangeGuide','PrognoseRadar']){
+   const missingCockpit={...bundle};delete missingCockpit['assets/'+name+'-a.js'];
+   expect(()=>transform('<html></html>',{bundle:missingCockpit})).toThrow('Expected exactly one deferred forecast cockpit module: '+name);
+  }
+  const missingRadarDependency={...bundle};delete missingRadarDependency['assets/radar-activity-a.js'];
+  expect(()=>transform('<html></html>',{bundle:missingRadarDependency})).toThrow('Missing offline module dependency: assets/radar-activity-a.js');
   const missingForecast={...bundle};delete missingForecast['assets/ForecastWorkspace-a.js'];
   expect(()=>transform('<html></html>',{bundle:missingForecast})).toThrow('Expected exactly one deferred shared forecast workspace');
   expect(urls).toContain('./assets/ventilation-shared-a.js');

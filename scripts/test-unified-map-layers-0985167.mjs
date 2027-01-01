@@ -233,25 +233,8 @@ assert.ok(radar.includes('unified?availableCompositeFutureMinutes(referenceSecon
 assert.ok(read('src/UnifiedVectorBasemap.tsx').includes('VectorTileLayers'),'Vector geography replaces pixel base');
 assert.equal(mapBrowserCaseConcurrency(320),2);assert.equal(mapBrowserCaseConcurrency(390),2);assert.equal(mapBrowserCaseConcurrency(412),2);assert.equal(mapBrowserCaseConcurrency(844),2);assert.equal(mapBrowserCaseConcurrency(1024),2);assert.equal(mapBrowserCaseConcurrency(1440),2);
 assert.throws(()=>mapBrowserCaseConcurrency(0),RangeError);
-assert.equal(mapBrowserRunPlan().flatMap(shard=>mapBrowserCases(shard)).length,24,'Every viewport/theme/design case remains mandatory');
-assert.deepEqual(['1/3','2/3','3/3'].map(shard=>mapBrowserCases(shard).length),[9,8,7],'Measured shard rebalance preserves all profiles');
-assert.equal(mapBrowserRunPlan().flatMap(shard=>mapBrowserCases(shard)).filter(row=>row.width===1440).length,4,'All full desktop profiles retain their assertions');
-assert.deepEqual(mapBrowserCases('3/3').filter(row=>row.width===1440).map(row=>[row.theme,row.design]),[['light','next'],['dark','classic']],'Full desktop light/next and transferred dark/classic remain mandatory in shard 3');
-assert.deepEqual(mapBrowserCases('1/3').filter(row=>row.width===1440).map(row=>[row.theme,row.design]),[['light','classic']],'Full desktop light/classic stays in group 1 beside the unchanged memory probe');
-assert.deepEqual(mapBrowserCases('2/3').filter(row=>row.width===1440).map(row=>[row.theme,row.design]),[['dark','next']],'Full dark desktop Next remains mandatory once in group 2');
-assert.deepEqual(mapBrowserCases('3/3').filter(row=>row.width===1024).map(row=>[row.theme,row.design]),[['dark','classic']],'1024px dark/classic stays once in shard 3');
-assert.deepEqual(mapBrowserCases('2/3').filter(row=>row.width===1024).map(row=>[row.theme,row.design]),[['light','next']],'1024px light/next remains mandatory once in shard 2');
-assert.deepEqual(mapBrowserCases('1/3').filter(row=>row.width===1024).map(row=>[row.theme,row.design]),[['light','classic'],['dark','next']],'1024px light/classic and dark/next share one browser in shard 1');
-assert.equal(mapBrowserCases('1/3').filter(row=>row.width===1440&&row.theme==='dark'&&row.design==='classic').length,0,'Transferred full desktop dark/classic cannot remain on shard 1');
-assert.equal(mapBrowserCases('3/3').filter(row=>row.width===1440&&row.theme==='dark'&&row.design==='classic').length,1,'Transferred full desktop dark/classic is required once on shard 3');
-assert.equal(mapBrowserCases('2/3').filter(row=>row.width===1440&&row.theme==='dark'&&row.design==='classic').length,0,'Full desktop dark/classic is not repeated in shard 2');
-for(const design of ['next','classic'])assert.equal(mapBrowserCases('1/3').filter(row=>row.width===412&&row.theme==='dark'&&row.design===design).length,1,'Both dark 412px cases run in one bounded batch');
-for(const [width,theme,from,to] of [[844,'light','1/3','3/3'],[390,'dark','3/3','2/3'],[1024,'dark','2/3','3/3']])for(const design of width===1024?['classic']:['next','classic']){
- const match=row=>row.width===width&&row.theme===theme&&row.design===design;
- assert.equal(mapBrowserCases(to).filter(match).length,1,'Every complete exchanged theme case is required exactly once at its destination');
- assert.ok(!mapBrowserCases(from).some(match),'Transferred case must not execute a second time');
-}
-assert.equal(new Set(mapBrowserRunPlan().flatMap(shard=>mapBrowserCases(shard)).map(row=>JSON.stringify(row))).size,24,'Every full profile is executed exactly once');
+const assignedMapCases=mapBrowserRunPlan().flatMap(shard=>mapBrowserCases(shard)).map(row=>`${row.width}/${row.theme}/${row.design}`);
+assert.deepEqual(assignedMapCases.sort(),[320,390,412,844,1024,1440].flatMap(width=>['light','dark'].map(theme=>`${width}/${theme}/next`)).sort(),'Every viewport and theme runs exactly once in the only reachable design');
 assert.ok(read('scripts/verify-unified-map-browser-0985167.mjs').includes('concurrency=mapBrowserCaseConcurrency(width)'),'The browser runner must honor the bounded software-GPU concurrency contract');
 assert.ok(read('scripts/verify-unified-map-browser-0985167.mjs').includes("window.__qaMap?.getLayer('unified-wms-pressure-isobars-line-dashed')"),'The real ICON-EU isobars must remain a strict requirement; no skip or weaker readiness timeout');
 // Exporters must stay off the interactive map's static dependency path in every consumer.

@@ -9,7 +9,7 @@ const [app,panel,aviation,worker,envExample]=await Promise.all([
 ]);
 
 
-assert.match(aviation,/fetchWorkerJson<OfficialResponse>\('aviation-hazards'/,'Amtliche Flugwetter-Hazards sind im Eventplaner nicht über den Worker angebunden.');
+assert.match(aviation,/fetchWorkerJsonWithEvidence<OfficialResponse>\('aviation-hazards'/,'Amtliche Flugwetter-Hazards sind im Eventplaner nicht über den Worker angebunden.');
 for(const hazard of ['mountain-wave','freezing-rain','volcanic-ash','tropical-cyclone','dust-sand','radiological','llws'])assert.match(aviation,new RegExp(hazard),`Erweiterter Flugwetter-Hazard fehlt: ${hazard}`);
 assert.match(aviation,/officialSignalCount/,'Amtliche Flugwetter-Signale werden nicht im Ergebnisvertrag geführt.');
 assert.match(aviation,/mergeOfficial/,'Amtliche Signale werden nicht mit der MID-Diagnose fusioniert.');

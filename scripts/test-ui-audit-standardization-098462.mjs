@@ -17,12 +17,10 @@ for(const key of ['requiredRegressionTests','regressionTests'])assert.ok(baselin
 assert.ok(changelog.includes('## 0.9.84.62'),'Changelog muss den geschützten UI-Audit-Stand weiterhin dokumentieren.');
 assert.ok(implementation.includes('ohne Funktionsverlust')||implementation.includes('Funktionsschutz'),'Implementierungsnachweis muss Funktionsschutz dokumentieren.');
 
-for(const token of [
- '--mid-text-micro:9.5px','--mid-text-xs:10px','--mid-text-sm:11px','--mid-text-meta:12px'
+for(const token of ['--mid-text-meta:12px'
 ])assert.ok(css.includes(token),`Semantische Typografiestandardisierung fehlt: ${token}`);
 
 assert.ok(css.includes('/* MID v0.9.84.62 · UI-Audit: lesbare Informationshierarchie ohne Funktionsverlust */'));
-assert.ok(css.includes('grid-template-columns:repeat(6,minmax(0,1fr))'),'Mobile Istwetter-Fakten müssen ohne Ausblendung responsiv umbrechen.');
 assert.ok(css.includes('.ensemble-hazard-tooltip>.ensemble-hazard-compact-row>.mode-info>button{\n  width:28px;'),'14d-Infoziel muss kompakt, aber besser bedienbar sein.');
 // MID .433 intentionally strengthens the former 36px coarse-pointer target.
 assert.ok(css.includes('@media(pointer:coarse)')&&css.includes('min-width:44px;\n    min-height:44px;'),'Touchgeräte benötigen mindestens 44px Trefferflächen.');

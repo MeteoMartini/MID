@@ -1,3 +1,328 @@
+# MID v2026.12.31.3
+
+- Die Umfeldkarte bevorzugt aktuelle, verifizierte RUC-Wolkenoriginale, sofern verfügbar. Bei veralteten oder fehlenden Originalen verwendet MID passende bestätigte Ersatzquellen statt ungesicherter Zwischenbilder.
+- Wolkenbilder behalten Modell- und Laufzeitangabe; beim Wechsel und bei verzögertem Laden verhindert die Karte unklare oder überalterte Anzeige. Die bestehende Ladezeitgrenze bleibt erhalten.
+
+# MID v2026.12.31.2
+
+- Amtliche Flugwettersignale werden unabhängig von lokalen Modellschätzungen ausgewiesen. Fehlende oder zeitlich unvollständige Wetterinformationen werden nicht als Entwarnung dargestellt.
+- Zeitliche Zuordnung von Wolkenuntergrenze und Konvektionshinweisen präzisiert. Ältere amtliche Meldungen sowie nicht erneut verifizierte gespeicherte Flugpläne werden klar gekennzeichnet. Die MID-Flugwetteransicht ergänzt amtliche Flugwetterprodukte und ersetzt sie nicht.
+
+# MID v2026.12.31.1
+
+- Fehlende Wind-, Wolken-, Feuchte- oder Sichtweitendaten werden nicht fälschlich als bekannte Wetterbedingungen dargestellt. Nebel- und Sichttrübungsrisiken werden mit ihrer tatsächlichen zeitlichen Datenbasis angegeben; bei Datenlücken wird die Beurteilung explizit als unvollständig gekennzeichnet.
+- Sehr geringe gültige Sichtweiten einschließlich 0 m bleiben erhalten. Die stärkste prognostizierte Sichttrübung wird an der Zeit des zugrunde liegenden Viertelstunden- oder Stundenwerts ausgewiesen; die Sichtweitenzahl im Stundenprofil bezeichnet weiterhin dessen Intervallbeginn.
+
+# MID v2026.12.30.7
+
+- Nach der Installation dieser Version bleiben die verzögert geladenen Prognoseänderungen, der Unsicherheitsbereich und das Prognose-Radar einschließlich der benötigten Ressourcen im geprüften App-Cache verfügbar. Die Detailansichten werden weiterhin bedarfsgerecht angezeigt; ihre Dateien werden beim Vorbereiten der App-Shell für die Offline-Nutzung gesichert.
+
+# MID v2026.12.30.6
+
+- Die schwebende Hauptnavigation bleibt auch bei Scrollen und wechselnder Browserhöhe am vorgesehenen unteren Rand. Ein zusätzlicher Abstand wird nur bei tastaturfähigem Eingabefokus und passender Viewport-Geometrie verwendet; beim Fokusverlust wird der normale Abstand wiederhergestellt.
+
+# MID v2026.12.30.5
+
+- Stundendetails, Wetterpiktogramme und Niederschlagstexte beziehen sich konsistent auf die tatsächliche Akkumulationsdauer. Mäßiger Regen wird nicht mehr allein durch seine Position in einer Stundenreihe fälschlich als stark angezeigt. Die prognostizierten Niederschlagsmengen und amtlichen Warnungen werden dadurch nicht geändert.
+
+# MID v2026.12.30.4
+
+- Bei unveränderten Tageshöchst- und Tiefsttemperaturen wird der stündliche Temperaturverlauf nicht mehr allein wegen einer kleinen Tagesamplitude künstlich geglättet. Echte Tageskorrekturen sowie die bestehende stündliche MOSMIX-Verarbeitung bleiben erhalten.
+
+# MID v2026.12.30.3
+
+- Bekannte Regen-, Schauer- und Schneemengen bleiben erhalten, wenn die Niederschlagswahrscheinlichkeit fehlt. Tatsächlich gemeldete Nullwerte werden weiterhin berücksichtigt.
+- Stunden- und Viertelstundenwerte werden nur bei passendem Zeitbezug durch qualifizierte Wetterdaten ergänzt. Fehlende Teilmengen werden nicht als vollständige Aufteilung interpretiert.
+- Die Anzeige von Niederschlagsphasen und Wettercharakter berücksichtigt jetzt die Verfügbarkeit der tatsächlich vorliegenden Komponenten. Wetterdaten werden nicht anhand einer bloßen Abweichung von Bewölkung und Sonnenscheindauer ausgetauscht.
+
+# MID v2026.12.30.2
+
+- Die Niederschlagsbalken der Widget-Diagramme zeigen die fünf Phasen durch konsistente Farben – auch wenn das Widget und die App unterschiedliche helle oder dunkle Darstellungen verwenden.
+- Diagrammlegenden sind kompakter, passen sich der verfügbaren Breite an und bleiben auch bei inaktiven Serien klar lesbar. Ensemble-Diagramme unterstützen die Tastaturnavigation mit sichtbarem Fokus und verständlichen Tooltip-Wechseln.
+- Die meteorologische Klassifikation, Vorhersagewerte, Warnungen und Datenversorgung bleiben unverändert.
+
+# MID v2026.12.30.1
+
+- Die Modellstandanzeige unterscheidet den tatsächlich verwendeten Prognoselauf von separat verfügbaren Anbieterzyklen. Verfügbare, aber noch nicht nachweislich verwendete Modelle werden neutral gekennzeichnet.
+- Fehlende oder nicht eindeutig zuordenbare Laufmetadaten bleiben als unverifiziert erkennbar. Die Wetterwerte und Modellgewichtung ändern sich nicht.
+
+# MID v2026.12.29.10
+
+- Die technischen Qualitätsprüfungen der Ensemble-Diagramme erkennen den tatsächlich veröffentlichten Quellstand zuverlässiger. Wetterberechnungen und Darstellungen bleiben unverändert.
+- Eine Sicherheitsaktualisierung der Archiv-Verarbeitung in der Entwicklungs- und Build-Werkzeugkette schließt einen neu gemeldeten Abhängigkeitsbefund; Wetterfunktion und Benutzeroberfläche bleiben unverändert.
+
+# MID v2026.12.29.9
+
+- Seltene, aber markante Niederschlagsformen wie Hagelschauer, Eiskörner und Gefrierphasen werden bei der Auswahl der Tages- und Stundenwettersymbole vollständig berücksichtigt, statt durch gewöhnlichen Regen verdrängt zu werden. Die Vorhersagemengen und amtlichen Warnungen bleiben unverändert.
+
+# MID v2026.12.29.8
+
+- Zuverlässigere interne Release-Überwachung: bereits erfolgreich veröffentlichte Versionen werden mit ihrer tatsächlichen nativen Identität geprüft.
+
+# MID v2026.12.29.7
+
+- Blau bezeichnet in den Zeitprofilen und im Meteogramm Regen, nicht sämtliche Niederschlagsarten. Die Legende zeigt nur tatsächlich dargestellte Farbgruppen.
+- Schnee, Eis und Graupel; Schneeregen und Mischphase; gefrierender (Sprüh-)Regen sowie Gewitter und Hagel werden mit bestehenden, einfach verständlichen Farbgruppen bezeichnet. Hagel ohne Gewitter wird nicht als Gewitter allein ausgegeben.
+
+# MID v2026.12.29.6
+
+- Beim zeitlichen oder modellbedingten Quellenwechsel bleiben Wolkenschichten an das dazugehörige Wetterbündel gebunden. Fehlende Schichten werden nicht aus fremden Wetterbündeln ergänzt.
+- Explizite Bewölkungswerte einschließlich 0 % bleiben erhalten. Nicht verfügbare Schichtwerte werden weiterhin als fehlend behandelt.
+
+# MID v2026.12.29.5
+
+- Der Wetterzwilling korrigiert nur die Temperatur vollständig zukünftiger Tage mit getrennt belegten lokalen Verbesserungen für Minimum und Maximum. Die Stundenwerte folgen den tatsächlichen Temperatur-Extrema.
+- Böen, Niederschlagswahrscheinlichkeit, Niederschlag und Wettercode bleiben im operativen Best-Match-Wetterbündel unverändert; eine nicht bestimmbare Tageswindrichtung bleibt fehlend.
+
+# MID v2026.12.29.4
+
+- MID prüft die tatsächliche Bereitschaft neuer Worker-Versionen vor der Live-Umschaltung und behält bei einem fehlgeschlagenen Test den bisherigen Worker bei.
+- Die zuvor geprüften DMI-DINI-Modellgebiets- und Quellenkorrekturen bleiben enthalten; fehlende Werte werden nicht zu Nullwerten.
+
+# MID v2026.12.29.3
+
+- MID berücksichtigt das tatsächliche hochauflösende DMI DINI-Modellgebiet einschließlich Island und grenzüberschreitender Abdeckung.
+- Fehlende Modellwerte werden nicht als Nullwerte ausgegeben. Verwandte HARMONIE-Modelle bleiben eine gemeinsame unabhängige Modellstimme.
+
+# MID v2026.12.29.2
+
+- Tagesbandbreiten, Szenarien und abgeleitete Ereigniswahrscheinlichkeiten verwenden echte Ensemble-Mitglieder statt künstlich zusammengesetzter Verläufe.
+- Falls Mitgliederdaten fehlen, zeigt MID verfügbare stündliche Modellstatistiken separat an und lässt unbelegte Tageswerte aus. Veraltete ACCESS-Livequellen werden nicht mehr angeboten.
+
+# MID v2026.12.29.1
+
+- Die technischen Prüfungen der Wetterdaten verwenden eine einheitliche aktuelle Node.js-Laufzeit. Die Wetterdatenversorgung und die meteorologischen Berechnungen bleiben unverändert.
+
+# MID v2026.12.28.6
+
+- Temperatur, Luftfeuchte und Taupunkt bleiben nach lokalen Anpassungen konsistent.
+- Die Prognose verwendet bei Orts-, Höhen- und Länderwechseln den passenden Fusionscache.
+- Gefühlt-Werte werden auch nach einem Wechsel des Wetterbündels neu berechnet. Unzureichend belegte Fusionspakete ersetzen die Basisprognose nicht.
+- Hinweise unterscheiden Modellvergleich, lokale Fehlerstatistik und tatsächliche Laufabdeckung verständlicher.
+
+# MID v2026.12.28.5
+
+- Die nächtliche Qualitätsprüfung kann den veröffentlichten MID-Stand auch prüfen, während die nächste Version noch vorbereitet wird.
+
+# MID v2026.12.28.4
+
+- DWD-Warnungen werden anhand des tatsächlichen amtlichen Warngebiets dem Standort zugeordnet. Benachbarte Warngebiete werden nicht allein wegen ihres umschließenden Rechtecks angezeigt.
+- Grenzpunkte und Aussparungen der Warngebiete werden berücksichtigt. Bei nicht auswertbarer Warngeometrie greift die vorhandene Ersatzquelle.
+
+# MID v2026.12.28.3
+
+- Wetterlernen unterscheidet Standorte mit gleichen Koordinaten, aber unterschiedlichen Höhen. Favoriten und bestehende Lernarchive bleiben erhalten.
+- Die Zusammenführung der Wettermodelle berücksichtigt Höhen- und Temperaturkonsistenz sowie die einmalige Verwendung von MOSMIX-Daten. Fehlende Werte werden nicht als echte Messwerte ausgegeben.
+
+# MID v2026.12.28.2
+
+- Der Release-Abschluss prüft nach einer Stable-Aktualisierung begrenzt erneut, wenn GitHub noch den exakt bekannten Vorgänger liefert.
+
+# MID v2026.12.28.1
+
+- Fehlende MOSMIX-Wind- und Böenwerte werden nicht mehr als Windstille behandelt.
+- Wind und Böen werden unabhängig ausgewertet; Tagesmaxima berücksichtigen nur vollständige lokale Tagesreihen.
+
+# MID v2026.12.27.8
+
+- Daten für Wetter-Widgets unterscheiden fehlende Wind- und Böenwerte zuverlässig von echter Windstille.
+- Bekannte Böen bleiben auch bei fehlendem Mittelwind erhalten; unbekannte Böen werden nicht aus dem Mittelwind erfunden.
+
+# MID v2026.12.27.7
+
+- Die aktuelle Sonnenscheindauer berücksichtigt bis zu vier zusammenhängende Viertelstunden und zeigt den tatsächlichen Auswertungszeitraum.
+- Fehlende Sonnenscheindaten werden nicht als null Sonnenminuten dargestellt. Ersatzwerte werden mit ihrem tatsächlichen Zeitraum gekennzeichnet.
+
+# MID v2026.12.27.6
+
+- Neue Ortsfavoriten werden auch bei unterbrochenen Speichervorgängen und beim Wiederöffnen der App besser geschützt.
+- Wenn der Speicherzustand nicht sicher ermittelt werden kann, weist MID darauf hin, statt Änderungen stillschweigend zu verlieren.
+
+# MID v2026.12.27.5
+
+- Die Warnlage der Favoriten berücksichtigt jetzt auch die Zeit bis zur nächsten vollen Prognosestunde.
+- Bestätigte Warnungen zeigen Beginn und Ende; unmittelbar abgelaufene Warnungen werden nicht länger als aktuell angezeigt. Nicht vollständig belegte Gültigkeit bleibt erkennbar.
+
+# MID v2026.12.27.4
+
+- Die zeitlich aufgelöste Sonnenscheinprognose unterscheidet echte Nullwerte von ungültigen Mess- oder Modelldaten.
+- Viertelstunden ersetzen einen Stundenwert nur bei exakt vier vollständig gültigen Intervallen. Andernfalls bleibt der vorhandene Stundenwert erhalten oder die Angabe fehlt.
+
+# MID v2026.12.27.3
+
+- Die Ortsübersicht und der Wettervergleich zeigen, wann amtliche Warninformationen für jeden gespeicherten Ort zuletzt empfangen und bestätigt wurden.
+- Bei veralteten oder ausgefallenen Warnquellen bleiben zuletzt gemeldete relevante Warnungen klar gekennzeichnet sichtbar. Warnstatus und Prognosedaten werden unabhängig behandelt.
+- Lange Ortsnamen, Warnstatus und Wetterbeschriftungen können auf schmalen Geräten bei vergrößerter Schrift umbrechen.
+
+# MID v2026.12.27.2
+
+- Bei unterbrochener oder veralteter amtlicher Warnquelle zeigt MID keine Entwarnung mehr. Die Warnlage wird als nicht aktuell bestätigt gekennzeichnet.
+- Zuletzt gemeldete relevante amtliche Warnungen bleiben mit dem unveränderten Originaltext, Handlungsempfehlungen und Empfangszeit sichtbar; MID-Hinweise bleiben von amtlichen Warnungen getrennt.
+
+# MID v2026.12.27.1
+
+- Bergwetter bezieht sich bevorzugt auf das Skigebiet am gewählten Ort: Sölden wird nicht mehr mit einer entfernten Pitztaler Bergstation vermischt.
+- Bereits gespeicherte automatische Höhenprofile werden beim Öffnen neu bestimmt. Eigene Höhen- und Stationsangaben werden nicht verändert.
+
+# MID v2026.12.26.7
+
+- Die App-Bau- und Releaseumgebung wird aktualisiert. Bedienung und Wetterlogik bleiben unverändert.
+
+# MID v2026.12.26.6
+
+- Wetterphasen im 14-Tage-Trend bleiben auf dem Smartphone auch bei breiteren Schriften kompakt.
+
+# MID v2026.12.26.5
+
+- Fluggebietskarten: Jede Gefahr hat jetzt eine eigene Kachel mit Symbol, Stufe und Höhe am gewählten Ort. Ein Tipp filtert Karte und Tabelle.
+- Turbulenz, Turbulenz in klarer Luft, Windscherung und Gewitterwolken sind vorbereitet und erscheinen, sobald die Daten dafür bereitstehen. Bis dahin nennt MID die Lücke.
+- Langfristtrend: Die Wochenabweichung nutzt dasselbe klare Diagramm wie die übrigen Zeiträume, mit Vorzeichen und Einheit an der Achse.
+
+# MID v2026.12.26.4
+
+- Klima: neue Windrose mit beschrifteten Prozentringen; die Werte des gewählten Monats stehen unter dem Diagramm, statt es zu verdecken.
+- Trend ab 14 Tagen: eine ruhige Kartenebene, Modell und Parameter direkt umschaltbar, Wochenvergleich als Tabelle mit Mittel, Spanne und Klimamittel.
+
+# MID v2026.12.26.3
+
+- Regen, Schnee, Schneeregen, gefrierender Regen und Gewitter haben jetzt überall eigene, gut unterscheidbare Farben, auch bei Farbfehlsichtigkeit.
+- Fluggebietskarten: Untergrenze und Nebel erscheinen in den Farben des militärischen Colour State, von BLU bis RED. Eine allgemeine Sichtweite fehlt dabei, weil der DWD sie nicht mehr offen bereitstellt; der tatsächliche Zustand kann schlechter sein.
+- Fluggebietskarten: Gefahren erscheinen einheitlich als LGT, MOD und SEV, große Gebiete sind beschriftet. Die Karte zeigt Küsten, Flüsse und Orte wie die Umfeldkarte.
+- Heute: Linie und Werte stehen genau an der angetippten Stunde, auch für thermisches Empfinden und Gefahren.
+- Bergwetter: Bergstationen nutzen die Schneemessung aus dem eigenen Skigebiet, zum Beispiel in Sölden.
+- Klima: Die Monatswerte stehen in einer kompakten Tabelle.
+- Karten: Regen und Schnee erscheinen jetzt auch rund um Budapest vollständig. Diese Verbesserung hatte 2026.12.26.1 dort noch nicht erreicht.
+
+# MID v2026.12.26.2
+
+- Technische Korrektur im Veröffentlichungsweg. An den Funktionen der App ändert sich nichts.
+
+# MID v2026.12.26.1
+
+- Karten: Regen und Schnee erscheinen jetzt auch rund um Warschau und Budapest zuverlässig aus ICON-EU.
+- Die Versionsnummer nennt ab jetzt das Datum: Jahr, Monat, Tag und laufende Nummer.
+
+# MID v0.9.85.703
+
+- Ab dem nächsten Release nennt die Versionsnummer das Datum, zum Beispiel 2026.12.26.1. An der App selbst ändert sich dadurch nichts.
+
+# MID v0.9.85.702
+
+- Vorhersage: Eine Glatteisangabe verschwindet nicht mehr, wenn MID eine lückenhafte Stunde durch ein anderes Modell ersetzt.
+- Extremwetter-Ausblick: Ein bis zu drei Stunden alter Stand erscheint sofort, klar gekennzeichnet, und wird im selben Aufruf ersetzt.
+- Bergwetter: Für Sölden und Gurgl führen Links zu Liften und Pisten, Schneebericht und Webcams des Betreibers.
+
+# MID v0.9.85.701
+
+- Bergwetter im Winter: gemessene Temperatur, Wind, Böen und Feuchte für Berg, Mitte und Tal, mit Station, Höhe und Messzeit.
+- Fehlt eine Messung, steht dort gedämpft und benannt der Modellwert.
+- Vereiste Windmesser zeigen keine falsche Windstille mehr.
+- Karten: Die Niederschlagsart erscheint wieder auch außerhalb des ICON-D2-RUC-Gebiets.
+
+# MID v0.9.85.700
+
+- Flugmeteorologie: neue Fluggebietskarten für das ICON-D2-Gebiet mit Wolkenuntergrenze und Nebel sowie Gewitter, gefrierendem Regen, Vereisung und Böen für die nächsten 18 Stunden.
+- Die Karten erscheinen, sobald der Datendienst die Flugwetterfelder veröffentlicht. Bis dahin steht dort, dass sie noch fehlen. Sie sind eine eigene MID-Übersicht und keine amtliche Flugwetterberatung.
+
+# MID v0.9.85.699
+
+- Widget- und Bildexport: ein ruhiges Formular mit klaren Bezeichnungen und großen Tippflächen, auf Tablets mehrspaltig.
+- Klima: Höchst-, Mittel- und Tiefsttemperatur stehen gleich groß nebeneinander; Niederschlag, Wind und Bewölkung haben eigene, gut lesbare Kacheln.
+
+# MID v0.9.85.698
+
+- Info-Knöpfe sehen überall gleich aus: ein kleiner, ruhiger Kreis mit großer Tippfläche. Die Texte darin sind größer.
+- Aktuell: Symbol und Bezeichnung der Messwerte stehen in einer Zeile.
+- Temperaturspannen mit negativen Werten lesen sich eindeutig, zum Beispiel „-2 bis 1 °C“.
+
+# MID v0.9.85.697
+
+- Vorhersage: Jeder Tag steht in einer kompakten Zeile mit Symbol, Temperaturspanne, Niederschlag und Wind. So passen mehr Tage auf einen Blick.
+- 24-Stunden-Profil: Wettersymbole überlappen nicht mehr. Fasst ein Symbol mehrere Stunden zusammen, zeigt es das bedeutsamste Wetter; Glatteis und Gewitter gehen nicht unter.
+- Einzeldaten je Stunde knapper: Menge und Wahrscheinlichkeit zuerst, Art und Rate nur bei erwartetem Niederschlag. Die 7-Tage-Kurve nutzt die volle Breite.
+- Extremwetter-Ausblick: Sturm, Eisregen und Gewitter folgen den Warnstufen des DWD.
+- Karten: Quellenlinks in der Legende sind gut lesbar.
+
+# MID v0.9.85.696
+
+- Bergwetter zeigt zuerst die Schneelage: gemessene Schneehöhen für Berg, Mitte und Tal mit Station, Höhe und Messzeit, dazu die Entwicklung bis +7 Tage mit Unsicherheitsspanne.
+- Neuschnee je Tag und Höhenstufe sowie weitere Messstationen im Umkreis. Ohne passende Station steht dort ein klar bezeichneter Modellwert.
+- 14-Tage-Ensemble auf dem Handy über die ganze Kartenbreite, mit aufrecht lesbaren Tagen und größerer Schrift.
+- Die fünf Einzeldiagramme unter der 7- und 14-Tage-Übersicht entfallen, weil sie sich mit dem Hauptdiagramm doppelten. Alle Tageswerte, auch Wind und Sonne, stehen in „Werte als Tabelle“.
+
+# MID v0.9.85.695
+
+- Amtliche Warnungen erscheinen jetzt auch für Orte, bei denen das Land nicht gespeichert ist, etwa aus geteilten Links oder älteren Favoriten.
+- Fällt die Ortsprognose aus, bleiben Radar und Karten nutzbar. Statt einer leeren Seite steht dort, was fehlt und was weiter funktioniert.
+- Ein unvollständiger Warnabruf ist als solcher erkennbar und gilt nie als Entwarnung.
+- Radarlegende: Jede Farbe steht am richtigen Wert; im hellen Design gut lesbar. Knöpfe, Auswahlfelder und Quellenhinweise der Karten sind einheitlich gestaltet.
+- Ortszeile mit Landesname und „MEZ“ statt „DE“ und „GMT+1“.
+
+# MID v0.9.85.694
+
+- Pollenflug: Bisher fehlte die Anzeige auf 43 % der Fläche, darunter Berlin, Hamburg, München und Stuttgart. Jetzt sind alle DWD-Regionen, Tage und amtlichen Stufen lesbar.
+- Extremwetter-Ausblick: Der letzte Stand erscheint sofort und wird im Hintergrund erneuert. Bereits gefallener Regen markiert nicht mehr den nächsten Zeitraum.
+- Karten: Der Exportknopf verdeckt auf dem Handy weder Kartenrand noch Legende.
+
+# MID v0.9.85.693
+
+- „Nächste 90 Minuten“: Alle sechs Karten passen ohne seitliches Scrollen in die Breite, jede Uhrzeit steht nur einmal.
+- 24-Stunden-Wetterprofil auf dem Handy lesbar: einheitlich 12 px Schrift, keine überlappenden Beschriftungen mehr, größere Tippflächen.
+- Werte der angetippten Stunde haben mehr Kontrast und werden nicht mehr verdeckt.
+
+# MID v0.9.85.692
+
+- Aktueller Niederschlag: Ohne Radar und Station war die Menge pro Stunde viermal zu klein. Der Zeitraum steht jetzt dabei, und trockenes Radar beendet modellierten Regen sofort.
+- Klima: Bewölkungsanteile und Windrose zählen die einzelnen Tage 1991–2020 statt Mittelwerte. Klimadaten werden je Ort einmal neu geladen.
+- Flug und Meteogramm: Turbulenz in der Höhe wird nicht mehr unterschätzt, Druckflächen unter dem Gelände zählen nicht mehr mit. Gefrierender Regen erscheint nur bei höchstens 0 °C und flüssigem Niederschlag. Ohne sicheren Nachweis entfällt die Tropopause.
+- Das regelmäßige Widget-Paket enthält nur noch das 14-Tage-Ensemble (6 statt 18 Zusatzbilder). Niederschlag und Wind bleiben in der App wählbar.
+
+# MID v0.9.85.691
+
+- ICON-Global-Karten enden nicht mehr zeitweise bei +120 h: Spätere Tage kommen aus dem längeren vorherigen Lauf und sind so gekennzeichnet. Bei eigenen Kartendateien wirkt das, sobald auch die Datenversorgung angepasst ist.
+- Der Extremwetter-Ausblick bewertet Regen und Schnee nach den DWD-Warnschwellen, mit eigenen Schneewerten über 800 m. Höhere Stufen erscheinen dadurch häufiger.
+- Dauerregen über 12 und 24 Stunden wird schon am ersten Tag erkannt.
+
+# MID v0.9.85.690
+
+- Der Extremwetter-Ausblick fällt nicht mehr aus, wenn nur einer der Prognosedienste sein Kontingent erreicht hat. Gefahrenflächen liegen an der richtigen Stelle, und fehlende Daten heißen „unbekannt“ statt 0 %.
+- Amtliche Regen-, Schnee- und Windwarnungen zeigen die Mengen des DWD vollständig, zum Beispiel „40–60 mm · örtlich bis 80 mm“ oder „38–47 kt“.
+- Schnee- und Regenmengen werden in der Kurzfrist nicht mehr mit vermischten Einheiten berechnet.
+- Hinweise zu Nebel, Frost, Hitze und Seegang nennen genauere Werte.
+
+# MID v0.9.85.689
+
+- Die 7-Tage-Kurve wird in echter Bildschirmbreite gezeichnet und ist auf dem Handy gut lesbar.
+- Temperaturfarben nach ECMWF sind jetzt Standard. Wer früher eine andere Prognose-Einstellung geändert hat, muss sie gegebenenfalls einmal einschalten.
+- Der regelmäßige Widget-Export enthält zusätzlich 14-Tage-Ensembles für Temperatur, Niederschlag und Wind.
+- Widget-Einstellungen gehen nicht mehr verloren, wenn die App direkt nach einer Änderung geschlossen wird.
+
+# MID v0.9.85.688
+
+- Antwortet der DWD-Kartendienst nicht, zeigen Temperatur- und Niederschlagskarten nach acht Sekunden geprüfte Daten desselben Modells, mit Hinweis und Knopf zum erneuten Laden.
+- Die Darstellung „Auto“ zeigt Temperatur, Wind, Böen, Bewölkung und Niederschlag neben dem Radar als farbige Fläche statt nur als dünne Linien.
+- Hat eine Karte für „Jetzt“ keinen Termin, sagt sie das und bietet den nächsten an.
+
+# MID v0.9.85.687
+
+- Amtliche Warnungen des DWD und von MeteoSchweiz nennen den Höhenbereich, zum Beispiel „Nur oberhalb 1500 m“, und ordnen den gewählten Ort ein. Die Warnung bleibt immer sichtbar.
+- Tageswind und Böen stehen bis Tag 10 in ganzen Einheiten statt auf 5 gerundet; ab Tag 11 bleibt es bei gerundeten Werten.
+- Neben dem Radar bleibt das letzte Satellitenbild sichtbar, höchstens 60 Minuten alt und mit eigener Uhrzeit.
+- Winter- und Sommerübersicht: Es werden nur noch Modelle mit vollständiger Übersicht angeboten.
+- Hoch- und Tiefdruckzentren erscheinen in allen Karten mit Isobaren.
+
+# MID v0.9.85.686
+
+- Der Radar-Nowcast erscheint in weiten Teilen der Nachbarländer wieder. Wo Radardaten fehlen, steht „keine Daten“ statt „trocken“.
+- Bergwetter: Wind, Regen und Neuschnee stehen auf dem Handy kompakt nebeneinander; das Diagramm der Schneefallgrenze ist gut lesbar.
+- Bergwetter: Ein Gewitter bestimmt immer das Tagessymbol, auch neben gefrierendem Regen oder starkem Schneefall.
+- Widget: Tage mit gefrierendem Regen heißen jetzt auch so, statt nur Schnee zu nennen.
+- Radar-Nowcast: Die Spannenangabe entfällt, wenn beide Werte 0 mm sind.
+
+# MID v0.9.85.685
+
+- Die Kartenbibliothek ist aktualisiert. Laut Anbieter gibt sie beim Schließen von Karten Speicher frei und zeigt beim Herauszoomen vorhandene Kacheln weiter an.
+
 # MID v0.9.85.684
 
 - Reise-, Flug-, Event- und Wasseransichten nutzen dieselben Karten, Felder und Tabellen wie der Rest der App.

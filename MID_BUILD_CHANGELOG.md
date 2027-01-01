@@ -1,3 +1,361 @@
+## MID v2026.12.31.3 · 2026-12-31 · Wetter im Umfeld: aktuelle, nachvollziehbare Wolkenbilder und robuste Karten-Fallbacks
+
+- Verlustfreier Transfer exakt sieben qualifizierter Fachblobs/Modes aus #1610, kein Datenreader-/Publisher-, Worker-, Fusionsgewichts-, Schwellen-, Releaseworkflow- oder Budgetwechsel. RUC höchstens 4 h, sonst qualifizierter nativer D2-Paarfallback vor geeigneten regionalen/globalen Originalen; vorhandene harte 18 s, echte Abort-Semantik und anteilige Restfrist; Provenienz und INIT des tatsächlich gehaltenen Bildes, Katalog-Teilergebnisse. Temperaturwerte bleiben eigenständige Best-Match-Verbraucher. Keine neue Modellautorität.
+- Fachoriginal: 35/35 SHA-validierte Rasterreplays (28/28 identische Digests), 11/11 Kontroll-Host, 6/6 Katalog, 8/8 Verhalten; native Draft 52951075725/1 SUCCESS 2477 Unit PASS/3 SKIP auf .31.1. Vollständige ursprüngliche native Frühqualifikation 52982044763/1 10/10 Regressionsshards inklusive Karten/GPU/Browser und Core-Budget, SHA, CodeQL und CI verify. Alte Evidenz ist keine Freigabe auf neuem Head; frische vollständige QA, Source, Installer, Signer, Consumer, Worker, Pages, Stable und Katalog bleiben verpflichtend.
+- Unabhängige echte Mobil-P95, Live-Wirkung, physische Geräte-, WidgetKit-/VoiceOver-QA und empirische Prognosegüte nicht aus kontrollierten Replays ableiten. #795 ist breites Sammelissue; nur nach belegter tatsächlicher Erledigung schließen.
+
+## MID v2026.12.31.2 · 2026-12-31 · Flugwetter: aktuelle, historische und unvollständige Gefahrenlagen klar unterscheiden
+
+- Transfer der neun Blobs aus #1611; anschließend verlustfreie Entduplizierung in src/eventAviation.ts (native Budgetüberschreitung 193 B, 464 Vorher-/Nachher-Vergleiche, 25 kontrollierte Replays). lokale RUC-/Decken-Plausibilität vor amtlicher Übernahme, exakte Raum-/Zeitfenster, getrennte aktuelle/partielle/historische Evidenz und 10/60-Minuten-Cache-Provenienz. CAPE/LI/CIN nur zeitgleich, KNMI-Aliasse und unabhängige positive Signals erhalten. Keine Änderung an Fusion, Schwellen, Worker, Datenautoritäten, CI, Kosten oder Rechten; Target und Release-Notes neu; ausschließlich genannte Entduplizierung im Produktpfad.
+- 38/38 kontrollierte tatsächliche Quellcode-Replays, 24/24 neue native Unit-Tests; GitHub-Original 52974205653/1: 2499 PASS/3 SKIP, 431 gezielte Regressionen einschließlich Chromium. SHA 52974205676/1 SUCCESS am Donor-Head, nicht finaler Target-Nachweis. Die vollständige native QA-Begleitrevision, unabhängige Prüfung, Source-/Installer-/Signer-/Consumer-/Worker-/Pages-/Stable-/Katalog-/Live-Gates bleiben zwingend; keine empirische Prognose- oder amtliche Vollabnahme aus Fixtures.
+- Keine tatsächliche Geräte-/WidgetKit-/VoiceOver-QA aus Browser/CI ableiten; #1045 Sammelissue bleibt für weitere Fachaufträge offen.
+
+## MID v2026.12.31.1 · 2026-12-31 · Sichtweite und Nebel: zuverlässige Angaben bei fehlenden Daten
+
+- Nur vier Produktpfade (Sichtphänomen- und Nebelrisikomodul, Kurzfristbuilder, Cockpit) sowie fünf bestehende Regressionen. Keine neue Modell-/Gewichtskalibrierung, keine amtliche Warnänderung, keine RUC-, Worker-, Pages-, Datenautoritäts-, Workflow-, Kosten- oder Rechteänderung. Native/optionale Viertelstunden-Provenienz getrennt; strikte NoData/0m/Zeitlückenbehandlung und zusammenhängend bewerteter Fensterpräfix; vorhandene vollständige Risikoeingaben in 69.632 Kombinationen identisch außer assessmentComplete.
+- RED→GREEN am tatsächlichen lokalen Node24-TS-Kern und 69.632 Paritätsfällen; unabhängige Gegenprüfung erfasste unvollständiges 24h-Ende und synthetisch materialisiertes optionales undefined. Original-Native-RED 52918853062/1. Frühe spätere native Draft-Stagingfehler: 52922039293/1 Job163844215980 Whitespace (gezielter Fix); 52922672211/1 Job163846321116 isolierter Science-Harness (gemeinsame skalare Admission erhalten); 52922842388/1 Job163846983604 bestehende A11y-Bezeichnung (korrekt qualifiziert); 52923079804/1 Job163847739847 historisches statisches RUC-Fallback-Token (drei bestehende RUC-Schutzassertionen stärker an tatsächlichen Native-/NoData-Vertrag gebunden, alle bisherigen übrigen Assertions erhalten). Vollständige frische native Draft-/Browsermatrix, Source-/Installer-/Signer-/Consumer-/Worker-/Pages-/Stable-/Katalog-/Live-Gates vor Release verpflichtend. Weitere Native-Stagingbefunde 52923372233/1 Job163848687208 (CSS-Module-Ausgabepfad) sowie Job163848687567 (bestehende UTCI-Ankerprovenienz, 2474 PASS/3 SKIP/1 FAIL): `thermalAnchorRequested` erfasst aktive rohe angeforderte Beobachtung ungeachtet abgelehnter numerischer Assimilation, bestehende UTCI- und Fallback-Assertions unverändert; Testadapter eigenes outfile/write:false und separate JS-Auswahl, keine CSS-/Produktänderung dafür.
+- Unabhängige Kontrollserie 7: Modellabhängige Nebel-/Niederschlags-Ursachenklassifikation und Saisonfaktor separat wissenschaftlich qualifizieren; keine globale empirische Gütebehauptung aus diesem NoData-Fix. Keine reale Geräte-/WidgetKit-/VoiceOver-QA aus lokalen oder Chromium-Tests.
+
+## MID v2026.12.30.7 · 2026-12-30 · Prognose-Cockpit: zuverlässige Detailansichten bei Offlinebetrieb und Updates
+
+- Nur die bestehende Vite-Offline-Shell und zwei bereits vorhandene Regressionstests werden erweitert: drei Cockpit-Lazy-Wurzeln, rekursiv vorhandene JS-/CSS-Abhängigkeiten; keine eager Ausführung, kein neuer Testjob, keine Änderung an SW, Fusion, Worker, Datenautoritäten, Rx oder Budgets.
+- TDD RED am echten .5-Build-HTML; GREEN mit tatsächlichem Vite-Transform in kontrollierter Bundle-Fixture, tatsächlichem .5 Service-Worker cacheShell/fetch mit kontrollierter Bulk-Netzgrenze: 47→52 Shell-URLs, fünf 404/5 Netzwerkrequests→fünf 200/0. Auf .5 geschätzte +23.329B roh, im tatsächlichen Build zu bestätigen; unabhängiger Review und zwei Mutationen eager Script/einfach quotierter Preload erkannt, keine fest codierten Hashes; echter Vite-/Browser-/Native-Volltest vor Ready verpflichtend. Bereits installierte alte Caches werden nicht rückwirkend ergänzt.
+- Erster Draft52860762621/1: 2474 PASS, 3 SKIP, 1 FAIL ausschließlich echte Rollup-Fixture mid-ventilation-on-demand.test.ts (fehlende drei neue Pflichtwurzeln). Ergänzung der drei Roots, statische gemeinsame/radar-spezifische JS- und CSS-Closure, deduplizierte Ausgabe und fehlende Roots/JS-Abhängigkeit, alle bestehenden Ventilation-/Workspace-Tests erhalten. Lokale exakte Fixture RED→GREEN via Node24 TS-Strip und tatsächlichem Vite-Hook; neuer Head muss vollständig frisch nativ qualifizieren, alter Lauf keine Freigabe.
+
+## MID v2026.12.30.6 · 2026-12-30 · Mobile Navigation: stabiler Abstand zum unteren Bildschirmrand
+
+- Nur der gemeinsame mobile iOS-/PWA-Runtime-Anker und die bestehende C56-Regression werden geändert; keine Wetterdaten, Warnungen, CSS/Rx, Layout- oder Safe-Area-Verträge. Fokuswechsel werden über denselben requestAnimationFrame coalesced, normale CSS-Position und fremde Inline-Stile bleiben erhalten.
+- Lokaler isolierter Test: exakte Originaldatei mit aktualisierter C56-Regressionslogik RED (456px statt keiner Inline-Korrektur); Kandidat GREEN, neun gezielte Mutationen erkannt. Node24 native TS-Strip als Ersatz für lokal fehlendes esbuild; kein Vollsuite-/Browser-/Gerätenachweis. Verpflichtende frische Native-, Source-, Installer-, Signer-, Consumer-, Worker-, Pages-, Stable- und Kataloggates bleiben erforderlich.
+- Erster Draft52850652214/1: 2474 PASS, 3 SKIP, 1 FAIL ausschließlich bestehender C56-Ausgabevertrag (Vitest mid-design19-mobile-nav-inset-stability; erwartete Kennzeichnungen other inline owners und initial bottom and cleanup). Lokaler Originalwrapper-RED→GREEN nach Wiederherstellung des bisherigen Erfolgstexts (neue Prüfaussagen angehängt), keine Testlockerung/Runtime-Änderung; alter Head und seine Läufe werden nicht als Freigabe genutzt. Frische Vollqualifikation am korrigierten Head.
+
+## MID v2026.12.30.5 · 2026-12-30 · Niederschlag: konsistente Intensität in Stundenansicht und Wetterpiktogrammen
+
+- Exakter Transfer von #1597, fünf Produkt-/Testblobs; im LC-Target-Commit ausschließlich Target und Release Notes. Expliziter unärer map-Aufruf und benannte Intervalloption im gemeinsamen Klassifikator, legitime Dauern in Skybar und lokaler Beobachtungsverankerung bleiben unverändert. Kein Eingriff in Fusionsgewichte, Warnschwellen, RUC-Pin, MID-Data, Partnerschnittstelle oder Rx. Keine nachgewiesene Prognosegüteverbesserung: historischer Vergleich 3848 Regen-/Trockenpaare, 12 beobachtete >4 mm/h (5→0 Treffer, 68→0 Fehlalarme); prospektives Manifest #1597/8233967904 nach Beobachtungsreife getrennt unverändert auswerten. Kein willkürlicher Schwellenwechsel oder Extremkappung.
+- Echte Intervalle und WMO82 in unabhängiger Gegenprobe erhalten. Vor Ready vollständige native Revision des endgültigen Target-Heads und formelle Review-, Pfad-, Queue- und Provenienzprüfung; QA-only Begleiter ungemergt schließen. Verbindliche Source-/Installer-/Signer-/Consumer-/Promotion-/Katalog-Gates unverändert. Kein historischer Gate-Reuse.
+
+## MID v2026.12.30.4 · 2026-12-30 · Temperatur: konsistenter Stundenverlauf bei unveränderten Tagesextrema
+
+- Exakter Transfer von #1593 (zwei Produkt-/Testblobs), keine weitere Produktcodeänderung im LC-Target-Commit. Identitätszweig in dayFusionAdjustment; keine Änderung von Gewichten, Fusionsankern, Wind/Böen, Nachbartagesblendung, amtlichen Warnungen, RUC-Pin, MID-Data, Partnerschnittstelle oder Rx. Keine globale Verbesserung der Prognosegüte behauptet: Proxy-Resultate gemischt. #422 (weitere Widget-/RUC-Tagesgangparität) bleibt getrennt; #1536 separat auf späterer tatsächlicher Stable erneut qualifizieren.
+- Keine historische Source-/A/B-Laufevidenz wiederverwenden. Vor Ready vollständige native Revision des endgültigen Target-Heads und formelle Review-, Pfad-, Queue- und Provenienzprüfung; QA-only Begleiter ungemergt schließen. Verbindliche Source-/Installer-/Signer-/Consumer-/Promotion-/Katalog-Gates bleiben unverändert.
+
+## MID v2026.12.30.3 · 2026-12-30 · Niederschlag: verlässliche Mengen und eindeutige Datenverfügbarkeit
+
+- Exakter Transfer des vollständigen, fachlich abgegebenen #1589-Produkttrees (10 Blobs) auf unveränderter promovierter Stable; keine Produktcodeänderung im LC-Target-Commit. Teilstunden als separate optionale weatherFallbackHours mit feldbezogener Herkunft/Verfügbarkeit; weatherHours-Vollbündelvertrag bleibt unverändert. Tages-DTO bewahrt fehlende optionale Felder, echte Nullen bleiben erhalten.
+- RUC-native Viertel nur bei exaktem Intervallbezug und erhaltener Provenienz; keine globale Umgewichtung, Warnlogik, RUC-Pin-, Daten-, Partnerzulassungs- oder Rx-Änderung. #1536 separat und nach Promotion auf tatsächlicher Stable erneut qualifizieren.
+- Keine historische Source-/A/B-Laufevidenz wiederverwenden. Vor Ready vollständige native Qualifikation des endgültigen Target-Heads, formelle Review-/Pfad-/Queue-/Provenienzprüfung und ungemergter Abschluss des QA-only Begleiters. #1045 weiterhin offener Gesamtscope; neue P1-Befunde #422 getrennt.
+
+## MID v2026.12.30.2 · 2026-12-30 · Widget-Diagramme: klare Niederschlagsphasen und Legenden
+
+- Exakter Transfer aus #1584 auf die promovierte .1, anschließend Gegen-Theme-, Legendenkontrast- und Tastaturkorrekturen im bestehenden #1587 mit kanonischen CSS-Tokens und konsistenten generierten CSS-Spiegeln. Keine neuen Requests, keine Daten-/Worker-/Rx-Änderung.
+- Vor Ready vollständige native Pflichtqualifikation des endgültigen Target-Heads, QA-only #1588 ungemergt schließen und jede Source-/A/B-Assoziation anschließend exakt auf #1587/main prüfen. Keine alte QA wiederanrechnen. Geschützte Source-/Installer-/Live-Kette unverändert.
+
+## MID v2026.12.30.1 · 2026-12-30 · Modellstand: klare Herkunft der Wetterprognose
+
+- Exakter Transfer aus #1581 auf .10 und gezielte Statuskorrektur in #1585: Modell-Freshness nur aus zugeordnetem Init/Verfügbarkeit; numerisch eingeflossene Modelle, unbekannte Provenienz, Anbieterinventar und Quellfehler getrennt. Bestehende ausführbare Regression erweitert, keine zusätzlichen Requests oder Produktpfade. Keine Aktivierung von C-LAEF, kein Worker-/Data-/Rx-Scope.
+- Vor Ready vollständige native Browser- und weitere Pflichtqualifikation des endgültigen Target-Heads, QA-only #1586 ungemergt schließen und jede Source-/A/B-Assoziation anschließend exakt auf #1585/main prüfen. Keine alte QA wiederanrechnen. Geschützte Source-/Installer-/Live-Kette unverändert.
+
+## MID v2026.12.29.10 · 2026-12-29 · Verlässliche Browser-Prüfungen für Ensemble-Diagramme
+
+- Exakter Zwei-Pfad-Transfer aus #1580 (#1560) auf .9: gemeinsamer fail-closed Stable-/Event-Reader statt duplizierter Browser-Identitätslogik; Quellpin und erneute Identitätsprüfung vor Abschluss der realen Browser-QA. Git-Fixture prüft gültige Revisionsidentität sowie abweichende Pins und ungültige Kontexte. Keine Änderung der eigentlichen Wetterlogik, Oberfläche, Pflichtgates, Reuse-Autorität oder Publisher. Frische vollständige native Draft-, Source-, Signer-, Installer- und Live-/Nightly-Qualifikation auf dem finalen Head bleibt zwingend.
+- P0: vorhandener Capacitor-CLI-tar-Override 8.0.2 → 8.2.3, isolierter npm-Lock-Knoten, bestehende exakte Pin- und echte CLI-Kompatibilitätsprüfungen, keine Gate-/Budgetlockerung. Native Draft- und vollständige Source-Qualifikation vor Veröffentlichung erforderlich.
+
+## MID v2026.12.29.9 · 2026-12-29 · Markante Niederschlagsformen in Wetterpiktogrammen zuverlässiger priorisieren
+
+- Exakter Zwei-Pfad-Transfer aus #1577: zentrale Rangmatrix der kanonischen Wettercodes vollständig für alle 49 bereits akzeptierten nassen WMO-Codes; 22 zuvor nicht explizit priorisierte Wet-Codes, 528 frühere Paarrelationen ohne Inversion, code 98 als nicht gesichert nass weiterhin getrennt. Keine Veränderung der Modellgewichte, Niederschlags- oder Temperaturmengen, Zeitsemantik, Quellautorität, Publisher oder amtlichen Warnungen. Fach-RED/ GREEN, 164 gezielte Tests, 2467 Unit-Tests mit 5 vorgesehenen Skips, TypeScript und nativer Pilot auf Donor; der unabhängige Rawcode-Replay änderte keinen Tagesgewinner und enthält keine seltenen neuen Codes. Kein empirischer Skillgewinn belegt. Frische vollständige native Draft-, Source-, Signer-, Installer- und Live-Gates auf der tatsächlichen .8 sind zwingend.
+
+## MID v2026.12.29.8 · 2026-12-29 · Verlässliche Erkennung veröffentlichter MID-Versionen
+
+- Nur der lesende Promotion-Wakeup und sein bestehender Test werden korrigiert: der bisher fehlende native git-tree-v2-Identitätskontext wird aus dem SHA-gebundenen Stable-Commit, dessen kanonischem Tree und dem verifizierten Identitätsblob über den vorhandenen Reader gewonnen. Historisches ZIP-Profil bleibt eigenständig; fehlende oder inkonsistente Identität sperrt. Keine Änderung an Publisher, Scheduler, Rechten, Workflows, Daten oder Pflichtgates.
+- Exakte .7-Basis: 39/39 lokale Modul-/Fixture-Blobs gegen .7 und Donor verifiziert, 549/549 kombinierte Node24-Tests ohne Skip. Zweites Original .7 Timing 52591581042/1 Artifact 18173899648 SHA256 afd6c62d8a5453d0265d65bf607c31fd5ccd858d6d548d77c8297b8c240ac9e4 meldet HOLD_INSTALLER_GATES_UNVERIFIED trotz Installer 52589270883/1 SUCCESS. Originalreplay RED HOLD (9 GET) → GREEN PROMOTION_OBSERVED_BACKLOG_REFRESHED (18 GET, 23 Jobs, Pages2, alle Autorisierungen false), Discover-Teil synthetisches explizit leeres Backlog. Keine Behauptung tatsächlicher Backlog-Aktualisierung oder natürlicher Latenzersparnis. Frische native Draft-, Source-, Signer-, Installer- und Live-Gates zwingend; #526 bis Original-Wakeup-Nachweis offen.
+
+## MID v2026.12.29.7 · 2026-12-29 · Verständliche Niederschlagsphasen in Diagrammen
+
+- Vorhandene fünf semantische Farbgruppen werden in rollendem 24h-Profil, 7-Tage-Ansicht und Meteogramm konsistent verwendet; keine neue Farbe, Datenabfrage, Modellgewichtung, WMO-Klassifikation, Menge, Einheit oder Warnlogik.
+- Canonical source ist die exakt geprüfte Vierpfad-Änderung aus #1569: vorhandene Legendenfelder und Meteogramm-Farbzuordnung, bestehende Unit-Regressionsdatei. Originaltests 22/22, Wetterregressionen 337/337 in 20 Dateien, unabhängige 56/56 isolierte Typ-/Farbprüfungen, App/Export SSR. Frische kombinierte native und vollständige Source-/Produktgates sind erforderlich. Keine Behauptung empirischer Vorhersagegüte.
+
+## MID v2026.12.29.6 · 2026-12-29 · Kohärente Wolkenschichten in der Wetterfusion
+
+- Nur bei kompatiblem unverändertem Best Match derselben Zeit und Sky-Werte können vorhandene Wolkenschichten ergänzt werden. Native Differenzen zwischen Gesamt- und Schichtbewölkung bleiben unverändert; keine Modellgewichte, zusätzlichen Requests oder Datenautoritäten geändert.
+- Regressionen decken Quellen-/Zeitwechsel, Missing Data, explizite Nullen, native Gesamt-/Schichtdifferenzen und die angepasste veraltete Vertragserwartung ab. Keine Behauptung empirischer zusätzlicher Prognosegüte.
+- Unabhängige LC-Review erkennt Teilwechsel mittlerer/hoher Schichten bei unverändertem Total/Low: jede explizite Schicht muss gültig und identisch sein, sonst keine Übernahme anderer fehlender Schichten. RED 29/37, GREEN 37/37; 640/640 Properties, frische native Vollqualifikation erforderlich.
+
+## MID v2026.12.29.5 · 2026-12-29 · Evidenzgebundene Temperaturkorrektur und robustere Windrichtung
+
+- Verlangt mindestens sechs passende abgeschlossene lokale Temperatur-Kontrolltage je veränderter Extremgröße, die bekannte Zielhöhe und passende Wetterlage/Prognosehorizont; begrenzt die Korrektur auf ±2,5 °C und prüft vollständige stündliche Profile sowie unabhängige Modellgruppen.
+- GeoSphere C-LAEF/Seamless, ČHMÚ-Gitter und AROME-Geschwister nutzen gemeinsame Familienobergrenzen bei getrennter Lernhistorie. Alpine und ungarische Regionalmodellstudien nur als Diagnose; keine neue operative Modellgewichtung, Datenautorität oder CI-Abhängigkeit.
+
+## MID v2026.12.29.4 · 2026-12-29 · Robustere Worker-Veröffentlichung und konsistente Modelldaten
+
+- Recovery von #1556 über #1561 und versionierten Kandidaten #1562: begrenzte zusätzliche Leseprüfung ausschließlich bei bestätigter Vorgängerversion im exakt gebundenen 0-Prozent-Override.
+- Native Zulassung für das exakt belegte Originalereignis, unveränderte signierte Claims, vollständige Job- und Schrittinventur sowie erfolgreiches automatisches Rollback; Owner-Pin und neue persönliche Freigabe bleiben vorgeschrieben.
+- Pages-Basis und A/B-Hostkonfiguration bleiben an vorhandenen qualifizierten Originalbelegen und identischen Workflowprofilen gebunden; keine neue Datenautorität oder Änderung der Meteorologiegewichte.
+
+## MID v2026.12.29.3 · 2026-12-29 · DMI DINI: regionaler Modellbezug und eindeutige HARMONIE-Quellen
+
+- Fachpaket #1554: natives DINI-Lambert-Gitter 1906 × 1606 bei 2 km, nominal 60 h; gemeinsame UWC-West-Gruppe in App, Worker, Phasen- und Bergwetterauswahl.
+- LC-Review und reproduzierte Regressionen: ausschließlich exakt angefragte UWC-West-Provider-Suffixe im Mehrmodellabruf; Einzelabruf erhält gültige unabhängige Stundenwerte bei fehlender Bewölkung, ohne vollständiges Wetterbündel vorzutäuschen.
+- DMI-Livebeobachtung Akureyri: stündliche PoP nicht verfügbar; deterministische Tagesdaten bleiben verwendbar, kein künstlicher PoP-Ersatz und keine unqualifizierte Wetterbündel-Zulassung. Keine neue Modellgewichtung, Datenautorität oder Science-Pin.
+
+## MID v2026.12.29.2 · 2026-12-29 · Belastbare Ensemble-Bandbreiten aus Modellmitgliedern
+
+- Fachpaket #1549: Entfernung der synthetischen Mean/Spread-Tagesverteilung, echte Mitglieder im Schnellstart; separate zeitgebundene Diagnose ohne Tagesstimme.
+- Unabhängiger LC-Review: nach diagnostischem oder fehlgeschlagenem Start regulärer Mitgliederabruf auch bei leerem Cache; Stundenanzeige mit Gültigkeitsdatum, Ortszeitoffset und nicht belegtem Modelllauf. Bestehende Regression reproduziert beide Fehler und schützt die Korrekturen.
+- Alte Cache-Semantik getrennt; Szenarien, akkumulierte Niederschlagsfenster, Modellfamilien und Herkunft erhalten. BOM ACCESS-GE entfällt; Saisonprodukte bleiben.
+- Keine neue Modellgewichtung, Datenautorität oder Science-Pin; weitere regionale Modelle separat qualifizieren.
+
+## MID v2026.12.29.1 · 2026-12-29 · Aktualisierte technische Prüfungen der Wetterdaten
+
+- Teilübernahme aus #1545 (vier aktive lesende RUC-Prüfungen mit identischen Workflowspiegeln): Node.js 24.24.0 statt 22.23.5.
+- Die Bezeichnungen der Telemetrie- und Snapshot-Prüfschritte stimmen mit der tatsächlichen Laufzeit überein. Keine Änderung der Rechte, Trigger, Tests, Recovery- oder Publisherlogik.
+- Historische Einzelbranch-Piloten, deaktivierter Legacy-Publisher, ICON-/Joint-Site-Prüfungen, signiertes Browserimage und native Capacitor-Abnahme bleiben getrennt. Keine neue Datenautorität oder Science-Pin.
+
+## MID v2026.12.28.6 · 2026-12-28 · Konsistente Wetterfusion für den gewählten Standort
+
+- Exakte Übernahme der28 Fachblobs aus#1537,e1dc0a0ecab319d653a3ecc8bc49f1097d65b371,Tree da2fbdc4dc1a8696686c8969ebc0666e7b32a2f7; neue vollständige Qualifikation auf Stable.5.
+- Gemeinsamer Feuchtezustand mit vorhandenen DWD-Helfern; fehlender Taupunkt bleibt fehlend, Referenz und Ziel werden gleich qualifiziert.
+- Cachev11 bindet Standort/Höhe/Land; explizite Stundenpaketaktivität, endliche Tageskonfidenz48–100 und kanonische finale UTCI-Berechnung.
+- Keine neue Formel, Gewichtungsfreigabe, Datenautorität, Testdatei, Workflow- oder Budgetänderung; keine empirische Prognosegütebehauptung.
+
+## MID v2026.12.28.5 · 2026-12-28 · Nächtliche Prüfung des veröffentlichten Stands
+
+- Der ShortTerm-Browserprüfer unterscheidet im bestehenden lesenden Revisionsjob den aufgelösten Stable-Checkout vom auslösenden Main-Event (#1522).
+- Repository, Event, Workflow, Run/Attempt, qualifizierte Laufzeit und exakter Checkout bleiben gebunden; Source-, Installer-, Signatur-, Wiederverwendungs- und Releaseautorität werden nicht erweitert.
+- Zwei Prüfpfade, Beleg und bestehendes Release-Runbook sowie Target/Notes; keine Änderung an Workflows, fünf geschützten Planern, Wetterlogik oder Datenautoritäten.
+- Vor-Merge-Inventardrift durch eine nachträgliche PR-Textkorrektur dokumentiert; Metadaten vor kombinierter Qualifikation abschließen, vollständige Drift-Sperre erhalten.
+
+## MID v2026.12.28.4 · 2026-12-28 · Amtliche Warnungen passend zum Standort
+
+- Vier geprüfte DWD-Diffs #1531, WORKER_VERSION .3 erhalten; gemeinsame CAP-, MeteoAlarm- und Luftfahrthelferschnittstellen unverändert.
+- Strukturelle Ringprüfung, keine vollständige OGC-Topologievalidierung; offizielle DWD-GeoServer-Topologie vorausgesetzt.
+
+## MID v2026.12.28.3 · 2026-12-28 · Wetterfusion und höhengerechtes Lernen
+
+- Exakte Übernahme des fachlich geprüften 72-Pfade-Pakets #1488; keine neuen globalen Gewichtungskoeffizienten, Anbieter oder dauerhaften Anfragen.
+- Gemeinsamer XYZ-Kontext für App, Ereignisplanung, Startvorladung und Wetterzwilling; bekannte, fehlende, echte Null- und negative Höhen werden unterschieden.
+- Erneute vollständige Qualifikation auf tatsächlich promovierter Stable erforderlich; globale empirische Kalibrierung bleibt offen.
+
+## MID v2026.12.28.2 · 2026-12-28 · Verlässlicher Release-Abschluss und Pages-Provenienz
+
+- Vorfallsgebundene Gegenrelease für Installer52237425263/1; strikte Identitäts- und Main-Drift-Prüfung, keine zusätzliche Schreibwiederholung.
+- Fünf identische Workflowspiegel und exakte native/Pages-Profilregistrierungen; vollständige Pflichtgates unverändert.
+- Exakte A/B-Containertrennung der Widgetprüfung; native Swift-RED/GREEN-Ausführung auf dem Host bleibt zwingend, sämtliche JS-/Wire-Prüfungen in beiden Armen bleiben erhalten.
+- Rootpin und persönliche native Freigabe bleiben zwingend; dieses Target allein ist keine Aktivierung.
+- Exakte Pages-Provenienz der veröffentlichten Basis nach erfolgreicher Stable-Promotion und fehlgeschlagenem Finalizer; Originaljobs, signierte Claims, Archivdigest und öffentliche Bytes bleiben verpflichtend.
+- Neue vorfallsgebundene Gegenrelease #1517 nach drei vor Build/Deploy fehlgeschlagenen Versuchen von52273261914; alle45 Originaljobs, neuer Owner-Rootpin und persönliche native Freigabe bleiben zwingend.
+- Vorhandene Draft-Testzuordnung führt bei nativen Zulassungsänderungen den bestehenden Swift-Hosttreiber aus; echte Legacy-RED/Current-GREEN-Prüfung vor Ready, keine Container- oder frühere-Head-Anrechnung.
+- Gezielter Originaljob-Logabruf erfasst Kontrollbytes mit aktueller Runner-CLI ausschließlich im Speicherpuffer; keine Terminalausgabe, neue Rechte oder Wiederverwendung verbrauchter Freigaben.
+- Vorfallsgebundene äußere Start-/Finish-Paarung entfernt redundante verschachtelte Vorfallsabrufe:144 Rootrequests weniger; vollständige frische Grenzen, dreifacher Recheck und Restbudgetprüfung vor Mutation bei unveränderter475-Requestgrenze.
+- Qualifiziert unabhängige App-Archive prüfen ihre Webidentität/version/index bytegenau und dürfen keinen RUC-Namensraum tragen; Legacy-RUC-Belege und separate Daten-/Issuer-/Readergates bleiben vollständig.
+
+## MID v2026.12.28.1 · 2026-12-28 · Verlässliche MOSMIX-Winddaten
+
+- #422: strenge MOSMIX-Windaufnahme, keine aus Mittelwind abgeleitete Böe, keine fiktive Windrichtung, Berliner Tagesgrenzen und lückenlose Parameterabdeckung.
+- Native RED 52205664363/1 FAILURE; GREEN 52212467970/1 SUCCESS am vorqualifizierten Produktbaum. Kanonischer Target-Head benötigt erneut eigene vollständige Qualifikation.
+- Keine Änderung von Temperatur-/PoP-Fusion, Gewichten, Höhenlogik oder Requests; keine empirische Forecast-Skill- oder Gerätefreigabe.
+
+## MID v2026.12.27.8 · 2026-12-27 · Verlässliche Winddaten für Wetter-Widgets
+
+- #422 / #1503: optionale v1-Verfügbarkeit, strenge Windaufnahme vor Fusion, numerische Rückwärtskompatibilität, sichere vorbereitete Swift-Böenanzeige und Anzeigeeinheiten.
+- Tatsächliche Swift-Codable-/Formatter-Gegenprobe: ursprünglicher Legacyguard RED, korrigierter Snapshot GREEN mit 60 Assertions. Vollständige kombinierte kanonische Qualifikation erforderlich.
+- Unabhängiger Gesamtbranchreview: bekannte Böe bei unbekanntem Mean durch Math.max(NaN,gust) verworfen; finiteMeanGuard an beiden vorhandenen Gust-Transformationen, neun echte gewichtete Responsekontrollen RED→GREEN; Gewichte und Requests unverändert.
+- Web-/Worker-Veröffentlichung und native Quellvorbereitung; keine TestFlight-/AppStore-/WidgetKit-/Geräte-/VoiceOver-Freigabe. Alte Clients ohne Maskenauswertung werden nicht rückwirkend korrigiert.
+
+## MID v2026.12.27.7 · 2026-12-27 · Verlässliche Sonnenscheindauer
+
+- #374 / #1493: sechs unverändert übernommene Produkt- und QA-Pfade; keine Favoriten-, Datenautoritäts- oder Modellgewichtungsänderung.
+- Strengere verhaltensbasierte Mapper- und Labeltests statt veralteter Strukturannahmen.
+
+## MID v2026.12.27.6 · 2026-12-27 · Ortsfavoriten zuverlässig speichern
+
+- Favoritenpersistenz mit transaktionaler Spiegelgruppe, Revisions- und Tombstone-Abgleich, Hydration-Barriere und konfliktfesten Mutationen; keine neue Datenautorität oder Abhängigkeit.
+- Bestehende Regressionen und reale Favoriten-Browserprüfungen erweitert; keine physische iPhone-/iPad-Abnahme.
+
+## MID v2026.12.27.5 · 2026-12-27 · Amtliche Warnungen im Ortsvergleich zur richtigen Zeit
+
+- Zeitprojektion der amtlichen Warnungen von den stündlichen Wettermetriken getrennt; gemeinsamer Timer berücksichtigt Empfang, CAP-Beginn und CAP-Ablauf ohne zusätzliche Netzabrufe. Wetterfenster, Profilranking und amtliche Quellen bleiben erhalten.
+- Vier SHA-identische Produkt-/Regressionsblobs aus #1489, keine Änderung an App.tsx, Datenautoritäten, Warnschwellen oder bestehenden Browserassertionen. Historischer .4-Favoriten-Scrolltimeout bleibt dokumentierter, nicht ursächlich behobener Befund.
+
+## MID v2026.12.27.4 · 2026-12-27 · Verlässliche Sonnenscheindauer in der Prognose
+
+- Zentrale Sonnenschein-Zulassung akzeptiert endliche Zahlen und bestehendes dezimales/exponentielles NUM-Altformat, keine implizite JavaScript-Konvertierung von Booleans, Arrays, Objekten, leeren oder ungeeigneten Strings. Bestehende physikalische Grenzen bleiben unverändert.
+- Drei SHA-identische fachliche Blobs aus Vorbereitung #374; bestehende Helper- und Original-Mapper-Regressionsprüfungen erweitert. Keine neuen Tests, Netzabrufe, Quell- oder Science-Pins; separat vorab konvertierender Current-Mapper und Zeitachsen-/Live-Restumfang nicht Bestandteil.
+
+## MID v2026.12.27.3 · 2026-12-27 · Verlässliche Warnlage für alle Favoriten
+
+- Vorhandene 6-Minuten-Empfangsalter-Validierung wird gemeinsam verwendet. Ein einziger Timer aktualisiert den sichtbaren Warnstatus bei Ablauf; Offline-/Resume-Prüfung macht keine neuen periodischen Warnrequests.
+- Der bestehende begrenzte Mehrort-Ladevorgang fragt pro Ort einmal amtliche Warnungen ab, auch wenn der unabhängige Prognoseabruf fehlschlägt. Exakte Anfrageidentität schützt gleichnamige/verlegte Favoriten; bisherige Prognose-/Ensemble-Ranking- und Quelllogik bleiben erhalten.
+- Bestehende Ortsvergleichsregression und Browserprofile um zeitabhängige Warnzustände, kontrollierte Teilantworten, Wiederverbindung, exakte Ortsidentität und Textstress ergänzt.
+
+## MID v2026.12.27.2 · 2026-12-27 · Verlässlicher amtlicher Warnstatus
+
+- #1481 + ec326ae288f65318cf07bcc9941d318b17f1fb75: Transport-Receipt bis App und Refresh; Ablauf sechs Minuten, Wiederabruf fünf Minuten ab Empfang; bestehender Drei-Minuten-Cache und Retry-Kadenz bleiben.
+- Acht fachliche Pfade plus Erweiterung der vorhandenen Browserprüfung und Anpassung der veralteten Ortskopf-Textassertion sowie des Favoriten-VM-Scopes an die verifizierte Receipt-Semantik. App-Warnhunks auf .1 übertragen, Bergwetter und C-LAEF-Scope unverändert. Kein Eingriff in amtliche Warnschwellen, neue Datenautoritäten oder API-Last.
+
+## MID v2026.12.27.1 · 2026-12-27 · Bergwetter passend zum gewählten Skigebiet
+
+- #1474: 2,0-km-Liftabstand und Vorrang für die Talstation am Ort (3 km), einmalige Profilrevision. Vorhandene Stationsauswahl und Meteorologielogik unverändert.
+- 7 originalgetreue Donor-Blobs, gezielte Sölden/Mandarfen- und Persistenztests. Die räumliche Gebietsabgrenzung bleibt heuristisch; bestehende Pflichtgates unverändert.
+
+## MID v2026.12.26.7 · 2026-12-26 · App-Bauumgebung: Node-24-Sicherheitsstand
+
+- Teilpaket #1065 / #1460 / #1475: 16 allgemeine Workflow-Paare, Installer-/Deploy-Spiegel und exakte Runtime-Verträge mit Node 24.24.0. Das signierte Browserabbild bleibt vorerst Node 22.
+- 12 dedizierte wissenschaftliche Workflows und ihre offenen Originaldatenbefunde bleiben unverändert; keine Änderungen an Datenautorität oder Science-Pin.
+
+## MID v2026.12.26.6 · 2026-12-26 · Kompaktere Wetterphasen im 14-Tage-Trend
+
+- Nachbesserung der in Stable 2026.12.26.5 beobachteten mobilen Regression (51976648770/1, Core 1): Abstände und explizite Zeilenhöhe der Wetterphasen.
+- Isolierter Produktfix aus dem unveränderten Claude-Donor #1475; Node-24-Runtimewechsel separat zurückgestellt, bis Originaldaten-Piloten qualifiziert sind.
+
+## MID v2026.12.26.5 · 2026-12-26 · Flugwetter mit Gefahren auf einen Blick
+
+- #1464 (zu #446): neue Datei ft und Feld echoTop im Datenbau; braucht einen neuen Wissenschafts-Pin in MID-Data.
+- #1463: ungenutzte 14-Tage-Ansicht, zweites Diagramm und vier Stylesheets entfernt.
+
+## MID v2026.12.26.4 · 2026-12-26 · Klima und Langfristtrend klarer aufgebaut
+
+- #1457: 258 alte CSS-Regeln ersetzt oder entfernt; Berechnungen, Quellen und Schwellen unverändert.
+- #1459 (#1065): Installer-Datei für Node.js 24.24.0 vorab registriert, noch ohne Wirkung.
+
+## MID v2026.12.26.3 · 2026-12-26 · Niederschlagsarten klar unterscheidbar, Fluggefahren in Stufen
+
+- #1451 (zu #446): Grenzen 2500/1500/700/300/200 ft über Grund; Nebel gilt als RED und bleibt schraffiert.
+- #1453 (zu #446): eine Gefahrenskala, Vektorkacheln für Küsten, Grenzen und Orte.
+- #1454: Farbpalette der Niederschlagsarten, Einblendung in Heute, Schneehöhe bis 600 m Höhenabstand nur innerhalb von 5 km und ab 2000 m, Klimatabelle.
+- #683: Zwölf Abrufe bleiben für ICON-EU und ICON Global reserviert. Randzellen mit Gitterpunkt, aber ohne RUC-Wert, brauchten das Limit bisher auf.
+- #1458: Dependabot bündelt alle Capacitor-Pakete.
+
+## MID v2026.12.26.2 · 2026-12-26 · Technische Korrektur für künftige Updates
+
+- #1456: Die einmalige Merge-Reservierung lässt jetzt auch Datumsversionen zu (Folgefehler aus #1446). Vorfallprofil claimName2 für #1455.
+
+## MID v2026.12.26.1 · 2026-12-26 · Niederschlagsart auch am Rand des Modellgebiets
+
+- #683: RUC und ICON-D2 teilen dasselbe native Gitter. Bestätigt außerhalb liegende Zellen werden bei den D2-Modellen nicht mehr angefragt; vorher erschöpften die Teilabrufe das Limit, bevor ICON-EU antworten konnte. Unbekannte Zellen gelten nie als außerhalb.
+- Erstes Release mit Datumsversion (#1446).
+
+## MID v0.9.85.703 · 2026-12-26 · Vorbereitung auf Versionsnummern nach Datum
+
+- #1446: Die Release-Werkzeuge kennen Datumsversionen JJJJ.M.T.n; einzige Regel ist isNextMidVersion. Dies ist das letzte Release der Reihe 0.9.85.
+- Zwei Vergleiche behoben, die Versionen ab 2027.1 als älter eingestuft hätten.
+- 24 alte Prüfungen auf die Reihe 0.9.85 entfallen, die fachlichen Prüfungen bleiben.
+
+## MID v0.9.85.702 · 2026-12-26 · Glatteis bleibt erhalten, Extremwetter-Ausblick sofort
+
+- #1442: Der Glatteiscode bleibt nur, wenn das Ersatzmodell kein Glatteis melden kann, flüssigen Niederschlag zeigt und unter 3 °C liegt; es entsteht nie neues Glatteis.
+- #1444 (#1045): Der ältere Stand wird nur auf Anforderung geliefert und nicht gespeichert; Gewitter und Starkregen können darin fehlen, der Hinweis sagt das.
+- #1443: reine Links, keine Übernahme von Betriebsdaten; ersetzt #1440.
+- Tiroler Stationsdaten: vorgeschriebene Quellenangabe „Land Tirol - data.tirol.gv.at“ und eigene Kennung beim Abruf.
+- Nicht geprüft: echte Geräte, VoiceOver, Safari.
+
+## MID v0.9.85.701 · 2026-12-26 · Jetzt am Berg: gemessene Werte je Höhenstufe
+
+- #1439 (#510, #1045). Quellen: lawinen.report, SLF, Wetterdienst Südtirol; keine zusätzlichen Abrufe.
+- Niederschlagsart (#683): Open-Meteo hat die ICON-Metadaten umbenannt und leitet weiter. Der Phasendienst folgt jetzt genau einer Weiterleitung auf derselben Adresse, im bestehenden Abruf- und Zeitbudget; vorher fielen alle Ersatzmodelle aus.
+- Mittelwind und Maximum exakt 0 bei höchstens 2 °C gelten als unbekannt, nicht als Windstille.
+- Deutschland hat hier noch keine Messwerte. Nicht geprüft: echte Geräte, VoiceOver, Safari.
+
+## MID v0.9.85.700 · 2026-12-26 · Fluggebietskarten vorbereitet
+
+- #1361 (#446). Zusammenführung mit dem Datenbau je Modell: Die Flugfelder entstehen im ICON-D2-Prozess mit eigenem Zeitlimit; ein Ausfall lässt alle anderen Karten unberührt. Echter Lauf 26.12., 06 UTC: 27 von 27 Stunden, 9 von 9 Vereisungsterminen.
+- Sichtbar erst nach neuem Wissenschafts-Pin in MID-Data mit persönlicher Zulassung.
+- Nicht enthalten: allgemeine Sichtweite, Turbulenz in der Höhe, Gebirgswellen, Jetstream. Kein Vergleich mit Beobachtungen; echte Geräte, VoiceOver, Safari nicht geprüft.
+
+## MID v0.9.85.699 · 2026-12-26 · Exportstudio und Klima klarer geordnet
+
+- #1438 vollständig. Wirkungsgleichheit des CSS-Abbaus je gebauter Datei unabhängig nachgeprüft (67.429 Angaben); Unterschiede nur bei Klima, Export-Formular und der ungenutzten Komponente MidInsight.
+- #1393: lucide-react 1.94.0 auf 1.95.0, Versionsprüfungen nachgezogen.
+- Nicht geprüft: echte Geräte, VoiceOver, Safari.
+
+## MID v0.9.85.698 · 2026-12-26 · Ruhigere Ansicht „Aktuell“ und einheitliche Info-Knöpfe
+
+- #1435. Rund 55 KB weniger ausgeliefertes CSS (unkomprimiert, 25 Dateien, 1.202.401 auf 1.147.396 Byte).
+- Wirkungsgleichheit des CSS-Abbaus je gebauter Datei unabhängig nachgeprüft (67.730 Angaben); Unterschiede nur bei Info-Knöpfen, Messwertzeilen, ungenutzten Klassen und zwei unsichtbaren Unschärfe-Regeln.
+- Nicht geprüft: echte Geräte, VoiceOver, Safari.
+
+## MID v0.9.85.697 · 2026-12-26 · Vorhersage kompakter und klarer lesbar
+
+- #1432 vollständig; Folgestände von #1421, #1424 (nur Dokumentation), #1429 (ganze Tage beim Einzelabruf der Prognosefusion, NOAA NAM als eingestellt markiert) und #1430.
+- Von #1430 entfällt die zweite Korrektur des Tempo-Felds, weil v0.9.85.695 dieselbe Überdeckung bereits behebt.
+- Symbolrangfolge gebündelter Stunden: Gewitter, gefrierender, dann starker, mäßiger und leichter Niederschlag; WMO-Codenummern sind keine Rangfolge. Das Tagessymbol nutzt jetzt dieselbe Rangfolge: Ein leichter Schneeschauer verdeckt starken Schneefall nicht mehr.
+- Nicht geprüft: echte Geräte, VoiceOver, Safari.
+
+## MID v0.9.85.696 · 2026-12-25 · Gemessene Schneehöhen je Höhenstufe, 14-Tage-Diagramm in voller Breite
+
+- #1422 (Entfall der Einzeldiagramme einschließlich Wind und Sonne vom Projekteigentümer am 25.12.2026 bestätigt), #1426.
+- Schneemessungen: Lawinenwarndienst/Hydrographischer Dienst Tirol, GeoSphere, SLF, DWD (CC BY 4.0), Südtirol über Open Data Hub (CC0).
+- Schneehöhenprognose geprüft mit GEFS an 42.010 Fällen; für das Modell der App n/a. Stationsabdeckung lückenhaft.
+- Nicht geprüft: echte Geräte, VoiceOver, Rechenzeit im Cloudflare-Betrieb.
+
+## MID v0.9.85.695 · 2026-12-25 · Amtliche Warnungen für jeden Ort, klare Kartenlegende
+
+- #1429, #1430.
+- Außerhalb Deutschlands hängt die Landbestimmung bei fehlender Angabe weiter am Geodienst im Browser.
+- Nicht geprüft: echte Geräte, Safari, VoiceOver.
+
+## MID v0.9.85.694 · 2026-12-25 · Pollenflug für ganz Deutschland, Extremwetter-Ausblick antwortet sofort
+
+- Der erste Installationslauf hielt vor dem Build an, weil GitHub Pages bei v0.9.85.693 einen Zwischenversuch abgelehnt hatte. Dieses Gegenrelease erkennt genau diesen einen, vollständig belegten Stand an; die allgemeine Prüfung bleibt streng.
+- Enthält auch v0.9.85.693 (#1425, #1407): „Heute“ ohne seitliches Scrollen und lesbares 24-Stunden-Profil. Diese Version ist live, hat aber keinen eigenen Katalogeintrag.
+- #1421, #1424, #1423. Die Erneuerung im Hintergrund kann nach einem Abbruch durch Cloudflare wieder anlaufen.
+- #1423: Modellkarten werden auf mehreren Kernen berechnet; wirkt erst nach einer eigenen Zulassung der Datenversorgung.
+- Pollenstufen über „keine“ sind mangels aktueller Belastung nur mit Testdaten geprüft. Nicht geprüft: echte Geräte, VoiceOver.
+
+## MID v0.9.85.693 · 2026-12-25 · Heute: 90 Minuten ohne Scrollen, lesbares 24-h-Profil
+
+- #1407: rund 75 konkurrierende Stilregeln durch einen Eigentümer ersetzt.
+- Meteorologie, Schwellen, Warnlogik und Datenquellen unverändert.
+- Nicht geprüft: echte Geräte, VoiceOver.
+
+## MID v0.9.85.692 · 2026-12-25 · Aktueller Niederschlag, Klimahäufigkeiten und Flugdiagnosen fachlich korrigiert
+
+- #1416, #1417, #1418, #1419.
+- Turbulenz und Tropopause sind eigene Diagnosen von MID, keine amtlichen Flugwetterprodukte. Trefferquote gegen Pilotenmeldungen: n/a.
+- Nicht geprüft: echte Geräte, VoiceOver, Windows PowerShell.
+
+## MID v0.9.85.691 · 2026-12-25 · ICON-Karten bis +180 h, Ausblick nach DWD-Schwellen
+
+- #1405, #1411 (Nachtrag), #1404, #1406.
+- Die drei DWD-Originalläufe werden im Source-Gate einmal statt doppelt geprüft und gleichzeitig gerechnet; die Pflichtprüfung bleibt.
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
+## MID v0.9.85.690 · 2026-12-25 · Extremwetter-Ausblick repariert, Warnmengen und Schneemengen richtig
+
+- #1408, #1409, #1411. Warnschwellen unverändert.
+- Kein Nachweis einer besseren Prognosegüte; es sind Einheiten-, Zeit- und Lagefehler behoben.
+- Nicht geprüft: der neue Ausblick-Worker im Dauerbetrieb, echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
+## MID v0.9.85.689 · 2026-12-25 · Lesbare 7-Tage-Kurve, 14-Tage-Ensembles im Widget-Export
+
+- #1401, #1402: rund 290 unbenutzte CSS-Klassen entfernt, Start-CSS etwa 125 kB kleiner.
+- manifest.json des Widget-Exports bleibt rückwärtskompatibel (12 Standardbilder, Ensembles getrennt).
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät, PowerShell-Downloader unter Windows.
+
+## MID v0.9.85.688 · 2026-12-25 · Karten bleiben bei DWD-Ausfall sichtbar, kürzerer Release-Ablauf
+
+- #1397: Kartenausfall, Darstellung und fehlende Termine.
+- #1400: Browserprüfungen laufen nur noch im einzigen erreichbaren Design „next“; der Vergleich einer nicht ausgelieferten Komponente entfällt. Breiten, Hell/Dunkel, Zeitlimits und Gates unverändert.
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
+## MID v0.9.85.687 · 2026-12-25 · Höhenangaben bei amtlichen Warnungen, genauere Windwerte, Satellit neben Radar
+
+- #1390, #1391, #1398. Zwei frühere Kartenfestlegungen (kein Satellit im Nowcast, keine H/T im Synoptik-Komposit) auf Nutzerbefund geändert, Prüfungen angepasst.
+- Datenleser rucDataCatalog.ts wieder exakt auf dem von MID-Data qualifizierten Stand; die Änderung aus .682 ließ dort jede Abnahme scheitern. Ein Test schützt die Datei.
+- Warnstufe, amtlicher Text, Zählung und Sichtbarkeit unverändert; andere Länder ohne Höhenangabe, weil die Einheit nicht geprüft ist.
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
+## MID v0.9.85.686 · 2026-12-25 · Radar-Nowcast außerhalb Deutschlands wieder da, Bergwetter lesbarer
+
+- #1392: neue amtliche OPERA-Adresse mit ECMWF-Sicherung; DWD RV bis 130 km Abstand zu einem DWD-Radar. Die alte Adresse lieferte live HTTP 502.
+- #1387, #1388, #1394: Schwellen und Berechnungen im Bergwetter unverändert, nur die Rangfolge der Symbole; 576 alte CSS-Regeln entfernt.
+- Beide Änderungen an MountainWeather.tsx sind einzeln über Prüfsummen belegt.
+- Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
+## MID v0.9.85.685 · 2026-12-25 · Aktuelle Karten- und Build-Bibliotheken
+
+- #1309, #1318: MapLibre 6.23.1, Vite 8.4.5, TypeScript 7.1.2, PostCSS 8.5.35, Lucide 1.94.0, @types/react 19.3.4.
+- Exakte Versions- und Prüfsummenverträge gemeinsam nachgezogen; Budgets, Security-Overrides und Capacitor unverändert.
+- Kein eigener Leistungsgewinn gemessen. Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät.
+
 ## MID v0.9.85.684 · 2026-12-25 · Einheitliche Gestaltung für Reise, Flug, Events, Suche und Einstellungen
 
 - #1335, #1340, #1347, #1380, #1381: gemeinsame Bausteine statt Einzellösungen; ersetzte CSS-Regeln entfernt.

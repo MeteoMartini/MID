@@ -24,11 +24,10 @@ for(const source of [weatherSource,weatherAggregate]){
   "timeoutMs:priority==='foreground'?10_000:16_000",
   'const modelDeadline=ensembleDeadline(',
   'const bootstrapDeadline=ensembleDeadline(signal,ENSEMBLE_BOOTSTRAP_TIMEOUT_MS',
-  'meanEnsembleBootstrap(lat,lon,bootstrapSignal,timeZone)',
   'memberEnsembleBootstrap(lat,lon,bootstrapSignal,timeZone)',
   'if(signal?.aborted)throw error;return null'
  ])assert.ok(source.includes(token),`Ensemble-Anti-Hang-Vertrag fehlt: ${token}`);
- assert.ok(source.includes("const ENSEMBLE_BOOTSTRAP_MEAN_ORDER=['ecmwf_ifs025_ensemble_mean','ncep_gefs05_ensemble_mean','cmc_gem_geps_ensemble_mean'"),'Bootstrap muss zwei unabhängige globale Mittel-/Spread-Familien vor korrelierten Varianten priorisieren.');
+ assert.ok(source.includes("const ENSEMBLE_BOOTSTRAP_MEMBER_ORDER=['ecmwf_ifs025_ensemble','ncep_gefs05','gem_global_ensemble'"),'Bootstrap muss zwei unabhängige globale Mitgliederfamilien vor korrelierten Varianten priorisieren.');
  assert.ok(source.includes("seen.has(model.independenceGroup)")&&source.includes('seen.add(model.independenceGroup)'),'Bootstrap muss pro Unabhängigkeitsgruppe nur einen Primärkandidaten zählen.');
 }
 
@@ -47,4 +46,4 @@ try{
 assert.equal(baseline.releaseVersion,pkg.version,'Baseline und package.json müssen synchron sein.');
 assert.equal(pkg.scripts?.['test:ensemble-deadline-watchdog'],`node ${test}`,'Package-Testeintrag fehlt.');
 assert.ok(baseline.requiredRegressionTests?.includes(test)&&baseline.regressionTests?.includes(test),'Anti-Hang-Regression muss in beiden Baseline-Testlisten stehen.');
-console.log(`MID v${pkg.version}: Ensemble-Deadline, unabhängiger Mean/Spread-Bootstrap, App-Watchdog und AIFS-Workervertrag geschützt.`);
+console.log(`MID v${pkg.version}: Ensemble-Deadline, unabhängiger Mitgliederstart, App-Watchdog und AIFS-Workervertrag geschützt.`);

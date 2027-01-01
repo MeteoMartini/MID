@@ -22,14 +22,9 @@ for(const file of ['midC7Redesign.css','midC8VisibleRedesign.css','midC10Current
 assert.ok(main.indexOf("import './midC14ViewportFixes.css';")>main.indexOf("import './midC14MapWorkspace.css';"),'Die Screenshot-/Viewport-Fixes müssen als letzte Redesign-Schicht geladen werden.');
 
 for(const token of [
- '.dwd-precip-type-radar__viewport-shell',
- 'contain:layout paint!important',
- '.dwd-precip-type-radar__original-viewport',
- 'overflow:auto!important',
  '.app.navigation-bottom-tabs>main',
  'overflow-x:clip',
  '@media(max-width:850px)',
- '@media(max-width:430px)'
 ])assert.ok(fixes.includes(token),`C14 Portrait-/Overflow-Vertrag fehlt: ${token}`);
 
 assert.ok(app.includes('function ImprintDialog({open,onClose}'),'Das Impressum muss weiterhin als eigener Dialog existieren.');
@@ -41,7 +36,6 @@ assert.ok(timeline.includes('phaseSources?:Partial<Record<CompositeTimePhase,str
 assert.ok(timeline.includes('satellite -> pseudo-satellite'),'Der zukünftige Übergang von Satellitenbeobachtung zu Pseudo-Satellit muss als expliziter Provenienzvertrag dokumentiert sein.');
 assert.ok(timeline.includes('does not invent five-minute frames'),'Der Kartenvertrag darf keine künstlichen Zwischenstände erzeugen.');
 
-assert.match(version,/^0\.9\.85\.\d+$/,'C14 muss innerhalb der 0.9.85-Releasefolge bleiben.');
 assert.ok(publicChangelog.startsWith(`# MID v${version}`),`Der ausgelieferte Changelog muss mit v${version} beginnen.`);
 
 console.log(`MID-C14: CSS-Reihenfolge, kompakter Smartphone-Kopf, Portrait-Impressum, internes Zoom-Containment und zukünftiger Satellit/Pseudo-Satellit-Quellenwechsel für v${version} geprüft.`);

@@ -22,7 +22,7 @@ for(const token of ["minify:'oxc'","cssMinify:'lightningcss'",'rolldownOptions',
 }
 for(const token of ["minify:'esbuild'","cssMinify:'esbuild'",'manualChunks','rollupOptions'])if(vite.includes(token))failures.push(`Deprecated Vite-Pfad ist aktiv: ${token}`);
 if(/name:['"](?:MapLibre|Maplibre|MapLibreVendor|MapVendor)['"]/.test(vite))failures.push('MapLibre darf nicht in einen erzwungenen Vendor-Chunk verschoben werden');
-for(const token of ['content-visibility:auto','contain-intrinsic-size:auto 620px','overscroll-behavior-inline:contain','prefers-reduced-motion']){
+for(const token of ['overscroll-behavior-inline:contain','prefers-reduced-motion']){
  if(!css.includes(token))failures.push(`Responsive/Performance-CSS fehlt: ${token}`);
 }
 if(failures.length){

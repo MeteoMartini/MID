@@ -11,7 +11,7 @@ const alias=read('worker.js');
 for(const [name,content] of [['weather source',source],['weather aggregate',weather]]){
  assert.ok(!content.includes("id:'bom_access_global',"),name+': discontinued deterministic forecast remains selectable');
  for(const id of ['bom_access_global_ensemble','bom_access_global_ensemble_mean'])
-  assert.ok(content.includes("id:'"+id+"'"),name+': unrelated BOM ensemble missing '+id);
+  assert.ok(!content.includes("'"+id+"'"),name+': stale BOM ensemble in live selection '+id);
  for(const id of ['ukmo_global_deterministic_10km','cmc_gem_gdps','jma_gsm','cma_grapes_global'])
   assert.ok(content.includes("id:'"+id+"'"),name+': independent fallback missing '+id);
 }
@@ -24,7 +24,7 @@ assert.equal(worker,alias,'Worker output aliases must be byte-identical');
 assert.ok(worker.startsWith(workerSource),'Worker aggregate must begin with canonical source');
 assert.ok(weather.startsWith(source),'Weather aggregate must begin with canonical source');
 const models=worker.match(/const FORECAST_FUSION_MODELS=\[[\s\S]*?\n\];/)?.[0];
-const applies=worker.match(/function fusionModelApplies\([^\n]+/)?.[0];
+const applies=worker.match(/function inDiniGrid\([\s\S]*?\n\}\nfunction fusionModelApplies\([^\n]+/)?.[0];
 const select=worker.match(/function forecastFusionSelection\([\s\S]*?\n\}/)?.[0];
 assert.ok(models&&applies&&select,'Actual Worker fusion-selector code must be identifiable');
 for(const [lat,lon,country] of [[50.9,7.2,'DE'],[-33.9,151.2,'AU'],[40.7,-74,'US']]){

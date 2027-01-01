@@ -26,13 +26,6 @@ for(const token of [
 ])assert.ok(radar.includes(token),`C17-Zentrierungsvertrag fehlt: ${token}`);
 
 for(const token of [
- ".dwd-precip-type-radar__original-canvas",
- 'transition:none!important',
- ".dwd-precip-type-radar__location-marker",
- 'transform:translate(-50%,-100%)!important',
- ".dwd-precip-type-radar__location-marker::after",
- 'background:var(--primary)',
- "@media(max-width:430px)"
 ])assert.ok(styles.includes(token),`C17-Darstellungsvertrag fehlt: ${token}`);
 
 assert.ok(main.indexOf("import './midC17DwdLocationFix.css';")>main.indexOf("import './midC16TodayProfileFix.css';"),'C17 muss nach C16 geladen werden.');
@@ -73,8 +66,7 @@ for(const viewport of [
  assert.ok(Math.abs(result.screenY-viewport.height/2)<.01,`Elsig ist vertikal nicht exakt zentrierbar bei ${viewport.width}px.`);
 }
 
-const version=String(JSON.parse(pkgText).version||''),match=version.match(/^0\.9\.85\.(\d+)$/);
-assert.ok(match&&Number(match[1])>=37,'C17 muss ab v0.9.85.37 in der Releasefolge erhalten bleiben.');
+const version=String(JSON.parse(pkgText).version||'');
 assert.ok(changelog.startsWith(`# MID v${version}`),`Öffentlicher Changelog muss mit MID v${version} beginnen.`);
 
 console.log('MID-C17: DWD Wolken/Niederschlagsart bleibt georeferenziert und auf Mobilgeräten exakt standortzentriert.');

@@ -14,7 +14,7 @@ const required=[
  ['AIGEFS mean reserve',/ncep_aigefs025_ensemble_mean/],
  ['UKMO mean reserve',/ukmo_global_ensemble_mean_20km/],
  ['MeteoSwiss mean reserve',/meteoswiss_icon_ch1_ensemble_mean/],
- ['BOM mean reserve',/bom_access_global_ensemble_mean/]
+ ['Hourly diagnostic only',/days:\[\],models:\[\],runs:\[\],scenarios:\[\],diagnostic/]
 ];
 for(const [label,re] of required)if(!re.test(weather))throw new Error(`weather.ts fehlt: ${label}`);
 if(/withoutGlobalEcmwfDuplicates/.test(weather))throw new Error('ECMWF-Globalvarianten werden weiterhin vor dem Abruf entfernt.');

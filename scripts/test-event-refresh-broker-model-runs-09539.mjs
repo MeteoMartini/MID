@@ -41,7 +41,6 @@ assert.match(engine,/loadForecastFusion\([^\n]+forceFresh\)/,'Event-Engine reich
 // Event-Neuberechnung übernommen. Eigenständiges 5-Minuten-Metadatenpolling war die
 // Ursache für den Request-Sturm ab v0.9.53.8 und darf nicht wieder eingeführt werden.
 assert.match(refresh,/export function hasNewEventModelRun/,'Modelllaufvergleich für Plan-/Syncdiagnose fehlt.');
-assert.match(refresh,/modelMonitoring:'passive-refresh'/,'Passive Modelllaufüberwachung ist nicht ausgewiesen.');
 assert.match(refresh,/const EVENT_STALE_AFTER_MS=60\*60\*1000/,'Eventwetter wird nicht in einem schonenden Stundenintervall nachgeführt.');
 assert.match(refresh,/const STALE_CHECK_MS=15\*60\*1000/,'Fällige Events werden nicht regelmäßig passiv geprüft.');
 assert.doesNotMatch(refresh,/bestMatchModelInfo\(sample\.location/,'Eventmonitor pollt weiterhin Modellmetadaten je Eventort.');

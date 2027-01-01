@@ -100,6 +100,25 @@ export function blendTimedFrames<T extends TimedFrame>(frames:T[],target:number,
  return weight>.015?[{frame:chosen,weight:clamp(weight,0,1)}]:[];
 }
 
+/** Satellite pictures arrive 15 to 30 minutes late. The newest one up to the chosen time therefore stays
+ * visible, also below a radar nowcast. It is never presented as the chosen time: every map names its own time. */
+export const SATELLITE_HOLD_SECONDS=60*60;
+export function heldSatelliteFrame<T extends TimedFrame>(frames:readonly T[],target:number,reference:number):T|undefined{
+ const until=Math.min(target,reference)+90;
+ return frames.reduce<T|undefined>((best,frame)=>frame.time<=until&&until-frame.time<=SATELLITE_HOLD_SECONDS&&(!best||frame.time>best.time)?frame:best,undefined);
+}
+
+/** What the satellite layer may show at a term. A model term never carries an observation. */
+export function satelliteFramesAt<T extends TimedFrame>(frames:T[],target:number,reference:number,{live,nowcast,untimed=false}:{live:boolean;nowcast:boolean;untimed?:boolean}):BlendFrame<T>[]{
+ const only=(frame:T|undefined)=>frame?[{frame,weight:1}]:[],future=target>reference+90;
+ if(future&&!nowcast)return [];
+ // An untimed snapshot has no past: it belongs to "now" and the nowcast that follows.
+ if(untimed)return live||future?only(frames.at(-1)):[];
+ if(live)return only(frames.at(-1));
+ const timed=future?[]:blendTimedFrames(frames,target,{interpolationGapSeconds:12*60,earlyGraceSeconds:6*60,lateGraceSeconds:6*60,fadeSeconds:5*60});
+ return blendOpacity(timed)>.99?timed:only(heldSatelliteFrame(frames,target,reference));
+}
+
 export function blendOpacity<T extends TimedFrame>(blend:BlendFrame<T>[]){return clamp(blend.reduce((sum,item)=>sum+item.weight,0),0,1)}
 export function dominantBlendFrame<T extends TimedFrame>(blend:BlendFrame<T>[]){return blend.reduce<BlendFrame<T>|undefined>((best,item)=>!best||item.weight>best.weight?item:best,undefined)?.frame}
 

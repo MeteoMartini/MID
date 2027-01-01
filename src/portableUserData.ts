@@ -1,4 +1,4 @@
-import {storageFallbackEntries} from './storageSafety';
+import {storageFallbackEntries,FAVORITE_STORAGE_KEYS,readDurableStorageValue,writeFavoriteStorageSnapshot,favoriteStorageCanMutate} from './storageSafety';
 export type PortableUserState={values:Record<string,string>};
 
 const ROOT_KEYS=new Set(['theme','windUnit']);
@@ -28,8 +28,6 @@ const DEVICE_LOCAL_PREFIXES=[
  'mid:web-push'
 ];
 const DEVICE_LOCAL_KEYS=new Set(['mid:pwaInstallHintDismissed','mid:last-dashboard-section:v1','mid:last-primary-navigation-area:v1','mid:forecastCockpit:activeHorizon','mid:lastLocation','mid:lastLocation:updated-at','mid:lastTrackedLocation','mid:pollenDisplaySettings','mid:modernForecastHorizon:v1']);
-
-export const PORTABLE_USER_DATA_EXAMPLES=['mid:ensemble:advanced','mid:ensemble:chart-open:temperature','mid:layoutMode','mid:favorites','mid:weather-twin:settings:v1'] as const;
 export const PORTABLE_USER_DATA_INCLUDED=[
  'Favoriten, Gruppen, Profile und Standardort',
  'Darstellung, Einheiten, Standard-/Erweitert-Modus und Theme',
@@ -67,7 +65,10 @@ export function collectPortableUserData(storage:Storage=localStorage):PortableUs
 }
 
 export function replacePortableUserData(values:Record<string,string>,storage:Storage=localStorage,removeMissing=true){
+ if(storage===localStorage&&!favoriteStorageCanMutate()&&(removeMissing||FAVORITE_STORAGE_KEYS.some(key=>key in values)))throw new Error('Favoritenspeicher konnte nicht sicher gelesen werden. MID bitte neu laden.');
  let changed=false;
+ const completeFavorites=storage===localStorage&&FAVORITE_STORAGE_KEYS.every(key=>typeof values[key]==='string')&&values['mid:favorites']===values['mid:favorites:shadow:v1'];
+ if(completeFavorites&&FAVORITE_STORAGE_KEYS.some(key=>readDurableStorageValue(key)!==values[key])){writeFavoriteStorageSnapshot({serialized:values['mid:favorites'],tombstones:values['mid:favorites:tombstones:v1'],order:values['mid:favorites:order:v1'],revision:values['mid:favorites:updated-at']});changed=true}
  if(removeMissing){
   const remove=new Set<string>();
   for(let index=0;index<storage.length;index++){
@@ -78,7 +79,7 @@ export function replacePortableUserData(values:Record<string,string>,storage:Sto
   for(const key of remove){storage.removeItem(key);changed=true}
  }
  for(const[key,value]of Object.entries(values)){
-  if(!isPortableUserDataKey(key)||typeof value!=='string')continue;
+  if(!isPortableUserDataKey(key)||typeof value!=='string'||(completeFavorites&&FAVORITE_STORAGE_KEYS.some(favoriteKey=>favoriteKey===key)))continue;
   if(storage.getItem(key)===value)continue;
   storage.setItem(key,value);changed=true;
  }

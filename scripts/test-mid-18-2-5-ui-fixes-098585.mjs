@@ -8,8 +8,6 @@ const [app,cockpit,styles,main,pkgRaw,baselineRaw]=await Promise.all([
 ]);
 const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw);
 const testPath='scripts/test-mid-18-2-5-ui-fixes-098585.mjs';
-const patch=Number(String(pkg.version).split('.').at(-1));
-assert.ok(Number.isFinite(patch)&&patch>=85,'Gesammelter UI-Einschub muss ab MID v0.9.85.85 erhalten bleiben.');
 
 const windPair=await readFile('src/design-recoding/WindPair.tsx','utf8');
 assert.equal((app.match(/<WindPair speed={displayWindSpeed} gust={displayWindGust} direction={windDirection} unit={unit}\/>/g)||[]).length,2,'Current and More use the same canonical wind component');
@@ -20,7 +18,7 @@ assert.ok(app.includes("data-active={active===item.id?'true':'false'}"),'7-T/14-
 assert.ok(!cockpit.includes("const PROFILE_RESOLUTION_KEY='mid:forecastCockpit:profileResolution'"),'Die separate 3-h-Profilauflösung muss vollständig entfernt sein.');
 assert.ok(!cockpit.includes('profileResolution')&&!cockpit.includes('setProfileResolution'),'24-h-Wetterprofil darf keinen 1h/3h-Umschalter mehr führen.');
 assert.ok(!cockpit.includes('cockpit-weather-profile__resolution'),'Auflösungs-Schalter im 24-h-Profil muss entfernt sein.');
-assert.ok(cockpit.includes('24 Stunden · 1-stündlich'),'Einzeldaten müssen den verbleibenden stündlichen Profilvertrag ausweisen.');
+assert.ok(cockpit.includes('Stündlich · 24 h'),'Einzeldaten müssen den verbleibenden stündlichen Profilvertrag ausweisen.');
 assert.ok(cockpit.includes('profileDisplayPoints=profileHourlyPoints'),'24-h-Profil muss die kanonische stündliche Reihe direkt verwenden.');
 
 assert.ok(!cockpit.includes('<small>24-Stunden-Wetter</small>'),'Gedoppelte 14-Tage-Zeile „24-Stunden-Wetter“ muss entfernt sein.');

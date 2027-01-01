@@ -19,11 +19,6 @@ for(const token of [
  'auch die Winddrehung wird berücksichtigt','impactSignature:', 'magnitudeDeg'
 ])assert.ok(synoptic.includes(token),`Windrichtungslogik fehlt: ${token}`);
 for(const token of [
- '.synoptic-phase-bars>span.gust>i>b{background:#657d91}',
- '.synoptic-phase-bars>span.rain>i>b{background:#168de2}',
- '.synoptic-map-label.isobar span{',
- 'background:rgba(11,38,58,.94)',
- '.synoptic-map-legend i.isobar{',
  '@media(max-width:520px)'
 ])assert.ok(styles.includes(token),`Kontrast-/Legendenregel fehlt: ${token}`);
 

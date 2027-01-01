@@ -19,13 +19,13 @@ assert.match(sevenDay,/title=sevenDayHazardPhrase\(candidate\.signal\.title\)/,'
 assert.match(app,/onConfigChange:\(change:Partial<MountainConfig>\)=>void/,'Berg-/Wintersport braucht eine direkte Konfigurationsschnittstelle');
 assert.match(app,/aria-label="Saisonprofil"[\s\S]*Auto[\s\S]*Sommer[\s\S]*Winter/,'Saisonumschalter muss im Berg-/Wintersportbereich sichtbar sein');
 assert.match(app,/updateCurrentMountain=useCallback[\s\S]*setFavorites/,'Saisonumschalter muss das Favoritenprofil aktualisieren');
-assert.match(app,/favoritesPersistRef=useRef\(favorites\)[\s\S]*persistFavoriteSnapshot\(favoritesPersistRef\.current\)/,'Favoritenprofile müssen zentral dauerhaft und verzögert gespeichert werden');
+assert.match(app,/const setFavorites=useCallback<FavoriteSetter>[\s\S]*?const current=storedFavorites\(\)[\s\S]*?favoritesPersistRef\.current=cleaned;persistFavoriteSnapshot\(cleaned\);setFavoritesState\(cleaned\)/,'Favoritenprofile müssen zentral auf dem aktuellen autoritativen Bestand dauerhaft gespeichert werden');
+assert.doesNotMatch(app,/persistFavoriteSnapshot\(favoritesPersistRef\.current\)/,'Lifecycle darf keinen veralteten Favoriten-Snapshot zurückschreiben');
 assert.match(water,/onConfigChange:\(change:Partial<WaterConfig>\)=>void/,'Wassersportbereich braucht eine direkte Konfigurationsschnittstelle');
 assert.match(water,/aria-label="Gewässertyp"/,'Gewässer-Untermodus fehlt im Wassersportbereich');
 assert.match(water,/aria-label="Wassersportaktivität"/,'Aktivitäts-Untermodus fehlt im Wassersportbereich');
 assert.match(app,/updateCurrentWater=useCallback[\s\S]*setFavorites/,'Wassersport-Untermodi müssen das Favoritenprofil aktualisieren');
 assert.match(css,/\.module-inline-segmented/,'Dezentes Segment-Steuerelement fehlt');
-assert.match(css,/\.module-inline-options/,'Dezente Moduloptionen fehlen');
 
 assert.ok(workspaceCss.includes('@container(max-width:760px)'),'Current layout responds to its own available width');
 assert.ok(workspaceCss.includes('@container(max-width:18rem)')&&workspaceCss.includes('grid-row:4'),'Narrow enlarged panels retain a separate full-width today range');

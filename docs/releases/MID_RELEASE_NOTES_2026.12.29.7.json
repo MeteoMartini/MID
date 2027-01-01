@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "2026.12.29.7",
+  "date": "2026-12-29",
+  "title": "Verständliche Niederschlagsphasen in Diagrammen",
+  "external": [
+    "Blau bezeichnet in den Zeitprofilen und im Meteogramm Regen, nicht sämtliche Niederschlagsarten. Die Legende zeigt nur tatsächlich dargestellte Farbgruppen.",
+    "Schnee, Eis und Graupel; Schneeregen und Mischphase; gefrierender (Sprüh-)Regen sowie Gewitter und Hagel werden mit bestehenden, einfach verständlichen Farbgruppen bezeichnet. Hagel ohne Gewitter wird nicht als Gewitter allein ausgegeben."
+  ],
+  "internal": [
+    "Vorhandene fünf semantische Farbgruppen werden in rollendem 24h-Profil, 7-Tage-Ansicht und Meteogramm konsistent verwendet; keine neue Farbe, Datenabfrage, Modellgewichtung, WMO-Klassifikation, Menge, Einheit oder Warnlogik.",
+    "Canonical source ist die exakt geprüfte Vierpfad-Änderung aus #1569: vorhandene Legendenfelder und Meteogramm-Farbzuordnung, bestehende Unit-Regressionsdatei. Originaltests 22/22, Wetterregressionen 337/337 in 20 Dateien, unabhängige 56/56 isolierte Typ-/Farbprüfungen, App/Export SSR. Frische kombinierte native und vollständige Source-/Produktgates sind erforderlich. Keine Behauptung empirischer Vorhersagegüte."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Stable 2026.12.29.6: Main=mid-stable 1085bfa07bd4fdf2eb797e053e1ffaa4547feee9 / Tree 4b5a5128710c6841f20d67e5d7477f97e498e811; Katalog 502808287, Source 52577907474/1, Installer 52579514127/1, Nachqualifikation 52581740756/1. Live-Abnahme #1570/8195322786; DWD WFS Bonn und MID stimmen überein.",
+    "Donor #1569 Head 0747090d98716c42d2b38b90ca0ce9c2065aee20 / Tree 587968f1dbaf5230e313ee4ae57bd9e99a4f2ae5; LC-Übernahme #1569/8195296232; vier Basisblobs unverändert von .5 auf .6, vier Zielblobs exakt übernommen. Keine Änderung src/precipitation.ts oder anderer Fachpfade; Donor erst nach Live-Transfer schließen.",
+    "MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, Worker-Datenversorgung getrennt, kein Worker-/Datenpublisherwechsel."
+  ]
+}

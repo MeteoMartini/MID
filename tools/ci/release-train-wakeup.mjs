@@ -1,11 +1,11 @@
 // Promotion events are wakeups, not authorization. No mutation or retry API.
 import {pathToFileURL} from 'node:url';
 import {inspectInstallerJobObservation} from './release-chain-integrity.mjs';
-import {selectUniqueCompletedInstaller,publishedCatalogue,samePublishedCatalogue,sameCompletedInstallerAttempt,sameCompletedInstallerRun} from './release-reservation-observation.mjs';
+import {selectUniqueCompletedInstaller,publishedCatalogue,samePublishedCatalogue,sameCompletedInstallerAttempt,sameCompletedInstallerRun,collectStableReleaseIdentity,stableReleaseIdentityEntry} from './release-reservation-observation.mjs';
 const repo='MeteoMartini/MID',repoId=1305110795,workflowId=315863138;
 const id=x=>Number.isSafeInteger(x)&&x>0;
 const sha=x=>typeof x==='string'&&x.length===40&&/^[a-f0-9]{40}$/.test(x);
-const version=x=>typeof x==='string'&&/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(x)&&x.split('.').map(Number).every(Number.isSafeInteger);
+const version=x=>typeof x==='string'&&/^(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}$/.test(x)&&x.split('.').map(Number).every(Number.isSafeInteger);
 const stamp=x=>typeof x==='string'&&x.length===20&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(Date.parse(x)).toISOString()===x.slice(0,-1)+'.000Z';
 const out=(state,extra={})=>({schema:'mid.release-wakeup.v1',state,...extra,readyAuthorized:false,writeAuthorized:false,releaseAuthorized:false});
 const valid=e=>e&&id(e.runId)&&id(e.attempt)&&sha(e.packageSha)&&sha(e.checkoutSha);
@@ -29,9 +29,13 @@ export async function observePromotionWakeup({event,stableVersion,get,discover}=
   if(!matches(original,e)||!sameCompletedInstallerAttempt(current,original,e.packageSha))return out('HOLD_ATTEMPT_MISMATCH');
   const selected=selectUniqueCompletedInstaller(dispatchInventory,e.packageSha);
   if(!matches(selected,e)||fp(selected)!==fingerprint)return out('HOLD_INSTALLER_INVENTORY');
-  let installer;
-  try{installer=inspectInstallerJobObservation(original,inventory,{version:v});}catch{return out('HOLD_INSTALLER_GATES_UNVERIFIED');}
   if(commit?.sha!==e.checkoutSha||!Array.isArray(commit.parents)||commit.parents.length!==1||commit.parents[0]?.sha!==e.packageSha)return out('HOLD_PROMOTION_LINEAGE');
+  // Same immutable promoted identity reader as the existing predecessor observer.
+  // Absence is historical; malformed/native-mismatched identity cannot fall back.
+  let releaseIdentity;
+  try{releaseIdentity=await collectStableReleaseIdentity(commit,get);}catch{return out('HOLD_NATIVE_IDENTITY_UNVERIFIED');}
+  let installer;
+  try{installer=inspectInstallerJobObservation(original,inventory,{version:v,...(releaseIdentity?{releaseIdentity}:{})});}catch{return out('HOLD_INSTALLER_GATES_UNVERIFIED');}
   if(!publishedCatalogue(release,tagRef,e.checkoutSha,v))return out('HOLD_RELEASE_CATALOG');
   const backlog=await discover();
   if(backlog?.schema!==1||backlog.repository!==repo||backlog.mainSha!==e.checkoutSha||backlog.stableSha!==e.checkoutSha||backlog.state!=='ADVISORY_STABLE_SNAPSHOT'||backlog.releaseAuthorized!==false||backlog.validForIntegrationReview!==false||!Array.isArray(backlog.blockers)||backlog.blockers.length!==0||!Array.isArray(backlog.backlog))return out('HOLD_BACKLOG_UNVERIFIED');
@@ -51,6 +55,8 @@ export function promotionGet(event,v,token,fetchImpl=globalThis.fetch){
  for(let page=1;page<=11;page++)paths.add(issuePrefix+page);
  paths.add('git/ref/heads/main');paths.add('git/ref/heads/mid-stable');
  const signal=AbortSignal.timeout(60000);
+ const commitPath='git/commits/'+event.checkoutSha;
+ let stableCommit,treePath,identityBlobPath,identityTreeObserved=false;
  return async path=>{
   if(!paths.has(path))throw Error('Unexpected read endpoint');
   const url='https://api.github.com/repos/'+repo+'/'+path;
@@ -63,7 +69,19 @@ export function promotionGet(event,v,token,fetchImpl=globalThis.fetch){
    if(length!==null&&(!/^\d+$/.test(length)||Number(length)>max))throw Error('Response too large');
    if(!r.body)throw Error('Missing response body');
    const reader=r.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let bytes=0,text='';
-   try{while(true){const {done,value}=await reader.read();if(done)break;if(!(value instanceof Uint8Array))throw Error('Invalid chunk');bytes+=value.byteLength;if(bytes>max)throw Error('Response too large');text+=decoder.decode(value,{stream:true});}const parsed=JSON.parse(text+decoder.decode());if(next&&(!Array.isArray(parsed)||parsed.length!==100))throw Error('Inconsistent pagination');return parsed;}
+   try{while(true){const {done,value}=await reader.read();if(done)break;if(!(value instanceof Uint8Array))throw Error('Invalid chunk');bytes+=value.byteLength;if(bytes>max)throw Error('Response too large');text+=decoder.decode(value,{stream:true});}const parsed=JSON.parse(text+decoder.decode());if(next&&(!Array.isArray(parsed)||parsed.length!==100))throw Error('Inconsistent pagination');
+    // Admit only the exact tree of the already pinned promoted commit and its
+    // single canonical identity blob, not a general tree/blob GET capability.
+    if(path===commitPath){
+     if(parsed?.sha!==event.checkoutSha||!sha(parsed.tree?.sha)||!Array.isArray(parsed.parents)||parsed.parents.length!==1||parsed.parents[0]?.sha!==event.packageSha||(stableCommit&&stableCommit.tree.sha!==parsed.tree.sha))throw Error('Unexpected promoted commit');
+     stableCommit=parsed;treePath='git/trees/'+parsed.tree.sha+'?recursive=1';paths.add(treePath);
+    }else if(path===treePath){
+     const entry=stableReleaseIdentityEntry(stableCommit,parsed),blobPath=entry?'git/blobs/'+entry.sha:null;
+     if(identityTreeObserved&&identityBlobPath!==blobPath)throw Error('Promoted identity tree drift');
+     identityTreeObserved=true;identityBlobPath=blobPath;
+     if(blobPath)paths.add(blobPath);
+    }
+    return parsed;}
    finally{try{await reader.cancel();}catch{}reader.releaseLock();}
   }finally{if(!r.bodyUsed)try{await r.body?.cancel();}catch{}}
  };

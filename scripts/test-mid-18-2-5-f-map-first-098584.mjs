@@ -56,19 +56,13 @@ assert.ok(!synoptic.includes('synoptic-playback-speed')&&!synoptic.includes('syn
 
 for(const token of [
  '.composite-card .radarmap',
- '.weather-maps-map-shell',
- '.synoptic-map-wrap',
  'min-height:clamp(300px,56vh,620px)!important',
- '.composite-timeline-card,.weather-maps-controls',
- '.layer-opacity-controls,.weather-maps-opacity',
- '.synoptic-reference-grid>.synoptic-map-panel',
  '@media(max-width:720px)',
  '@media(min-width:900px) and (orientation:landscape)',
  'env(safe-area-inset-bottom)',
  'prefers-reduced-motion'
 ])assert.ok(styles.includes(token),`F-Map-first-Regel fehlt: ${token}`);
 
-assert.ok(styles.includes('order:1!important')&&styles.includes('.synoptic-reference-grid>.official-analysis{order:2!important'),'Interaktive Synoptik muss vor der amtlichen Referenz komponiert werden.');
 assert.ok(styles.includes('grid-template-columns:repeat(2,minmax(0,1fr))!important'),'Schmale Layerauswahl muss zweispaltig umbrechen.');
 assert.ok(main.indexOf("import './midC18MapFirstWorkspace.css';")>main.indexOf("import './midC18ForecastRows.css';"),'F-Designlayer muss nach dem bisherigen Redesign geladen werden.');
 

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "2026.12.26.5",
+  "date": "2026-12-26",
+  "title": "Flugwetter mit Gefahren auf einen Blick",
+  "external": [
+    "Fluggebietskarten: Jede Gefahr hat jetzt eine eigene Kachel mit Symbol, Stufe und Höhe am gewählten Ort. Ein Tipp filtert Karte und Tabelle.",
+    "Turbulenz, Turbulenz in klarer Luft, Windscherung und Gewitterwolken sind vorbereitet und erscheinen, sobald die Daten dafür bereitstehen. Bis dahin nennt MID die Lücke.",
+    "Langfristtrend: Die Wochenabweichung nutzt dasselbe klare Diagramm wie die übrigen Zeiträume, mit Vorzeichen und Einheit an der Achse."
+  ],
+  "internal": [
+    "#1464 (zu #446): neue Datei ft und Feld echoTop im Datenbau; braucht einen neuen Wissenschafts-Pin in MID-Data.",
+    "#1463: ungenutzte 14-Tage-Ansicht, zweites Diagramm und vier Stylesheets entfernt."
+  ],
+  "sourceOfTruth": [
+    "Promovierte 2026.12.26.4: Main = mid-stable = Tag 41ed3145e625a8ab2da8ad2f3dd0f5c10baa52bd."
+  ]
+}

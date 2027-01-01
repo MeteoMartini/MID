@@ -17,6 +17,7 @@ const scenarioStart=ensemble.indexOf('function ScenarioCluster');
 const scenarioEnd=ensemble.indexOf('function ModelEvolutionPanel',scenarioStart);
 const scenarioSource=scenarioStart>=0?(scenarioEnd>scenarioStart?ensemble.slice(scenarioStart,scenarioEnd):ensemble.slice(scenarioStart)):'';
 if(scenarioSource.includes('<i style={{height:'))failures.push('Die alte blaue Säulenvisualisierung ist noch im Szenariocluster aktiv.');
-for(const token of ['.mountain-hourly-panel','.mountain-hourly-grid','.mountain-secondary-grid','.ensemble-scenario-days','.ensemble-scenario-day.wetter','.ensemble-scenario-day.waermer'])need(styles,token,`Layoutschutz fehlt: ${token}`);
+for(const token of ['.ensemble-scenario-days','.ensemble-scenario-day.wetter','.ensemble-scenario-day.waermer'])need(styles,token,`Layoutschutz fehlt: ${token}`);
+const mountainStyles=await readFile('src/design-recoding/Mountain.module.css','utf8');for(const token of ['.mountain-hourly-panel','.mountain-hourly-grid','.mountain-secondary-grid'])need(mountainStyles,token,`Layoutschutz fehlt: ${token}`);
 if(failures.length){console.error('Höhenwetter-/Szenarioansicht fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Ausgewählte Höhenstufe mit Stunden-/7-Tage-Prognose, Profilwording und siebentägiger Szenariovergleich geprüft.');

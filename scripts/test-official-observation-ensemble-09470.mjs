@@ -48,11 +48,12 @@ const fullModelBlock=weather.slice(weather.indexOf('const ensembleModels:'),weat
 const meanModelBlock=weather.slice(weather.indexOf('const meanModels:'),weather.indexOf("const ENSEMBLE_CACHE_PREFIX"));
 assert.ok(!fullModelBlock.includes('ncep_hgefs025_ensemble_mean'),'HGEFS darf nicht als Full-Member-Modell geführt werden');
 assert.ok(meanModelBlock.includes('ncep_hgefs025_ensemble_mean'));
-assert.match(weather,/distributionMode:'mean-spread'/);
-assert.match(weather,/probabilityQuality=native\?'native-members'.*:'estimated-spread'/s);
-assert.match(weather,/memberCount:native\?rows\.length:0/);
+assert.match(weather,/model.distributionMode==='mean-spread'/);
+assert.match(weather,/probabilityQuality='native-members' as const/);
+assert.ok(!weather.includes('estimatedRainProbabilityVals'));
+assert.match(weather,/memberCount:rows\.length/);
 assert.match(weather,/precipitationProbabilityQuality:probabilityQuality/);
-assert.match(weather,/scenarios:EnsembleScenarioCluster\[\]=\[\]/);
+assert.match(weather,/days:\[\],models:\[\],runs:\[\],scenarios:\[\],diagnostic/);
 assert.match(weather,/knmi_harmonie_arome_cy43_eps.*uwc-west-harmonie-eps.*maxDays:2\.5/);
 assert.match(weather,/eccc_reps.*eccc-reps.*maxDays:3/);
 assert.match(weather,/DIRECT_REGIONAL_ENSEMBLE_MODELS=new Set\(\['icon_d2_ruc_eps','knmi_harmonie_arome_cy43_eps','eccc_reps'\]\)/);

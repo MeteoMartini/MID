@@ -39,7 +39,6 @@ html[data-mid-design='next'] .header-favorites .favorite-bubbles>button>b{
   grid-column:3!important;
   grid-row:1!important;
   padding:1px 4px!important;
-  font-size:7px!important;
 }
 html[data-mid-design='next'] .header-favorites .favorite-profile-icons{
   grid-column:3!important;

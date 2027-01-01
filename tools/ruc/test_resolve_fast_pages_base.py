@@ -4,6 +4,7 @@ import tarfile
 import json
 import os
 import unittest
+from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -20,6 +21,229 @@ from resolve_fast_pages_base import (REPOSITORY, resolve_installer_pages,
 STABLE = 'a' * 40
 SOURCE = 'b' * 40
 DIGEST = 'sha256:' + 'c' * 64
+
+
+class PublishedFinalizerReadbackTest(unittest.TestCase):
+    """Original REST evidence; deployment wrapper is synthetic, never live proof."""
+    stable = '8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385'
+    source = '1312e2ab79352195700b28b01fcc636b00f60f2b'
+    pending = 'ee8209f4f20d2f431ba4f0dc1e77dc2504a55540'
+    run_id = 52237425263
+    page = 161544013214
+    jobs = 'actions/runs/52237425263/attempts/1/jobs?per_page=100'
+
+    def setUp(self):
+        root = Path(__file__).parent / 'fixtures'
+        self.data = json.loads((root / 'mid202612281-published-baseline.json').read_text())
+        self.log = (root / 'mid202612281-finalizer.log').read_text()
+        page = next(j for j in self.data[self.jobs]['jobs'] if j['id'] == self.page)
+        self.data.update({
+            'git/ref/heads/main': {'object': {'sha': self.pending}},
+            'git/ref/heads/mid-stable': {'object': {'sha': self.stable}},
+            f'compare/{self.stable}...{self.pending}': {'status': 'ahead', 'base_commit': {'sha': self.stable}, 'merge_base_commit': {'sha': self.stable}},
+            'git/commits/' + self.stable: json.loads((root / 'mid202612281-stable.json').read_text()),
+            'deployments?environment=github-pages&per_page=30': [{'id': 1, 'environment': 'github-pages', 'sha': self.source}],
+            'deployments/1/statuses?per_page=1': [{'state': 'success', 'log_url': f'https://github.com/{REPOSITORY}/actions/runs/{self.run_id}/job/{self.page}'}],
+            f'actions/jobs/{self.page}': page,
+            f'contents/.github/workflows/install-mid.yml?ref={self.source}': {'sha': '6f77e77abc21cdae52cba4e5836bb6e524c80a02'},
+        })
+
+    def resolve(self, api=None, public=lambda identity: True):
+        with patch('resolve_fast_pages_base.gh_job_log', return_value=self.log, create=True):
+            return resolve_installer_pages(self.stable, api or (lambda path: deepcopy(self.data[path])),
+                                           pending_release=self.pending, verify_inactive=public)
+
+    def test_exact_published_original_after_finalizer_readback_failure(self):
+        calls = []
+        proof = self.resolve(public=lambda identity: calls.append(identity) or True)
+        self.assertEqual((proof['artifact_id'], proof['artifact_digest']),
+                         (18026404521, 'sha256:c4a435923355ab578ef7fceaf4abb7ff86214c4b73caecb18f8351a1ab0b4e09'))
+        self.assertEqual(proof['source_sha'], self.source)
+        self.assertEqual(len(calls), 1)
+
+    def test_published_finalizer_requires_digest_checked_public_archive_proof(self):
+        for callback in (None, lambda identity: False):
+            with self.subTest(callback=callback), self.assertRaisesRegex(ValueError, 'public site'):
+                self.resolve(public=callback)
+
+    def installer_public_archive(self, scratch, *, missing=None, ruc=False):
+        archive = scratch / 'artifact.tar'
+        with tarfile.open(archive, 'w') as tar:
+            for name in ('mid-build-identity.json', 'version.json', 'index.html'):
+                if name == missing:
+                    continue
+                member = tarfile.TarInfo('./' + name)
+                member.size = len(b'published')
+                tar.addfile(member, io.BytesIO(b'published'))
+            if ruc:
+                member = tarfile.TarInfo('./ruc/latest.json')
+                member.size = 4
+                tar.addfile(member, io.BytesIO(b'data'))
+        return archive
+
+    def installer_public_check(self, scratch, archive, *, authority=True, mismatch=None, status='200', supplied_scratch=True):
+        calls = []
+
+        def response(command, **kwargs):
+            if command[:4] == ['gh', 'api', '--method', 'GET']:
+                path = command[-1].removeprefix('repos/MeteoMartini/MID/')
+                return type('Response', (), {'stdout': json.dumps(self.data[path])})()
+            name = command[-1].removeprefix('https://www.midwx.app/').split('?', 1)[0]
+            calls.append(name)
+            if name not in ('mid-build-identity.json', 'version.json', 'index.html'):
+                raise AssertionError('independent data must use its own admission, not an app archive')
+            Path(command[command.index('--output') + 1]).write_bytes(
+                b'changed' if name == mismatch else b'published')
+            return type('Response', (), {'stdout': status if name == mismatch else '200'})()
+
+        with (patch.object(install_fast_pages, 'gh_api', side_effect=lambda path: deepcopy(self.data[path])),
+              patch('resolve_fast_pages_base.gh_job_log', return_value=self.log),
+              patch.object(install_fast_pages, 'independent_authority',
+                           return_value={'activationQualified': True} if authority else None),
+              patch.object(install_fast_pages, 'download_pages', return_value=archive),
+              patch.object(install_fast_pages.subprocess, 'run', side_effect=response)):
+            result = install_fast_pages.active_pages(self.pending, scratch if supplied_scratch else None)
+        return result, calls
+
+    def test_qualified_independent_installer_authenticates_web_only_original(self):
+        # A compulsory app ruc/latest.json rejects the real .1 web-only layout.
+        for supplied in (True, False):
+            with self.subTest(scratch=supplied), TemporaryDirectory() as directory:
+                scratch = Path(directory)
+                proof, calls = self.installer_public_check(
+                    scratch, self.installer_public_archive(scratch), supplied_scratch=supplied)
+                self.assertEqual(proof['artifact_id'], 18026404521)
+                self.assertEqual(calls, ['mid-build-identity.json', 'version.json', 'index.html'])
+
+    def test_independent_web_proof_still_rejects_missing_changed_or_forbidden_web(self):
+        for name in ('mid-build-identity.json', 'version.json', 'index.html'):
+            for variant in ('missing', 'changed', '403'):
+                with self.subTest(path=name, variant=variant), TemporaryDirectory() as directory:
+                    scratch = Path(directory)
+                    archive = self.installer_public_archive(scratch, missing=name if variant == 'missing' else None)
+                    with self.assertRaises(ValueError):
+                        self.installer_public_check(scratch, archive,
+                            mismatch=name if variant in ('changed', '403') else None,
+                            status='403' if variant == '403' else '200')
+
+    def test_web_only_admission_requires_qualified_authority_and_no_app_data(self):
+        for authority, ruc in ((False, False), (True, True)):
+            with self.subTest(authority=authority, ruc=ruc), TemporaryDirectory() as directory:
+                scratch = Path(directory)
+                with self.assertRaises(ValueError):
+                    self.installer_public_check(scratch,
+                        self.installer_public_archive(scratch, ruc=ruc), authority=authority)
+
+    def test_published_finalizer_pins_every_job_and_ordered_step(self):
+        original = deepcopy(self.data)
+        for index, job in enumerate(original[self.jobs]['jobs']):
+            mutations = [(key, value) for key, value in
+                         [('id', 1), ('run_id', 1), ('run_attempt', 2), ('head_sha', 'a' * 40),
+                          ('status', 'in_progress'), ('name', 'unknown'), ('conclusion', 'cancelled'), ('steps', [] if job['steps'] else [{'number': 1, 'name': 'foreign', 'status': 'completed', 'conclusion': 'success'}])]]
+            for key, value in mutations:
+                with self.subTest(job=job['id'], key=key):
+                    self.data = deepcopy(original)
+                    self.data[self.jobs]['jobs'][index][key] = value
+                    with self.assertRaises(ValueError):
+                        self.resolve()
+            for step_index, step in enumerate(job['steps']):
+                with self.subTest(job=job['id'], step=step['number']):
+                    self.data = deepcopy(original)
+                    self.data[self.jobs]['jobs'][index]['steps'][step_index]['conclusion'] = 'cancelled'
+                    with self.assertRaises(ValueError):
+                        self.resolve()
+
+    def test_published_finalizer_signature_claim_archive_and_run_are_exact(self):
+        cases = []
+        for path, value in self.data.items():
+            if path.startswith('git/ref/tags/mid-cd-claims/'):
+                cases.append((path, 'object', {'type': 'commit', 'sha': 'a' * 40}))
+            elif path.startswith('commits/') and path != 'commits/' + self.stable:
+                cases.extend([(path, 'parents', [{'sha': 'a' * 40}]), (path, 'files', []),
+                              (path, 'commit', {'verification': {'verified': False, 'reason': 'unsigned'}}),
+                              (path, 'author', {'login': 'MeteoMartini', 'id': 75040651, 'type': 'User'})])
+        run = f'actions/runs/{self.run_id}'
+        cases.extend((run, key, value) for key, value in [('event', 'push'), ('workflow_id', 1), ('run_attempt', 2),
+                     ('actor', {'login': 'MeteoMartini'}), ('repository', {'full_name': 'foreign/MID'}), ('conclusion', 'success')])
+        cases.extend([('commits/' + self.stable, 'parents', [{'sha': 'b' * 40}]),
+                      (f'contents/.github/workflows/install-mid.yml?ref={self.source}', 'sha', 'f' * 40)])
+        original = deepcopy(self.data)
+        for path, key, value in cases:
+            with self.subTest(path=path, key=key):
+                self.data = deepcopy(original)
+                self.data[path][key] = value
+                with self.assertRaises(ValueError):
+                    self.resolve()
+        for key, value in [('id', 1), ('digest', 'sha256:' + 'f' * 64), ('expired', True)]:
+            with self.subTest(archive=key):
+                self.data = deepcopy(original)
+                archive = next(a for a in self.data[f'actions/runs/{self.run_id}/artifacts?per_page=100']['artifacts']
+                               if a['id'] == 18026404521)
+                archive[key] = value
+                with self.assertRaises(ValueError):
+                    self.resolve()
+
+    def test_published_finalizer_log_must_be_original_unique_ordered_and_stable(self):
+        original = self.log
+        for log in ('', original * 2, '\n'.join(reversed(original.splitlines())), original.replace('ee4f96f7', 'ffffffff')):
+            with self.subTest(log=log[:45]), self.assertRaisesRegex(ValueError, 'original log'):
+                self.log = log
+                self.resolve()
+        self.log = original
+        with patch('resolve_fast_pages_base.gh_job_log', side_effect=[original, original + 'drift']):
+            with self.assertRaisesRegex(ValueError, 'changed during public proof'):
+                resolve_installer_pages(self.stable, lambda path: deepcopy(self.data[path]),
+                                        pending_release=self.pending, verify_inactive=lambda identity: True)
+
+    def test_published_finalizer_reobserves_all_original_evidence_after_public_proof(self):
+        original = deepcopy(self.data)
+        paths = [self.jobs, 'commits/' + self.stable, f'actions/runs/{self.run_id}',
+                 f'actions/jobs/{self.page}', f'actions/runs/{self.run_id}/artifacts?per_page=100',
+                 *[p for p in self.data if p.startswith('git/ref/tags/mid-cd-claims/') or p.startswith('commits/')]]
+        for path in set(paths):
+            with self.subTest(path=path):
+                self.data = deepcopy(original)
+
+                def public(identity):
+                    self.data[path]['drift'] = True
+                    return True
+
+                with self.assertRaisesRegex(ValueError, 'changed during public proof'):
+                    self.resolve(public=public)
+
+    def test_published_finalizer_rechecks_refs_after_public_bytes(self):
+        for branch in ('main', 'mid-stable'):
+            with self.subTest(branch=branch):
+                self.setUp()
+
+                def public(identity):
+                    self.data['git/ref/heads/' + branch]['object']['sha'] = 'f' * 40
+                    return True
+
+                with self.assertRaisesRegex(ValueError, 'lineage changed'):
+                    self.resolve(public=public)
+
+    def test_original_job_log_uses_fresh_readonly_endpoint_twice(self):
+        from resolve_fast_pages_base import gh_job_log
+        from types import SimpleNamespace
+        from subprocess import CalledProcessError
+        payloads = [b'\x1b[36;1mfirst\x1b[0m', b'\x1b[36;1msecond\x1b[0m']
+
+        def guarded_cli(args, **kwargs):
+            # Characterized with the runner's real gh 2.106.0 and original log:
+            # non-JSON escape bytes are refused even when stdout is a pipe.
+            self.assertTrue(kwargs['capture_output'])
+            self.assertTrue(kwargs['check'])
+            if '--allow-escape-sequences' not in args:
+                raise CalledProcessError(1, args, stderr=b'the response contains terminal escape sequences')
+            return SimpleNamespace(stdout=payloads.pop(0))
+
+        with patch('resolve_fast_pages_base.subprocess.run', side_effect=guarded_cli) as run:
+            self.assertEqual(gh_job_log(52237425263, 161544222258), '\x1b[36;1mfirst\x1b[0m')
+            self.assertEqual(gh_job_log(52237425263, 161544222258), '\x1b[36;1msecond\x1b[0m')
+        for call in run.call_args_list:
+            self.assertEqual(call.args[0], ['gh', 'api', '--method', 'GET', '--allow-escape-sequences',
+                'repos/MeteoMartini/MID/actions/jobs/161544222258/logs'])
 
 
 class InstallerPagesResolverTest(unittest.TestCase):
@@ -741,7 +965,10 @@ class InstallerPagesResolverTest(unittest.TestCase):
                             '82a850599d9645d89a7b622220000626d54f96a0',
                             'a62623978b539c9ae1caf5cbb686459a0a1ce698',
                             'a241273f6ec08b3d69c0efcc4c74813ed4f87379',
-                            'af9cd95a2f5129c87533405a05ff2f97777abeb6'):
+                            'af9cd95a2f5129c87533405a05ff2f97777abeb6',
+                            '6f77e77abc21cdae52cba4e5836bb6e524c80a02',
+                            '7850a4e01dbdaf71fb20a779fa582e068285763b',
+                            '5becf12e420556d2713c3d922cdbf2caedebe5a8'):
             by_name[CATALOG_SIGNER_JOB] = {
                 **make_job(90, CATALOG_SIGNER_JOB), 'conclusion': 'success',
                 'steps': [{'name': name, 'conclusion': 'success'}
@@ -789,7 +1016,10 @@ class InstallerPagesResolverTest(unittest.TestCase):
                             '82a850599d9645d89a7b622220000626d54f96a0',
                             'a62623978b539c9ae1caf5cbb686459a0a1ce698',
                             'a241273f6ec08b3d69c0efcc4c74813ed4f87379',
-                            'af9cd95a2f5129c87533405a05ff2f97777abeb6')
+                            'af9cd95a2f5129c87533405a05ff2f97777abeb6',
+                            '6f77e77abc21cdae52cba4e5836bb6e524c80a02',
+                            '7850a4e01dbdaf71fb20a779fa582e068285763b',
+                            '5becf12e420556d2713c3d922cdbf2caedebe5a8')
         cases = ('valid_skipped_deploy', 'wrong_selected_job', 'missing_marker',
                  'double_winner', 'genuine_failed_earlier_job', 'later_execution',
                  'wrong_cooldown', 'foreign_profile', 'worker_failure')
@@ -888,7 +1118,10 @@ class InstallerPagesResolverTest(unittest.TestCase):
                             '82a850599d9645d89a7b622220000626d54f96a0',
                             'a62623978b539c9ae1caf5cbb686459a0a1ce698',
                             'a241273f6ec08b3d69c0efcc4c74813ed4f87379',
-                            'af9cd95a2f5129c87533405a05ff2f97777abeb6') else 22)
+                            'af9cd95a2f5129c87533405a05ff2f97777abeb6',
+                            '6f77e77abc21cdae52cba4e5836bb6e524c80a02',
+                            '7850a4e01dbdaf71fb20a779fa582e068285763b',
+                            '5becf12e420556d2713c3d922cdbf2caedebe5a8') else 22)
                 self.assertEqual(self.resolve()['artifact_id'], 4)
 
     def test_signed_catalog_profile_never_accepts_another_graph_or_unverified_signer(self):
@@ -906,7 +1139,10 @@ class InstallerPagesResolverTest(unittest.TestCase):
                             '82a850599d9645d89a7b622220000626d54f96a0',
                             'a62623978b539c9ae1caf5cbb686459a0a1ce698',
                             'a241273f6ec08b3d69c0efcc4c74813ed4f87379',
-                            'af9cd95a2f5129c87533405a05ff2f97777abeb6')
+                            'af9cd95a2f5129c87533405a05ff2f97777abeb6',
+                            '6f77e77abc21cdae52cba4e5836bb6e524c80a02',
+                            '7850a4e01dbdaf71fb20a779fa582e068285763b',
+                            '5becf12e420556d2713c3d922cdbf2caedebe5a8')
                 for case in cases):
             with self.subTest(workflow_sha=workflow_sha, case=case):
                 self.setUp()

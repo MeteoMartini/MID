@@ -28,6 +28,6 @@ need(app,"detail:<span className=\"sun-moon-phase compact\"",'Mondphase muss kom
 need(app,'nextMoonPhaseSummary(astronomy)','Nächstes Hauptmondereignis muss im Astronomie-Infopopover erhalten bleiben.');
 need(app,'info:<AstronomyExplanation astronomy={astronomy}/>','Sonne/Mond muss die Detailinformationen über (i) zugänglich halten.');
 need(styles,'.astronomy-event-list','Styling der astronomischen Ereignisliste fehlt.');
-need(styles,'.metrics .sun-moon-card header>.mode-info','Info-Button der Sonne/Mond-Kachel ist nicht kompakt positioniert.');
+need(styles,'.metrics article>header>.mode-info{margin-left:auto}','Info-Button der Sonne/Mond-Kachel ist nicht kompakt positioniert.');
 if(failures.length){console.error('Tag-/Nachtpiktogramme und Sonne/Mond-Informationen fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Tag-/Nachtpiktogramme, kompakte Mondphase und vollständige Astronomie-Details hinter (i) sind geprüft.');

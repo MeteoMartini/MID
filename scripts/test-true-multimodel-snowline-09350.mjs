@@ -8,5 +8,5 @@ for(const token of ['Poor-Man’s-Ensemble','models.map((item:SeasonalPointModel
 for(const token of ['snowfall_height_spread','freezing_level_height_spread','SNOWLINE_ENSEMBLE_MODELS','combineSnowLineModels','memberEquivalent'])need('mountain',mountain,token);
 for(const token of ['MountainSnowLineHorizon','1,3,7,14','mountain-snowline-selected','mountain-snowline-selection','Ensemble · Multi-Modell'])need('app',app,token);
 for(const token of ['glbT2mMon.nc','glbPrecMon.nc','dataInd1','dataInd2','dataInd3','parseNetcdfClassic'])need('worker',worker,token);
-for(const token of ['.mountain-snowline-zone.snow{','.mountain-snowline-zone.rain{','.mountain-snowline-band.outer{','.mountain-snowline-horizons{'])need('styles',styles,token);
+for(const token of ['.mountain-snowline-zone.snow){','.mountain-snowline-zone.rain){','.mountain-snowline-band.outer){','.mountain-snowline-horizons){'])need('styles',await readFile('src/design-recoding/Mountain.module.css','utf8'),token);
 if(failures.length){console.error('MID Poor-Man’s-Ensemble/Schneefallgrenze fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}console.log('MID: unabhängiges ECMWF+NOAA-Langfrist-Poor-Man’s-Ensemble sowie Schneegrenzen-Multi-Modell 1/3/7/14 Tage geprüft.');

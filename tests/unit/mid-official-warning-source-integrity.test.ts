@@ -36,16 +36,16 @@ describe('official warning source integrity through the actual Worker transport'
  });
  it('reuses the original point on A-to-B-to-A return without renewing its receipt age',async()=>{
   const h=harness();await h.loadAt(50.8,7.03);h.state.now+=MINUTE;await h.loadAt(50.804,7.03);
-  h.state.now+=MINUTE;expect(await h.loadAt(50.8,7.03)).toEqual(empty);expect(h.state.calls).toBe(2);
+  h.state.now+=MINUTE;expect(await h.loadAt(50.8,7.03)).toEqual({...empty,receivedAt:T0});expect(h.state.calls).toBe(2);
   h.state.now=T0+3*MINUTE+1;h.state.fail=true;await expect(h.loadAt(50.8,7.03)).rejects.toThrow();
  });
  it('accepts a confirmed empty feed and preserves real alert text and severity',async()=>{
-  expect(await harness().load()).toEqual(empty);
-  expect(await harness({alerts:[alert],provider:'DWD'}).load()).toEqual({alerts:[alert],provider:'DWD'});
+  expect(await harness().load()).toEqual({...empty,receivedAt:T0});
+  expect(await harness({alerts:[alert],provider:'DWD'}).load()).toEqual({alerts:[alert],provider:'DWD',receivedAt:T0});
  });
  it('retains the existing three-minute fresh cache without another request',async()=>{
   const h=harness();await h.load();h.state.now+=3*MINUTE;h.state.fail=true;
-  expect(await h.load()).toEqual(empty);expect(h.state.calls).toBe(1);
+  expect(await h.load()).toEqual({...empty,receivedAt:T0});expect(h.state.calls).toBe(1);
  });
  it.each([3*MINUTE+1,4*MINUTE,29*MINUTE])('never upgrades an expired empty feed to current all-clear at age %i ms',async age=>{
   const h=harness();await h.load();h.state.now+=age;h.state.fail=true;
@@ -57,7 +57,7 @@ describe('official warning source integrity through the actual Worker transport'
  });
  it('recovers through an actual successful request after an outage',async()=>{
   const h=harness();await h.load();h.state.now+=4*MINUTE;h.state.fail=true;await expect(h.load()).rejects.toThrow();
-  h.state.fail=false;h.state.payload={alerts:[alert],provider:'DWD'};expect((await h.load()).alerts).toEqual([alert]);
+  h.state.fail=false;h.state.payload={alerts:[alert],provider:'DWD'};const recovered=await h.load();expect(recovered.alerts).toEqual([alert]);expect(recovered.receivedAt).toBe(T0+4*MINUTE);
  });
  it.each([undefined,'','   ','CAP','cap',{},42])('rejects unconfirmed source %j even with an empty alert list',async provider=>{
   await expect(harness({alerts:[],provider}).load()).rejects.toThrow();

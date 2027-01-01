@@ -36,6 +36,7 @@ for(const [name,shard] of places){
  assert.ok(full.includes(name),'Measured place for a missing test: '+name);
  assert.ok(REGRESSION_CORE_SUBSHARDS.includes(shard),'Unknown Core job: '+shard);
 }
+assert.equal(regressionCoreShard('test-local-site-profile-apple-widgets-0870.mjs'),'core-4/4','The A/B Swift host admits the widget regression only in core-4/4');
 const expectedShard=name=>REGRESSION_CORE_PLACES[name]??'core-'+(Number.parseInt(createHash('sha256').update(name).digest('hex').slice(0,8),16)%4+1)+'/4';
 for(const name of REGRESSION_CORE_SUBSHARDS){
  assert.deepEqual(parts[name],full.filter(test=>expectedShard(test)===name).sort(),'Shard membership or deterministic execution order drift: '+name);

@@ -17,30 +17,32 @@ export const REGRESSION_CORE_SUBSHARDS=Object.freeze(['core-1/4','core-2/4','cor
  * Every Core test keeps its job when other tests are added or removed. The former
  * assignment by list position moved hundreds of tests when v0.9.85.683 retired seven:
  * core-4/4 then reached its 780 s cap (Source 51727775611/1) while core-3/4 took ~240 s.
- * The slowest tests have a measured place (medians of five runs on .683/.684, 25 Dec 2026);
+ * The slowest tests have a measured place (medians of 16 complete Source and Installer runs, 30-31 Dec 2026);
  * all others follow a stable hash of their own name. Nothing is omitted or shortened.
  */
 export const REGRESSION_CORE_PLACES=Object.freeze({
  'test-favorites-profile-0985242.mjs':'core-1/4',
- 'test-build-parity-0985377.mjs':'core-1/4',
+ 'test-widget-location-header-0985192.mjs':'core-1/4',
  'test-current-skybar-canonical-0985230.mjs':'core-1/4',
- 'test-c21-current-weather-0985197.mjs':'core-1/4',
- 'test-skybar-quarter-consistency-0985152.mjs':'core-1/4',
- 'test-compact-profile-location-0985235.mjs':'core-2/4',
- 'test-forecast-horizon-quantiles-0985189.mjs':'core-2/4',
+ 'test-regression-parallel-execution-0985168.mjs':'core-1/4',
+ 'test-maintenance-safe-loading-0985168.mjs':'core-1/4',
+ 'test-popover-regression.mjs':'core-2/4',
  'test-seven-day-ecmwf-hourly-09781.mjs':'core-2/4',
- 'test-search-browser-startup-0985365.mjs':'core-2/4',
- 'test-modern-forecast-horizon-viewport.mjs':'core-2/4',
- 'test-forecast-design-visibility-0985415.mjs':'core-3/4',
- 'test-widget-location-header-0985192.mjs':'core-3/4',
- 'test-map-scalar-annotations-0985316.mjs':'core-3/4',
- 'test-regression-parallel-execution-0985168.mjs':'core-3/4',
+ 'test-widget-curve-label-spacing-0985191.mjs':'core-2/4',
+ 'test-c23-cloud-missing-0985206.mjs':'core-2/4',
+ 'test-location-intelligence-0985240.mjs':'core-2/4',
+ 'test-compact-profile-location-0985235.mjs':'core-3/4',
+ 'test-module-css-consolidation-0985170.mjs':'core-3/4',
+ 'test-forecast-horizon-quantiles-0985189.mjs':'core-3/4',
+ 'test-search-browser-startup-0985365.mjs':'core-3/4',
+ 'test-forecast-archive-range-0985244.mjs':'core-3/4',
  'test-ruc-independent-data.mjs':'core-3/4',
- 'test-popover-regression.mjs':'core-4/4',
- 'test-location-intelligence-0985240.mjs':'core-4/4',
- 'test-module-css-consolidation-0985170.mjs':'core-4/4',
- 'test-forecast-archive-range-0985244.mjs':'core-4/4',
- 'test-c23-cloud-missing-0985206.mjs':'core-4/4',
+ 'test-local-site-profile-apple-widgets-0870.mjs':'core-4/4', // fixed: the A/B Swift host admits only this job
+ 'test-forecast-design-visibility-0985415.mjs':'core-4/4',
+ 'test-build-parity-0985377.mjs':'core-4/4',
+ 'test-map-scalar-annotations-0985316.mjs':'core-4/4',
+ 'test-c21-current-weather-0985197.mjs':'core-4/4',
+ 'test-skybar-quarter-consistency-0985152.mjs':'core-4/4',
  'test-update-recovery-0985223.mjs':'core-4/4',
 });
 export function regressionCoreShard(name){

@@ -24,31 +24,22 @@ for(const token of [
  '.short-term-thunder,.short-term-wind small,.short-term-precip small,.short-term-precip em{font-size:var(--mid-text-micro)}',
  '.short-term-detail>header button{width:36px;height:36px;min-width:36px;min-height:36px}',
  '.radarlegend-toggle,.radarlegend.compact.collapsed .radarlegend-toggle{min-height:40px!important}',
- '.cockpit-weather-profile__icon-toggle,.cockpit-weather-profile__icon-toggle.compact{min-width:40px!important;min-height:40px!important;width:40px!important;height:40px!important}'
 ])assert.ok(modern.includes(token),`Kaskadenabschluss fehlt: ${token}`);
 
 for(const token of [
  '.nowcast-object-legend span{font-size:var(--mid-text-micro);line-height:1.25}',
- '.radarlegend-toggle small{font-size:var(--mid-text-micro)!important;line-height:1.15}',
- '.legend-active-chips em{font-size:var(--mid-text-micro);line-height:1.15}'
+ '.radarlegend-toggle small{font-size:var(--mid-text-micro)!important;line-height:1.15}'
 ])assert.ok(features.includes(token),`Komposit-Legendenstandard fehlt: ${token}`);
 
 for(const token of [
- '.cockpit-now90-weather{font-size:var(--mid-text-micro);line-height:1.25}',
- '.cockpit-now90-meta{font-size:var(--mid-text-micro)!important;line-height:1.2}',
  '.composite-view-tabs>button{min-height:44px}',
  '.composite-view-tabs small{font-size:var(--mid-text-micro)!important;line-height:1.2}',
- '.composite-switch.compact small{font-size:var(--mid-text-micro)!important;line-height:1.25!important}',
  '.composite-live-button{min-height:40px;font-size:var(--mid-text-xs)}'
 ])assert.ok(composite.includes(token),`90-min-/Kompositstandard fehlt: ${token}`);
 
-for(const token of [
- '.cockpit-weather-profile__signals small{font-size:var(--mid-text-micro)}'
-])assert.ok(modern.includes(token),`Kurzfrist-/24-h-Lesbarkeitsstandard fehlt: ${token}`);
-
 // "Ab jetzt" uses the shared workspace module since .661; the same intent is checked at its owner.
 const shortTermStyles=readFileSync('src/design-recoding/ShortTermWorkspace.module.css','utf8');
-for(const token of ['.day{padding:.75rem 0 .25rem;color:var(--muted);font-size:.75rem','.rain small,.wind small{color:var(--muted);font-size:.75rem}'])assert.ok(shortTermStyles.includes(token),`Lesbare Stundenliste fehlt: ${token}`);
+for(const token of ['& :is(small,em){color:var(--muted);font-size:.75rem;','.day{padding:.75rem 0 .25rem;color:var(--muted);font-size:.75rem','.rain small,.wind small{color:var(--muted);font-size:.75rem}'])assert.ok(shortTermStyles.includes(token),`Lesbare Stundenliste fehlt: ${token}`);
 
 // Funktionsschutz: interaktive Kurzfrist-, Komposit- und Profilfunktionen bleiben im Produktionscode erhalten.
 for(const token of [
@@ -64,7 +55,7 @@ for(const token of [
  'className={`radarlegend compact ${expanded?\'expanded\':\'collapsed\'}`}'
 ])assert.ok(radar.includes(token),`Kompositfunktion fehlt nach UI-Audit: ${token}`);
 for(const token of [
- 'className="cockpit-now90"',
+ 'className={`cockpit-now90 ${shortTermStyles.now90}`}',
  'className="cockpit-hourly-preview-shell"',
  'className="cockpit-meteogram-pro cockpit-weather-profile"',
  'profileDisplayPoints=profileHourlyPoints',

@@ -13,6 +13,8 @@ for(const observations of [false,true]){
  assert.equal(p.unifiedMapPresentation({presentation:'auto'},observations,false),'fill','Automatic never leaves a product without lines empty');
  assert.equal(p.unifiedMapPresentation({presentation:'lines'},observations,false),'lines','An explicit choice stays');
 }
+for(const parameter of ['temperature','wind','gust','cloud','precipitation']){assert.equal(p.unifiedLinesUseful(parameter,false),false,'Radar lies above the area, so the colours stay');assert.equal(p.unifiedLinesUseful(parameter,true),true,'A satellite picture lies below and would be hidden')}
+assert.equal(p.unifiedLinesUseful('pressure',false),true);assert.equal(p.unifiedLinesUseful('snowdepth',true),false);
 assert.equal(p.unifiedWmsLineStyle(null,500),undefined);
 assert.equal(p.unifiedWmsLineStyle({styles:[{name:'t2m_isoarea'}]},500),undefined,'Never invent contours from a filled image');
 assert.equal(p.unifiedWmsLineStyle({styles:[{name:'pmsl_spread_isoarea'},{name:'pmsl_isoline_label'}]},undefined),'pmsl_isoline_label','Never substitute EPS spread for mean pressure');

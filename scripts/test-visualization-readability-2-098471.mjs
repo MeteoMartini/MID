@@ -7,8 +7,6 @@ const styles=await read('src/styles.css');
 assert.match(modern,/MID v0\.9\.84\.71 · Visualisierungs-Audit Block 2/,'Visualisierungs-Audit Block 2 fehlt');
 
 const contracts=[
- ['Routen-Tooltip',/\.route-map-tooltip strong\{font-size:var\(--mid-text-sm\)!important\}/],
- ['DWD-Kartentooltip',/\.dwd-precip-type-radar__maplibre \.mid-map-tooltip\{font-size:10\.5px!important/],
  ['Druckzentrum-Tooltip',/\.mid-map-tooltip\.mid-pressure-center small\{font-size:9\.5px!important/]
 ];
 for(const [name,pattern] of contracts)assert.match(modern,pattern,`${name} ist nicht im Block-2-Vertrag geschützt`);

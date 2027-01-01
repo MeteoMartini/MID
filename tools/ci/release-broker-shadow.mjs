@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 const repo='MeteoMartini/MID',repoId='1305110795',root='https://api.github.com/repos/'+repo+'/';
 const id=x=>Number.isSafeInteger(x)&&x>0;
 const sha=x=>typeof x==='string'&&x.length===40&&/^[a-f0-9]{40}$/.test(x);
-const version=x=>typeof x==='string'&&/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(x)&&x.split('.').map(Number).every(Number.isSafeInteger);
+const version=x=>typeof x==='string'&&/^(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}$/.test(x)&&x.split('.').map(Number).every(Number.isSafeInteger);
 const result=(state,extra={})=>({schema:'mid.release-broker-shadow.v1',state,...extra,holdsCurrentIdleGate:true,leaseAcquired:false,readyAuthorized:false,mergeAuthorized:false,retryAuthorized:false,writeAuthorized:false,releaseAuthorized:false});
 const valid=e=>sha(e?.baseSha)&&version(e.version)&&id(e.brokerRunId);
 const pinned=(r,n,h)=>r?.name===n&&r.protected===true&&r.commit?.sha===h;

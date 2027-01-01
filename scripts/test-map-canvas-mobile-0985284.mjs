@@ -13,7 +13,7 @@ assert.ok(radar.includes('className="composite-timeline-card"'),'Gemeinsame Zeit
 assert.ok(radar.includes('onToggle={event=>setCompactLinesOpen(event.currentTarget.open)}')&&radar.includes('composite-line-toolbar-summary'),'Linienstile dürfen nicht permanent über der Karte liegen');
 assert.ok(radar.includes('composite-map-status'),'Produkt-/Phasenstatus muss sichtbar bleiben');
 assert.ok(radar.includes("modelLines==='isoheights'?'Isohypsen'"),'Konturen-Auswahl braucht kurze Bezeichnungen');
-assert.ok(unified.includes('Isobaren · {modelLabel}')&&unified.includes('Isohypsen · gleicher Lauf und Termin'));
+assert.ok(unified.includes('Isobaren mit Hoch- und Tiefzentren · {modelLabel}')&&unified.includes('Isohypsen · gleicher Lauf und Termin'));
 assert.ok(!unified.includes('MSL-Isobaren (hPa)'),'Keine Einheit im Isobaren-Schalter');
 assert.ok(!unified.includes('500 hPa (gpdm) · gleicher Lauf'),'Keine Einheit im Isohypsen-Schalter');
 assert.ok(native.includes('Isobaren · gleicher ICON-D2-Lauf und Termin'));
@@ -27,6 +27,6 @@ assert.ok(weather.includes('className="weather-maps-advanced"')&&weather.include
 assert.ok(weather.indexOf('aria-label="Kartenbasis"')>weather.indexOf('className="weather-maps-advanced"'),'Kartenbasis ist sekundäre Steuerung');
 for(const token of ['.composite-primary-layers','composite-line-toolbar:not([open])','height:72svh!important','weather-maps-map-status{position:static!important','orientation:landscape','min-height:44px!important','prefers-reduced-motion'])assert.ok(css.includes(token),'Responsive-Regel fehlt: '+token);
 const p=JSON.parse(pkg),b=JSON.parse(baseline);
-assert.match(p.version,/^0\.9\.85\.\d+$/);assert.ok(Number(p.version.split('.')[3])>=284);assert.equal(b.releaseVersion,p.version);
+assert.equal(b.releaseVersion,p.version);
 assert.ok(b.requiredRegressionTests.includes('scripts/test-map-canvas-mobile-0985284.mjs'));
 console.log('MID .284: Kartenfläche, kompakte Isolinien-Labels, Modellwahl, Zeitachse und Mobile-Controls geprüft.');

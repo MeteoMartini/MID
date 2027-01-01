@@ -20,7 +20,7 @@ try{
   assert.equal(Boolean(layer.paint['line-dasharray']),dashed);
  }
  assert.ok(!adaptiveContourLayers('height','#222',1).some(l=>l.paint['line-dasharray']));
- assert.ok(!readFileSync('src/SynopticComposite.tsx','utf8').includes('ModelPressureCenters'),'Composite never shows T/H');
+ assert.match(readFileSync('src/SynopticComposite.tsx','utf8'),/showPressure&&<>\{contours\('pressure','#fff'\)\}<ModelPressureCenters/,'Highs and lows appear and disappear with the isobars');
  const {build:bundle}=await import('esbuild');await bundle({entryPoints:['src/nativeModelMapExport.ts'],outfile:join(dir,'export.mjs'),bundle:true,platform:'node',format:'esm',logLevel:'silent'});
  const {nativeFieldSvg}=await import(pathToFileURL(join(dir,'export.mjs')));
  const field={kind:'pressure',unit:'hPa',run:'2026-10-11T00:00Z',time:'2026-10-11T01:00Z',scale:.1,lats:[47,55],lons:[5,16],values:[10000,10000,10000,10000],isobars:[{level:1012,paths:[[[48,6],[52,12]]]},{level:1016,paths:[[[49,6],[53,12]]]}]};

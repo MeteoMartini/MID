@@ -117,7 +117,7 @@ export function nativeObservationGet(env,fetchImpl=globalThis.fetch,identity=nul
    'branches/chatgpt/v0.9.85.562-protected-recovery','rulesets/28641040',
    'actions/runs/'+identity.transport.recovery.rootRunId+'/approvals'
   ].includes(p);
-  if(typeof p!=='string'||(!authority&&!/^(?:branches\/(?:main|mid-stable)|pulls\/[1-9]\d*|rulesets\/(?:28565059|28564924)|(?:git\/commits|commits|git\/blobs)\/[a-f0-9]{40}|git\/trees\/[a-f0-9]{40}\?recursive=1|git\/ref\/tags\/mid-cd-claims\/(?:installer-dispatch\/[a-f0-9]{64}|v0(?:\.(?:0|[1-9]\d*)){3}\/[a-f0-9]{64})|contents\/(?:package\.json|\.github\/workflows\/install-mid\.yml)\?ref=[a-f0-9]{40}|actions\/runs\/[1-9]\d*(?:\/attempts\/1\/jobs\?per_page=100)?|actions\/workflows\/315863138\/runs\?head_sha=[a-f0-9]{40}&per_page=100)$/.test(p)))fail('GET_PATH');
+  if(typeof p!=='string'||(!authority&&!/^(?:branches\/(?:main|mid-stable)|pulls\/[1-9]\d*|rulesets\/(?:28565059|28564924)|(?:git\/commits|commits|git\/blobs)\/[a-f0-9]{40}|git\/trees\/[a-f0-9]{40}\?recursive=1|git\/ref\/tags\/mid-cd-claims\/(?:installer-dispatch\/[a-f0-9]{64}|v(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}\/[a-f0-9]{64})|contents\/(?:package\.json|\.github\/workflows\/install-mid\.yml)\?ref=[a-f0-9]{40}|actions\/runs\/[1-9]\d*(?:\/attempts\/1\/jobs\?per_page=100)?|actions\/workflows\/315863138\/runs\?head_sha=[a-f0-9]{40}&per_page=100)$/.test(p)))fail('GET_PATH');
   return api('GET',p);
  };
 }

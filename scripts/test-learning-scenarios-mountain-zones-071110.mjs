@@ -11,7 +11,7 @@ const [verification,panel,weather,ensemble,app,styles]=await Promise.all([
 const failures=[];
 const need=(label,text,token)=>{if(!text.includes(token))failures.push(`${label}: ${token}`)};
 for(const token of ["const HORIZONS=[12,24,48,72]","export type WeatherRegime=","function regularizedWeights(","id:'mid_local_weighted'","weightedImprovement","currentWeightedForecasts(","weatherRegimeLabel"])need('Prognosegüte/Lerngewichtung',verification,token);
-for(const token of ['Güte nach Wetterlage und Horizont','Lokale Modellgewichtung · aktuelle Prognose','MID-Gewichtung gegen Best Match','report.currentForecasts'])need('Prognosegüte-UI',panel,token);
+for(const token of ['Güte nach Wetterlage und Horizont','Lokale Modellgewichtung · Lernvergleich','MID-Gewichtung gegen Best Match','report.currentForecasts'])need('Prognosegüte-UI',panel,token);
 for(const token of ['export type EnsembleScenarioCluster','function buildEnsembleScenarios(','scenarioLabel(','scenarios=buildEnsembleScenarios','scenarios:cache.scenarios??[]'])need('Ensemble-Szenariocluster',weather,token);
 for(const token of ['function EnsembleScenarioClusters(','ensemble-scenario-probability-overview','advancedMode&&<EnsembleScenarioClusters scenarios={scenarios} open={scenarioOpen}'])need('Szenariocluster-UI',ensemble,token);
 for(const token of ['setEnsembleScenarios(current=>value.scenarios?.length?value.scenarios:current)','scenarios={ensembleScenarios}'])need('Szenariocluster-Appverdrahtung',app,token);
@@ -25,6 +25,6 @@ else{
 }
 if(app.includes('function mountainSnowQuality('))failures.push('Aus Luft-/Feuchtkugeltemperatur darf keine tatsächliche Schneequalität behauptet werden.');
 if(app.includes("risks.push('erhöhte konvektive Instabilität')"))failures.push('Berg-Höhenzonenanalyse: CAPE-only-Altpfad darf nicht zurückkehren');
-for(const token of ['.ensemble-scenarios{','.mountain-zone-analysis{'])need('Neue UI-Stile',styles,token);
+need('Neue UI-Stile',styles,'.ensemble-scenarios{');need('Neue UI-Stile',await readFile('src/design-recoding/Mountain.module.css','utf8'),':global(.mountain-zone-content){');
 if(failures.length){console.error('Lernsystem-/Szenario-/Höhenzonenprüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Prognosegüte nach Wetterlage/Horizont, überprüfbare lokale Lerngewichtung, Ensemble-Szenariocluster und Berg-Höhenzonenanalyse sind geprüft.');

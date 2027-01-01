@@ -1,1 +1,0 @@
-import{$a as e}from"./index-CXT3D5A0.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};

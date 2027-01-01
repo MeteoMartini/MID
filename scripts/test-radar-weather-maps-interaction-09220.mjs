@@ -19,7 +19,6 @@ for(const token of ['dwd-precipitation-type-image','dwd-precipitation-type-info'
 for(const token of ['weather-maps-primary-controls','className="weather-maps-map-status"','className="weather-maps-timeline"','className="weather-maps-meta-details"',"product.category==='significant'"])need('Wetterkarten UI',maps,token);
 reject('Keine alte separate Gültigkeitsbox',maps,'className="weather-maps-validity"');
 for(const token of ['icon-d2-pressure-thetae','icon-d2-pressure-sigwx','icon-d2-pressure-precip','SIGWX / Wettercode'])need('Wetterkartendaten',data,token);
-need('CSS',styles,'.dwd-precip-type-radar__original-viewport{');
 
 const pv=JSON.parse(pkg).version,bv=JSON.parse(baseline).releaseVersion,wv=worker.match(/const WORKER_VERSION='([^']+)'/)?.[1];
 if(pv!==bv||pv!==wv)failures.push(`Versionsabweichung: ${pv}/${bv}/${wv}`);

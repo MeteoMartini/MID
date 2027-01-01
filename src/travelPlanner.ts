@@ -1,3 +1,4 @@
+import {climateDayFrequenciesValid,countClimateDay,emptyClimateDayFrequencies,type ClimateDayFrequencies} from './climateDayFrequencies';
 import {formatWeatherAmount} from './weatherValueFormat';
 import {pruneStorageEntries,touchMapEntry,writeBoundedMapEntry,writeBoundedStorage} from './cachePolicy';
 import {guardedOpenMeteoFetch} from './openMeteoGuard';
@@ -54,6 +55,8 @@ export type TravelClimateDataset={
  source:string;
  referencePeriod:string;
  days:Record<string,TravelClimateDay>;
+ /** Echte Tageshäufigkeiten je Monat für Bewölkung und Windrose. */
+ dayFrequencies?:ClimateDayFrequencies;
  snowDepthIncluded:boolean;
  snowDepthWarning?:string;
 };
@@ -183,7 +186,7 @@ type Bucket={
  codes:Map<number,number>;
 };
 
-const BASE_CACHE_PREFIX='mid:travel-climate:1991-2020:v9:';
+const BASE_CACHE_PREFIX='mid:travel-climate:1991-2020:v10:';
 const SNOW_CACHE_PREFIX='mid:travel-snow-depth:1991-2020:v4:';
 const WATER_CACHE_PREFIX='mid:travel-water-climate:noaa-oisst-1991-2020:v5:';
 const CACHE_MAX_AGE=3*365*86400000;
@@ -199,7 +202,7 @@ const memoryCache=new Map<string,unknown>();
 const inFlightRequests=new Map<string,Promise<unknown>>();
 const TRAVEL_MEMORY_CACHE_LIMIT=32;
 const TRAVEL_STORAGE_CACHE_LIMIT=24;
-const TRAVEL_CACHE_PREFIXES=[BASE_CACHE_PREFIX,'mid:travel-climate:1991-2020:v8:','mid:travel-climate:1991-2020:v7:',SNOW_CACHE_PREFIX,'mid:travel-snow-depth:1991-2020:v3:',WATER_CACHE_PREFIX];
+const TRAVEL_CACHE_PREFIXES=[BASE_CACHE_PREFIX,'mid:travel-climate:1991-2020:v9:','mid:travel-climate:1991-2020:v8:','mid:travel-climate:1991-2020:v7:',SNOW_CACHE_PREFIX,'mid:travel-snow-depth:1991-2020:v3:',WATER_CACHE_PREFIX];
 let storagePruned=false;
 
 function rounded(value:number,step:number){return Math.round(value/step)*step}
@@ -251,7 +254,7 @@ export function assertTravelHistoricalPayload(payload:HistoricalDailyPayload):Hi
 }
 
 export function aggregateTravelClimate(payload:HistoricalDailyPayload):TravelClimateDataset{
- const daily=payload.daily??{},times=daily.time??[],indices=new Map<string,number>(),duplicates=new Map<string,number>(),buckets=new Map<string,Bucket>();
+ const daily=payload.daily??{},times=daily.time??[],indices=new Map<string,number>(),duplicates=new Map<string,number>(),buckets=new Map<string,Bucket>(),dayFrequencies=emptyClimateDayFrequencies();
  for(let index=0;index<times.length;index++){
   const date=times[index];
   if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<'1991-01-01'||date>'2020-12-31')continue;
@@ -269,6 +272,7 @@ export function aggregateTravelClimate(payload:HistoricalDailyPayload):TravelCli
   if(Number.isFinite(max)&&Number.isFinite(min)&&max<min){max=NaN;min=NaN}
   const precipitation=nonnegative(numberAt(daily.precipitation_sum??[],index)),sunshine=nonnegative(numberAt(daily.sunshine_duration??[],index)),daylight=nonnegative(numberAt(daily.daylight_duration??[],index)),wind=nonnegative(numberAt(daily.wind_speed_10m_max??[],index)),windMean=nonnegative(numberAt(daily.wind_speed_10m_mean??[],index)),gust=nonnegative(numberAt(daily.wind_gusts_10m_max??[],index)),windDirection=numberAt(daily.wind_direction_10m_dominant??[],index),cloud=percentage(numberAt(daily.cloud_cover_mean??[],index)),snowfall=nonnegative(numberAt(daily.snowfall_sum??[],index)),code=numberAt(daily.weather_code??[],index),meanValue=Number.isFinite(max)&&Number.isFinite(min)?max/2+min/2:NaN;
   addFinite(bucket.max,max);addFinite(bucket.min,min);addFinite(bucket.mean,meanValue);addFinite(bucket.precipitation,precipitation);addFinite(bucket.sunshine,sunshine/3600);addFinite(bucket.daylight,daylight/3600);addFinite(bucket.wind,wind);addFinite(bucket.windMean,windMean);addFinite(bucket.gust,gust);addFinite(bucket.windDirection,pairedDailyWindDirection(windDirection,windMean,payload.daily_units));addFinite(bucket.snowfall,snowfall);addFinite(bucket.cloud,cloud);
+  countClimateDay(dayFrequencies,Number(date.slice(5,7)),{cloud,direction:pairedDailyWindDirection(windDirection,windMean,payload.daily_units),wind:windMean,gust});
   if(Number.isFinite(precipitation)&&precipitation>=1)bucket.wet++;
   if(Number.isFinite(snowfall)&&snowfall>=.1)bucket.snow++;
   if(Number.isInteger(code)&&code>=0&&code<=99)bucket.codes.set(code,(bucket.codes.get(code)??0)+1);
@@ -283,7 +287,7 @@ export function aggregateTravelClimate(payload:HistoricalDailyPayload):TravelCli
   const years=Math.max(...Object.values(valid));
   days[key]={key,maxMean:mean(max),minMean:mean(min),meanMean:mean(admitted(bucket.mean)),maxP25:quantile(max,.25),maxP75:quantile(max,.75),minP25:quantile(min,.25),minP75:quantile(min,.75),precipitationMean:mean(amount),wetProbability:amount.length?bucket.wet/amount.length*100:NaN,sunshineMeanHours:mean(admitted(bucket.sunshine)),daylightMeanHours:mean(admitted(bucket.daylight)),windMaxMean:mean(admitted(bucket.wind)),windMean:mean(admitted(bucket.windMean)),gustMaxMean:gust.length?mean(gust):undefined,gustRecordMax:gust.length?Math.max(...gust):undefined,windDirection:circularMean(admitted(bucket.windDirection)),snowfallMean:mean(snow),snowProbability:snow.length?bucket.snow/snow.length*100:NaN,cloudMean:mean(admitted(bucket.cloud)),weatherCode:codeYears>=minimumYears?mode(bucket.codes):NaN,years,referenceCoverage:{expectedYears,minimumYears,duplicateYears:duplicates.get(key)??0,valid}};
  }
- return{createdAt:Date.now(),latitude:Number(payload.latitude),longitude:Number(payload.longitude),elevation:Number.isFinite(Number(payload.elevation))?Number(payload.elevation):undefined,timezone:String(payload.timezone||'auto'),source:'Open-Meteo ERA5-Seamless · ERA5-Land + ERA5',referencePeriod:'1991–2020',dailyReferenceSchema:'mid-reference-years-v1',dailyTimeBasis:dailySnowBasis(payload),days,snowDepthIncluded:false};
+ return{createdAt:Date.now(),latitude:Number(payload.latitude),longitude:Number(payload.longitude),elevation:Number.isFinite(Number(payload.elevation))?Number(payload.elevation):undefined,timezone:String(payload.timezone||'auto'),source:'Open-Meteo ERA5-Seamless · ERA5-Land + ERA5',referencePeriod:'1991–2020',dailyReferenceSchema:'mid-reference-years-v1',dailyTimeBasis:dailySnowBasis(payload),days,dayFrequencies,snowDepthIncluded:false};
 }
 
 type SnowTimeBasis={convention:'fixed-offset-iso8601-v1';timezone:string;utcOffsetSeconds:number};
@@ -363,7 +367,7 @@ function readSnowCache(key:string,basis:SnowTimeBasis):SnowDepthCache|null{
 
 function readBaseClimateCache(key:string):TravelClimateDataset|null{
  const dataset=readCache<TravelClimateDataset>(key);
- if(!dataset||dataset.dailyReferenceSchema!=='mid-reference-years-v1'||!dataset.days||typeof dataset.days!=='object'||Array.isArray(dataset.days))return null;
+ if(!dataset||dataset.dailyReferenceSchema!=='mid-reference-years-v1'||!dataset.days||typeof dataset.days!=='object'||Array.isArray(dataset.days)||!climateDayFrequenciesValid(dataset.dayFrequencies))return null;
  const entries=Object.entries(dataset.days);
  if(!entries.length||entries.length>366||!entries.every(([key,day])=>day?.key===key)||!travelReferenceCoverageValid(entries.map(([,day])=>day)))return null;
  return dataset;

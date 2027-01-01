@@ -11,7 +11,7 @@ const reject=(where,text,token)=>{if(text.includes(token))failures.push(`${where
 for(const token of [
  'requestedSatelliteKey=satelliteUntimed?`latest:',
  'time:iso',
- 'satelliteBlend=targetSeconds>referenceSeconds+90?[]',
+ 'satelliteBlend=satelliteFramesAt(',
  "import('./RadarModelPrecipTypeOverlay')"
 ])need('RadarPanel',panel,token);
 for(const token of [

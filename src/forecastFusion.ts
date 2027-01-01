@@ -2,11 +2,14 @@ import {radarIntervalEvidence} from './radarCoverage';
 import {fullCalendarDayHourlyPrecipitationCoverage} from './fullCalendarForecastDay';
 import {fetchWorkerJson} from './workerClient';
 import {reconcileForecastPrecipitation} from './precipitation';
+import {componentWaterEquivalent,SNOWFALL_CM_PER_MM} from './precipitationUnits';
 import {precipitationPresentationHours} from './precipitationIntervals';
 import {readStoredJsonCache,writeBoundedStorage} from './cachePolicy';
-import type {Day,Hour,Minute15,RadarNowcast,RadarNowcastFrame,RadarNowcastInterval,ThunderstormNowcast} from './weather';
+import type {Day,Hour,MappedMinute15,Minute15,RadarNowcast,RadarNowcastFrame,RadarNowcastInterval,ThunderstormNowcast} from './weather';
 import {sunshineAfterSkyCorrection,boundedSunshineSeconds,canonicalSunshineDaySeconds,coherentSunshineDurationSeconds,daylightSecondsFromLocalTimes} from './sunshineDuration';
 import {utciFromOutdoorState} from './utci';
+import {forecastTemperatureMoisture} from './forecastThermalConsistency';
+import {dwdHumidityFromDewPoint,dwdDewPointFromHumidity} from './currentMoistureConsistency';
 
 export type ForecastFusionTier=1|2|3|4;
 
@@ -206,7 +209,7 @@ export type ForecastFusionResult={
  cached?:boolean;
 };
 
-const CACHE_PREFIX='mid:forecast-fusion:v10:';
+const CACHE_PREFIX='mid:forecast-fusion:v11:';
 const FRESH_MS=35*60*1000;
 const STALE_MS=8*60*60*1000;
 
@@ -217,7 +220,7 @@ export function mosmixHourlyLeadStrength(leadHours:number){const lead=Math.max(0
 export function forecastFusionMosmixContributionRanges(quality:number,scope:'short'|'seven'):ForecastFusionMosmixContributionRanges{const q=clamp(Number(quality)||0,0,1),leads=(scope==='short'?[.18,.38]:[.16,.18,.3,.38]).map(value=>value*q),range=(values:number[]):[number,number]=>[Math.min(...values),Math.max(...values)],temperature=range(leads),dewPoint=range(leads.map(value=>value*.7)),pressure=range(leads.map(value=>value*.35)),wind=range(leads.map(value=>value*.58)),dailyTemperature:[number,number]=scope==='short'?[.52*q,.52*q]:[.42*q,.52*q];return{temperature,dewPoint,pressure,wind,dailyTemperature,precipitation0to6:.28*q,precipitation6to14:.20*q}}
 
 type HourlyDayFusionAdjustment={temperatureScale:number;temperatureOffset:number;windScale:number;gustScale:number};
-function dayFusionAdjustment(base:Day|undefined,fused:Day|undefined):HourlyDayFusionAdjustment|undefined{if(!base||!fused||base===fused)return undefined;const baseCenter=(base.max+base.min)/2,fusedCenter=(fused.max+fused.min)/2,baseRange=Math.max(2,base.max-base.min),temperatureScale=clamp((fused.max-fused.min)/baseRange,.78,1.24),temperatureOffset=fusedCenter-baseCenter*temperatureScale,windScale=base.wind>=2?clamp(fused.wind/base.wind,.72,1.38):1,gustScale=base.gust>=3?clamp(fused.gust/base.gust,.72,1.38):1;return{temperatureScale,temperatureOffset,windScale,gustScale}}
+function dayFusionAdjustment(base:Day|undefined,fused:Pick<Day,'max'|'min'|'wind'|'gust'>|undefined):HourlyDayFusionAdjustment|undefined{if(!base||!fused||base===fused)return undefined;const baseCenter=(base.max+base.min)/2,fusedCenter=(fused.max+fused.min)/2,baseRange=Math.max(2,base.max-base.min),temperatureScale=fused.max===base.max&&fused.min===base.min?1:clamp((fused.max-fused.min)/baseRange,.78,1.24),temperatureOffset=fusedCenter-baseCenter*temperatureScale,windScale=base.wind>=2&&typeof fused.wind==='number'&&Number.isFinite(fused.wind)&&fused.wind>=0?clamp(fused.wind/base.wind,.72,1.38):1,gustScale=base.gust>=3&&typeof fused.gust==='number'&&Number.isFinite(fused.gust)&&fused.gust>=0?clamp(fused.gust/base.gust,.72,1.38):1;return{temperatureScale,temperatureOffset,windScale,gustScale}}
 function blendDayFusionAdjustment(a:HourlyDayFusionAdjustment,b:HourlyDayFusionAdjustment,t:number):HourlyDayFusionAdjustment{const f=clamp(t,0,1),mix=(x:number,y:number)=>x+(y-x)*f;return{temperatureScale:mix(a.temperatureScale,b.temperatureScale),temperatureOffset:mix(a.temperatureOffset,b.temperatureOffset),windScale:mix(a.windScale,b.windScale),gustScale:mix(a.gustScale,b.gustScale)}}
 function localHourFraction(time:string){const match=/T(\d{2})(?::(\d{2}))?/.exec(time);if(!match)return 12;return clamp(Number(match[1])+(Number(match[2])||0)/60,0,23.999)}
 function temporalDayFusionAdjustment(time:string,date:string,orderedDates:string[],adjustments:Map<string,HourlyDayFusionAdjustment>):HourlyDayFusionAdjustment|undefined{const current=adjustments.get(date);if(!current)return undefined;const index=orderedDates.indexOf(date),hour=localHourFraction(time);if(index<0)return current;if(hour<12&&index>0){const previous=adjustments.get(orderedDates[index-1]);if(previous)return blendDayFusionAdjustment(previous,current,(hour+12)/24)}if(hour>=12&&index<orderedDates.length-1){const next=adjustments.get(orderedDates[index+1]);if(next)return blendDayFusionAdjustment(current,next,(hour-12)/24)}return current}
@@ -515,6 +518,10 @@ export function hyperlocalTemperatureTrendValues(hours:Hour[],observedTemperatur
  })
 }
 function localAssimilatedDirection(observed:number|undefined,modelNow:number|undefined,base:number,weight:number){const anchor=localAnchorFinite(observed),model=localAnchorFinite(modelNow);if(anchor===undefined||model===undefined||!Number.isFinite(base))return base;const correction=(((anchor-model+180)%360+360)%360)-180;return((base+correction*weight)%360+360)%360}
+// A numeric placeholder in a mapped row is not evidence of a dry forecast.
+function missingForecastProbability(row:Pick<Hour,'probability'|'probabilityAvailable'>){
+ return row.probabilityAvailable===false||!Number.isFinite(row.probability)||row.probability<0||row.probability>100
+}
 function localPrecipitationCode(code:number){const rounded=Math.round(Number(code)||0);return rounded>=51&&rounded<=99}
 function localObservedSkyCode(fallback:number,cloud:number|undefined,lowCloud:number|undefined,visibility:number|undefined,humidity:number|undefined,temperature:number|undefined){
  const code=Math.round(Number(fallback)||0),vis=Number(visibility),hum=Number(humidity),temp=Number(temperature),covers=[cloud,lowCloud].map(value=>value===null||value===undefined||String(value).trim()===''?Number.NaN:Number(value)).filter(Number.isFinite),cover=covers.length?Math.max(...covers):Number.NaN;if(Number.isFinite(vis)&&vis<=1000&&Number.isFinite(hum)&&hum>=92)return Number.isFinite(temp)&&temp<=0?48:45;if((code===45||code===48)&&Number.isFinite(vis)&&vis<=2500)return code;if(!Number.isFinite(cover))return 2;if(cover>=81.25)return 3;if(cover>=43.75)return 2;if(cover>=6.25)return 1;return 0
@@ -558,9 +565,19 @@ export function applyHyperlocalForecastHours(hours:Hour[],anchor:ForecastLocalAn
  const result=hours.map((hour,index)=>{
   const offsetMinutes=(hour.epoch-now)/60000,stateWindow=offsetMinutes>=-30&&offsetMinutes<=180,lead=Math.max(0,offsetMinutes),stateWeight=offsetMinutes>=-30?localStateCorrectionWeight(lead):0,skyWeight=localAdjustmentWeight(lead,90),temperature=Number.isFinite(temperatureTrend[index])?temperatureTrend[index]:hour.temperature,temperatureShift=Number.isFinite(temperature)&&Number.isFinite(hour.temperature)?temperature-hour.temperature:0,temperatureLeadMinutes=(hour.epoch-temperatureObservedAt)/60000,temperatureAdjustment=Math.abs(temperatureShift)>=.01?Math.max(.01,hyperlocalTemperatureBiasWeight(temperatureLeadMinutes)):0;
   if(!stateWindow&&stateWeight<=0&&temperatureAdjustment<=0)return hour;
-  const apparent=hour.apparent+temperatureShift,humidity=stateWeight?localAssimilatedValue(anchorHumidity,modelNow.humidity,hour.humidity,stateWeight,0,100,45):hour.humidity,dewPointShifted=stateWeight?localAssimilatedValue(anchorDewPoint,modelNow.dewPoint,hour.dewPoint,stateWeight,-90,50,10):hour.dewPoint,/* The dew point never exceeds the air temperature. */dewPoint=Number.isFinite(dewPointShifted)&&Number.isFinite(temperature)?Math.min(dewPointShifted,temperature):dewPointShifted,pressure=stateWeight?localAssimilatedValue(anchorPressure,modelNow.pressure,hour.pressure,stateWeight,850,1100,15):hour.pressure,wind=stateWeight?localAssimilatedValue(anchorWind,modelNow.wind,hour.wind,stateWeight,0,180,35):hour.wind,gustRaw=stateWeight?localAssimilatedValue(anchorGust,modelNow.gust,hour.gust,stateWeight,0,220,45):hour.gust,gust=Number.isFinite(wind)&&Number.isFinite(gustRaw)?Math.max(wind,gustRaw):gustRaw,direction=stateWeight?localAssimilatedDirection(anchorDirection,modelNow.direction,hour.direction,stateWeight):hour.direction,cloud=stateWindow?localAssimilatedValue(anchorCloud,modelNow.cloud,hour.cloud,skyWeight,0,100,100):hour.cloud,/* A single layer never covers more sky than all clouds together. */withinCloud=<T extends number|undefined>(layer:T):T=>stateWindow&&skyWeight>0&&anchorCloud!==undefined&&Number.isFinite(layer)&&Number(layer)>cloud?cloud as T:layer,lowCloud=withinCloud(stateWindow?localAssimilatedValue(anchorLowCloud,modelNow.lowCloud,hour.lowCloud,skyWeight,0,100,100):hour.lowCloud),midCloud=withinCloud(hour.midCloud),highCloud=withinCloud(hour.highCloud),visibility=stateWindow?localAssimilatedValue(anchorVisibility,modelNow.visibility,hour.visibility,skyWeight,50,100000,80000):hour.visibility,observedRate=Number(anchorPrecipitation)*60/Math.max(1,Number(anchor.precipitationMinutes)||60),observedHourAmount=Number.isFinite(observedRate)?Math.max(0,observedRate):undefined,precipitation=stateWindow?localAssimilatedValue(observedHourAmount,modelNowPrecipitation?.precipitation,hour.precipitation,localAdjustmentWeight(lead,45),0,250,50):hour.precipitation,probability=stateWindow&&Number(anchorPrecipitation)>.01?Math.max(hour.probability,90*localAdjustmentWeight(lead,45)):hour.probability,stateAdjustment=Math.max(stateWeight*([anchorHumidity,anchorDewPoint,anchorPressure,anchorWind,anchorGust,anchorDirection].some(value=>value!==undefined)?1:0),stateWindow?Math.max(skyWeight*([anchorCloud,anchorLowCloud,anchorVisibility].some(value=>value!==undefined)?1:0),localAdjustmentWeight(lead,45)*(anchorPrecipitation!==undefined?1:0),localAdjustmentWeight(lead,30)*(anchor.precipitationPhenomenonObserved?1:0)):0),localAdjustment=Math.max(temperatureAdjustment,stateAdjustment);
+  const apparent=hour.apparent+temperatureShift,moisture=temperatureShift?forecastTemperatureMoisture(hour,temperature):hour;
+  const humidityAnchor=stateWeight>0&&anchorHumidity!==undefined,dewAnchor=stateWeight>0&&anchorDewPoint!==undefined,moistureChanged=temperatureShift!==0||humidityAnchor||dewAnchor;
+  const humidityCandidate=stateWeight?localAssimilatedValue(anchorHumidity,modelNow.humidity,humidityAnchor?hour.humidity:moisture.humidity,stateWeight,0,100,45):moisture.humidity;
+  const dewReference=dewAnchor&&Number.isFinite(modelNow.dewPoint)&&Number.isFinite(modelNow.temperature)?forecastTemperatureMoisture(modelNow,modelNow.temperature).dewPoint:modelNow.dewPoint;
+  const dewBase=dewAnchor&&Number.isFinite(hour.dewPoint)&&Number.isFinite(hour.temperature)?forecastTemperatureMoisture(hour,hour.temperature).dewPoint:hour.dewPoint;
+  const dewCandidate=dewAnchor?localAssimilatedValue(anchorDewPoint,dewReference,dewBase,stateWeight,-90,50,10):moisture.dewPoint;
+  // Transfer one moisture state: an RH-only anchor reconciles existing Td; otherwise retain
+  // qualified vapor pressure up to saturation and derive RH at the final T.
+  const dewPoint=!Number.isFinite(hour.dewPoint)?hour.dewPoint:humidityAnchor&&!dewAnchor&&Number.isFinite(temperature)?dwdDewPointFromHumidity(temperature,humidityCandidate)??Number.NaN:Number.isFinite(dewCandidate)&&Number.isFinite(temperature)?Math.min(dewCandidate,temperature):dewCandidate;
+  const humidity=moistureChanged&&(!humidityAnchor||dewAnchor)&&Number.isFinite(temperature)&&Number.isFinite(dewPoint)?dwdHumidityFromDewPoint(temperature,dewPoint)??Number.NaN:humidityCandidate;
+  const pressure=stateWeight?localAssimilatedValue(anchorPressure,modelNow.pressure,hour.pressure,stateWeight,850,1100,15):hour.pressure,wind=stateWeight?localAssimilatedValue(anchorWind,modelNow.wind,hour.wind,stateWeight,0,180,35):hour.wind,gustRaw=stateWeight?localAssimilatedValue(anchorGust,modelNow.gust,hour.gust,stateWeight,0,220,45):hour.gust,gust=Number.isFinite(wind)&&Number.isFinite(gustRaw)?Math.max(wind,gustRaw):gustRaw,direction=stateWeight?localAssimilatedDirection(anchorDirection,modelNow.direction,hour.direction,stateWeight):hour.direction,cloud=stateWindow?localAssimilatedValue(anchorCloud,modelNow.cloud,hour.cloud,skyWeight,0,100,100):hour.cloud,/* A single layer never covers more sky than all clouds together. */withinCloud=<T extends number|undefined>(layer:T):T=>stateWindow&&skyWeight>0&&anchorCloud!==undefined&&Number.isFinite(layer)&&Number(layer)>cloud?cloud as T:layer,lowCloud=withinCloud(stateWindow?localAssimilatedValue(anchorLowCloud,modelNow.lowCloud,hour.lowCloud,skyWeight,0,100,100):hour.lowCloud),midCloud=withinCloud(hour.midCloud),highCloud=withinCloud(hour.highCloud),visibility=stateWindow?localAssimilatedValue(anchorVisibility,modelNow.visibility,hour.visibility,skyWeight,50,100000,80000):hour.visibility,observedRate=Number(anchorPrecipitation)*60/Math.max(1,Number(anchor.precipitationMinutes)||60),observedHourAmount=Number.isFinite(observedRate)?Math.max(0,observedRate):undefined,precipitation=stateWindow?localAssimilatedValue(observedHourAmount,modelNowPrecipitation?.precipitation,hour.precipitation,localAdjustmentWeight(lead,45),0,250,50):hour.precipitation,probability=stateWindow&&Number(anchorPrecipitation)>.01?Math.max(hour.probability,90*localAdjustmentWeight(lead,45)):hour.probability,stateAdjustment=Math.max(stateWeight*([anchorHumidity,anchorDewPoint,anchorPressure,anchorWind,anchorGust,anchorDirection].some(value=>value!==undefined)?1:0),stateWindow?Math.max(skyWeight*([anchorCloud,anchorLowCloud,anchorVisibility].some(value=>value!==undefined)?1:0),localAdjustmentWeight(lead,45)*(anchorPrecipitation!==undefined?1:0),localAdjustmentWeight(lead,30)*(anchor.precipitationPhenomenonObserved?1:0)):0),localAdjustment=Math.max(temperatureAdjustment,stateAdjustment);
   if(localAdjustment<=0)return hour;
-  const ratio=hour.precipitation>.001?precipitation/hour.precipitation:1,rawRain=Math.max(0,hour.rain)*ratio,rawShowers=Math.max(0,hour.showers)*ratio,rawSnowfall=Math.max(0,hour.snowfall)*ratio,observedPrecipitationCode=Boolean(stateWindow&&Math.max(0,offsetMinutes)<=30&&localPrecipitationCode(Number(anchorCode))&&(anchor.precipitationPhenomenonObserved||anchor.observed?.precipitation)),code=stateWindow?localReconciledWeatherCode(hour.code,anchorCode,cloud,lowCloud,visibility,humidity,temperature,precipitation,probability,Math.max(0,offsetMinutes),localAdjustment,observedPrecipitationCode):hour.code,signal=reconcileForecastPrecipitation({precipitation,rain:rawRain,showers:rawShowers,snowfall:rawSnowfall,probability,code,cloud,lowCloud,humidity,cape:hour.cape,liftedIndex:hour.liftedIndex,convectiveInhibition:hour.convectiveInhibition,sunshineDuration:hour.sunshineDuration,isDay:hour.isDay,leadHours:(hour.epoch-now)/3600000,observed:observedPrecipitationCode});
+  const ratio=hour.precipitation>.001?precipitation/hour.precipitation:1,rawRain=Math.max(0,hour.rain)*ratio,rawShowers=Math.max(0,hour.showers)*ratio,rawSnowfall=Math.max(0,hour.snowfall)*ratio,observedPrecipitationCode=Boolean(stateWindow&&Math.max(0,offsetMinutes)<=30&&localPrecipitationCode(Number(anchorCode))&&(anchor.precipitationPhenomenonObserved||anchor.observed?.precipitation)),code=stateWindow?localReconciledWeatherCode(hour.code,anchorCode,cloud,lowCloud,visibility,humidity,temperature,precipitation,probability,Math.max(0,offsetMinutes),localAdjustment,observedPrecipitationCode):hour.code,signal=reconcileForecastPrecipitation({precipitation,rain:rawRain,showers:rawShowers,snowfall:rawSnowfall,precipitationComponentsAvailable:hour.precipitationComponentsAvailable,probability,probabilityUnavailable:missingForecastProbability(hour),code,cloud,lowCloud,humidity,cape:hour.cape,liftedIndex:hour.liftedIndex,convectiveInhibition:hour.convectiveInhibition,sunshineDuration:hour.sunshineDuration,isDay:hour.isDay,leadHours:(hour.epoch-now)/3600000,observed:observedPrecipitationCode});
   const next=withCanonicalUtci({...hour,temperature,apparent,humidity,dewPoint,pressure,wind,gust,direction,cloud,lowCloud,midCloud,highCloud,visibility,sunshineDuration:sunshineAfterSkyCorrection(hour.sunshineDuration,hour.cloud,cloud),precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,probability:signal.probability,code:signal.code,precipitationPhenomenonObserved:observedPrecipitationCode,localAdjustment,localAdjustmentSourceLabel:sourceLabel});
   if(sameLocalForecastWeather(next,hour))return hour;changed=true;return next
  });
@@ -578,13 +595,20 @@ export type ForecastMinute15FinalizationOptions={radar?:RadarNowcast|null;localA
  * Niederschlag. 90-Minuten-Karten und Tagesauswertungen sehen damit dieselbe
  * operative Prognose wie Stundenprofil, Hazards und Events.
  */
-export function finalizeForecastMinute15(minutes15:Minute15[],baseHours:Hour[],finalHours:Hour[],options:ForecastMinute15FinalizationOptions={}):Minute15[]{
+export function finalizeForecastMinute15(minutes15:MappedMinute15[],baseHours:Hour[],finalHours:Hour[],options:ForecastMinute15FinalizationOptions={}):Minute15[]{
  if(!minutes15.length)return minutes15;const now=Number.isFinite(options.now)?Number(options.now):Date.now(),anchor=options.localAnchor,anchorPrecipitation=localAnchorField(anchor,'precipitation'),anchorCode=localAnchorField(anchor,'code');let changed=false;
  const result=minutes15.map(row=>{
   const baseHour=nearestForecastHour(baseHours,row.epoch,45*60000),finalHour=nearestForecastHour(finalHours,row.epoch,45*60000),baseAccumulationHour=trailingAccumulationHour(baseHours,row.epoch)??baseHour,finalAccumulationHour=trailingAccumulationHour(finalHours,row.epoch)??finalHour;let precipitation=Math.max(0,Number(row.precipitation)||0),rain=Math.max(0,Number(row.rain)||0),showers=Math.max(0,Number(row.showers)||0),snowfall=Math.max(0,Number(row.snowfall)||0),probability=clamp(Number(row.probability)||0,0,100),code=Math.round(Number(row.code)||0);
-  if(baseAccumulationHour&&finalAccumulationHour){const probabilityDelta=Number(finalAccumulationHour.probability)-Number(baseAccumulationHour.probability);if(Number.isFinite(probabilityDelta)){if(probabilityDelta>=0)probability=clamp(probability+probabilityDelta,0,100);else if(baseAccumulationHour.probability>0)probability=clamp(probability*(Math.max(0,finalAccumulationHour.probability)/baseAccumulationHour.probability),0,100)}if(finalHour&&baseHour&&finalHour.code!==baseHour.code&&finalAccumulationHour.probability>=Math.max(30,probability-5))code=finalHour.code}
+  const missingAmount=row.precipitationAvailable===false||!Number.isFinite(row.precipitation)||row.precipitation<0;
+  let replacementSource:string|undefined;
+  const probabilityUnavailable=missingForecastProbability(row);
+  if(!probabilityUnavailable&&baseAccumulationHour&&finalAccumulationHour&&baseAccumulationHour.probabilityAvailable!==false&&finalAccumulationHour.probabilityAvailable!==false){const probabilityDelta=Number(finalAccumulationHour.probability)-Number(baseAccumulationHour.probability);if(Number.isFinite(probabilityDelta)){if(probabilityDelta>=0)probability=clamp(probability+probabilityDelta,0,100);else if(baseAccumulationHour.probability>0)probability=clamp(probability*(Math.max(0,finalAccumulationHour.probability)/baseAccumulationHour.probability),0,100)}if(finalHour&&baseHour&&finalHour.code!==baseHour.code&&finalAccumulationHour.probability>=Math.max(30,probability-5))code=finalHour.code}
   const rucRapid=nearestForecastHour(options.rucRapidMinutes15??[],row.epoch,8*60000);
-  const rapidAmount=typeof rucRapid?.precipitation==='number'&&Number.isFinite(rucRapid.precipitation)&&rucRapid.precipitation>=0?rucRapid.precipitation:undefined;
+  // Only an exact native quarter can supply a missing base. A nearby
+  // diagnostic or a modelled probability is not a measured accumulation.
+  const nativeQuarter=rucRapid?.epoch===row.epoch&&rucRapid.source==='DWD ICON-D2-RUC'&&
+   (rucRapid.nativePrecipitationSeconds===900||rucRapid.nativePrecipitationSeconds===300);
+  const rapidAmount=(!missingAmount||nativeQuarter)&&typeof rucRapid?.precipitation==='number'&&Number.isFinite(rucRapid.precipitation)&&rucRapid.precipitation>=0?rucRapid.precipitation:undefined;
   if(rucRapid){
    const leadHours=(row.epoch-now)/3600000,weight=leadHours<=2?.38:leadHours<=4?.62:leadHours<=6?.50:0;
    if(weight>0){
@@ -592,14 +616,15 @@ export function finalizeForecastMinute15(minutes15:Minute15[],baseHours:Hour[],f
     // Missing amount is neither zero rainfall nor a reason to discard independent
     // CAPE, CIN, reflectivity, peak-rate or lightning diagnostics.
     if(rapidAmount!==undefined){
-     const nextAmount=precipitation+(rapidAmount-precipitation)*weight,total=rain+showers+snowfall,scale=total>.001?nextAmount/total:1;
+     if(missingAmount)replacementSource=rucRapid.source;
+     const nextAmount=missingAmount?rapidAmount:precipitation+(rapidAmount-precipitation)*weight,total=componentWaterEquivalent(rain,showers,snowfall),scale=total>.001?nextAmount/total:1;
      precipitation=nextAmount;
      if(total>.001){rain*=scale;showers*=scale;snowfall*=scale}
-     else if(finalHour?.temperature!=null&&finalHour.temperature<=1)snowfall=nextAmount;
+     else if(finalHour?.temperature!=null&&finalHour.temperature<=1)snowfall=nextAmount*SNOWFALL_CM_PER_MM;
      else rain=nextAmount;
      const rapidRain=rapidStateFinite(rucRapid.rain)?Number(rucRapid.rain):NaN,rapidSnow=rapidStateFinite(rucRapid.snowfallWaterEquivalent)?Number(rucRapid.snowfallWaterEquivalent):NaN;
      const phaseTotal=Number.isFinite(rapidRain)&&rapidRain>=0&&Number.isFinite(rapidSnow)&&rapidSnow>=0?rapidRain+rapidSnow:0;
-     if(phaseTotal>.001&&nextAmount>.001){const snowShare=Math.max(0,rapidSnow)/phaseTotal;snowfall=nextAmount*snowShare;rain=nextAmount*(1-snowShare);showers=0}
+     if(phaseTotal>.001&&nextAmount>.001){const snowShare=Math.max(0,rapidSnow)/phaseTotal;snowfall=nextAmount*snowShare*SNOWFALL_CM_PER_MM;rain=nextAmount*(1-snowShare);showers=0}
     }
     const peak=rapidStateFinite(rucRapid.peakRateMmh)&&Number(rucRapid.peakRateMmh)>=0?Number(rucRapid.peakRateMmh):NaN;
     const cape=rapidStateFinite(rucRapid.cape)&&Number(rucRapid.cape)>=0?Number(rucRapid.cape):NaN;
@@ -623,15 +648,15 @@ export function finalizeForecastMinute15(minutes15:Minute15[],baseHours:Hour[],f
   const stateLeadHours=Math.max(0,(row.epoch-now)/3600000),rapidStateWeight=stateLeadHours<=2?.86:stateLeadHours<=4?.74:stateLeadHours<=6?.62:0,visibilityWeight=rucRapid&&Number(rucRapid.nativeVisibilitySeconds)===900?rapidStateWeight:0,ceilingWeight=rucRapid&&Number(rucRapid.nativeCeilingSeconds)===900?rapidStateWeight:0,stateVisibility=visibilityWeight?rapidStateBlend(finalHour?.visibility,rucRapid?.visibility,visibilityWeight,80000,50,100000):row.visibility,stateCeiling=ceilingWeight?rapidStateBlend(finalHour?.ceiling,rucRapid?.ceilingM,ceilingWeight,12000,0,15240):row.ceiling;
   // Previous station accumulation is a local model contribution, never an override
   // of the canonical radar/nowcast result. Apply it once before the shared blend.
-  if(Number(anchorPrecipitation)>.01){const offsetMinutes=Math.max(0,(row.epoch-now)/60000),weight=localAdjustmentWeight(offsetMinutes,45),observedRate=Number(anchorPrecipitation)*60/Math.max(1,Number(anchor?.precipitationMinutes)||60),observedAmount=Math.max(0,observedRate*.25),modelNow=baseAccumulationHour?Math.max(0,baseAccumulationHour.precipitation*.25):precipitation,localAmount=localAssimilatedValue(observedAmount,modelNow,precipitation,weight,0,80,20);if(localAmount>precipitation){const total=rain+showers+snowfall,scale=total>.001?localAmount/total:1;precipitation=localAmount;if(total>.001){rain*=scale;showers*=scale;snowfall*=scale}else if(finalHour?.temperature!=null&&finalHour.temperature<=1)snowfall=localAmount;else rain=localAmount}probability=Math.max(probability,90*weight);if(Number.isFinite(Number(anchorCode))&&offsetMinutes<=30)code=Math.round(Number(anchorCode))}
-  const radarBlend=blendRadarAtTarget({radar:options.radar,targetEpoch:row.epoch,intervalMinutes:15,modelAmount:precipitation,modelProbability:probability,now});if(radarBlend){const componentTotal=rain+showers+snowfall,scale=componentTotal>.001?radarBlend.amount/componentTotal:1;precipitation=radarBlend.amount;probability=radarBlend.probability;if(radarBlend.mode==='dry'&&radarBlend.radarWeight>=.6){precipitation=0;rain=0;showers=0;snowfall=0;code=dryMinute15SkyCode(row,finalHour)}else if(componentTotal>.001){rain*=scale;showers*=scale;snowfall*=scale}else if(finalHour?.temperature!=null&&finalHour.temperature<=1)snowfall=precipitation;else rain=precipitation}
+  if(Number(anchorPrecipitation)>.01){const offsetMinutes=Math.max(0,(row.epoch-now)/60000),weight=localAdjustmentWeight(offsetMinutes,45),observedRate=Number(anchorPrecipitation)*60/Math.max(1,Number(anchor?.precipitationMinutes)||60),observedAmount=Math.max(0,observedRate*.25),modelNow=baseAccumulationHour?Math.max(0,baseAccumulationHour.precipitation*.25):precipitation,localAmount=localAssimilatedValue(observedAmount,modelNow,precipitation,weight,0,80,20);if(localAmount>precipitation){if(replacementSource)replacementSource+=' + Station';const total=componentWaterEquivalent(rain,showers,snowfall),scale=total>.001?localAmount/total:1;precipitation=localAmount;if(total>.001){rain*=scale;showers*=scale;snowfall*=scale}else if(finalHour?.temperature!=null&&finalHour.temperature<=1)snowfall=localAmount*SNOWFALL_CM_PER_MM;else rain=localAmount}probability=Math.max(probability,90*weight);if(Number.isFinite(Number(anchorCode))&&offsetMinutes<=30)code=Math.round(Number(anchorCode))}
+  const radarBlend=blendRadarAtTarget({radar:options.radar,targetEpoch:row.epoch,intervalMinutes:15,modelAmount:precipitation,modelProbability:probability,now});if(radarBlend){if(replacementSource&&radarBlend.amount!==precipitation)replacementSource+=' + Radar';const componentTotal=componentWaterEquivalent(rain,showers,snowfall),scale=componentTotal>.001?radarBlend.amount/componentTotal:1;precipitation=radarBlend.amount;probability=radarBlend.probability;if(radarBlend.mode==='dry'&&radarBlend.radarWeight>=.6){precipitation=0;rain=0;showers=0;snowfall=0;code=dryMinute15SkyCode(row,finalHour)}else if(componentTotal>.001){rain*=scale;showers*=scale;snowfall*=scale}else if(finalHour?.temperature!=null&&finalHour.temperature<=1)snowfall=precipitation*SNOWFALL_CM_PER_MM;else rain=precipitation}
   // Ein Modellcode ist keine ortsfeste Beobachtung. Bei 0,0 mm bleibt eine Restwahrscheinlichkeit
   // sichtbar, aber die 90-Minuten-Karte darf daraus keinen Regen erzeugen oder ikonisieren.
   if(precipitation<=.005&&probability<30&&precipitationWeatherCode(code)){rain=0;showers=0;snowfall=0;code=dryMinute15SkyCode(row,finalHour)}
   const observedPrecipitationCode=Boolean(Math.max(0,(row.epoch-now)/60000)<=30&&precipitation>.005&&localPrecipitationCode(Number(anchorCode))&&(anchor?.precipitationPhenomenonObserved||anchor?.observed?.precipitation));if(observedPrecipitationCode)code=Math.round(Number(anchorCode));
   // Preserve absent optional cloud fields from precipitation-only products.
   // An unrelated amount/sky update must not turn absence into explicit NoData.
-  const isDay=row.isDay??finalHour?.isDay,signal=reconcileForecastPrecipitation({precipitation,rain,showers,snowfall,probability,code,temperature:row.temperature??finalHour?.temperature,dewPoint:row.dewPoint??finalHour?.dewPoint,intervalSeconds:15*60,humidity:row.humidity??finalHour?.humidity,cloud:quarterCloud,lowCloud:quarterLowCloud,cape:finalHour?.cape,liftedIndex:finalHour?.liftedIndex,convectiveInhibition:finalHour?.convectiveInhibition,sunshineDuration:row.sunshineDuration??finalHour?.sunshineDuration,isDay,leadHours:(row.epoch-now)/3600000,observed:observedPrecipitationCode}),sunshineDuration=coherentSunshineDurationSeconds({valueSeconds:sunshineAfterSkyCorrection(row.sunshineDuration,row.cloud,quarterCloud),intervalSeconds:15*60,daylightSeconds:forecastIntervalDaylightSeconds(row.epoch,15*60,finalHour?.sunriseEpoch,finalHour?.sunsetEpoch),isDay,weatherCode:signal.code,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,precipitationProbability:signal.probability,cloudCover:quarterCloud,lowCloudCover:quarterLowCloud}),next={...row,...(Object.prototype.hasOwnProperty.call(row,'cloud')?{cloud:quarterCloud}:{}),...(Object.prototype.hasOwnProperty.call(row,'lowCloud')?{lowCloud:quarterLowCloud}:{}),precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,probability:signal.probability,code:signal.code,visibility:stateVisibility,ceiling:stateCeiling,nativeVisibilitySeconds:visibilityWeight?900:row.nativeVisibilitySeconds,nativeCeilingSeconds:ceilingWeight?900:row.nativeCeilingSeconds,precipitationPhenomenonObserved:observedPrecipitationCode,isDay:row.isDay??finalHour?.isDay,sunshineDuration};if(next.cloud===row.cloud&&next.lowCloud===row.lowCloud&&!visibilityWeight&&!ceilingWeight&&Math.abs(next.precipitation-row.precipitation)<.001&&Math.abs(next.probability-row.probability)<.1&&next.code===row.code&&next.sunshineDuration===row.sunshineDuration)return row;changed=true;return next
+  const isDay=row.isDay??finalHour?.isDay,signal=reconcileForecastPrecipitation({precipitation,rain,showers,snowfall,precipitationComponentsAvailable:row.precipitationComponentsAvailable,probability,probabilityUnavailable,code,temperature:row.temperature??finalHour?.temperature,dewPoint:row.dewPoint??finalHour?.dewPoint,intervalSeconds:15*60,humidity:row.humidity??finalHour?.humidity,cloud:quarterCloud,lowCloud:quarterLowCloud,cape:finalHour?.cape,liftedIndex:finalHour?.liftedIndex,convectiveInhibition:finalHour?.convectiveInhibition,sunshineDuration:row.sunshineDuration??finalHour?.sunshineDuration,isDay,leadHours:(row.epoch-now)/3600000,observed:observedPrecipitationCode}),sunshineDuration=coherentSunshineDurationSeconds({valueSeconds:sunshineAfterSkyCorrection(row.sunshineDuration,row.cloud,quarterCloud),intervalSeconds:15*60,daylightSeconds:forecastIntervalDaylightSeconds(row.epoch,15*60,finalHour?.sunriseEpoch,finalHour?.sunsetEpoch),isDay,weatherCode:signal.code,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,precipitationProbability:probabilityUnavailable?null:signal.probability,cloudCover:quarterCloud,lowCloudCover:quarterLowCloud}),next={...row,...(replacementSource?{precipitationAvailable:true,rucQuarterSourceLabel:replacementSource}:{}),...(Object.prototype.hasOwnProperty.call(row,'cloud')?{cloud:quarterCloud}:{}),...(Object.prototype.hasOwnProperty.call(row,'lowCloud')?{lowCloud:quarterLowCloud}:{}),precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,probability:signal.probability,code:signal.code,visibility:stateVisibility,ceiling:stateCeiling,nativeVisibilitySeconds:visibilityWeight?900:row.nativeVisibilitySeconds,nativeCeilingSeconds:ceilingWeight?900:row.nativeCeilingSeconds,precipitationPhenomenonObserved:observedPrecipitationCode,isDay:row.isDay??finalHour?.isDay,sunshineDuration};if(!replacementSource&&next.cloud===row.cloud&&next.lowCloud===row.lowCloud&&!visibilityWeight&&!ceilingWeight&&Math.abs(next.precipitation-row.precipitation)<.001&&Math.abs(next.probability-row.probability)<.1&&next.code===row.code&&next.sunshineDuration===row.sunshineDuration)return row;changed=true;return next
  });return changed?result:minutes15
 }
 
@@ -691,7 +716,7 @@ export function finalizeForecastHours(hours:Hour[],days:Day[],options:ForecastHo
  return{hours:reconciledHours,radarApplied,thunderApplied,observationApplied,reconciled:reconciledHours!==observationHours};
 }
 function cacheElevationKey(elevation?:number){const value=Number(elevation);return Number.isFinite(value)?String(Math.max(-500,Math.min(9000,Math.round(value)))):'auto'}
-function cacheKey(lat:number,lon:number,elevation?:number){return`${CACHE_PREFIX}${(Math.round(lat*20)/20).toFixed(2)}:${(Math.round(lon*20)/20).toFixed(2)}:e${cacheElevationKey(elevation)}`}
+function cacheKey(lat:number,lon:number,elevation?:number,country?:string){return`${CACHE_PREFIX}${lat.toFixed(5)}:${lon.toFixed(5)}:e${cacheElevationKey(elevation)}:c${encodeURIComponent(String(country||'').trim().toUpperCase()||'AUTO')}`}
 /** Aggregate generation is distinct from the model runs retained in sources. */
 function fusionGenerationTime(value:ForecastFusionResult,maxAge:number,now=Date.now()){
  const raw=value.generatedAt,parts=typeof raw==='string'?raw.match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/):null;
@@ -701,23 +726,23 @@ function fusionGenerationTime(value:ForecastFusionResult,maxAge:number,now=Date.
  if(!Number.isFinite(civilTime)||new Date(civilTime).toISOString()!==civil)return null;
  return Number.isFinite(now)&&Number.isFinite(time)&&time>=0&&time<=now&&now-time<=maxAge?time:null;
 }
-function readCache(lat:number,lon:number,elevation:number|undefined,maxAge=STALE_MS){
- try{const value=readStoredJsonCache<ForecastFusionResult>(localStorage,cacheKey(lat,lon,elevation),maxAge);return value&&fusionGenerationTime(value,maxAge)!==null?{...value,cached:true} satisfies ForecastFusionResult:null}catch{return null}
+function readCache(lat:number,lon:number,elevation:number|undefined,maxAge=STALE_MS,country?:string){
+ try{const value=readStoredJsonCache<ForecastFusionResult>(localStorage,cacheKey(lat,lon,elevation,country),maxAge);return value&&fusionGenerationTime(value,maxAge)!==null?{...value,cached:true} satisfies ForecastFusionResult:null}catch{return null}
 }
-function writeCache(lat:number,lon:number,elevation:number|undefined,value:ForecastFusionResult,time:number){try{writeBoundedStorage(localStorage,cacheKey(lat,lon,elevation),{at:time,value},[CACHE_PREFIX,'mid:forecast-fusion:v9:'],12,STALE_MS)}catch{}}
+function writeCache(lat:number,lon:number,elevation:number|undefined,value:ForecastFusionResult,time:number,country?:string){try{writeBoundedStorage(localStorage,cacheKey(lat,lon,elevation,country),{at:time,value},[CACHE_PREFIX,'mid:forecast-fusion:v10:','mid:forecast-fusion:v9:'],12,STALE_MS)}catch{}}
 
 export async function loadForecastFusion(lat:number,lon:number,country:string|undefined,elevation:number|undefined,signal?:AbortSignal,forceRefresh=false):Promise<ForecastFusionResult|null>{
  if(signal?.aborted)throw signal.reason instanceof Error?signal.reason:new DOMException('Vorgang abgebrochen.','AbortError');
- const fresh=forceRefresh?null:readCache(lat,lon,elevation,FRESH_MS);if(fresh)return fresh;
+ const fresh=forceRefresh?null:readCache(lat,lon,elevation,FRESH_MS,country);if(fresh)return fresh;
  try{
-  const value=await fetchWorkerJson<ForecastFusionResult>('forecast-fusion',{lat,lon,country,elevation:Number.isFinite(elevation)?Math.round(Number(elevation)):undefined,refresh:forceRefresh?1:undefined},{purpose:'general',signal,timeoutMs:24000,cache:forceRefresh?'no-store':'default',maxAgeMs:forceRefresh?0:FRESH_MS,staleIfErrorMs:STALE_MS,cacheKey:`forecast-fusion:${cacheKey(lat,lon,elevation)}`});
+  const value=await fetchWorkerJson<ForecastFusionResult>('forecast-fusion',{lat,lon,country,elevation:Number.isFinite(elevation)?Math.round(Number(elevation)):undefined,refresh:forceRefresh?1:undefined},{purpose:'general',signal,timeoutMs:24000,cache:forceRefresh?'no-store':'default',maxAgeMs:forceRefresh?0:FRESH_MS,staleIfErrorMs:STALE_MS,cacheKey:`forecast-fusion:${cacheKey(lat,lon,elevation,country)}`});
   if(signal?.aborted)throw signal.reason instanceof Error?signal.reason:new DOMException('Vorgang abgebrochen.','AbortError');
   if(value.schema!=='mid.forecast-fusion.v1'||!Array.isArray(value.days)||Number(value.version)<1)throw new Error('Ungültige Mehrquellen-Prognose.');
   const time=fusionGenerationTime(value,STALE_MS);if(time===null)throw new Error('Zeitbezug der Mehrquellen-Prognose ist ungültig oder abgelaufen.');
-  writeCache(lat,lon,elevation,value,time);return value;
+  writeCache(lat,lon,elevation,value,time,country);return value;
  }catch(error){
   if(signal?.aborted)throw error;
-  return readCache(lat,lon,elevation,STALE_MS);
+  return readCache(lat,lon,elevation,STALE_MS,country);
  }
 }
 
@@ -725,15 +750,16 @@ function applyForecastFusionDayRows(baseDays:Day[],rows:ForecastFusionDay[]|unde
  if(!active||!rows?.length)return baseDays;
  const byDate=new Map(rows.map(day=>[day.date,day]));let changed=false;
  const result=baseDays.map(day=>{
-  const fused=byDate.get(day.date);if(!fused?.applied||fused.confidence<48)return day;
+  const fused=byDate.get(day.date);if(!fused?.applied||typeof fused.confidence!=='number'||!Number.isFinite(fused.confidence)||fused.confidence<48||fused.confidence>100)return day;
   const localReference=localForecastDayReferenceEpoch(hours.filter(hour=>hour.time.startsWith(day.date))),leadHours=Number.isFinite(localReference)?(localReference-Date.now())/3600000:undefined;
-  const max=fused.max,min=fused.min,precipitation=Number(fused.precipitation),wind=Number(fused.wind),gust=Number(fused.gust);
+  const max=fused.max,min=fused.min,precipitation=Number(fused.precipitation);
+  const wind=typeof fused.wind==='number'&&Number.isFinite(fused.wind)&&fused.wind>=0?fused.wind:day.wind,gust=typeof fused.gust==='number'&&Number.isFinite(fused.gust)&&fused.gust>=0?(Number.isFinite(wind)?Math.max(wind,fused.gust):fused.gust):day.gust;
   if(typeof fused.precipitation!=='number'||!Number.isFinite(fused.precipitation)||fused.precipitation<0||![max,min,precipitation].every(Number.isFinite)||max<min)return day;
   const component=(value:unknown,fallback:number|undefined)=>typeof value==='number'&&Number.isFinite(value)&&value>=0?value:fallback;
   const rain=component(fused.rain,day.rain),showers=component(fused.showers,day.showers),snowfall=component(fused.snowfall,day.snowfall),precipitationHours=component(fused.precipitationHours,day.precipitationHours);
-  const fusedCode=Number.isFinite(Number(fused.code))?Math.round(Number(fused.code)):day.code,precipitationSignal=reconcileForecastPrecipitation({precipitation:Math.max(0,precipitation),rain,showers,snowfall,probability:day.probability,probabilityUnavailable:day.probabilityAvailable===false||!Number.isFinite(day.probability),code:fusedCode,leadHours});
+  const fusedCode=Number.isFinite(Number(fused.code))?Math.round(Number(fused.code)):day.code,precipitationSignal=reconcileForecastPrecipitation({precipitation:Math.max(0,precipitation),rain,showers,snowfall,probability:day.probability,probabilityUnavailable:missingForecastProbability(day),code:fusedCode,leadHours});
   changed=true;
-  return{...day,max,min,precipitationAvailable:true,precipitation:precipitationSignal.precipitation,rain:rain===undefined?undefined:precipitationSignal.rain,showers:showers===undefined?undefined:precipitationSignal.showers,snowfall:snowfall===undefined?undefined:precipitationSignal.snowfall,precipitationHours,probability:day.probability,probabilitySource:day.probabilitySource,probabilityMemberCount:day.probabilityMemberCount,probabilityWindows:day.probabilityWindows,probabilitySignificant:day.probabilitySignificant,code:precipitationSignal.code,wind:Number.isFinite(wind)?Math.max(0,wind):day.wind,gust:Number.isFinite(gust)?Math.max(Number.isFinite(wind)?wind:day.wind,gust):day.gust,sunshineDuration:day.sunshineDuration,sunshineDurationMeta:day.sunshineDurationMeta,weatherSourceId:fused.weatherSourceId??day.weatherSourceId,weatherSourceLabel:fused.weatherSourceLabel??day.weatherSourceLabel};
+  return{...day,max,min,precipitationAvailable:true,precipitation:precipitationSignal.precipitation,rain:rain===undefined?undefined:precipitationSignal.rain,showers:showers===undefined?undefined:precipitationSignal.showers,snowfall:snowfall===undefined?undefined:precipitationSignal.snowfall,precipitationHours,probability:day.probability,probabilitySource:day.probabilitySource,probabilityMemberCount:day.probabilityMemberCount,probabilityWindows:day.probabilityWindows,probabilitySignificant:day.probabilitySignificant,code:precipitationSignal.code,wind,gust,sunshineDuration:day.sunshineDuration,sunshineDurationMeta:day.sunshineDurationMeta,weatherSourceId:fused.weatherSourceId??day.weatherSourceId,weatherSourceLabel:fused.weatherSourceLabel??day.weatherSourceLabel};
  });
  return changed?result:baseDays;
 }
@@ -741,19 +767,15 @@ export function applyForecastFusionDays(baseDays:Day[],fusion:ForecastFusionResu
 export function applyForecastFusionModelDays(baseDays:Day[],fusion:ForecastFusionResult|null|undefined,hours:Hour[]=[]){return applyForecastFusionDayRows(baseDays,fusion?.modelDays,Boolean(fusion?.active),hours)}
 
 function precipitationParts(hour:Hour,target:number){
- const precipitation=Math.max(0,target),current=Math.max(0,hour.precipitation),sum=Math.max(0,hour.rain)+Math.max(0,hour.showers)+Math.max(0,hour.snowfall);
+ const precipitation=Math.max(0,target),current=Math.max(0,hour.precipitation),sum=componentWaterEquivalent(Math.max(0,hour.rain),Math.max(0,hour.showers),Math.max(0,hour.snowfall));
  if(sum>.001){const scale=precipitation/sum;return{precipitation,rain:Math.max(0,hour.rain*scale),showers:Math.max(0,hour.showers*scale),snowfall:Math.max(0,hour.snowfall*scale)}}
  if(precipitation<=current+.001)return{precipitation,rain:hour.rain,showers:hour.showers,snowfall:hour.snowfall};
- return hour.temperature<=1?{precipitation,rain:0,showers:0,snowfall:precipitation*.7}:{precipitation,rain:precipitation,showers:0,snowfall:0};
+ return hour.temperature<=1?{precipitation,rain:0,showers:0,snowfall:precipitation*SNOWFALL_CM_PER_MM}:{precipitation,rain:precipitation,showers:0,snowfall:0};
 }
 
 function nearestFusionHour<T extends {epoch:number}>(hours:T[],epoch:number){let best:T|undefined,distance=Infinity;for(const hour of hours){const delta=Math.abs(Number(hour.epoch)-epoch);if(delta<distance){best=hour;distance=delta}}return distance<=35*60000?best:undefined}
 function blendToward(base:number,target:unknown,strength:number,cap:number){if(!Number.isFinite(base)||typeof target!=='number'||!Number.isFinite(target)||!Number.isFinite(strength)||strength<=0||strength>1||!Number.isFinite(cap)||cap<0)return base;return base+clamp(target-base,-cap,cap)*strength}
-function relativeHumidityFromTemperatureDewPoint(temperature:number,dewPoint:number){
- if(!Number.isFinite(temperature)||!Number.isFinite(dewPoint))return Number.NaN;
- const vapor=Math.exp((17.625*dewPoint)/(243.04+dewPoint)),saturation=Math.exp((17.625*temperature)/(243.04+temperature));
- return clamp(100*vapor/Math.max(.0001,saturation),0,100);
-}
+function mosmixValueAvailable(value:unknown,nonnegative=false):value is number{return typeof value==='number'&&Number.isFinite(value)&&(!nonnegative||value>=0)}
 
 function precipitationWeatherCode(code:number){const value=Math.round(Number(code));return(value>=50&&value<=94)||[95,96,97,99].includes(value)}
 function forecastIntervalDaylightSeconds(epoch:number,intervalSeconds:number,sunriseEpoch?:number,sunsetEpoch?:number){if(!Number.isFinite(sunriseEpoch)||!Number.isFinite(sunsetEpoch)||Number(sunsetEpoch)<=Number(sunriseEpoch))return undefined;const start=epoch-Math.max(60,intervalSeconds)*1000;return Math.max(0,(Math.min(epoch,Number(sunsetEpoch))-Math.max(start,Number(sunriseEpoch)))/1000)}
@@ -777,8 +799,10 @@ function dryMinute15SkyCode(row:Minute15,reference:Hour|undefined){
  * aus den finalen kohärenten Stunden in den Tageskopf aggregiert – nie umgekehrt.
  */
 function reconcileForecastHourPrecipitation(hour:Hour){
- const signal=reconcileForecastPrecipitation({...hour,cloud:hour.cloud,lowCloud:hour.lowCloud,humidity:hour.humidity,cape:hour.cape,liftedIndex:hour.liftedIndex,convectiveInhibition:hour.convectiveInhibition,sunshineDuration:hour.sunshineDuration,isDay:hour.isDay,leadHours:(hour.epoch-Date.now())/3600000});
- const sunshineDuration=coherentSunshineDurationSeconds({valueSeconds:hour.sunshineDuration,intervalSeconds:3600,daylightSeconds:forecastIntervalDaylightSeconds(hour.epoch,3600,hour.sunriseEpoch,hour.sunsetEpoch),isDay:hour.isDay,weatherCode:signal.code,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,precipitationProbability:signal.probability,cloudCover:hour.cloud,lowCloudCover:hour.lowCloud});
+ const probabilityUnavailable=missingForecastProbability(hour);
+ const signal=reconcileForecastPrecipitation({...hour,probabilityUnavailable,
+  cloud:hour.cloud,lowCloud:hour.lowCloud,humidity:hour.humidity,cape:hour.cape,liftedIndex:hour.liftedIndex,convectiveInhibition:hour.convectiveInhibition,sunshineDuration:hour.sunshineDuration,isDay:hour.isDay,leadHours:(hour.epoch-Date.now())/3600000});
+ const sunshineDuration=coherentSunshineDurationSeconds({valueSeconds:hour.sunshineDuration,intervalSeconds:3600,daylightSeconds:forecastIntervalDaylightSeconds(hour.epoch,3600,hour.sunriseEpoch,hour.sunsetEpoch),isDay:hour.isDay,weatherCode:signal.code,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,precipitationProbability:probabilityUnavailable?null:signal.probability,cloudCover:hour.cloud,lowCloudCover:hour.lowCloud});
  if(signal.precipitation===hour.precipitation&&signal.rain===hour.rain&&signal.showers===hour.showers&&signal.snowfall===hour.snowfall&&signal.probability===hour.probability&&signal.code===hour.code&&sunshineDuration===hour.sunshineDuration)return hour;
  return{...hour,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,probability:signal.probability,code:signal.code,sunshineDuration};
 }
@@ -793,13 +817,13 @@ export function reconcileForecastHoursWithDays(hours:Hour[],_days:Day[]){
 }
 
 function dryAdjustedHour(hour:Hour,probability:number,precipitation:number){
- const dry=probability<=12&&precipitation<=.05,parts=precipitationParts(hour,dry?0:precipitation),code=dry&&precipitationWeatherCode(hour.code)?drySkyCode(hour):hour.code,signal=reconcileForecastPrecipitation({...parts,probability,code,cloud:hour.cloud,lowCloud:hour.lowCloud,humidity:hour.humidity,cape:hour.cape,liftedIndex:hour.liftedIndex,convectiveInhibition:hour.convectiveInhibition,sunshineDuration:hour.sunshineDuration,isDay:hour.isDay,leadHours:(hour.epoch-Date.now())/3600000});
+ const probabilityUnavailable=missingForecastProbability(hour),dry=!probabilityUnavailable&&probability<=12&&precipitation<=.05,parts=precipitationParts(hour,dry?0:precipitation),code=dry&&precipitationWeatherCode(hour.code)?drySkyCode(hour):hour.code,signal=reconcileForecastPrecipitation({...parts,precipitationComponentsAvailable:hour.precipitationComponentsAvailable,probability,probabilityUnavailable,code,cloud:hour.cloud,lowCloud:hour.lowCloud,humidity:hour.humidity,cape:hour.cape,liftedIndex:hour.liftedIndex,convectiveInhibition:hour.convectiveInhibition,sunshineDuration:hour.sunshineDuration,isDay:hour.isDay,leadHours:(hour.epoch-Date.now())/3600000});
  return{...hour,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,probability:signal.probability,code:signal.code};
 }
 
 type GroundLayerState='saturated'|'moist'|'normal'|'dry'|'very-dry';
 function groundLayerState(hour:Hour){
- const humidityRaw=Number(hour.humidity),dewSpread=Number.isFinite(hour.temperature)&&Number.isFinite(hour.dewPoint)?Math.max(0,Number(hour.temperature)-Number(hour.dewPoint)):Number.NaN,humidity=Number.isFinite(humidityRaw)?clamp(humidityRaw,0,100):Number.isFinite(dewSpread)?relativeHumidityFromTemperatureDewPoint(Number(hour.temperature),Number(hour.dewPoint)):Number.NaN;
+ const humidityRaw=Number(hour.humidity),dewSpread=Number.isFinite(hour.temperature)&&Number.isFinite(hour.dewPoint)?Math.max(0,Number(hour.temperature)-Number(hour.dewPoint)):Number.NaN,humidity=Number.isFinite(humidityRaw)?clamp(humidityRaw,0,100):Number.isFinite(dewSpread)?dwdHumidityFromDewPoint(Number(hour.temperature),Number(hour.dewPoint))??Number.NaN:Number.NaN;
  if(Number.isFinite(humidity)&&humidity>=94||Number.isFinite(dewSpread)&&dewSpread<=.8)return{saturation:1,state:'saturated' as GroundLayerState,humidity,dewSpread};
  if(Number.isFinite(humidity)&&humidity>=84||Number.isFinite(dewSpread)&&dewSpread<=2.2)return{saturation:.92,state:'moist' as GroundLayerState,humidity,dewSpread};
  if(Number.isFinite(humidity)&&humidity>=72||Number.isFinite(dewSpread)&&dewSpread<=4.5)return{saturation:.82,state:'normal' as GroundLayerState,humidity,dewSpread};
@@ -807,7 +831,7 @@ function groundLayerState(hour:Hour){
  return{saturation:.58,state:'very-dry' as GroundLayerState,humidity,dewSpread};
 }
 function convectivePersistenceFactor(hour:Hour,blend:RadarTargetBlend,leadMinutes:number){
- const showers=Math.max(0,Number(hour.showers)||0),rain=Math.max(0,Number(hour.rain)||0),snowfall=Math.max(0,Number(hour.snowfall)||0),precipitation=Math.max(.01,Number(hour.precipitation)||showers+rain+snowfall),convectiveShare=showers/precipitation,cape=Math.max(0,Number(hour.cape)||0),siteSupport=clamp(Number(blend.siteSupport)||0,0,1);
+ const showers=Math.max(0,Number(hour.showers)||0),rain=Math.max(0,Number(hour.rain)||0),snowfall=Math.max(0,Number(hour.snowfall)||0),precipitation=Math.max(.01,Number(hour.precipitation)||componentWaterEquivalent(rain,showers,snowfall)),convectiveShare=showers/precipitation,cape=Math.max(0,Number(hour.cape)||0),siteSupport=clamp(Number(blend.siteSupport)||0,0,1);
  let factor=1;
  if((convectiveShare>=.35||cape>=250)&&leadMinutes>20)factor*=siteSupport>=.75?.96:siteSupport>=.5?.9:.82;
  if((convectiveShare>=.55||cape>=500)&&leadMinutes>55)factor*=siteSupport>=.6?.9:.8;
@@ -843,32 +867,57 @@ function fusionWeatherBundleAdmissible(weather:ForecastWeatherBundleHour|undefin
  return Boolean(weather&&[weather.precipitation,weather.rain,weather.showers,weather.snowfall].every(value=>typeof value==='number'&&Number.isFinite(value)&&value>=0)&&typeof weather.probability==='number'&&Number.isFinite(weather.probability)&&weather.probability>=0&&weather.probability<=100&&typeof weather.code==='number'&&Number.isInteger(weather.code)&&weather.code>=0&&weather.code<=99);
 }
 
+// Preserve layer provenance: only an unchanged, same-slot Best-Match sky may borrow
+// fields omitted by the worker. A replacement/rapid update must not inherit stale layers.
+function fusionCloudFields(hour:Hour,weather:ForecastWeatherBundleHour){
+ const percent=(value:unknown):number|undefined=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=100?value:undefined;
+ const sameSourceSlot=weather.sourceId==='best_match'&&(hour.weatherSourceId??'best_match')==='best_match'&&weather.sourceRole!=='repair'&&weather.sourceRole!=='rapid-update'&&weather.epoch===hour.epoch;
+ const total=percent(weather.cloud)??(sameSourceSlot&&weather.cloud==null?percent(hour.cloud):undefined);
+ const unchangedLayer=(incoming:unknown,previous:unknown)=>incoming==null||(percent(incoming)!==undefined&&percent(incoming)===percent(previous));
+ const sameSky=sameSourceSlot&&total!==undefined&&total===percent(hour.cloud)&&unchangedLayer(weather.lowCloud,hour.lowCloud)&&unchangedLayer(weather.midCloud,hour.midCloud)&&unchangedLayer(weather.highCloud,hour.highCloud);
+ // Provider layer and total fields can have different vertical/diagnostic semantics
+ // (e.g. IFS025 derives clouds from pressure-level humidity). Preserve explicit
+ // valid layer values; do not infer, clip or silently drop them using the total.
+ const layer=(incoming:unknown,previous:unknown)=>percent(incoming==null&&sameSky?previous:incoming);
+ return{cloud:total??Number.NaN,lowCloud:layer(weather.lowCloud,hour.lowCloud)??Number.NaN,midCloud:layer(weather.midCloud,hour.midCloud),highCloud:layer(weather.highCloud,hour.highCloud)};
+}
+
 export function applyForecastFusionHours(hours:Hour[],baseDays:Day[],fusedDays:Day[],fusion?:ForecastFusionResult|null){
- if(hours.length===0)return hours;
- const dayAdjustment=baseDays!==fusedDays,mosmixHours=Array.isArray(fusion?.hours)?fusion.hours:[],weatherHours=Array.isArray(fusion?.weatherHours)?fusion.weatherHours:[],mosmixQuality=clamp(Number(fusion?.mosmix?.quality)||0,0,1),mosmixUsable=Boolean(fusion?.active&&fusion?.mosmix?.available&&fusion?.mosmix?.applied&&mosmixHours.length&&mosmixQuality>=.42),baseByDate=new Map(baseDays.map(day=>[day.date,day])),fusedByDate=new Map(fusedDays.map(day=>[day.date,day])),orderedAdjustmentDates=baseDays.map(day=>day.date).filter(date=>fusedByDate.has(date)).sort(),dayAdjustments=new Map<string,HourlyDayFusionAdjustment>(orderedAdjustmentDates.map(date=>[date,dayFusionAdjustment(baseByDate.get(date),fusedByDate.get(date))]).filter((entry):entry is [string,HourlyDayFusionAdjustment]=>Boolean(entry[1])));let changed=false;
+ if(hours.length===0||fusion&&fusion.active!==true)return hours;
+ const mosmixHours=Array.isArray(fusion?.hours)?fusion.hours:[],weatherHours=Array.isArray(fusion?.weatherHours)?fusion.weatherHours:[],mosmixQuality=clamp(Number(fusion?.mosmix?.quality)||0,0,1),mosmixUsable=Boolean(fusion?.active&&fusion?.mosmix?.available&&fusion?.mosmix?.applied&&mosmixHours.length&&mosmixQuality>=.42),baseByDate=new Map(baseDays.map(day=>[day.date,day])),fusedByDate=new Map(fusedDays.map(day=>[day.date,day])),orderedAdjustmentDates=baseDays.map(day=>day.date).filter(date=>fusedByDate.has(date)).sort();
+ const dayAdjustments=new Map<string,HourlyDayFusionAdjustment>();
+ for(const date of orderedAdjustmentDates){const adjustment=dayFusionAdjustment(baseByDate.get(date),fusedByDate.get(date));if(adjustment)dayAdjustments.set(date,adjustment)}
+ // modelDays already separates the independent day consensus from MOSMIX.
+ // Never feed the MOSMIX-bearing daily result into a parameter corrected hourly.
+ const modelAdjustments=new Map(dayAdjustments),mosmixDates=new Set((fusion?.days??[]).filter(row=>row.mosmixApplied).map(row=>row.date));
+ // A missing model correction is the identity endpoint, not a calendar hole:
+ // otherwise a valid neighboring correction would jump at local midnight.
+ for(const date of mosmixDates)if(dayAdjustments.has(date))modelAdjustments.set(date,{temperatureScale:1,temperatureOffset:0,windScale:1,gustScale:1});
+ for(const row of fusion?.active?fusion.modelDays??[]:[]){if(!dayAdjustments.has(row.date)||!mosmixDates.has(row.date)||!row.applied||!Number.isFinite(row.confidence)||row.confidence<48||![row.max,row.min].every(Number.isFinite)||row.max<row.min||typeof row.precipitation!=='number'||!Number.isFinite(row.precipitation)||row.precipitation<0)continue;const adjustment=dayFusionAdjustment(baseByDate.get(row.date),row);if(adjustment)modelAdjustments.set(row.date,adjustment)}
+ let changed=false;
  const now=Date.now(),result=hours.map(hour=>{
   if(hour.epoch<now-3600000)return hour;
-  const date=hour.time.slice(0,10),base=baseByDate.get(date),fused=fusedByDate.get(date);let next=hour;
-  const weather=nearestFusionHour(weatherHours,hour.epoch);
-  if(fusionWeatherBundleAdmissible(weather)){
+  const date=hour.time.slice(0,10);let next=hour;
+  const weather=nearestFusionHour(weatherHours,hour.epoch),admissible=fusionWeatherBundleAdmissible(weather);
+  // A shifted bundle cannot supply hourly amounts or corroborate optional cloud layers.
+  if(admissible&&weather.epoch!==hour.epoch){
+   if(next.midCloud!==undefined||next.highCloud!==undefined){next={...next,midCloud:undefined,highCloud:undefined};changed=true}
+  }else if(admissible){
    const signal=reconcileForecastPrecipitation({precipitation:weather.precipitation,rain:weather.rain,showers:weather.showers,snowfall:weather.snowfall,probability:weather.probability,code:weather.code,cloud:weather.cloud,lowCloud:weather.lowCloud,humidity:Number.isFinite(weather.humidity)?Number(weather.humidity):hour.humidity,cape:weather.cape,liftedIndex:Number.isFinite(weather.liftedIndex)?Number(weather.liftedIndex):hour.liftedIndex,convectiveInhibition:Number.isFinite(weather.convectiveInhibition)?Number(weather.convectiveInhibition):hour.convectiveInhibition,sunshineDuration:weather.sunshineDuration,isDay:hour.isDay,leadHours:(hour.epoch-now)/3600000});
    const repaired=weather.sourceRole==='repair'||weather.sourceId!=='best_match';
    // Der Wetter-/Niederschlagszustand bleibt vollständig: Menge, Phase, Wahrscheinlichkeit, Code und relevante Wolken-/Konvektionsfelder wechseln nur als kohärentes Bündel.
-   next={...next,precipitationAvailable:true,precipitationComponentsAvailable:{rain:true,showers:true,snowfall:true},probabilityAvailable:true,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,probability:signal.probability,code:signal.code,cloud:Number.isFinite(weather.cloud)?weather.cloud:next.cloud,lowCloud:Number.isFinite(weather.lowCloud)?Number(weather.lowCloud):next.lowCloud,midCloud:Number.isFinite(weather.midCloud)?Number(weather.midCloud):next.midCloud,highCloud:Number.isFinite(weather.highCloud)?Number(weather.highCloud):next.highCloud,visibility:Number.isFinite(weather.visibility)?Number(weather.visibility):next.visibility,ceiling:Number.isFinite(weather.rucCeilingM)?Number(weather.rucCeilingM):next.ceiling,ceilingSourceLabel:Number.isFinite(weather.rucCeilingM)?'DWD ICON-D2-RUC · CEILING':next.ceilingSourceLabel,freezingLevel:Number.isFinite(weather.rucFreezingLevelM)?Number(weather.rucFreezingLevelM):next.freezingLevel,snowline:Number.isFinite(weather.rucSnowlineM)?Number(weather.rucSnowlineM):next.snowline,surfaceTemperature:Number.isFinite(weather.rucSurfaceTemperatureC)?Number(weather.rucSurfaceTemperatureC):next.surfaceTemperature,snowDepth:Number.isFinite(weather.rucSnowDepthM)?Number(weather.rucSnowDepthM):next.snowDepth,cape:Number.isFinite(weather.cape)?Number(weather.cape):next.cape,sunshineDuration:boundedSunshineSeconds(weather.sunshineDuration,3600)??sunshineAfterSkyCorrection(next.sunshineDuration,next.cloud,Number.isFinite(weather.cloud)?weather.cloud:next.cloud),weatherSourceId:weather.sourceId,weatherSourceLabel:weather.sourceLabel,weatherBundleKind:repaired?'coherent-model':'best-match'};changed=true;
+   next={...next,precipitationAvailable:true,precipitationComponentsAvailable:{rain:true,showers:true,snowfall:true},probabilityAvailable:true,precipitation:signal.precipitation,rain:signal.rain,showers:signal.showers,snowfall:signal.snowfall,probability:signal.probability,code:signal.code,...fusionCloudFields(next,weather),visibility:Number.isFinite(weather.visibility)?Number(weather.visibility):next.visibility,ceiling:Number.isFinite(weather.rucCeilingM)?Number(weather.rucCeilingM):next.ceiling,ceilingSourceLabel:Number.isFinite(weather.rucCeilingM)?'DWD ICON-D2-RUC · CEILING':next.ceilingSourceLabel,freezingLevel:Number.isFinite(weather.rucFreezingLevelM)?Number(weather.rucFreezingLevelM):next.freezingLevel,snowline:Number.isFinite(weather.rucSnowlineM)?Number(weather.rucSnowlineM):next.snowline,surfaceTemperature:Number.isFinite(weather.rucSurfaceTemperatureC)?Number(weather.rucSurfaceTemperatureC):next.surfaceTemperature,snowDepth:Number.isFinite(weather.rucSnowDepthM)?Number(weather.rucSnowDepthM):next.snowDepth,cape:Number.isFinite(weather.cape)?Number(weather.cape):next.cape,sunshineDuration:boundedSunshineSeconds(weather.sunshineDuration,3600)??sunshineAfterSkyCorrection(next.sunshineDuration,next.cloud,Number.isFinite(weather.cloud)?weather.cloud:next.cloud),weatherSourceId:weather.sourceId,weatherSourceLabel:weather.sourceLabel,weatherBundleKind:repaired?'coherent-model':'best-match'};changed=true;
   }
-  if(dayAdjustment&&base&&fused&&base!==fused){
-   // Tageskonsens darf die stündliche Temperatur-/Windstruktur nachkorrigieren,
-   // aber nicht an 00:00 Uhr einen künstlichen Sprung erzeugen. Die affine
-   // Tageskorrektur wird deshalb zwischen den lokalen Tagesmitten kontinuierlich
-   // interpoliert; echte synoptische Änderungen der stündlichen Leitprognose bleiben erhalten.
-   const adjustment=temporalDayFusionAdjustment(hour.time,date,orderedAdjustmentDates,dayAdjustments);
-   if(adjustment){const temperature=next.temperature*adjustment.temperatureScale+adjustment.temperatureOffset,temperatureDelta=temperature-next.temperature,wind=Math.max(0,next.wind*adjustment.windScale),gustRaw=next.gust*adjustment.gustScale,gust=Number.isFinite(wind)&&Number.isFinite(gustRaw)?Math.max(wind,gustRaw):gustRaw;next=withCanonicalUtci({...next,temperature,apparent:next.apparent+temperatureDelta,wind,gust});changed=true}
-  }
-  if(!mosmixUsable)return next;
-  const mosmix=nearestFusionHour(mosmixHours,hour.epoch);if(!mosmix||(!Number.isFinite(mosmix.temperature)&&!Number.isFinite(mosmix.dewPoint)&&!Number.isFinite(mosmix.humidity)&&!Number.isFinite(mosmix.pressure)&&!Number.isFinite(mosmix.wind)&&!Number.isFinite(mosmix.gust)))return next;
-  const leadHours=(hour.epoch-now)/3600000;if(leadHours<-.5||leadHours>168)return next;
-  const leadStrength=mosmixHourlyLeadStrength(leadHours),temperatureStrength=leadStrength*mosmixQuality,temperature=blendToward(next.temperature,mosmix.temperature,temperatureStrength,3),temperatureDelta=temperature-next.temperature,rawDewPoint=blendToward(next.dewPoint,mosmix.dewPoint,leadStrength*mosmixQuality*.7,4),dewPoint=Math.min(temperature,rawDewPoint),derivedHumidity=relativeHumidityFromTemperatureDewPoint(temperature,dewPoint),humidity=Number.isFinite(derivedHumidity)?derivedHumidity:blendToward(next.humidity,mosmix.humidity,leadStrength*mosmixQuality*.55,18),pressure=blendToward(next.pressure,mosmix.pressure,leadStrength*mosmixQuality*.35,5),wind=Math.max(0,blendToward(next.wind,mosmix.wind,leadStrength*mosmixQuality*.58,7)),gustRaw=blendToward(next.gust,mosmix.gust,leadStrength*mosmixQuality*.58,10),gust=Number.isFinite(wind)&&Number.isFinite(gustRaw)?Math.max(wind,gustRaw):gustRaw;
-  changed=true;return withCanonicalUtci({...next,temperature,apparent:next.apparent+temperatureDelta,humidity,dewPoint,pressure,wind,gust});
+  const leadHours=(hour.epoch-now)/3600000,candidate=mosmixUsable&&leadHours>=-.5&&!(leadHours>168)?nearestFusionHour(mosmixHours,hour.epoch):undefined,mosmix=candidate&&([candidate.temperature,candidate.dewPoint,candidate.humidity,candidate.pressure].some(value=>mosmixValueAvailable(value))||mosmixValueAvailable(candidate.wind,true)||mosmixValueAvailable(candidate.gust,true))?candidate:undefined;
+  const adjustment=temporalDayFusionAdjustment(hour.time,date,orderedAdjustmentDates,dayAdjustments),modelAdjustment=temporalDayFusionAdjustment(hour.time,date,orderedAdjustmentDates,modelAdjustments);
+  if(!adjustment&&!modelAdjustment&&!mosmix)return next===hour?hour:withCanonicalUtci(next);
+  const temperatureAdjustment=mosmixValueAvailable(mosmix?.temperature)?modelAdjustment:adjustment,windAdjustment=mosmixValueAvailable(mosmix?.wind,true)?modelAdjustment:adjustment,gustAdjustment=mosmixValueAvailable(mosmix?.gust,true)?modelAdjustment:adjustment;
+  const dayTemperature=temperatureAdjustment?next.temperature*temperatureAdjustment.temperatureScale+temperatureAdjustment.temperatureOffset:next.temperature,dayWind=windAdjustment?next.wind*windAdjustment.windScale:next.wind,dayGust=gustAdjustment?next.gust*gustAdjustment.gustScale:next.gust;
+  const leadStrength=mosmixHourlyLeadStrength(leadHours)*mosmixQuality,temperature=blendToward(dayTemperature,mosmix?.temperature,leadStrength,3),wind=Math.max(0,blendToward(dayWind,mosmixValueAvailable(mosmix?.wind,true)?mosmix.wind:undefined,leadStrength*.58,7)),gustRaw=blendToward(dayGust,mosmixValueAvailable(mosmix?.gust,true)?mosmix.gust:undefined,leadStrength*.58,10),gust=Number.isFinite(wind)&&Number.isFinite(gustRaw)?Math.max(wind,gustRaw):gustRaw;
+  const moisture=temperature!==next.temperature&&Number.isFinite(temperature)?forecastTemperatureMoisture(next,temperature):next;
+  const rawDewPoint=blendToward(moisture.dewPoint,mosmix?.dewPoint,leadStrength*.7,4),dewPoint=Number.isFinite(temperature)?Math.min(temperature,rawDewPoint):rawDewPoint,derivedHumidity=dwdHumidityFromDewPoint(temperature,dewPoint),humidity=derivedHumidity??blendToward(moisture.humidity,mosmix?.humidity,leadStrength*.55,18),pressure=blendToward(next.pressure,mosmix?.pressure,leadStrength*.35,5);
+  if(Object.is(temperature,next.temperature)&&Object.is(wind,next.wind)&&Object.is(gust,next.gust)&&Object.is(dewPoint,next.dewPoint)&&Object.is(humidity,next.humidity)&&Object.is(pressure,next.pressure))return next===hour?hour:withCanonicalUtci(next);
+  changed=true;return withCanonicalUtci({...next,temperature,apparent:Number.isFinite(next.apparent)?next.apparent+temperature-next.temperature:Number.NaN,humidity,dewPoint,pressure,wind,gust});
  });
  return changed?result:hours;
 }
@@ -892,6 +941,8 @@ export function applyOperationalNowcastHours(hours:Hour[],radar:RadarNowcast|nul
  const now=Date.now();let changed=false;
  const result=hours.map(hour=>{
   const minutes=(hour.epoch-now)/60000;if(minutes<-30||minutes>RADAR_TRANSITION_HORIZON_MINUTES)return hour;
+  // Beyond direct radar coverage only PoP may change. There is no model PoP to blend here.
+  if(minutes>RADAR_DIRECT_HORIZON_MINUTES&&missingForecastProbability(hour))return hour;
   const dryBlend=dryRadarNowcastProbability(hour.probability,radar,Math.max(0,minutes),hour.epoch,60);
   if(dryBlend){
    const precipitation=minutes<=RADAR_DIRECT_HORIZON_MINUTES&&hour.precipitation<=.6?hour.precipitation*(1-dryBlend.radarWeight):hour.precipitation,adjusted=dryAdjustedHour(hour,dryBlend.probability,precipitation<.04?0:precipitation);
@@ -909,16 +960,48 @@ export function applyOperationalNowcastHours(hours:Hour[],radar:RadarNowcast|nul
 }
 
 
+/**
+ * MID symbol significance, not a WMO hazard scale. Preserve the existing order:
+ * thunderstorm, freezing precipitation, supported hail/ice pellets, then
+ * heavy, moderate and slight precipitation (wintry before liquid), drizzle, fog, cloud.
+ * Equivalent intensity variants share a rank, never a phase/code. For 87/88 and
+ * 93/94 use the corresponding wintry ranks without resolving the ambiguous phase;
+ * 91/92 reflect current rain, not the preceding thunderstorm. 98 is not a wet code.
+ * https://ci.codes.wmo.int/bufr4/codeflag/_0-20-003
+ */
+const WEATHER_CODE_SIGNIFICANCE=[
+ [99],[96],[97],[95],[67],[66],[57],[56],[89,90,79],
+ [75,74],[86,88],[84,94],[82],[65,64],[73,72],[69],[81],[63,62,59,92],
+ [85,87],[71,70],[83,93],[68],[80],[61,60,58,91],[77,76,78],
+ [55,54],[53,52],[51,50],[48],[45],[3],[2],[1],[0],
+];
+const WEATHER_CODE_RANK=new Map(WEATHER_CODE_SIGNIFICANCE.flatMap((codes,rank)=>codes.map(code=>[code,rank] as const)));
+/** Lower is more significant; unknown codes come last. Shared by hourly and day symbols. */
+export const weatherCodeRank=(code:number)=>WEATHER_CODE_RANK.get(Math.round(code))??WEATHER_CODE_SIGNIFICANCE.length;
+
 function dailyWeatherCodeFromHours(hours:Hour[]){
  const wet=hours.filter(hour=>precipitationWeatherCode(hour.code)&&(hour.precipitation>=.01||hour.rain>=.01||hour.showers>=.01||hour.snowfall>=.01));
  if(wet.length){
-  const severity=(code:number)=>[99,96,97,95,67,66,57,56,86,85,82,84,81,83,80,75,73,71,69,68,65,63,61,55,53,51].indexOf(Math.round(code));
-  return[...wet].sort((a,b)=>{const sa=severity(a.code),sb=severity(b.code);if(sa!==sb)return(sa<0?999:sa)-(sb<0?999:sb);return(b.probability+b.precipitation*8)-(a.probability+a.precipitation*8)})[0].code;
+  return[...wet].sort((a,b)=>{const rank=weatherCodeRank(a.code)-weatherCodeRank(b.code);if(rank)return rank;return(b.probability+b.precipitation*8)-(a.probability+a.precipitation*8)})[0].code;
  }
  const daylight=hours.filter(hour=>hour.isDay),sample=daylight.length?daylight:hours,clouds=sample.filter(hour=>hour.cloud!==null&&hour.cloud!==undefined&&String(hour.cloud).trim()!=='').map(hour=>Number(hour.cloud)).filter(Number.isFinite),meanCloud=clouds.length?clouds.reduce((sum,value)=>sum+value,0)/clouds.length:Number.NaN;
  if(!Number.isFinite(meanCloud))return 3;if(meanCloud<6.25)return 0;if(meanCloud<43.75)return 1;if(meanCloud<81.25)return 2;return 3;
 }
 
+// Calm hours have a zero vector even without a direction. A missing direction
+// during nonzero flow makes the direction of the full-day vector unknown.
+function calendarWindDirection(hours:Hour[]):number{
+ let x=0,y=0,total=0;
+ for(const {wind,direction} of hours){
+  if(!Number.isFinite(wind)||wind<0)return NaN;
+  if(wind===0)continue;
+  if(!Number.isFinite(direction)||direction<0||direction>360)return NaN;
+  const radians=direction*Math.PI/180;
+  x+=wind*Math.cos(radians);y+=wind*Math.sin(radians);total+=wind;
+ }
+ // Reject the zero resultant, including floating-point residue of opposite flows.
+ return total>0&&Math.hypot(x,y)>total*1e-12?(Math.atan2(y,x)*180/Math.PI+360)%360:NaN;
+}
 export function reconcileForecastDaysWithHours(days:Day[],hours:Hour[]){
  if(days.length===0||hours.length===0)return days;
  const now=Date.now(),timezone=hours.find(hour=>hour.timezone)?.timezone||'UTC',displayHours=precipitationPresentationHours(hours),hoursByDate=new Map<string,Hour[]>();
@@ -940,7 +1023,7 @@ export function reconcileForecastDaysWithHours(days:Day[],hours:Hour[]){
   const sumComponent=(field:'rain'|'showers'|'snowfall')=>completeCoverage&&relevant.every(hour=>hour.precipitationComponentsAvailable?.[field]!==false&&typeof hour[field]==='number'&&Number.isFinite(hour[field])&&hour[field]>=0)?sum(field):day[field];
   const rain=sumComponent('rain'),showers=sumComponent('showers'),snowfall=sumComponent('snowfall');
   const hourlyProbability=Math.max(0,...relevant.map(hour=>clamp(Number(hour.probability)||0,0,100)));
-  const probabilityCoverage=completeCoverage&&relevant.every(hour=>hour.probabilityAvailable!==false&&typeof hour.probability==='number'&&Number.isFinite(hour.probability)&&hour.probability>=0&&hour.probability<=100);
+  const probabilityCoverage=completeCoverage&&relevant.every(hour=>!missingForecastProbability(hour));
   const probability=day.probabilitySource==='ensemble-members-dwd'?day.probability:probabilityCoverage?hourlyProbability:day.probability;
   const probabilityAvailable=day.probabilitySource!=='ensemble-members-dwd'&&probabilityCoverage||day.probabilityAvailable!==false&&typeof probability==='number'&&Number.isFinite(probability);
   const precipitationAvailable=completeCoverage||day.precipitationAvailable!==false&&typeof precipitation==='number'&&Number.isFinite(precipitation)&&precipitation>=0;
@@ -948,7 +1031,7 @@ export function reconcileForecastDaysWithHours(days:Day[],hours:Hour[]){
   const rebuild=day.providerDayWindow?.aligned===false&&completeCoverage;
   const finiteMax=(field:'wind'|'gust'|'uvIndex')=>relevant.every(hour=>Number.isFinite(hour[field]))?Math.max(...relevant.map(hour=>hour[field])):NaN;
   const wind=rebuild?finiteMax('wind'):day.wind,gust=rebuild?finiteMax('gust'):day.gust,uvMax=rebuild?finiteMax('uvIndex'):day.uvMax;
-  const direction=rebuild?Math.atan2(relevant.reduce((sum,h)=>sum+Math.sin(h.direction*Math.PI/180)*h.wind,0),relevant.reduce((sum,h)=>sum+Math.cos(h.direction*Math.PI/180)*h.wind,0))*180/Math.PI:day.direction;
+  const direction=rebuild?calendarWindDirection(relevant):day.direction;
   const precipitationHours=rebuild?relevant.filter(hour=>hour.precipitation>=.1).length:day.precipitationHours;
   const reference=day.sunshineDurationMeta?day.sunshineDurationMeta.dailyReferenceSeconds:day.sunshineDuration;
   const daylightSeconds=day.sunshineDurationMeta?.daylightSeconds??daylightSecondsFromLocalTimes(day.sunrise,day.sunset);
@@ -960,9 +1043,9 @@ export function reconcileForecastDaysWithHours(days:Day[],hours:Hour[]){
   const finalPrecipitation=signal?.precipitation??precipitation,finalRain=rain===undefined?undefined:signal?.rain??rain,finalShowers=showers===undefined?undefined:signal?.showers??showers,finalSnowfall=snowfall===undefined?undefined:signal?.snowfall??snowfall,finalProbability=probabilityAvailable?signal?.probability??probability:probability,finalCode=signal?.code??code;
   const source=completeCoverage?relevant.find(hour=>hour.weatherSourceId):undefined;
   const sameOptionalAmount=(left:number|undefined,right:number|undefined)=>left===right||left!==undefined&&right!==undefined&&Number.isFinite(left)&&Number.isFinite(right)&&Math.abs(left-right)<.01;
-  const rebuiltFieldsUnchanged=!rebuild||wind===day.wind&&gust===day.gust&&((direction+360)%360)===day.direction&&uvMax===day.uvMax&&precipitationHours===day.precipitationHours;
+  const rebuiltFieldsUnchanged=!rebuild||wind===day.wind&&gust===day.gust&&Object.is(direction,day.direction)&&uvMax===day.uvMax&&precipitationHours===day.precipitationHours;
   if(rebuiltFieldsUnchanged&&(day.precipitationAvailable!==false)===precipitationAvailable&&(day.probabilityAvailable!==false&&Number.isFinite(day.probability))===probabilityAvailable&&Math.abs(max-day.max)<.05&&Math.abs(min-day.min)<.05&&Math.abs(finalPrecipitation-day.precipitation)<.01&&sameOptionalAmount(finalRain,day.rain)&&sameOptionalAmount(finalShowers,day.showers)&&sameOptionalAmount(finalSnowfall,day.snowfall)&&Math.abs(finalProbability-day.probability)<.5&&finalCode===day.code&&sunshineDuration===day.sunshineDuration&&JSON.stringify(sunshineDurationMeta)===JSON.stringify(day.sunshineDurationMeta))return day;
-  changed=true;return{...day,max,min,wind,gust,direction:rebuild?(direction+360)%360:direction,uvMax,precipitationHours,providerDayWindow:rebuild?{...day.providerDayWindow!,calendarRebuilt:true}:day.providerDayWindow,precipitation:finalPrecipitation,precipitationAvailable,rain:finalRain,showers:finalShowers,snowfall:finalSnowfall,probability:finalProbability,probabilityAvailable,code:finalCode,sunshineDuration,sunshineDurationMeta,weatherSourceId:source?.weatherSourceId??day.weatherSourceId,weatherSourceLabel:source?.weatherSourceLabel??day.weatherSourceLabel};
+  changed=true;return{...day,max,min,wind,gust,direction,uvMax,precipitationHours,providerDayWindow:rebuild?{...day.providerDayWindow!,calendarRebuilt:true}:day.providerDayWindow,precipitation:finalPrecipitation,precipitationAvailable,rain:finalRain,showers:finalShowers,snowfall:finalSnowfall,probability:finalProbability,probabilityAvailable,code:finalCode,sunshineDuration,sunshineDurationMeta,weatherSourceId:source?.weatherSourceId??day.weatherSourceId,weatherSourceLabel:source?.weatherSourceLabel??day.weatherSourceLabel};
  });
  return changed?result:days;
 }
@@ -982,6 +1065,6 @@ export function applyConvectiveNowcastHours(hours:Hour[],thunder:ThunderstormNow
 
 export function forecastFusionLabel(fusion:ForecastFusionResult|null|undefined){
  if(!fusion?.active)return'';
- const applied=fusion.days.filter(day=>day.applied),confidence=applied.length?Math.round(applied.reduce((sum,day)=>sum+day.confidence,0)/applied.length):0,repaired=Math.max(0,Number(fusion.diagnostics?.repairedHours)||0),repairLabel=repaired?` · ${repaired} h plausibilitätsrepariert`:' · ohne Bündelersatz',rapidChecked=fusion.sources?.some(source=>source.successful&&source.rapidUpdate);
- return`Best Match geprüft${rapidChecked?' · Rapid Update einbezogen':''}${fusion.mosmix?.applied?' + MOSMIX lokal':''}${repairLabel}${confidence?` · ${Math.round(confidence)} % Modellvergleich`:''}`;
+ const applied=fusion.days.filter(day=>day.applied&&typeof day.confidence==='number'&&Number.isFinite(day.confidence)&&day.confidence>=0&&day.confidence<=100),confidence=applied.length?Math.round(applied.reduce((sum,day)=>sum+day.confidence,0)/applied.length):0,repaired=Math.max(0,Number(fusion.diagnostics?.repairedHours)||0),repairLabel=repaired?` · ${repaired} h plausibilitätsrepariert`:' · ohne Bündelersatz',rapidChecked=fusion.sources?.some(source=>source.successful&&source.rapidUpdate);
+ return`Best Match geprüft${rapidChecked?' · Rapid Update einbezogen':''}${fusion.mosmix?.applied?' + MOSMIX lokal':''}${repairLabel}${confidence?` · Modellvergleich ${Math.round(confidence)}/100`:''}`;
 }

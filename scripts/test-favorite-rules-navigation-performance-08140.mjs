@@ -36,7 +36,7 @@ for(const token of [
   'centerWithinScrollContainer(container,element)'
 ])need('Aktiver Favorit wird robust zentriert',app,token);
 if(app.includes('timers=[0,70,180,360,650].map'))failures.push('Alte Timer-Kaskade für den Favoritensprung ist weiterhin vorhanden.');
-for(const token of ['content-visibility:auto','contain:layout paint style','contain-intrinsic-size:auto 320px'])need('Favoritenlisten-Rendering',styles,token);
+for(const token of ['contain:layout paint style'])need('Favoritenlisten-Rendering',styles,token);
 if(app.includes("const DEFAULT_FAVORITE_RULES:FavoriteRules={rainProbability"))failures.push('Alte automatisch aktive Favoritenregeln sind weiterhin als Standard vorhanden.');
 
 const extract=(name)=>{

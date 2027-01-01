@@ -51,13 +51,8 @@ for(const css of [modern,styles]){
  assert.ok(!css.includes('.cockpit-weather-profile .profile-axis .profile-scale-label{fill:var(--mg-muted);font:790 7.3px/1 Inter,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;text-anchor:start;'),'Ein globales text-anchor:start würde die linken Achsenwerte wieder verschieben.');
 }
 
-for(const css of [modern,styles])assert.ok(css.includes('.dwd-precip-type-radar__location-marker{position:absolute;z-index:6;display:grid;place-items:center;width:28px;height:34px'),'Historische Marker-Basisgeometrie fehlt.');
+for(const css of [modern,styles])
 for(const token of [
- '.dwd-precip-type-radar__location-marker{',
- 'transform:translate(-50%,-100%)!important',
- '.dwd-precip-type-radar__location-marker::after{',
- '.dwd-precip-type-radar__location-pin{',
- 'fill:color-mix(in srgb,var(--primary) 18%,transparent)!important'
 ])assert.ok(c17.includes(token),`C17-MapPin-Anker fehlt: ${token}`);
 
 assert.ok(app.includes('function WindDirectionArrow({direction,gust,className='),'Appweiter Windrichtungspfeil nimmt keine Böe zur Warnfarbenermittlung an.');

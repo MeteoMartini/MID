@@ -15,9 +15,9 @@ const botJob='PR mergen, Release-ZIP erzeugen und Installer starten';
 const pageName=n=>'MID auf GitHub Pages veröffentlichen · Versuch '+n;
 const cooldownName=n=>'Pages-Retry abkühlen · '+n;
 const pagesNames=[1,2,3].map(pageName),cooldowns=[1,2].map(cooldownName);
-const versionParts=v=>typeof v==='string'&&/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(v)&&v.split('.').map(Number).every(Number.isSafeInteger)?v.split('.').map(Number):null;
-const atLeast527=v=>{const p=versionParts(v);return p&&(p[1]>9||(p[1]===9&&(p[2]>85||(p[2]===85&&p[3]>=527))));};
-export const installerRequiresSignedBuild=v=>{const p=versionParts(v);if(!p)fail('Invalid Installer profile version');return p[1]>9||(p[1]===9&&(p[2]>85||(p[2]===85&&p[3]>=574)));};
+const versionParts=v=>typeof v==='string'&&/^(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}$/.test(v)&&v.split('.').map(Number).every(Number.isSafeInteger)?v.split('.').map(Number):null;
+const atLeast527=v=>{const p=versionParts(v);return p&&(p[0]>0||p[1]>9||(p[1]===9&&(p[2]>85||(p[2]===85&&p[3]>=527))));};
+export const installerRequiresSignedBuild=v=>{const p=versionParts(v);if(!p)fail('Invalid Installer profile version');return p[0]>0||p[1]>9||(p[1]===9&&(p[2]>85||(p[2]===85&&p[3]>=574)));};
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const positive=x=>Number.isSafeInteger(x)&&x>0;
 const fail=s=>{throw Error('MID read-only release chain rejected: '+s)};
@@ -56,7 +56,7 @@ function completeInventory(jobs,count,scope){
 // Preserve historical observations, but never infer a current success from a masked step.
 export function installerRequiresPagesOutcome(v){
  const p=versionParts(v);if(!p)fail('Invalid Pages outcome profile version');
- return p[1]>9||(p[1]===9&&(p[2]>85||(p[2]===85&&p[3]>=603)));
+ return p[0]>0||p[1]>9||(p[1]===9&&(p[2]>85||(p[2]===85&&p[3]>=603)));
 }
 export function classifyInstallerPagesAttempts(jobs){
  if(!Array.isArray(jobs))fail('Pages outcome inventory');

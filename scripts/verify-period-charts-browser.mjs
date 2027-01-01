@@ -27,7 +27,7 @@ try{for(const width of [320,390,844,1024,1440])for(const theme of ['light','dark
  const page=await browser.newPage({viewport:{width,height:1100}}),errors=[],name=`${width} ${theme}`;page.on('pageerror',error=>errors.push(error.message));
  await page.goto(`http://127.0.0.1:${server.address().port}`);await page.locator('[data-seasonal-members]').waitFor();await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
  const week=page.locator('#h-46d'),season=page.locator('#h-season');
- assert.ok(await week.locator('[data-horizon-signal]').count()>0,'46d starts with weekly deviations');
+ assert.ok(await week.locator('[data-period-chart]').count()===1,'46d starts with weekly deviations');
  await week.getByRole('button',{name:'Absolute Wochenwerte',exact:true}).click();
  const absolute=week.locator('[data-period-chart]');assert.equal(await absolute.count(),1);assert.ok((await absolute.locator('.month-label').first().textContent()).includes('18.10'),'absolute chart shows real dates');
  assert.equal(await absolute.locator('[data-period-series]').count(),2,'Tmax and Tmin');
@@ -45,7 +45,7 @@ try{for(const width of [320,390,844,1024,1440])for(const theme of ['light','dark
  const layout=await page.evaluate(()=>{const labels=[...document.querySelectorAll('[data-period-chart] svg:has(.axis-label)')].flatMap(svg=>{const bounds=svg.getBoundingClientRect(),rects=[...svg.querySelectorAll('.month-label')].map(node=>node.getBoundingClientRect()).sort((a,b)=>a.left-b.left),all=[...svg.querySelectorAll('.month-label,.axis-label')].map(node=>node.getBoundingClientRect());return [rects.slice(1).some((rect,index)=>rect.left<rects[index].right+1)&&'overlap',all.some(rect=>rect.left<bounds.left-1||rect.right>bounds.right+1)&&'clipped'].filter(Boolean).map(kind=>`${kind}: ${svg.getAttribute('aria-label')}`)});return{labels,small:[...document.querySelectorAll('[data-period-chart] :is(text,span,b,small,strong)')].filter(node=>node.textContent.trim()&&parseFloat(getComputedStyle(node).fontSize)<12).length,overflow:document.documentElement.scrollWidth>innerWidth+1}});
  assert.deepEqual(layout,{labels:[],small:0,overflow:false},name);assert.deepEqual(errors,[]);
  if(process.env.MID_PERIOD_QA_OUT)for(const [id,node] of [['week',week],['season',season]])await node.screenshot({path:join(process.env.MID_PERIOD_QA_OUT,`${id}-${width}-${theme}.png`)});
- await page.evaluate(()=>window.qaTrendBundle.climateWeeks=[]);await week.getByRole('button',{name:'Abweichung & Unsicherheit',exact:true}).click();await week.getByRole('button',{name:'Witterungstrend aktualisieren',exact:true}).click();await week.getByText('Keine vergleichbaren Periodenwerte verfügbar.',{exact:false}).waitFor();
+ await page.evaluate(()=>window.qaTrendBundle.climateWeeks=[]);await week.getByRole('button',{name:'Abweichung & Unsicherheit',exact:true}).click();await week.getByRole('button',{name:'Witterungstrend aktualisieren',exact:true}).click();await week.getByText('Keine vergleichbaren Wochenwerte verfügbar.',{exact:false}).waitFor();
  await page.close();cases++;
 }console.log(`Period charts: ${cases} viewport/theme cases; one renderer for weeks, months, members and models; gaps, touch readout, keyboard and labels verified.`);
 }finally{await browser.close();server.close()}

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "2026.12.28.4",
+  "date": "2026-12-28",
+  "title": "Amtliche Warnungen passend zum Standort",
+  "external": [
+    "DWD-Warnungen werden anhand des tatsächlichen amtlichen Warngebiets dem Standort zugeordnet. Benachbarte Warngebiete werden nicht allein wegen ihres umschließenden Rechtecks angezeigt.",
+    "Grenzpunkte und Aussparungen der Warngebiete werden berücksichtigt. Bei nicht auswertbarer Warngeometrie greift die vorhandene Ersatzquelle."
+  ],
+  "internal": [
+    "Vier geprüfte DWD-Diffs #1531, WORKER_VERSION .3 erhalten; gemeinsame CAP-, MeteoAlarm- und Luftfahrthelferschnittstellen unverändert.",
+    "Strukturelle Ringprüfung, keine vollständige OGC-Topologievalidierung; offizielle DWD-GeoServer-Topologie vorausgesetzt."
+  ],
+  "sourceOfTruth": [
+    "Donor #1531 f03040e909bd31bbe89350d121b49503d5fb9d19 / ca8e176bb70c1573dc4f6e97659c0c5b4e13a1b1.",
+    "Stable97f75f52c855e833ca694771b7b1aa199287234d / 38cfa7cae85b02648a1e191c3f35b7b4d32ad98b, Installer52360382371/1."
+  ]
+}

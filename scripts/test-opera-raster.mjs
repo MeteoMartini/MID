@@ -74,13 +74,13 @@ const objectKey=value=>{const date=new Date(value),pad=number=>String(number).pa
 const listedKeys=Array.from({length:13},(_,index)=>objectKey(nominal-(12-index)*5*60000));
 globalThis.fetch=async(input,init={})=>{
  const url=new URL(typeof input==='string'?input:input.url),method=String(init.method||'GET').toUpperCase();
- if(url.hostname==='api.meteogate.eu'){const links=listedKeys.map(key=>`https://s3.waw3-1.cloudferro.com/openradar-24h/${key}`);return new Response(JSON.stringify({ranges:links,links:links.map(href=>({href}))}),{status:200,headers:{'content-type':'application/prs.coverage+json'}})}
- if(url.hostname==='s3.waw3-1.cloudferro.com'&&url.searchParams.get('list-type')==='2'){
+ if(url.hostname==='api.meteogate.eu'){const links=listedKeys.map(key=>`https://s3.r1.cloud.eumetsat.int/openradar-24h/${key}`);return new Response(JSON.stringify({ranges:links,links:links.map(href=>({href}))}),{status:200,headers:{'content-type':'application/prs.coverage+json'}})}
+ if(url.hostname==='s3.r1.cloud.eumetsat.int'&&url.searchParams.get('list-type')==='2'){
   const prefix=url.searchParams.get('prefix')||'',keys=listedKeys.filter(key=>key.startsWith(prefix)),xml=`<?xml version="1.0" encoding="UTF-8"?><ListBucketResult>${keys.map(key=>`<Contents><Key>${key}</Key></Contents>`).join('')}</ListBucketResult>`;
   return new Response(xml,{status:200,headers:{'content-type':'application/xml'}});
  }
- if(url.hostname==='s3.waw3-1.cloudferro.com'&&method==='HEAD')throw new Error('HEAD darf für OPERA nicht mehr benötigt werden.');
- if(url.hostname==='s3.waw3-1.cloudferro.com'&&url.pathname.includes('/OPERA/COMP/OPERA@'))return new Response(new Uint8Array([137,72,68,70,13,10,26,10,1,2,3,4]),{status:200,headers:{'content-type':'application/x-hdf5','content-length':'12'}});
+ if(url.hostname==='s3.r1.cloud.eumetsat.int'&&method==='HEAD')throw new Error('HEAD darf für OPERA nicht mehr benötigt werden.');
+ if(url.hostname==='s3.r1.cloud.eumetsat.int'&&url.pathname.includes('/OPERA/COMP/OPERA@'))return new Response(new Uint8Array([137,72,68,70,13,10,26,10,1,2,3,4]),{status:200,headers:{'content-type':'application/x-hdf5','content-length':'12'}});
  throw new Error(`Unerwarteter OPERA-Testabruf: ${url}`);
 };
 try{
@@ -103,8 +103,8 @@ const fallbackFetch=globalThis.fetch;
 globalThis.fetch=async(input,init={})=>{
  const url=new URL(typeof input==='string'?input:input.url),method=String(init.method||'GET').toUpperCase();
  if(url.hostname==='api.meteogate.eu')return new Response('ORD vorübergehend nicht verfügbar',{status:503});
- if(url.hostname==='s3.waw3-1.cloudferro.com'&&url.searchParams.get('list-type')==='2')return new Response('Index vorübergehend nicht verfügbar',{status:503});
- if(url.hostname==='s3.waw3-1.cloudferro.com'&&method==='GET'&&String(init.headers?.Range||init.headers?.range||'').startsWith('bytes='))return new Response(new Uint8Array([137,72,68,70,13,10,26,10]),{status:206,headers:{'content-type':'application/x-hdf5','content-range':'bytes 0-7/12'}});
+ if(url.hostname==='s3.r1.cloud.eumetsat.int'&&url.searchParams.get('list-type')==='2')return new Response('Index vorübergehend nicht verfügbar',{status:503});
+ if(url.hostname==='s3.r1.cloud.eumetsat.int'&&method==='GET'&&String(init.headers?.Range||init.headers?.range||'').startsWith('bytes='))return new Response(new Uint8Array([137,72,68,70,13,10,26,10]),{status:206,headers:{'content-type':'application/x-hdf5','content-range':'bytes 0-7/12'}});
  throw new Error(`Unerwarteter OPERA-Fallback-Testabruf: ${url}`);
 };
 try{
@@ -135,7 +135,7 @@ globalThis.fetch=async (input,init={})=>{
    {href:`https://untrusted.example/openradar-24h-backup/${objectKey(nominal)}`}];
   return Response.json({type:'Coverage',links});
  }
- if(url.hostname==='s3.waw3-1.cloudferro.com'){
+ if(url.hostname==='s3.r1.cloud.eumetsat.int'){
   if(url.searchParams.has('list-type'))return new Response(`<ListBucketResult><Key>${onlyExpired?expiredKey:liveKey}</Key></ListBucketResult>`);
   if(primaryFails)return new Response('storage error',{status:500});
   return new Response(null,{status:404});

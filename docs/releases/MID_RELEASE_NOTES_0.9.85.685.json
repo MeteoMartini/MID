@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "0.9.85.685",
+  "date": "2026-12-25",
+  "title": "Aktuelle Karten- und Build-Bibliotheken",
+  "external": [
+    "Die Kartenbibliothek ist aktualisiert. Laut Anbieter gibt sie beim Schließen von Karten Speicher frei und zeigt beim Herauszoomen vorhandene Kacheln weiter an."
+  ],
+  "internal": [
+    "#1309, #1318: MapLibre 6.23.1, Vite 8.4.5, TypeScript 7.1.2, PostCSS 8.5.35, Lucide 1.94.0, @types/react 19.3.4.",
+    "Exakte Versions- und Prüfsummenverträge gemeinsam nachgezogen; Budgets, Security-Overrides und Capacitor unverändert.",
+    "Kein eigener Leistungsgewinn gemessen. Nicht geprüft: echte Geräte, VoiceOver, Widgets auf dem Gerät."
+  ],
+  "sourceOfTruth": [
+    "Promovierte v0.9.85.684: Main = mid-stable = Tag fa8f2d3393ac2848d05f65ce7dcf683b9510397b."
+  ]
+}

@@ -31,7 +31,7 @@ const browser=await chromium.launch({headless:true,...(executablePath?{executabl
 console.log('C21 Chromium',browser.version(),executablePath||'Playwright bundled');
 let cases=0;
 try{
-for(const [width,height,rootFont=16,panelWidth=null] of [[320,568],[390,844],[412,915],[844,390],[834,1194],[1024,768],[1440,900],[320,568,32],[1440,900,32,300]])for(const design of ['next','classic'])for(const theme of ['light','dark']){
+for(const [width,height,rootFont=16,panelWidth=null] of [[320,568],[390,844],[412,915],[844,390],[834,1194],[1024,768],[1440,900],[320,568,32],[1440,900,32,300]])for(const design of ['next'])for(const theme of ['light','dark']){
  if(process.env.MID_CURRENT_QA_CASE&&[width,height,design,theme,rootFont,panelWidth??width].join('/')!==process.env.MID_CURRENT_QA_CASE)continue;
  const context=await browser.newContext({viewport:{width,height},colorScheme:theme}),page=await context.newPage(),errors=[];
  await page.addInitScript(({epoch,design,theme,rootFont})=>{const OriginalDate=Date;window.Date=class extends OriginalDate{constructor(...args){super(...(args.length?args:[epoch]));}static now(){return epoch;}};localStorage.clear();document.addEventListener('DOMContentLoaded',()=>{document.documentElement.style.fontSize=`${rootFont}px`;document.documentElement.dataset.midDesign=design;document.documentElement.dataset.theme=theme;document.documentElement.classList.toggle('dark',theme==='dark');});},{epoch,design,theme,rootFont});
@@ -124,6 +124,6 @@ for(const [width,height,rootFont=16,panelWidth=null] of [[320,568],[390,844],[41
  if(width===390||width===1440)await page.screenshot({path:join(artifactDir,`c21-${width}-${design}-${theme}-${rootFont}-${panelWidth??width}.png`),fullPage:true});
  await context.close();cases++;console.log(`${width}×${height}/${design}/${theme}/root=${rootFont}/panel=${panelWidth??width}: passed`);
 }
-assert.equal(cases,process.env.MID_CURRENT_QA_CASE?1:36,'All requested C21 profiles must execute');
+assert.equal(cases,process.env.MID_CURRENT_QA_CASE?1:18,'All requested C21 profiles must execute');
 console.log(`C21 browser QA: ${cases} responsive design/theme cases passed.`);
 }finally{await browser.close();await server.close();}

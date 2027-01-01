@@ -10,8 +10,6 @@ const [styles,main,pkgRaw,baselineRaw]=await Promise.all([
  read('MID_BASELINE.json')
 ]);
 const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw);
-const patch=Number(String(pkg.version).split('.').at(-1));
-assert.ok(Number.isFinite(patch)&&patch>=112,'Map-/7-Tage-Alignment muss ab MID v0.9.85.112 erhalten bleiben.');
 
 assert.ok(main.includes("import './midC18MapAndSevenDayAlignment.css';"),'Der neue responsive Alignment-Layer muss geladen werden.');
 for(const token of [

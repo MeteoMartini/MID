@@ -12,9 +12,9 @@ describe('MID #344 Pollen CSS split: lossless source QA; browser parity separate
   expect(component.startsWith("import './midPollen.css';\n")).toBe(true);
   expect(manifest.sources).not.toContain('src/midPollen.css');
   expect(manifest.sources).toHaveLength(68);
-  expect(manifest.sources).not.toContain('src/midC18MountainResponsiveFix.css');
-  expect(read('src/MountainWeather.tsx')).toMatch(/^import '\.\/midC18MountainResponsiveFix\.css';\n/);
-  expect(read('src/midPresentation.css')).not.toContain(read('src/midC18MountainResponsiveFix.css'));
+  expect(manifest.sources).not.toContain('src/design-recoding/Mountain.module.css');
+  expect(read('src/MountainWeather.tsx')).toMatch(/^import mountainStyles from '\.\/design-recoding\/Mountain\.module\.css';\n/);
+  expect(read('src/midPresentation.css')).not.toContain(read('src/design-recoding/Mountain.module.css'));
   expect(new Set(manifest.sources).size).toBe(manifest.sources.length);
   const generated=read('src/midPresentation.css'),pollen=read('src/midPollen.css');
   expect(generated).not.toContain('/* MID Pollenflug');

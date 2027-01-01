@@ -22,11 +22,9 @@ for(const obsolete of [
 ])if(trendBlock.includes(obsolete))failures.push(`Recharts-Achsentitel darf im Temperaturdiagramm nicht mehr verwendet werden: ${obsolete}`);
 for(const token of [
   '.ensemble-temp-plot{',
-  'grid-template-columns:44px minmax(0,1fr) 52px',
   '.ensemble-temp-chart-core{',
   'writing-mode:vertical-rl',
   '@media(max-width:620px)',
-  'grid-template-rows:22px minmax(0,1fr)',
   '.ensemble-chart-export.ensemble-exporting .ensemble-temp-plot{',
   'grid-template-columns:42px 992px 46px',
   'width:992px!important'

@@ -8,7 +8,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {createElement} from 'react';
 const app=await readFile('src/App.tsx','utf8'),temp=await mkdtemp(path.join(path.resolve('.'),' .mid-warning-center-'.trim()));
 try{
- const imports=app.split('\n').filter(line=>line.startsWith('import ')&&["from './ForecastDisplayPrimitives'","from 'react'","from 'lucide-react'","from './weather'","from './officialWarningOrder'","from './timeDisplay'","from './forecastPeriods'","from './design-recoding/WarningCard'"].some(token=>line.includes(token))).join('\n');
+ const imports=app.split('\n').filter(line=>line.startsWith('import ')&&["from './ForecastDisplayPrimitives'","from 'react'","from 'lucide-react'","from './weather'","from './officialWarningOrder'","from './timeDisplay'","from './forecastPeriods'","from './design-recoding/WarningCard'","from './warningAltitude'"].some(token=>line.includes(token))).join('\n');
  const functions=app.slice(app.indexOf('function hazardSortEpoch('),app.indexOf('const WIND_WARNING_BANDS='));
  const entry=imports+"\nconst warmExtremeWeatherOutlook=()=>{};const MemoOfficialWarnings=memo(OfficialWarnings),MemoHazards=memo(Hazards);\n"+functions+"\nexport {Hazards,OfficialWarnings,WarningCenter,hazardOverviewStatus};";
  const result=await build({stdin:{contents:entry,resolveDir:path.resolve('src'),loader:'tsx'},bundle:true,platform:'node',format:'esm',packages:'external',jsx:'automatic',outfile:path.join(temp,'probe.mjs'),logLevel:'silent'});
@@ -25,6 +25,11 @@ try{
  assert.ok(official.includes(alert.description)&&official.includes(alert.instruction),'Official detail and instructions start visible');
  const error=renderToStaticMarkup(createElement(module.OfficialWarnings,{alerts:[],loading:false,error:'offline',provider:'DWD',unit:'kn'}));
  assert.ok(error.includes('Warnstatus nicht bestimmbar'),'Source failure remains distinct from all-clear');
+ const lastKnown=renderToStaticMarkup(createElement(module.OfficialWarnings,{alerts:[alert],loading:false,error:'offline',provider:'DWD',receivedAt:now-360000,timezone:'Europe/Berlin',unit:'kn'}));
+ assert.ok(lastKnown.includes(alert.description)&&lastKnown.includes(alert.instruction)&&lastKnown.includes('zuletzt gemeldet')&&lastKnown.includes('Zuletzt empfangen:'),'Previously issued warnings remain readable and marked as not re-confirmed');
+ const partial=renderToStaticMarkup(createElement(module.OfficialWarnings,{alerts:[],loading:false,error:'',provider:'DWD · Abruf unvollständig',unit:'kn'}));
+ assert.ok(partial.includes('Warnstatus nicht bestimmbar')&&!partial.includes('Keine amtlichen Wetterwarnungen'),'Incomplete source is not an all-clear');
+
  assert.ok(app.includes(".detail?.id==='warnings')setDisclosureRevision(value=>value+1)"),'Reopening resets disclosures');
  assert.ok(app.includes('key={`official:${disclosureRevision}`}')&&app.includes('key={`mid:${disclosureRevision}`}'));
  console.log('Warning center: current/future counts, default-open details, official instructions, source failure and reopen reset verified.');

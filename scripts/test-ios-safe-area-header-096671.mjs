@@ -1,4 +1,4 @@
-import {expectedIosNextMilestone} from './version-regression-helper.mjs';
+import {iosVersion,expectedIosNextMilestone} from './version-regression-helper.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
@@ -37,7 +37,7 @@ for(const token of [
 ])assert.ok(modern.includes(token),`Mobile Kopfzeilen-/Drawer-Safe-Area fehlt: ${token}`);
 assert.ok(runtime.includes('StatusBar.setOverlaysWebView({overlay:false})'),'Der native Container muss die WebView zusätzlich unter der Statusleiste halten.');
 assert.ok(workerCore.includes(`const WORKER_VERSION='${pkg.version}';`),'Professional- und Worker-Version sind nicht gekoppelt.');
-const versionParts=pkg.version.split('.').map(Number),marketingVersion=versionParts.slice(0,3).join('.'),buildNumber=String(Math.max(1,(versionParts[3]||0)+1));
+const {marketingVersion,buildNumber}=iosVersion(pkg.version);
 assert.ok(iosProject.includes(`MARKETING_VERSION = ${marketingVersion};`)&&iosProject.includes(`CURRENT_PROJECT_VERSION = ${buildNumber};`),`Xcode-Version ${marketingVersion} (Build ${buildNumber}) fehlt.`);
 assert.equal(status.browserDevelopmentContinues,true);
 assert.equal(status.nextMilestone,expectedIosNextMilestone(pkg.version));

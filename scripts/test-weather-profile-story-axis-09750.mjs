@@ -15,7 +15,7 @@ for(const token of [
  'profileXForEpoch(event.epoch)',
  'solarWindow.nightBands',
  'x1={item.x} y1={skyBandTop} x2={item.x} y2={impactTop+impactHeight}',
- 'x1={selectedVisualPoint.x} x2={selectedVisualPoint.x} y1={skyBandTop}',
+ 'x1={profileCursorPoint.x} x2={profileCursorPoint.x} y1={skyBandTop}',
  'x={item.x-weatherPictogramOffset} y={profileWeatherIconY}',
  'style={{left:positionPct(item.x)}}',
  'className="lane-bg weather"',
@@ -46,7 +46,6 @@ for(const forbidden of [
 
 for(const sheet of [styleSource,styles])for(const token of [
  '.cockpit-weather-profile .cloud-opacity-band{',
- '.pressure-line{fill:none;stroke:var(--profile-pressure);stroke-width:1.55',
  '@media (orientation:landscape) and (max-width:1180px) and (max-height:760px)',
  "'profile-chart profile-data'"
 ])assert.ok(sheet.includes(token),`Responsive/visueller 24-h-Vertrag fehlt: ${token}`);

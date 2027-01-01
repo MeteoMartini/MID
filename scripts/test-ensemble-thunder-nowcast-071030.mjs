@@ -12,8 +12,8 @@ for(const token of [
  "orderedModels(",
  "loadEnsembleUnits(selected,8",
  "fetchWorkerJson<Weather&{error?:string}>('ensemble-proxy'",
- "temperature_2m_spread,precipitation,precipitation_spread",
- "pseudoModelFromMeanSpread",
+ "temperature_2m_spread,precipitation",
+ "hourlyEnsembleDiagnostic",
  "ENSEMBLE_CACHE_PREFIX='mid:ensemble:v20:'",
  "lokaler letzter erfolgreicher Stand"
 ])if(!weather.includes(token))failures.push(`Ensemble-Recovery fehlt: ${token}`);

@@ -196,6 +196,7 @@ const maskedEarlierPages=f=>{
 test('current .603 Pages outcome uses original success marker, not masked job conclusion',()=>{
  assert.equal(installerRequiresPagesOutcome('0.9.85.602'),false);
  assert.equal(installerRequiresPagesOutcome('0.9.85.603'),true);
+ assert.equal(installerRequiresPagesOutcome('2027.1.2.1'),true);
  assert.equal(inspectPublishedChain(markedPagesFixture()).pagesAttempt,2);
  const f=maskedEarlierPages(markedPagesFixture());
  assert.throws(()=>inspectPublishedChain(f));

@@ -1,4 +1,6 @@
-import {cssCheckpoint666Incident,runStatus663Incident,dispatchHold662Incident,mapBudget656Incident,inventoryIncident,inventory634Incident,inventory649Incident,qualifyInventoryRecovery} from './native-inventory-recovery.mjs';
+export {observeWorkerOverrideRecovery,observePagesWebProofRecovery,observePagesLogCaptureRecovery} from './native-inventory-recovery.mjs';
+import {workerOverrideIncident,pagesWebProofIncident,pagesLogCaptureIncident,pagesFinalizerBaselineIncident,finalizerReadbackIncident} from './native-inventory-recovery.mjs';
+import {claimName2Incident,pagesBaseline694Incident,cssCheckpoint666Incident,runStatus663Incident,dispatchHold662Incident,mapBudget656Incident,inventoryIncident,inventory634Incident,inventory649Incident,qualifyInventoryRecovery} from './native-inventory-recovery.mjs';
 import {targetCaptureIncident,qualifyTargetCaptureRecovery} from './target-capture-recovery.mjs';
 import {qualifySignerRecovery} from '../recovery/signer-616-observe.mjs';
 export {observeSignerCandidate} from '../recovery/signer-616-observe.mjs';
@@ -20,11 +22,11 @@ export const originalJobs=Object.freeze([{"id": 150600729215, "name": "Release-Z
 export function verifyQualificationWorkflow(a,b){
  if(typeof a!=='string'||a!==b)fail('WORKFLOW_MIRRORS');
  const index=a.indexOf('  independent_build:');
- if(index<0||!['5b1fac4471f6435b20bb07c6c14968b3023c8bb03ffe52848f6de3c84d789b52','47918dd058f526ec83537e2f3d70f14eacc0802a7497d055b4d1e7b234050755','6b3ce237894bc6a651e21dac3e8735fe1b6804fc9652fb0a59c93b8921000132'].includes(createHash('sha256').update(a.slice(index)).digest('hex')))fail('WORKFLOW_GATES');
+ if(index<0||!['5b1fac4471f6435b20bb07c6c14968b3023c8bb03ffe52848f6de3c84d789b52','47918dd058f526ec83537e2f3d70f14eacc0802a7497d055b4d1e7b234050755','6b3ce237894bc6a651e21dac3e8735fe1b6804fc9652fb0a59c93b8921000132','78050a16110b7a451f3f34530da25be983a143ee5948c2967affd492b48947c9'].includes(createHash('sha256').update(a.slice(index)).digest('hex')))fail('WORKFLOW_GATES');
  return true;
 }
 export async function qualifyNativeRepair({get,head,synthetic,prNumber,event}){
- if(prNumber===cssCheckpoint666Incident.pr||prNumber===runStatus663Incident.pr||prNumber===dispatchHold662Incident.pr||prNumber===mapBudget656Incident.pr||prNumber===inventoryIncident.pr||prNumber===inventory634Incident.pr||prNumber===inventory649Incident.pr)return qualifyInventoryRecovery({get,head,synthetic,prNumber,event});
+ if(prNumber===workerOverrideIncident.pr||prNumber===pagesWebProofIncident.pr||prNumber===pagesLogCaptureIncident.pr||prNumber===pagesFinalizerBaselineIncident.pr||prNumber===finalizerReadbackIncident.pr||prNumber===claimName2Incident.pr||prNumber===pagesBaseline694Incident.pr||prNumber===cssCheckpoint666Incident.pr||prNumber===runStatus663Incident.pr||prNumber===dispatchHold662Incident.pr||prNumber===mapBudget656Incident.pr||prNumber===inventoryIncident.pr||prNumber===inventory634Incident.pr||prNumber===inventory649Incident.pr)return qualifyInventoryRecovery({get,head,synthetic,prNumber,event});
  if(prNumber===targetCaptureIncident.pr)return qualifyTargetCaptureRecovery({get,head,synthetic,prNumber,event});
  if(prNumber===browserIncident.pr)return qualifyBrowserRecovery({get,head,synthetic,prNumber,event});
  if(prNumber===workerIncident.pr||prNumber===independentWorkerIncident.pr||prNumber===independentPagesIncident.pr)return qualifyWorkerCounterrelease({get,head,synthetic,prNumber,event});

@@ -43,7 +43,7 @@ html[data-mid-design='next'] .ensemble-metric-mini>em{
 
 /* The chart legend is content, not a horizontal viewport: wrap instead of clipping labels. */
 html[data-mid-design='next'] .trend-chart-toolbar{
- display:grid!important;
+ display:grid;
  grid-template-columns:minmax(0,1fr)!important;
  gap:8px!important;
  min-width:0!important;
@@ -100,16 +100,9 @@ html[data-mid-design='next'] :is(
 
 /* Phone/tablet portrait: label first, preview below. No text/chart overlap. */
 @media(max-width:850px){
- html[data-mid-design='next'] .ensemble-metric-deck{
-  gap:6px!important;
- }
  html[data-mid-design='next'] .ensemble-metric-deck>button{
-  grid-template-columns:minmax(0,1fr)!important;
-  grid-template-rows:auto 30px!important;
   align-content:start!important;
   align-items:stretch!important;
-  gap:6px!important;
-  padding:9px 8px!important;
   text-align:left!important;
  }
  html[data-mid-design='next'] .ensemble-metric-deck>button>span{
@@ -118,8 +111,6 @@ html[data-mid-design='next'] :is(
  }
  html[data-mid-design='next'] .ensemble-metric-mini{
   grid-row:2!important;
-  height:30px!important;
-  align-self:end!important;
  }
  html[data-mid-design='next'] .trend-legend{
   gap:6px 9px!important;
@@ -144,26 +135,12 @@ html[data-mid-design='next'] :is(
  html[data-mid-design='next'] .ensemble-metric-deck>button>span>b{
   font-size:10px!important;
  }
- html[data-mid-design='next'] .trend-legend{
-  font-size:8px!important;
-  line-height:1.25!important;
- }
- html[data-mid-design='next'] .trend-legend .quartile-toggle{
-  width:100%!important;
-  justify-content:flex-start!important;
- }
 }
 
 /* Extra-narrow phones wrap labels; never put the sparkline into the text row. */
 @media(max-width:390px){
  html[data-mid-design='next'] .ensemble-metric-deck{
   grid-template-columns:repeat(3,minmax(112px,1fr))!important;
- }
- html[data-mid-design='next'] .ensemble-metric-deck>button{
-  grid-template-rows:auto 28px!important;
- }
- html[data-mid-design='next'] .ensemble-metric-mini{
-  height:28px!important;
  }
 }
 /* Design Evolution 1.14: interactive chart details keep their own controls reachable. */

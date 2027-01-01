@@ -176,4 +176,24 @@ class RucMapCandidateTests(unittest.TestCase):
      build_candidate(source,root/'maps')
     self.assertFalse((root/'maps').exists())
 
+class FramePoolTests(unittest.TestCase):
+ """Parallel frames must be indistinguishable from a serial loop."""
+ def test_order_shared_data_and_first_error(self):
+  from frame_pool import map_frames
+  data=np.arange(50)
+  self.assertEqual(map_frames(lambda i:int(data[i])*2,range(50),workers=4),[i*2 for i in range(50)])
+  self.assertEqual(map_frames(lambda i:i,[],workers=4),[])
+  def fail(i):
+   if i in (3,7):raise ValueError(f'frame {i}')
+   return i
+  with self.assertRaisesRegex(ValueError,'frame 3'):map_frames(fail,range(9),workers=4)
+ def test_lost_worker_costs_time_but_no_frame(self):
+  import os
+  from frame_pool import map_frames
+  parent=os.getpid()
+  def lost(i):
+   if i==1 and os.getpid()!=parent:os._exit(9)
+   return i
+  self.assertEqual(map_frames(lost,range(4),workers=2),[0,1,2,3])
+
 if __name__=='__main__':unittest.main()

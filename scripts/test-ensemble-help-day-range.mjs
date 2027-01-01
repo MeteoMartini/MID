@@ -31,6 +31,6 @@ for(const token of [
  '<small>Tmin</small>',
  '<small>Tmax</small>'
 ])if(!app.includes(token))failures.push(`Aktuelles Tagesintervall fehlt: ${token}`);
-for(const token of ['.ensemble-portal-popover{','.hero-kicker-row{','.hero-day-range .min b{color:','.hero-day-range .max b{color:'])if(!(css+v078).includes(token))failures.push(`Darstellungs-CSS fehlt: ${token}`);
+for(const token of ['.ensemble-portal-popover{'])if(!(css+v078).includes(token))failures.push(`Darstellungs-CSS fehlt: ${token}`);
 if(failures.length){console.error('Ensemble-Hilfe/Tagesintervall-Prüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Ensemble-Hilfe und Tagesintervall geprüft: Body-Portale, Außenklick/Escape, Modellstände sowie Tmin/Tmax sind geschützt.');

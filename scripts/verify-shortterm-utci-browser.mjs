@@ -63,15 +63,38 @@ export async function readShortTermBrowserIdentity({root=fileURLToPath(new URL('
   assert.deepEqual(parents,[pr.base.sha,sourceHead],'Synthetic merge must bind exactly the event base and source head');
   return observed(sourceHead,eventSha,'github-pr-synthetic-merge','pull_request');
  }
- assert.equal(head,eventSha,'Non-PR browser checkout must equal the event commit');
+ const revision=env.GITHUB_JOB==='revision_regressions'&&['schedule','workflow_dispatch'].includes(env.GITHUB_EVENT_NAME);
+ const revisionObservation=()=>{
+  // This read-only workflow resolves released Stable independently before
+  // checkout. Preserve the triggering Main identity rather than relabelling it
+  // or accepting arbitrary HEAD_SHA overrides. This is local consistency only;
+  // signatures and independent consumers still decide evidence authority.
+  assert.match(env.MID_EXPECTED_SOURCE_SHA??'',sha,'Revision requires the resolved source SHA');
+  assert.equal(head,env.MID_EXPECTED_SOURCE_SHA,'Revision checkout must equal the resolved source SHA');
+  assert.equal(env.MID_BROWSER_RUNTIME_PROFILE,'qualified-immutable-v1','Revision requires the qualified browser runtime');
+  assert.match(env.GITHUB_RUN_ID??'',/^[1-9][0-9]*$/,'Revision requires a native run ID');
+  assert.match(env.GITHUB_RUN_ATTEMPT??'',/^[1-9][0-9]*$/,'Revision requires a native attempt');
+  assert.equal(env.GITHUB_WORKFLOW_REF,`MeteoMartini/MID/.github/workflows/mid-code-revision.yml@${env.GITHUB_REF}`,'Revision requires its exact native workflow ref');
+  assert.equal(env.GITHUB_WORKFLOW_SHA,eventSha,'Revision workflow must equal its event commit');
+  const result=observed(head,eventSha,'github-revision-stable-checkout',env.GITHUB_EVENT_NAME);
+  result.provenance.revision={expectedSourceSha:head,runId:env.GITHUB_RUN_ID,runAttempt:env.GITHUB_RUN_ATTEMPT,job:env.GITHUB_JOB,workflowRef:env.GITHUB_WORKFLOW_REF,workflowSha:env.GITHUB_WORKFLOW_SHA};
+  return result;
+ };
+ if(!revision)assert.equal(head,eventSha,'Non-PR browser checkout must equal the event commit');
  if(env.GITHUB_EVENT_NAME==='schedule'){
   assert.equal(env.GITHUB_REF,'refs/heads/main','Scheduled browser evidence requires the native main ref');
   assert.ok(typeof event.schedule==='string'&&event.schedule.trim().length>0&&Buffer.byteLength(event.schedule)<=256,'Scheduled browser evidence requires a nonempty bounded cron payload');
+  if(revision)return revisionObservation();
   return observed(head,eventSha,'github-scheduled-checkout','schedule');
  }
  if(env.GITHUB_EVENT_NAME==='workflow_dispatch'){
   assert.match(env.GITHUB_REF??'',/^refs\/(?:heads|tags)\/.+/,'Dispatch requires its native Git ref');
   assert.ok(event.ref===env.GITHUB_REF||event.ref===env.GITHUB_REF.replace(/^refs\/(?:heads|tags)\//,''),'Dispatch payload and native ref must agree');
+  if(revision){
+   assert.ok(['ci','nightly','all'].includes(event.inputs?.task),'Revision requires a regression task');
+   assert.deepEqual(Object.keys(event.inputs).sort(),['task'],'Revision inputs must not alias installer identities');
+   return revisionObservation();
+  }
   for(const key of ['expected_event_sha','expected_package_sha'])if(event.inputs?.[key])assert.equal(event.inputs[key],head,'Installer input must bind the checked-out event commit');
   return observed(head,eventSha,'github-dispatch-checkout','workflow_dispatch');
  }
@@ -187,7 +210,7 @@ try{
    await page.locator('#qa-'+mode).click();await page.locator(`main[data-qa-thermal-mode="${mode}"]`).waitFor();
    const caption=(await detailValues.locator('span').nth(1).locator('small').textContent()).trim(),value=await detailValues.locator('span').nth(1).locator('b').innerText();
    if(mode==='utci'||mode==='mixed'){assert.equal(caption,'UTCI');assert.match(value,/[0-9]/);}
-   else{assert.equal(caption,'Gefühlt');if(mode==='provider')assert.match(value,/^0\s*°C$/);if(mode.startsWith('missing'))assert.equal(value,'–');if(mode==='unknown')assert.match(value,/^18\s*°C$/);}
+   else{assert.equal(caption,'Gefühlt');if(mode==='provider')assert.equal(value,'0°');if(mode.startsWith('missing'))assert.equal(value,'–');if(mode==='unknown')assert.equal(value,'18°');}
    const firstHourButton=profile.locator('.cockpit-meteogram-pro__hitlayer button').first(),firstTimeCell=profile.locator('.thermal-feel-band').first(),overlay=profile.locator('[data-profile-tooltip-visible="true"]');
    const overlayWasOpen=await overlay.isVisible();
    if(overlayWasOpen){await page.keyboard.press('Escape');await overlay.waitFor({state:'hidden'});}
@@ -205,6 +228,13 @@ try{
    const selectedHour=(await profile.locator('.mid-we-selected-heading strong').textContent()).trim();
    assert.equal(selectedHour,'So., 12.07. · 12:00','The real plot touch selects exactly the expected 12:00 hour');
    const plotTouch={method:'touchscreen.tap',target:'first rendered thermal-feel time cell',touchPoint,expectedHour:'12:00',selectedHour,exactReceiver:true,openedExpectedButton:true,overlayReset:overlayWasOpen?'Escape':'already closed'};
+   // Every lane answers the tap, thermal sensation and hazards included, at the tapped hour.
+   const pills=await profile.locator('.selected-time-value-pill').evaluateAll(nodes=>nodes.map(node=>({lane:[...node.classList].at(-1),text:node.textContent.trim()})));
+   assert.deepEqual(pills.map(pill=>pill.lane).filter(lane=>['temperature','thermal-feel','precipitation','wind','impact'].includes(lane)),['temperature','thermal-feel','precipitation','wind','impact']);
+   const thermalPill=pills.find(pill=>pill.lane==='thermal-feel').text;
+   assert.match(thermalPill,mode==='utci'||mode==='mixed'?/belastung/i:/UTCI nicht verfügbar/,`${mode}: thermal sensation value`);
+   const lineX=await profile.locator('.selected-time-line').evaluate(node=>node.getBoundingClientRect().x);
+   assert.ok(Math.abs(lineX-touchPoint.x)<=timeCellBox.width,'The value labels stand at the tapped hour');
    const svg=await profile.locator('svg.cockpit-meteogram-pro__svg').evaluate(element=>({
     invalid:[...element.querySelectorAll('*')].flatMap(node=>[...node.attributes].filter(attribute=>['d','x','y','x1','x2','y1','y2','cx','cy','width','height','transform','style'].includes(attribute.name)&&/NaN|Infinity|undefined/.test(attribute.value)).map(attribute=>`${node.tagName}:${attribute.name}=${attribute.value}`)),
     apparentPaths:[...element.querySelectorAll('path.apparent-line')].map(path=>path.getAttribute('d')||''),

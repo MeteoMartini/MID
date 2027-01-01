@@ -9,7 +9,7 @@ import {cssCandidateOwnerEvidence} from '../../scripts/lib/cssCandidateOwnerEvid
 const repoRoot=fileURLToPath(new URL('../../',import.meta.url));
 const owners={
  'src/App.tsx':'return <div className="navigation-bottom-tabs"/>;',
- 'src/MountainWeather.tsx':'return <section className="card mountain-ski"/>;',
+ 'src/MountainWeather.tsx':'return <section className={`card mountain-ski ${mountainStyles.root}`}/>;',
  'src/ForecastCockpit.tsx':'<ForecastWorkspace days={projectedDays} renderDayStrip={date=><ForecastDaySky/>}/>',
 };
 const css=[
@@ -47,8 +47,8 @@ describe('MID CSS candidate: cross-module owner evidence',()=>{
   const actual=Object.fromEntries(await Promise.all(Object.keys(owners).map(async file=>[file,await readFile(join(repoRoot,file),'utf8')])));
   const report=cssCandidateOwnerEvidence(source,actual);
   expect(report.schema).toBe('mid.css-candidate-owner-evidence.v1');
-  // The unmounted 14-day card selectors were removed; navigation and mountain still share this sheet.
-  expect(report.blockers.map(row=>row.id)).toEqual(['mountain-controls']);
+  // The mountain module owns its controls in design-recoding/Mountain.module.css; nothing is shared here any more.
+  expect(report.blockers.map(row=>row.id)).toEqual([]);
   expect(report.blockers.every(row=>row.matchedRuleCount>0)).toBe(true);
   expect(report.safeToDefer).toBe(false);
  });
@@ -63,8 +63,8 @@ describe('MID CSS candidate: cross-module owner evidence',()=>{
    expect(report.schema).toBe('mid.css-move-risk.v1');
    const candidate=report.candidates.find((row:{file:string})=>row.file==='src/midC18FourteenReplitFluidGrid.css');
    expect(candidate?.sameSelectorPropertyCollisions).toBe(0);
-   expect(candidate?.status).toBe('BLOCKED_CROSS_MODULE_OWNERSHIP');
-   expect(candidate?.ownerEvidence?.blockers).toHaveLength(1);
+   expect(candidate?.status).toBe('UNVERIFIED_NEEDS_OWNERSHIP_BROWSER_QA');
+   expect(candidate?.ownerEvidence?.blockers).toHaveLength(0);
    expect(candidate?.ownerEvidence?.safeToDefer).toBe(false);
    expect(report.candidates.find((row:{file:string})=>row.file==='src/midC14MapWorkspace.css')?.status).toBe('BLOCKED_STATIC_COLLISIONS');
   }finally{await rm(temp,{recursive:true,force:true});}

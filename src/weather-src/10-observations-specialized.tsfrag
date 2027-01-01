@@ -481,16 +481,18 @@ export async function station(lat:number,lon:number,country?:string,elevation?:n
  return null;
 }
 
-export async function officialWarnings(lat:number,lon:number,country?:string,name?:string,region?:string,district?:string,signal?:AbortSignal):Promise<{alerts:OfficialAlert[];provider?:string;coverage?:string}> {
+export async function officialWarnings(lat:number,lon:number,country?:string,name?:string,region?:string,district?:string,signal?:AbortSignal):Promise<{alerts:OfficialAlert[];provider?:string;coverage?:string;receivedAt:number}> {
  // An expired empty response cannot establish the current absence of warnings.
  // Keep fresh reuse; propagate source failure instead of hiding stale evidence.
  // The shared Worker cache derives identity from every original query parameter;
  // never round the point or omit administrative/language context here.
- const result=await fetchWorkerJson<{alerts?:OfficialAlert[];provider?:string;coverage?:string;error?:string}>('alerts',{lat,lon,country:countryCodeFromLocation(country)||String(country||''),language:'de',name,region,district},{purpose:'alerts',signal,timeoutMs:12000,maxAgeMs:180000,staleIfErrorMs:0});
+ // Links and older favourites carry no country. The reverse service answers browsers, not servers.
+ const countryCode=countryCodeFromLocation(country)||String(country||'')||(await reverseLocation(lat,lon,undefined,signal)).country_code||'';
+ const{data:result,receivedAt}=await fetchWorkerJsonWithEvidence<{alerts?:OfficialAlert[];provider?:string;coverage?:string;error?:string}>('alerts',{lat,lon,country:countryCode,language:'de',name,region,district},{purpose:'alerts',signal,timeoutMs:12000,maxAgeMs:180000,staleIfErrorMs:0});
  const provider=typeof result.provider==='string'?result.provider.trim():'',coverage=typeof result.coverage==='string'?result.coverage.trim():'',source=provider||coverage;
  if(!source||source.toUpperCase()==='CAP')throw new Error('Amtliche Warnquelle nicht bestätigt.');
  if(!Array.isArray(result.alerts)||result.alerts.some(a=>!a||typeof a.id!=='string'||!a.id.trim()||typeof a.headline!=='string'||!a.headline.trim()))throw new Error('Amtliche Warndaten sind unvollständig oder ungültig.');
- return{alerts:result.alerts,provider:provider||undefined,coverage:coverage||undefined};
+ return{alerts:result.alerts,provider:provider||undefined,coverage:coverage||undefined,receivedAt};
 }
 
 function normaliseRadarNowcast(result:(RadarNowcast&{error?:string})|null|undefined):RadarNowcast|null{
@@ -500,6 +502,8 @@ function normaliseRadarNowcast(result:(RadarNowcast&{error?:string})|null|undefi
 }
 function operaRadarApplies(lat:number,lon:number){return lat>=31.5&&lat<=72.5&&lon>=-30.5&&lon<=50.5}
 function dwdRadarExpected(lat:number,lon:number,countryCode:string){return countryCode==='DE'||(!countryCode&&lat>=47.2&&lat<=55.2&&lon>=5.5&&lon<=15.6)}
+/** Bounding box of the places abroad that a DWD radar may reach; the worker decides by distance. */
+function dwdRadarNearby(lat:number,lon:number){return lat>=46.6&&lat<=55.4&&lon>=4.7&&lon<=15.9}
 function abortError(signal?:AbortSignal){if(signal?.aborted)throw signal.reason??new DOMException('Vorgang abgebrochen.','AbortError')}
 function radarRetryDelay(signal?:AbortSignal){
  if(signal?.aborted)return Promise.reject(signal.reason??new DOMException('Vorgang abgebrochen.','AbortError'));
@@ -539,10 +543,12 @@ async function operaNowcast(lat:number,lon:number,signal?:AbortSignal){
 
 export async function radarNowcast(lat:number,lon:number,country?:string,signal?:AbortSignal,fast=false):Promise<RadarNowcast|null>{
  if(!workerBaseCandidates('radar').length)return null;
- const countryCode=countryCodeFromLocation(country),params={lat,lon,country:countryCode||String(country||''),_ts:Date.now()},dwdExpected=dwdRadarExpected(lat,lon,countryCode),operaExpected=operaRadarApplies(lat,lon);
- if(fast&&dwdExpected){const dwdResult=normaliseRadarNowcast(await requestRadarStage(params,'dwd',signal,true));if(dwdResult?.source==='dwd')return dwdResult}
- const[dwdSettled,operaSettled,nativeSettled,rsSettled,stationSettled]=await Promise.allSettled([dwdExpected?requestRadarStage(params,'dwd',signal,false):Promise.resolve(null),operaExpected?operaNowcast(lat,lon,signal):Promise.resolve(null),dwdExpected?nativeRadolanCurrentPoint(lat,lon,signal):Promise.resolve(null),dwdExpected?loadDwdRsCalibration(lat,lon,signal):Promise.resolve(null),dwdExpected?nativeRainStationCalibration(lat,lon,signal):Promise.resolve(null)]);abortError(signal);
+ const countryCode=countryCodeFromLocation(country),params={lat,lon,country:countryCode||String(country||''),_ts:Date.now()},dwdExpected=dwdRadarExpected(lat,lon,countryCode),dwdRequested=dwdExpected||dwdRadarNearby(lat,lon),operaExpected=operaRadarApplies(lat,lon);
+ if(fast&&dwdRequested){const dwdResult=normaliseRadarNowcast(await requestRadarStage(params,'dwd',signal,true));if(dwdResult?.source==='dwd')return dwdResult}
+ const[dwdSettled,operaSettled,nativeSettled,rsSettled,stationSettled]=await Promise.allSettled([dwdRequested?requestRadarStage(params,'dwd',signal,false):Promise.resolve(null),operaExpected?operaNowcast(lat,lon,signal):Promise.resolve(null),dwdExpected?nativeRadolanCurrentPoint(lat,lon,signal):Promise.resolve(null),dwdExpected?loadDwdRsCalibration(lat,lon,signal):Promise.resolve(null),dwdExpected?nativeRainStationCalibration(lat,lon,signal):Promise.resolve(null)]);abortError(signal);
  let dwdResult=dwdSettled.status==='fulfilled'?normaliseRadarNowcast(dwdSettled.value):null;const operaResult=operaSettled.status==='fulfilled'?operaSettled.value:null,native=nativeSettled.status==='fulfilled'?nativeSettled.value:null,rs=rsSettled.status==='fulfilled'?rsSettled.value:null,station=stationSettled.status==='fulfilled'?stationSettled.value:null;
+ // RADOLAN, station and calibration products end at the border; abroad the point series stands alone.
+ if(dwdResult?.source==='dwd'&&!dwdExpected)return operaResult?.source==='opera'?mergeDwdOperaNowcast(dwdResult,operaResult):dwdResult;
  if(dwdResult?.source==='dwd'){const{finalizeRadarNowcastCalibration,needsHxBoundaryCheck}=await import('./RadarNowcastCalibration');let calibrated=applyNativeObservation(dwdResult,native);let hx=null;if(needsHxBoundaryCheck(calibrated)){try{hx=await loadHxBoundaryCheck(lat,lon,Number(calibrated.siteEchoThreshold)||.05,signal)}catch(error){abortError(signal);void error}}calibrated=finalizeRadarNowcastCalibration(calibrated,{rs,hx,station});return operaResult?.source==='opera'?mergeDwdOperaNowcast(calibrated,operaResult):calibrated}
  if(operaResult?.source==='opera')return operaResult;
  const fallback=normaliseRadarNowcast(await requestRadarStage({...params,_ts:Date.now()},'rainviewer',signal,false));return fallback?.source==='opera'?null:fallback;
@@ -576,6 +582,3 @@ export function dayEffectiveUvMax(day:Day,hours:Hour[]){
  const vals=(hours??[]).map(x=>x.uvIndex).filter(v=>Number.isFinite(v)&&v>=0);
  return vals.length?Math.max(...vals):(Number.isFinite(day.uvMax)&&day.uvMax>=0?Number(day.uvMax):NaN);
 }
-export function coreForecastSourceLabel(_w:Weather){return'Open-Meteo Best Match'}
-/** Legacy helper kept for compatibility with older consumers; the core forecast no longer enters provider-fallback display mode. */
-export function coreForecastUsesIndependentFallback(_w:Weather){return false}

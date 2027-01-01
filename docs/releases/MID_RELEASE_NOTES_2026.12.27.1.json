@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "2026.12.27.1",
+  "date": "2026-12-27",
+  "title": "Bergwetter passend zum gewählten Skigebiet",
+  "external": [
+    "Bergwetter bezieht sich bevorzugt auf das Skigebiet am gewählten Ort: Sölden wird nicht mehr mit einer entfernten Pitztaler Bergstation vermischt.",
+    "Bereits gespeicherte automatische Höhenprofile werden beim Öffnen neu bestimmt. Eigene Höhen- und Stationsangaben werden nicht verändert."
+  ],
+  "internal": [
+    "#1474: 2,0-km-Liftabstand und Vorrang für die Talstation am Ort (3 km), einmalige Profilrevision. Vorhandene Stationsauswahl und Meteorologielogik unverändert.",
+    "7 originalgetreue Donor-Blobs, gezielte Sölden/Mandarfen- und Persistenztests. Die räumliche Gebietsabgrenzung bleibt heuristisch; bestehende Pflichtgates unverändert."
+  ],
+  "sourceOfTruth": [
+    "Promovierte 2026.12.26.7: Main = mid-stable = Tag 342c96cff23610a8efcf8b2a5f2f8d440ec23085.",
+    "Donor #1474: d93beece6a51d182f04661a97843325f743fd793, Tree 5c794cdc44155ac289504576e317f0e418a74288."
+  ]
+}

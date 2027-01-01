@@ -16,35 +16,19 @@ assert.equal(new Set(assigned).size,tests.length,'Kein Regressionstest darf in z
 assert.deepEqual(new Set(assigned),new Set(tests),'Kein Regressionstest darf durch Sharding fehlen.');
 const mapKey=row=>`${row.width}:${row.theme}:${row.design}`;
 const fullMap=mapBrowserCases(),groups=['1/3','2/3','3/3'],partition=groups.flatMap(mapBrowserCases);
-assert.equal(fullMap.length,24,'6 Breiten, zwei Themes und zwei Designs bleiben verpflichtend.');
-assert.equal(partition.length,24,'Kein Karten-Browserfall darf beim Laufzeit-Balancing entfallen.');
-assert.equal(new Set(partition.map(mapKey)).size,24,'Alle Browserfälle müssen genau einem Job zugeordnet sein.');
+assert.equal(fullMap.length,12,'6 Breiten und zwei Themes im einzigen erreichbaren Design bleiben verpflichtend.');
+assert.equal(partition.length,12,'Kein Karten-Browserfall darf beim Laufzeit-Balancing entfallen.');
+assert.equal(new Set(partition.map(mapKey)).size,12,'Alle Browserfälle müssen genau einem Job zugeordnet sein.');
 assert.deepEqual(new Set(partition.map(mapKey)),new Set(fullMap.map(mapKey)),'Vollständige Browsermatrix muss erhalten bleiben.');
-assert.deepEqual(groups.map(group=>mapBrowserCases(group).length),[9,8,7],'9/8/7-Gruppierung auf Basis originaler CI-Laufzeiten bleibt verbindlich.');
 assert.deepEqual(mapBrowserRunPlan(),groups,'Alle drei Pflichtgruppen bleiben aktiv.');
 assert.equal(mapBrowserMemoryProbe('1/3'),true,'20 Reload-/GC-Memory-Zyklen bleiben zwingend vorhanden.');
 for(const group of ['2/3','3/3'])assert.equal(mapBrowserMemoryProbe(group),false,'Memory-Probe darf nicht doppelt laufen.');
 assert.equal(groups.filter(group=>mapBrowserMemoryProbe(group)).length,1,'Exactly one full 20-cycle memory probe, never omitted or duplicated');
-for(const [width,theme,design,from,to] of [[1440,'light','classic','3/3','1/3'],[844,'dark','classic','1/3','2/3'],[1024,'dark','classic','2/3','3/3'],[1024,'light','classic','2/3','1/3'],[1440,'dark','classic','1/3','3/3'],[1440,'dark','next','1/3','2/3'],[844,'dark','next','1/3','2/3'],[412,'dark','next','3/3','1/3'],[412,'dark','classic','3/3','1/3']]){
- const match=row=>row.width===width&&row.theme===theme&&row.design===design;
- assert.ok(!mapBrowserCases(from).some(match),'Moved complete case must not stay on overloaded source shard: '+width+'/'+theme+'/'+design);
- assert.equal(mapBrowserCases(to).filter(match).length,1,'Moved complete case must be tested once at destination: '+width+'/'+theme+'/'+design);
-}
-for(const [width,theme,from,to] of [[844,'light','1/3','3/3'],[390,'dark','3/3','2/3'],[1024,'dark','2/3','3/3']])for(const design of width===1024?['classic']:['next','classic']){
- const match=row=>row.width===width&&row.theme===theme&&row.design===design;
- assert.equal(mapBrowserCases(to).filter(match).length,1,'Every complete exchanged theme case is required exactly once at its destination');
- assert.ok(!mapBrowserCases(from).some(match),'Transferred case must not execute a second time');
-}
 for(const width of [320,390,412,844,1024,1440])assert.equal(mapBrowserCaseConcurrency(width),2,'Bounded GPU concurrency contract');
 const surroundings=groups.flatMap(group=>mapBrowserSurroundingsCases(mapBrowserCases(group)));
 const expectedSurroundings=fullMap.filter(row=>row.design==='next'&&row.width<1024);
 assert.equal(surroundings.length,expectedSurroundings.length);
 assert.deepEqual(new Set(surroundings.map(mapKey)),new Set(expectedSurroundings.map(mapKey)),'Every mobile/tablet surroundings theme exactly once');
-for(const design of ['next','classic'])assert.equal(mapBrowserCases('3/3').filter(row=>row.width===412&&row.theme==='light'&&row.design===design).length,1,'Retain 412 light pair in group 3');
-const movedCase={width:1024,theme:'light',design:'next'};
-assert.ok(!mapBrowserCases('3/3').some(row=>mapKey(row)===mapKey(movedCase)),'Complete 1024px light/next leaves overloaded shard 3');
-assert.ok(!mapBrowserCases('1/3').some(row=>mapKey(row)===mapKey(movedCase)),'No duplicate of exchanged desktop case');
-assert.equal(mapBrowserCases('2/3').filter(row=>mapKey(row)===mapKey(movedCase)).length,1,'Complete 1024px light/next runs once on measured lower-cost shard 2');
 
 assert.deepEqual(REGRESSION_HEAVY_SHARDS['heavy-browser-state'],['test-favorite-selection-browser-0985189.mjs','test-forecast-display-persistence-0985166.mjs','test-fourteen-css-lazy-0985339.mjs','test-ensemble-plot-browser-0952.mjs'],'Real Recharts and full ShortTerm UTCI QA must run exactly once in existing mandatory browser-state shard, never bypassed or duplicated');
 assert.deepEqual(REGRESSION_HEAVY_SHARDS['heavy-native-map'],['test-adaptive-native-maps-0985141.mjs']);
@@ -383,6 +367,62 @@ try{
   assert.deepEqual(scheduled,{head,sourceHead:head,eventSha:head,provenance:{kind:'github-scheduled-checkout',eventName:'schedule',signatureVerified:false,reuseAuthorized:false,releaseAuthorized:false}},'Existing nightly and weekly schedules retain exact Git/event binding without additional authority');
  }
  const scheduledEvent={repository:own,schedule:'17 3 * * *'};
+ // The revision resolver deliberately checks released Stable out while the
+ // schedule/dispatch event may still name an unpromoted Main commit (#1522).
+ // Exercise real Git objects; an arbitrary HEAD_SHA remains insufficient.
+ const revisionNative={...scheduledNative,GITHUB_JOB:'revision_regressions',GITHUB_RUN_ID:'52287223859',GITHUB_RUN_ATTEMPT:'1',
+  GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/mid-code-revision.yml@refs/heads/main',GITHUB_WORKFLOW_SHA:head,
+  MID_BROWSER_RUNTIME_PROFILE:'qualified-immutable-v1',MID_EXPECTED_SOURCE_SHA:base};
+ const revision=await observe(base,scheduledEvent,revisionNative);
+ assert.deepEqual([revision.head,revision.sourceHead,revision.eventSha],[base,base,head],'Released checkout and original Main event must remain distinct');
+ assert.equal(revision.provenance.kind,'github-revision-stable-checkout');
+ assert.deepEqual(revision.provenance.revision,{expectedSourceSha:base,runId:'52287223859',runAttempt:'1',job:'revision_regressions',workflowRef:revisionNative.GITHUB_WORKFLOW_REF,workflowSha:head});
+ assert.deepEqual([revision.provenance.signatureVerified,revision.provenance.reuseAuthorized,revision.provenance.releaseAuthorized],[false,false,false]);
+ // Exercise the ensemble verifier's actual pre-browser boundary on the same
+ // real Git fixture; no Playwright resolution, server, socket or copied reader.
+ const ensembleSource=await readFile(path.join(root,'scripts/verify-ensemble-plot-browser-0952.mjs'),'utf8');
+ const ensembleStart=ensembleSource.indexOf('const pkg='),ensembleEnd=ensembleSource.indexOf('const cli=',ensembleStart);
+ assert.ok(ensembleStart>=0&&ensembleEnd>ensembleStart,'Ensemble preflight must precede browser bootstrap');
+ const AsyncFunction=Object.getPrototypeOf(async()=>{}).constructor;
+ const ensemblePreflight=new AsyncFunction('root','process','assert','execFileSync','readFileSync','join','readShortTermBrowserIdentity',ensembleSource.slice(ensembleStart,ensembleEnd)+'\nreturn identity;');
+ const {readFileSync}=await import('node:fs');
+ await writeFile(path.join(fixtureRoot,'package.json'),'{"version":"fixture"}');
+ async function observeEnsemble(checkout,event,env){
+  git('update-ref','HEAD',checkout);await writeFile(eventPath,JSON.stringify(event));
+  return ensemblePreflight(fixtureRoot,{env},assert,execFileSync,readFileSync,path.join,options=>readShortTermBrowserIdentity({...options,env}));
+ }
+ const ensembleRevisionNative={...revisionNative,HEAD_SHA:''};
+ const ensembleRevision=await observeEnsemble(base,scheduledEvent,ensembleRevisionNative);
+ assert.deepEqual(ensembleRevision,revision,'Ensemble must retain released checkout, triggering Main event and nonauthorizing provenance');
+ assert.deepEqual(await observeEnsemble(base,scheduledEvent,{...ensembleRevisionNative,HEAD_SHA:base}),revision,'Explicit pin may confirm, never replace, resolved source');
+ await assert.rejects(()=>observeEnsemble(base,scheduledEvent,{...ensembleRevisionNative,HEAD_SHA:head}),expectAssertion(/^Ensemble browser source pin must match observed source/));
+ const revisionDispatchEvent={repository:own,ref:'main',inputs:{task:'nightly'}};
+ const revisionDispatchNative={...revisionNative,GITHUB_EVENT_NAME:'workflow_dispatch'};
+ const revisionDispatch=await observe(base,revisionDispatchEvent,revisionDispatchNative);
+ assert.deepEqual([revisionDispatch.head,revisionDispatch.sourceHead,revisionDispatch.eventSha],[base,base,head]);
+ assert.equal(revisionDispatch.provenance.kind,'github-revision-stable-checkout');
+ assert.deepEqual(await observeEnsemble(base,revisionDispatchEvent,{...revisionDispatchNative,HEAD_SHA:''}),revisionDispatch,'Ensemble dispatch must retain the original revision event');
+ const revisionNegatives=[
+  ['different checkout',head,scheduledEvent,revisionNative,/^Revision checkout must equal the resolved source SHA/],
+  ['missing source',base,scheduledEvent,{...revisionNative,MID_EXPECTED_SOURCE_SHA:''},/^Revision requires the resolved source SHA/],
+  ['wrong workflow',base,scheduledEvent,{...revisionNative,GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/install-mid.yml@refs/heads/main'},/^Revision requires its exact native workflow ref/],
+  ['wrong workflow commit',base,scheduledEvent,{...revisionNative,GITHUB_WORKFLOW_SHA:base},/^Revision workflow must equal its event commit/],
+  ['missing run',base,scheduledEvent,{...revisionNative,GITHUB_RUN_ID:''},/^Revision requires a native run ID/],
+  ['invalid attempt',base,scheduledEvent,{...revisionNative,GITHUB_RUN_ATTEMPT:'0'},/^Revision requires a native attempt/],
+  ['wrong runtime',base,scheduledEvent,{...revisionNative,MID_BROWSER_RUNTIME_PROFILE:'unknown'},/^Revision requires the qualified browser runtime/],
+  ['wrong job',base,scheduledEvent,{...revisionNative,GITHUB_JOB:'source_core'},/^Non-PR browser checkout must equal the event commit/],
+  ['unbound override',base,scheduledEvent,{...scheduledNative,HEAD_SHA:base,MID_EXPECTED_SOURCE_SHA:base},/^Non-PR browser checkout must equal the event commit/],
+  ['wrong schedule ref',base,scheduledEvent,{...revisionNative,GITHUB_REF:'refs/heads/mid-stable'},/^Scheduled browser evidence requires the native main ref/],
+  ['missing schedule',base,{repository:own},revisionNative,/^Scheduled browser evidence requires a nonempty bounded cron payload/],
+  ['wrong dispatch task',base,{...revisionDispatchEvent,inputs:{task:'health'}},revisionDispatchNative,/^Revision requires a regression task/],
+  ['installer inputs',base,{...revisionDispatchEvent,inputs:{task:'nightly',expected_event_sha:base}},revisionDispatchNative,/^Revision inputs must not alias installer identities/],
+  ['wrong dispatch ref',base,{...revisionDispatchEvent,ref:'other'},revisionDispatchNative,/^Dispatch payload and native ref must agree/],
+ ];
+ for(const [label,checkout,event,env,message] of revisionNegatives){await assert.rejects(()=>observe(checkout,event,env),expectAssertion(message),label);identityRejects++;}
+ for(const [label,checkout,event,env,message] of revisionNegatives.filter(([label])=>['wrong workflow','unbound override'].includes(label))){
+  await assert.rejects(()=>observeEnsemble(checkout,event,env),expectAssertion(message),'Ensemble '+label);
+ }
+ console.log('ShortTerm Stable revision: scheduled and dispatched Main/Stable divergence accepted with 14 invalid contexts rejected; original event retained, no release authority.');
  const negatives=[
   ['forged event SHA',head,prEvent,{...native,GITHUB_SHA:'f'.repeat(40)},expectAssertion(/^Direct PR checkout requires an event-bound merge SHA/)],
   ['unrelated PR head',head,{...prEvent,pull_request:{...prEvent.pull_request,head:{sha:'f'.repeat(40),repo:own}}},native,expectAssertion(/^Synthetic PR checkout must equal the event SHA/)],

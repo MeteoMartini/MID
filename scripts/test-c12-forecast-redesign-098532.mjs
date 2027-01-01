@@ -25,7 +25,6 @@ for(const token of [
  '@media(max-width:1024px)',
  '@media(max-width:850px)',
  '@media(max-width:850px) and (orientation:landscape)',
- 'env(safe-area-inset-bottom)',
  'prefers-reduced-motion'
 ])assert.ok(styles.includes(token),`C12-Konzeptregel fehlt: ${token}`);
 

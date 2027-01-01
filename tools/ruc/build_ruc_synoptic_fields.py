@@ -19,6 +19,7 @@ from build_synoptic_fields import write_fields
 from augment_compressed_synoptic import within
 from precipitation_sleet import sleet_cells
 from admit_ruc_map_candidate import verify_snapshot,sha,SnapshotIntegrityError
+from frame_pool import map_frames
 
 # WMO GRIB2 discipline/category/number, native first surface, declared units.
 COMPONENTS=(('T',850,'t',(0,0,0),('K',)),('RELHUM',850,'relhum',(0,1,1),('%',)),
@@ -191,8 +192,8 @@ def build(source,staging,output,hours=27,plan=None):
  mixture=rain_snow_mixture(s,stamp,staging,run,hours,meta['pointCount'],weather)
  output.mkdir(parents=True)
  try:
-  frames=write_fields(output,'icon-d2-ruc',run,2.2,fields,ys[rows].round(6),xs[cols].round(6),range(n),gzip_level=1)
-  for ref in frames:
+  def frame(hour):
+   ref,=write_fields(output,'icon-d2-ruc',run,2.2,fields,ys[rows].round(6),xs[cols].round(6),(hour,),gzip_level=1)
    p=output/ref['file'];data=json.loads(gzip.decompress(p.read_bytes()));h=ref['hour']
    data['sampling']='nearest-native-cell'
    has_weather=(h,'ww',None) in fields
@@ -206,6 +207,8 @@ def build(source,staging,output,hours=27,plan=None):
    raw=compact(data)
    if len(raw)>12_000_000:raise ValueError('RUC composite decode budget')
    wire=gzip.compress(raw,compresslevel=1,mtime=0);p.write_bytes(wire);ref.update(bytes=len(wire),decodedBytes=len(raw),sha256=sha(wire),cloudWeather=has_weather)
+   return ref
+  frames=map_frames(frame,range(n))
   index={'schema':'mid.ruc.synoptic-fields.v1','modelId':'icon-d2-ruc','run':run.isoformat(),'sampling':'nearest-native-cell','maxNearestKm':g['maxNearestKm'],
    'sourceManifestSha256':sha(original),'sourceLookupSha256':sha(lookup_raw),'derivedHumidityLevelsHpa':derived,'humidityDerivation':'Bolton-1980-RH-over-water-from-native-specific-humidity-and-temperature','origins':origins,
    'model':{'label':'DWD ICON-D2-RUC','run':run.isoformat(),'resolutionKm':2.2,'license':'CC BY 4.0','frames':frames}}

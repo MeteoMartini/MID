@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const app=readAppFeatureSources();
 const weather=readFileSync(new URL('../src/weather.ts',import.meta.url),'utf8');
-const css=readFileSync(new URL('../src/styles.css',import.meta.url),'utf8');
+const css=readFileSync(new URL('../src/design-recoding/Mountain.module.css',import.meta.url),'utf8');
 assert.match(app,/title="Berg-\/Wintersport"/,'Bergmodul muss auf „Berg-/Wintersport“ umbenannt sein');
 assert.match(app,/<small>UVI Berg<\/small>/,'Bergmodul muss UVI wieder als eigene Kachel zeigen');
 assert.match(app,/Neuschnee \+24 h/,'Wintermodus muss Neuschnee als eigene Kachel anbieten');
@@ -20,5 +20,5 @@ assert.match(app,/const currentWindPair=Number\.isFinite\(windSpeed\)&&Number\.i
 assert.match(app,/validateWindPair\(row\.wind,row\.gust\)/,'Stündliche Bergstufen müssen Wind/Böen plausibilisieren');
 assert.match(app,/windPair=validateWindPair\(day\.wind,day\.gust\)/,'Tageszeilen der Bergstufen müssen Wind/Böen plausibilisieren');
 assert.match(app,/validateWindPair\(period\.wind,period\.gust\)/,'Geöffnete Berg-Zeitintervalle müssen Wind/Böen plausibilisieren');
-assert.match(css,/\.mountain-indicators\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(118px,1fr\)\)/,'Bergindikatoren müssen für zusätzliche Kacheln flexibel umbrechen');
+assert.match(css,/\.mountain-indicators\)\{\s*display:grid;\s*grid-template-columns:repeat\(auto-fit,/,'Bergindikatoren müssen für zusätzliche Kacheln flexibel umbrechen');
 console.log('Berg-/Wintersport und Wind/Böen-Plausibilisierung geprüft: Wind bleibt unverändert, Böen werden nur punktweise bei fehlenden oder kleineren Werten angeglichen.');
