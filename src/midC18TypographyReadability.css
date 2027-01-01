@@ -16,7 +16,6 @@ html[data-mid-design='next'] :is(
  .mid-data-status small,
  .forecast-date small,
  .forecast-meta small,
- .warnings-hybrid-head small,
  .warning-event-tab-head small,
  .warning-event-main small,
  .warning-event-origin,
@@ -48,7 +47,6 @@ html[data-mid-design='next'] :is(
 /* Headings: consistent optical scale across workspaces. */
 html[data-mid-design='next'] :is(
  .forecast-entry-head strong,
- .warnings-hybrid-head strong,
  .warning-event-tab-head strong
 ){
  font-size:var(--mid18-text-subhead)!important;
@@ -60,7 +58,6 @@ html[data-mid-design='next'] :is(
 /* Controls and chips: compact but not tiny. */
 html[data-mid-design='next'] :is(
  .composite-presets button,
- .warnings-extreme-entry,
  .dashboard-bottom-tabs button span
 ){
  font-size:var(--mid18-text-control)!important;
@@ -79,7 +76,6 @@ html[data-mid-design='next'] :is(
 html[data-mid-design='next'] :is(
  .mid-data-status b,
  .forecast-meta small,
- .warnings-hybrid-head>div>span,
  .warning-event-main small
 ){
  overflow:visible!important;
@@ -105,7 +101,6 @@ html[data-mid-design='next'] .warning-event-main strong{
 html[data-mid-design='next'] :is(
  .mid-data-status small,
  .forecast-date small,
- .warnings-hybrid-head small,
  .warning-event-tab-head small,
  .composite-presets>span
 ){

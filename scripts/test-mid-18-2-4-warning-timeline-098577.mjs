@@ -26,7 +26,7 @@ for(const token of [
  'automaticHazardIsRelevant',
  'warning-now-row',
  'MID · PROGNOSEHINWEIS',
- 'warnings-extreme-entry',
+ '<WarningOverview ',
  "navigateToDashboardSection('warnings')"
 ]) assert.ok(app.includes(token),`Warnungs-Timeline-Vertrag fehlt: ${token}`);
 
