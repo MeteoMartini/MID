@@ -42,7 +42,7 @@ const testWindow={setTimeout:()=>1,clearTimeout:()=>{},addEventListener:()=>{},r
 const deps={
  useRef:value=>{const i=refCursor++;return hookRefs[i]??(hookRefs[i]={current:value})},
  useState:value=>{const i=stateCursor++;if(!(i in hookStates))hookStates[i]=typeof value==='function'?value():value;return[hookStates[i],next=>{hookStates[i]=typeof next==='function'?next(hookStates[i]):next}]},
- useMidMap:()=>map,useEffect:cb=>{if(initial)cb()},rasterTileRetryDelayMs:retryExports.rasterTileRetryDelayMs,
+ midTileUrl:url=>url,useMidMap:()=>map,useEffect:cb=>{if(initial)cb()},rasterTileRetryDelayMs:retryExports.rasterTileRetryDelayMs,
  document:testDocument,window:testWindow,queueMicrotask:()=>{},
  safeId:x=>x,registerMapLayerOrder:()=>{},unregisterMapLayerOrder:()=>{},clampRasterTone:x=>x
 };
