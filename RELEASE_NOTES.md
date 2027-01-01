@@ -1,3 +1,8 @@
+# MID v2027.1.1.11
+
+- Eigene Netatmo-Station: Veraltete Werte einzelner Module gelten nicht mehr als aktuell, und ein Innenraumsensor wird nicht mehr als Außenwert verwendet.
+- Eigene Station: Die Regenmenge ist jetzt die Stundensumme, und jeder Wert behält die Zeit und Quelle seines Messgeräts.
+
 # MID v2027.1.1.10
 
 - Warnungen im Ausland: Orte außerhalb eines Warngebiets erhalten keine Warnungen der Nachbargebiete mehr, wenn die amtliche Karte dort kein Warngebiet zeigt. Im Zweifel bleibt die Warnung sichtbar.

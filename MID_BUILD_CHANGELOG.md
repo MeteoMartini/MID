@@ -1,3 +1,7 @@
+## MID v2027.1.1.11 · 2027-01-01 · Eigene Wetterstation: nur frische Messwerte
+
+- Übernahme von #1656.
+
 ## MID v2027.1.1.10 · 2027-01-01 · Warnungen im Ausland genauer, Lüften und Wassersport richtig bewertet
 
 - Übernahme von #1648 (Restcommit), #1652, #1653, #1654 und #1655.

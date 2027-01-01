@@ -1,3 +1,7 @@
+# MID v2027.1.1.11 · Eigene Wetterstation: nur frische Messwerte
+
+- Netatmo-Werte gelten je Modul höchstens 45 Minuten und nur bei erreichbarem Modul; fehlende Werte bleiben fehlend (docs/meteorology/MID_NETATMO_FIELD_TRUTH_2027_01_01.md).
+
 # MID v2027.1.1.10 · Warnungen im Ausland genauer, Lüften und Wassersport richtig bewertet
 
 - Eine leere MeteoAlarm-Punktkachel schließt ein Gebiet nur aus, wenn dieselbe amtliche Ebene die Geometrie jedes Kandidaten belegt; sonst gilt der bisherige vorsichtige Rückfall.
