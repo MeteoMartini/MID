@@ -3,7 +3,7 @@ import {fetchWorkerJson} from './workerClient';
 /** Gemessene Schneehöhen je Höhenstufe und ihre Entwicklung. Herleitung und Prüfung:
  * docs/meteorology/MID_MOUNTAIN_SNOW_REPORT_2026_12_25.md */
 export type MountainSnowKind='automatic'|'daily'|'manual'|'resort';
-export type MountainSnowStation={id:string;name:string;provider:string;url:string;license:string;kind:MountainSnowKind;lat:number;lon:number;elevation:number;distanceKm:number;series:[epoch:number,cm:number][]};
+export type MountainSnowStation={id:string;name:string;provider:string;url:string;license:string;kind:MountainSnowKind;/** Höchstalter der Quelle in Stunden, vom Worker. */maxAgeH?:number;lat:number;lon:number;elevation:number;distanceKm:number;series:[epoch:number,cm:number][]};
 type StationValue={name:string;elevation:number;epoch:number;value:number};
 export type MountainConditions={temperature?:StationValue&{humidity?:number};wind?:StationValue&{gust?:number}};
 export type MountainSnowReport={conditions:MountainConditions[];levels:(MountainSnowStation|null)[];nearby:MountainSnowStation[];unavailable:string[]};
@@ -40,6 +40,12 @@ export async function loadMountainSnowReport(points:{latitude:number;longitude:n
  const raw=await fetchWorkerJson<{error?:string}>('mountain-snow',{points:points.map(p=>`${p.latitude.toFixed(4)},${p.longitude.toFixed(4)},${Math.round(p.elevation)}`).join(';')},{purpose:'general',signal,timeoutMs:20000,maxAgeMs:10*60000,staleIfErrorMs:3*H});
  const report=validMountainSnowReport(raw,points.length);if(!report)throw new Error('Schneemessungen nicht verfügbar');
  return report;
+}
+/** Messwerte altern auch nach dem Abruf weiter (Zwischenspeicher, Offline, lange offene Ansicht). Was die Grenze seiner Quelle
+ * überschritten hat, ist kein aktueller Wert mehr; Temperatur und Wind gelten je für sich höchstens drei Stunden. */
+export function currentMountainSnowReport(report:MountainSnowReport,now:number):MountainSnowReport{
+ const fresh=(epoch:number|undefined,hours:number)=>epoch!==undefined&&now-epoch<=hours*H,station=(s:MountainSnowStation|null)=>s&&fresh(s.series.at(-1)?.[0],finite(s.maxAgeH,1,72)?s.maxAgeH:72)?s:null;
+ return{...report,levels:report.levels.map(station),nearby:report.nearby.filter(s=>station(s)!==null),conditions:report.conditions.map(({temperature,wind})=>({...(temperature&&fresh(temperature.epoch,3)?{temperature}:{}),...(wind&&fresh(wind.epoch,3)?{wind}:{})}))};
 }
 export const mountainSnowLatest=(station:MountainSnowStation|null|undefined)=>station?.series.at(-1);
 /** Messwert vor n Tagen; höchstens 18 Stunden neben dem gesuchten Zeitpunkt. */

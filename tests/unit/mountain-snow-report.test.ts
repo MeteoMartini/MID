@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {mountainSnowOutlook,mountainSnowPast,validMountainSnowReport,type MountainSnowStation} from '../../src/mountainSnowReport';
+import {currentMountainSnowReport,mountainSnowOutlook,mountainSnowPast,validMountainSnowReport,type MountainSnowStation} from '../../src/mountainSnowReport';
 const H=3600000,now=Date.UTC(2026,11,25,20,20);
 const station=(patch:Partial<MountainSnowStation>={}):MountainSnowStation=>({id:'T1',name:'Giggijoch',provider:'LWD',url:'https://lawinen.report',license:'CC BY 4.0',kind:'automatic',lat:47,lon:11,elevation:2500,distanceKm:1,series:[[now-7*24*H-3*H,60],[now-H,90]],...patch});
 const hours=(temperature:number|((h:number)=>number),snowfall:number|((h:number)=>number|null),from=-72,to=167)=>Array.from({length:to-from+1},(_,i)=>{const h=from+i,at=(v:typeof temperature|typeof snowfall)=>typeof v==='function'?v(h):v;return{epoch:Math.floor(now/H)*H+h*H,temperature:at(temperature) as number,snowfall:(at(snowfall)??NaN) as number}});
@@ -52,5 +52,18 @@ describe('Prüfung der Worker-Antwort',()=>{
   const place={name:'Giggijoch',elevation:2532,epoch:now},temperature={...place,value:1.7,humidity:30},wind={...place,value:12,gust:null};
   expect(validMountainSnowReport(raw(),2)!.conditions).toEqual([{},{}]);
   expect(validMountainSnowReport({...raw(),conditions:[{temperature,wind},{temperature:{...temperature,value:'x'}}]},2)!.conditions).toEqual([{temperature,wind:{...place,value:12}},{}]);
+ });
+});
+
+describe('Alter der Messwerte bei der Anzeige',()=>{
+ const place={name:'Giggijoch',elevation:2532},report=(ageH:number,maxAgeH:number)=>validMountainSnowReport({schema:'mid-mountain-snow-v1',levels:[station({maxAgeH,series:[[now-ageH*H,90]]}),null],nearby:[station({id:'T2',maxAgeH,series:[[now-ageH*H,0]]})],unavailable:[],conditions:[{temperature:{...place,epoch:now-2.9*H,value:-4},wind:{...place,epoch:now-H,value:12}}]},2)!;
+ for(const maxAgeH of [6,36,60,72])it(`beendet einen Wert nach ${maxAgeH} h auch aus dem Zwischenspeicher`,()=>{
+  const cached=report(maxAgeH-.1,maxAgeH);
+  expect(currentMountainSnowReport(cached,now).levels[0]?.series.at(-1)?.[1]).toBe(90);expect(currentMountainSnowReport(cached,now).nearby).toHaveLength(1);
+  const later=currentMountainSnowReport(cached,now+.2*H);expect(later.levels).toEqual([null,null]);expect(later.nearby).toHaveLength(0);
+ });
+ it('lässt nur die abgelaufene Temperatur weg und behält den gültigen Wind',()=>{
+  expect(Object.keys(currentMountainSnowReport(report(1,6),now).conditions[0])).toEqual(['temperature','wind']);
+  expect(Object.keys(currentMountainSnowReport(report(1,6),now+.2*H).conditions[0])).toEqual(['wind']);
  });
 });

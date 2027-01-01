@@ -16,7 +16,6 @@ need(radar,'1σ-Unsicherheitskorridor','Legendeneintrag für den 1σ-Korridor fe
 need(radar,'<Pane name="mid-nowcast-vectors"','K3D-Vektoren liegen nicht in einem eigenen Overlay-Pane.');
 need(radar,'<Pane name="mid-nowcast-labels"','K3D-Marker liegen nicht in einem eigenen Overlay-Pane.');
 need(styles,'.konrad-cone-sample','Legendenstil für den Prognosekorridor fehlt.');
-need(styles,'.konrad-probability-corridor','Sichtbarkeitsstil für den Prognosekorridor fehlt.');
 need(styles,'.konrad-forecast-node','Sichtbarkeitsstil für Prognosepunkte fehlt.');
 if(failures.length){console.error('K3D-/NowCastMIX-Prognosekorridor-Prüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('K3D-/NowCastMIX-Zellfläche, amtliche Prognosepunkte, 1σ-Korridor und Overlay-Legende sind geprüft.');

@@ -21,27 +21,14 @@ html[data-mid-design='next'] .composite-primary-layers>summary:focus-visible,.co
  html[data-mid-design='next'] .radarmap .composite-line-toolbar{max-width:min(48vw,190px)!important;max-height:min(55svh,360px)!important;overflow-y:auto!important;overscroll-behavior:contain}
  html[data-mid-design='next'] .radarmap .composite-line-toolbar:not([open]){width:auto!important;min-width:104px!important;max-height:44px!important;overflow:hidden!important}
  html[data-mid-design='next'] .radarmap .composite-line-toolbar:not([open])>summary{min-height:44px!important}
- html[data-mid-design='next'] .weather-maps-primary-controls{grid-template-columns:repeat(2,minmax(0,1fr))!important}
- html[data-mid-design='next'] .weather-maps-primary-controls select{min-height:44px!important;font-size:16px!important}
- html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-stage{display:flex!important;flex-direction:column!important;gap:4px!important}
- html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-shell{height:min(74svh,790px)!important;min-height:420px!important;max-height:none!important}
- html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-status{position:static!important;inset:auto!important;width:100%!important;max-width:100%!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important;pointer-events:auto!important}
- html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-status>span{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important}
- html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-status b{font-size:12px!important}
- html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-status small{font-size:10px!important;line-height:1.2!important}
- html[data-mid-design='next'] .c14-map-workspace .weather-maps-advanced .weather-maps-toolbar label:first-child select{min-height:44px!important}
 }
 @media(max-width:430px){
  html[data-mid-design='next'] .unified-weather-map .radarmap{height:72svh!important;min-height:390px!important}
  html[data-mid-design='next'] .composite-focus-mode .composite-maplibre{height:72svh!important;min-height:390px!important}
- html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-shell{height:72svh!important;min-height:390px!important}
- html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-status small{display:none!important}
- html[data-mid-design='next'] .weather-maps-primary-controls{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 @media(max-width:850px) and (orientation:landscape){
  html[data-mid-design='next'] .unified-weather-map .radarmap,
- html[data-mid-design='next'] .composite-focus-mode .composite-maplibre,
- html[data-mid-design='next'] .c14-map-workspace .weather-maps-map-shell{height:76svh!important;min-height:260px!important;max-height:none!important}
+ html[data-mid-design='next'] .composite-focus-mode .composite-maplibre{height:76svh!important;min-height:260px!important;max-height:none!important}
 }
 @media(prefers-reduced-motion:reduce){html[data-mid-design='next'] .composite-primary-layers>summary>svg:last-child{transition:none}}
 

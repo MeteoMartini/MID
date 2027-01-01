@@ -7,7 +7,7 @@ import {formatWeatherValue} from './weatherValueFormat';
 import {wind,type WindUnit} from './weather';
 import {mountainDayAccumulation,mountainTimeEpoch,type MountainLevelForecast} from './mountainSports';
 import {mountainResortLinks} from './mountainResortLinks';
-import {loadMountainSnowReport,mountainSnowLatest,mountainSnowOutlook,mountainSnowPast,type MountainConditions,type MountainSnowOutlook,type MountainSnowReport,type MountainSnowStation} from './mountainSnowReport';
+import {currentMountainSnowReport,loadMountainSnowReport,mountainSnowLatest,mountainSnowOutlook,mountainSnowPast,type MountainConditions,type MountainSnowOutlook,type MountainSnowReport,type MountainSnowStation} from './mountainSnowReport';
 
 const H=3600000,DAY=24*H,ROLE={summit:'Berg',middle:'Mitte',valley:'Tal'} as const;
 const depth=(value:number|undefined)=>formatWeatherValue(value,'snowDepth');
@@ -75,7 +75,7 @@ export function MountainSnowPanel({levels,unit}:{levels:MountainLevelForecast[];
   loadMountainSnowReport(JSON.parse(key),controller.signal).then(report=>{if(!controller.signal.aborted)setState({key,report})}).catch(()=>{if(!controller.signal.aborted)setState({key,failed:true})});
   return()=>controller.abort();
  },[key,nonce]);
- const report=state.key===key?state.report:undefined,loading=state.key!==key,now=Date.now(),timezone=levels[0]?.weather.timezone||'UTC';
+ const now=Date.now(),slot=Math.floor(now/(5*60000)),report=useMemo(()=>state.key===key&&state.report?currentMountainSnowReport(state.report,Date.now()):undefined,[state,key,slot]),loading=state.key!==key,timezone=levels[0]?.weather.timezone||'UTC';
  const rows=useMemo(()=>levels.map((level,index)=>snowRow(level,report?.levels[index]??null,Date.now())).sort((a,b)=>b.level.elevation-a.level.elevation),[levels,report]);
  const sorted=useMemo(()=>[...levels].sort((a,b)=>b.elevation-a.elevation),[levels]),measured=sorted.map(level=>({level,measured:report?.conditions[levels.indexOf(level)]??{}}));
  if(!levels.length)return null;
