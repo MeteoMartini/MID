@@ -53,3 +53,10 @@ export function unifiedWmsFillStyle(metadata:WeatherMapMetadata|null,level?:numb
   return !restricted||Number(restricted[1])===level;
  })?.name;
 }
+
+/** Levels the provider can actually draw; an unsupported wish moves to the nearest drawable one, never to an empty map. */
+export function unifiedWmsLevel(metadata:WeatherMapMetadata|null,levels:number[],wanted:number,preferred?:number){
+ const drawable=metadata?.styles?.length?levels.filter(level=>unifiedWmsLineStyle(metadata,level)||unifiedWmsFillStyle(metadata,level)):levels,list=drawable.length?drawable:levels;
+ const level=list.includes(wanted)?wanted:preferred!==undefined&&list.includes(preferred)?preferred:[...list].sort((a,b)=>Math.abs(a-wanted)-Math.abs(b-wanted))[0];
+ return{levels:list,level:level as number|undefined};
+}

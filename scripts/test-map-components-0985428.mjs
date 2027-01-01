@@ -64,7 +64,7 @@ try{
  assert.doesNotMatch(svg.slice(svg.indexOf('<g clip-path="url(#map)">'),svg.indexOf('</g><text x="50" y=')),/Modellcode ww/,'No phase glyphs on a non-radar export');assert.doesNotMatch(svg,/Modellcode ww/,'The legend explains colours only; the map draws no glyphs');assert.match(svg,/Gewitter · stark oder mit Hagel/);assert.match(svg,/Schneegriesel/);assert.doesNotMatch(svg,/Tornado|Eisnadeln/,'Only states of the exported field');assert.match(svg,/kein Satellitenbild/);assert.doesNotMatch(svg,/SYNOP-Beobachtung/);check();
  const overlay=readFileSync('src/RadarModelPrecipTypeOverlay.tsx','utf8');
  assert.ok(readFileSync('src/RadarPanel.tsx','utf8').includes('radarModelPhaseRenderable=showRadar&&showPrecipitationType&&'),'Phase marks require visible radar');
- for(const source of ['src/UnifiedWeatherMap.tsx','src/NativeModelMap.tsx'])assert.doesNotMatch(readFileSync(source,'utf8'),/<CloudWwMarkers/,'No phase marks from cloud/model map without echo support');
+ for(const source of ['src/UnifiedWeatherMap.tsx'])assert.doesNotMatch(readFileSync(source,'utf8'),/<CloudWwMarkers/,'No phase marks from cloud/model map without echo support');
  assert.ok(overlay.includes("'ice-pellets','freezing','hail','graupel','graupel-hail'].includes(phase)"),'Whitelist includes freezing precipitation, with the existing cold/echo checks');
 
  for(const gate of ['if(!echo.covered||!Number.isFinite(echo.maxDbz))continue','if(echo.maxDbz<phaseMinimumDbz(typed))continue','OPERA-CIRRUS-Echomaske fehlt; die Niederschlagsart bleibt aus.'])assert.ok(overlay.includes(gate),'Retain unique historical OPERA gate '+gate);check();

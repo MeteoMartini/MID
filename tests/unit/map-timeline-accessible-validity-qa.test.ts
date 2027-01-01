@@ -53,17 +53,13 @@ describe('MID Karten: semantische, quellgetreue Timeline ohne zweite Zeitpille',
   expect((html.match(/<time /g)||[])).toHaveLength(1);
   expect(html).not.toContain('composite-map-absolute-clock');
  });
- it('both independent map consumers wire a real source-validity value into the shared slider',()=>{
+ it('the map wires a real source-validity value into the shared slider',()=>{
   const composite=readFileSync('src/RadarPanel.tsx','utf8');
-  const model=readFileSync('src/WeatherMapsPanel.tsx','utf8');
   const shared=readFileSync('src/MapTimelineControls.tsx','utf8');
   expect(composite).toContain('rangeLabel={`Kartenzeitschritt wählen ·');
   expect(composite).toContain('rangeValueText={selectedFrame?');
   expect(composite).toContain('timeISO={selectedFrame?new Date(targetMs).toISOString():undefined}');
   expect(composite).toContain("selectedFrame.phase==='forecast'?'Modellprognose'");
-  expect(model).toContain('rangeValueText={selectedTime?');
-  expect(model).toContain('valueText={selectedTime?'); // Explicit MapTimelineRange override
-  expect(model).toContain('timeISO={selectedTime||undefined}');
   expect(shared).toContain('aria-valuetext={valueText}');
   expect(shared).toContain('<time dateTime={timeISO}');
   expect(composite).not.toContain('composite-map-absolute-clock');

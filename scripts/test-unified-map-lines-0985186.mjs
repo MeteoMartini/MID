@@ -43,6 +43,10 @@ const closed=p.nativeIsobarFeatures([{level:1000,paths:[[[50,7],[51,8]],[[51,8],
 assert.equal(closed.features.length,2,'Do not join a separate line into a completed closed loop');
 assert.equal(p.nativeIsobarFeatures([{level:1010,paths:[[[50,7]]]}]).features.length,0,'Reject degenerate contour fragments');
 
+{const eps={styles:['x_pl_sp_wmc_spread_isoarea','x_pl_sp_wmc_250_isoline','x_pl_sp_wmc_850_isoline'].map(name=>({name}))};
+ assert.deepEqual(p.unifiedWmsLevel(eps,[200,250,500,850],500,300),{levels:[250,850],level:250},'A level without drawable mean is not offered');
+ assert.deepEqual(p.unifiedWmsLevel(eps,[200,250,500,850],850,300),{levels:[250,850],level:850});
+ assert.deepEqual(p.unifiedWmsLevel(null,[300,500],500,300),{levels:[300,500],level:500},'Unknown styles never remove levels');}
 const worker=read('worker/metar-proxy.js'),extract=(start,end)=>worker.slice(worker.indexOf(start),worker.indexOf(end,worker.indexOf(start)));
 const styles=new Function(`${extract('function xmlLayerBlock(', 'function wmsLayerNameMatches(')}${extract('function weatherMapStylesFromCapabilities(', 'async function weatherMapMetadata(')}return weatherMapStylesFromCapabilities;`)();
 const xml='<Layer><Name>dwd:root</Name><Style><Name>parent_isoarea</Name></Style><Layer><Name>dwd:PMSL</Name><Style><Name>pmsl_isoline_label</Name><Title>Pressure</Title></Style><Style><Name>invalid&lt;name</Name></Style></Layer><Layer><Name>dwd:T2M</Name><Style><Name>t2m_isoarea</Name></Style></Layer></Layer>';
