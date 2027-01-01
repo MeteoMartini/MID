@@ -34,6 +34,23 @@
  & > em{flex:none;color:var(--muted);font-size:.75rem;font-style:normal;font-variant-numeric:tabular-nums}
  & > svg{flex:none;color:var(--muted)}
 }
+.overview{
+ --level:var(--accent);
+ order:0;
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:.5rem .75rem;
+ min-width:0;
+ padding:.25rem 0;
+ color:var(--text);
+
+ &[data-state='unavailable']{--level:var(--muted)}
+ & > div{display:grid;flex:1 1 12rem;gap:.125rem;min-width:0}
+ & strong{font-size:1.25rem;font-weight:650;line-height:1.25;letter-spacing:-.015em}
+ & > div > span{color:var(--muted);font-size:.875rem;line-height:1.4;font-variant-numeric:tabular-nums}
+ & button{display:inline-flex;align-items:center;gap:.375rem;min-height:44px;padding:.25rem .75rem;border:1px solid var(--border);border-radius:.75rem;background:transparent;color:var(--text);font:inherit;font-size:.875rem;font-weight:600;cursor:pointer}
+}
 .icon{
  display:grid;
  flex:none;
