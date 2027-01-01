@@ -22,8 +22,8 @@ const T0=Date.parse('2026-12-13T00:00:00.000Z'),MINUTE=60000,HOUR=3600000;
 const LAT=52.52,LON=13.405;
 const options={priority:'normal',timeZone:'Europe/Berlin',elevation:35};
 
-function weather(meta:Record<string,unknown>={}){
- return{latitude:LAT,longitude:LON,utc_offset_seconds:3600,timezone:'Europe/Berlin',
+function weather(meta:Record<string,unknown>={},elevation=35){
+ return{latitude:LAT,longitude:LON,elevation,utc_offset_seconds:3600,timezone:'Europe/Berlin',
   current:{temperature_2m:0,precipitation:0,wind_gusts_10m:155},
   hourly:{time:['2026-12-13T00:00','2026-12-13T01:00','2026-12-13T02:00'],temperature_2m:[0,null,-45.5],precipitation:[0,null,320]},
   daily:{time:['2026-12-13'],precipitation_sum:[320]},
@@ -34,7 +34,7 @@ function deepFreeze(value:any){if(value&&typeof value==='object'){Object.freeze(
 type Handler=(url:string,init:RequestInit)=>Response|Promise<Response>;
 function createHarness(){
  const entries=new Map<string,string>(),calls:{url:string;init:RequestInit;at:number}[]=[];
- const state={now:T0,online:true,cooldown:0,handler:(()=>new Response(JSON.stringify(weather()),{headers:{'content-type':'application/json'}})) as Handler};
+ const state={now:T0,online:true,cooldown:0,handler:((url:string)=>{const params=new URL(url).searchParams,z=params.get('elevation'),timezone=params.get('timezone')==='UTC'?'UTC':'Europe/Berlin';return new Response(JSON.stringify({...weather({},z===null?581:Number(z)),timezone,utc_offset_seconds:timezone==='UTC'?0:3600}),{headers:{'content-type':'application/json'}})}) as Handler};
  class Clock extends Date{constructor(value?:string|number){super(value===undefined?state.now:value)}static now(){return state.now}}
  const storage={getItem:(key:string)=>entries.get(key)??null,setItem:(key:string,value:string)=>entries.set(key,String(value)),removeItem:(key:string)=>entries.delete(key),key:(index:number)=>[...entries.keys()][index]??null,get length(){return entries.size}};
  const context=vm.createContext({Date:Clock,URL,URLSearchParams,Response,Request,Headers,AbortController,AbortSignal,DOMException,Error,TypeError,setTimeout,clearTimeout,localStorage:storage,location:new URL('https://www.midwx.app/'),navigator:{get onLine(){return state.online}},fetch:(url:string,init:RequestInit)=>{calls.push({url:String(url),init,at:state.now});return state.handler(String(url),init)}});
@@ -215,7 +215,7 @@ describe('MID original Worker → Core → persistent cache acquisition age',()=
 
  it('leaves provider values, source provenance and the cached provider object unchanged',async()=>{
   const h=createHarness(),key='forecast-core:v5:52.52000:13.40500:e35:tzEurope%2FBerlin';
-  const original=await h.worker.fetchWorkerJsonWithEvidence('forecast-core',{}, {cacheKey:key,maxAgeMs:2*MINUTE,staleIfErrorMs:18*HOUR});const serialized=JSON.stringify(original.data);deepFreeze(original.data);
+  const original=await h.worker.fetchWorkerJsonWithEvidence('forecast-core',{lat:'52.52000',lon:'13.40500',timezone:'Europe/Berlin',elevation:35}, {cacheKey:key,maxAgeMs:2*MINUTE,staleIfErrorMs:18*HOUR});const serialized=JSON.stringify(original.data);deepFreeze(original.data);
   h.now(T0+MINUTE);const value=await h.forecast();
   expect(JSON.stringify(original.data)).toBe(serialized);expect(value).not.toBe(original.data);expect(value._mid_core_proxy).not.toBe(original.data._mid_core_proxy);
   expect(value.current).toEqual(original.data.current);expect(value.hourly).toEqual(original.data.hourly);expect(value.daily).toEqual(original.data.daily);
@@ -243,6 +243,45 @@ describe('MID original Worker → Core → persistent cache acquisition age',()=
   await expect(h.forecast(controller.signal)).rejects.toBe(reason);expect(h.calls).toHaveLength(1);
  });
 
+ for(const z of [undefined,null,'35',false,581])it(`rejects source height ${String(z)} for explicit 35 m in response and prior cache`,async()=>{
+  const h=createHarness(),wrong={...weather(),elevation:z},key='mid:forecast-core:v5:52.520:13.405:e35:tzEurope%2FBerlin';
+  h.entries.set(key,JSON.stringify({time:T0,value:wrong,origin:{lat:LAT,lon:LON},timeBasis:'acquired-v1'}));
+  expect(h.core.instantCachedCoreForecast(LAT,LON,options)).toBeNull();h.respond(wrong);
+  await expect(h.forecast()).rejects.toThrow();expect(h.entry().value.elevation).not.toBe(35);
+ });
+ it('keeps qualified stale 35 m if a newly returned source is at the wrong altitude',async()=>{
+  const h=createHarness();await h.forecast();h.now(T0+10*MINUTE);h.respond(weather({},581));
+  const result=await h.forecast(undefined,{forceFresh:true});
+  expect(result.elevation).toBe(35);expect(result._mid_core_proxy.stale).toBe(true);expect(h.entry().time).toBe(T0);
+ });
+ for(const z of [null,false,'',' ','35',0,-32,35,undefined])it(`strictly serializes runtime height ${String(z)}`,async()=>{
+  const h=createHarness();await h.forecast(undefined,{elevation:z});
+  expect(new URL(h.calls[0].url).searchParams.get('elevation')).toBe(typeof z==='number'?String(z):null);
+ });
+
+ it.each([
+  {timezone:'UTC',utc_offset_seconds:0},{timezone:'Africa/Algiers'},
+  {timezone:'Pacific/Auckland'},{timezone:undefined},{timezone:null},{timezone:42},{timezone:'invalid/zone'},
+  ...[undefined,null,'3600',NaN,Infinity,3600.5,86400].map(utc_offset_seconds=>({utc_offset_seconds}))
+ ])('rejects incompatible or malformed source time identity %j in live and old local cache',async(extra)=>{
+  const h=createHarness(),wrong={...weather(),...extra},key='mid:forecast-core:v5:52.520:13.405:e35:tzEurope%2FBerlin';
+  h.entries.set(key,JSON.stringify({time:T0,value:wrong,origin:{lat:LAT,lon:LON},timeBasis:'acquired-v1'}));
+  expect(h.core.instantCachedCoreForecast(LAT,LON,options)).toBeNull();
+  const before=h.entries.get(key);h.respond(wrong);await expect(h.forecast()).rejects.toThrow();expect(h.entries.get(key)).toBe(before);
+ });
+ it('retains the qualified original zone on an invalid refreshed payload',async()=>{
+  const h=createHarness();await h.forecast();h.now(T0+10*MINUTE);h.respond({...weather(),timezone:'Africa/Algiers'});
+  const result=await h.forecast(undefined,{forceFresh:true});expect(result.timezone).toBe('Europe/Berlin');expect(result._mid_core_proxy.stale).toBe(true);expect(h.entry().time).toBe(T0);
+ });
+
+ it('rejects incorrect direct source time identity instead of displaying it or caching it',async()=>{
+  const h=createHarness();h.fail();Object.assign(h.context,{guardedOpenMeteoJson:async()=>({...weather(),timezone:'Africa/Algiers'})});
+  await expect(h.forecast(undefined,{priority:'foreground',forceFresh:true})).rejects.toThrow();expect(h.entry()).toBeUndefined();
+ });
+ it('admits UTC aliases and retains requested and returned identities separately',async()=>{
+  const h=createHarness();h.respond({...weather(),timezone:'Etc/UTC',utc_offset_seconds:0});
+  const opts={...options,timeZone:'UTC'};const value=await h.forecast(undefined,opts);expect(value.timezone).toBe('Etc/UTC');expect(h.core.instantCachedCoreForecast(LAT,LON,opts).timezone).toBe('Etc/UTC');
+ });
  it('preserves the canonical generated weather mirror',()=>{
   const fragments=['00-types-models-search.tsfrag','10-observations-specialized.tsfrag','20-mapping-day-character.tsfrag','30-ensemble-climate-hazards.tsfrag'];
   expect(read('src/weather.ts')).toBe(fragments.map(path=>read('src/weather-src/'+path)).join(''));

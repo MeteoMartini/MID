@@ -9,15 +9,8 @@
 .heading{margin:0;color:var(--text);font-size:1rem;font-weight:650;line-height:1.35;& small{display:block;margin-top:.125rem;color:var(--muted);font-size:.75rem;font-weight:400;line-height:1.45}}
 .pair{display:grid;gap:.75rem;min-width:0}
 .controls{display:grid;gap:.5rem;min-width:0;& > small{color:var(--muted);font-size:.75rem;line-height:1.45}}
-/* Choice of model, view or horizon: one track. Choice of parameter: chips in the parameter colour. */
-.switch{display:flex;gap:.25rem;min-width:0;padding:.25rem;border:1px solid var(--border);border-radius:.875rem;background:var(--s2);
- & button{flex:1 1 0;min-width:0;min-height:44px;padding:.25rem .5rem;border:0;border-radius:.625rem;background:transparent;color:var(--muted);font:inherit;font-size:.875rem;font-weight:600;line-height:1.25;cursor:pointer}
- & button[aria-pressed=true]{background:var(--surface);color:var(--text)}
-}
-.chips{display:flex;flex-wrap:wrap;gap:.5rem;min-width:0;
- & button{min-height:44px;padding:.25rem .875rem;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--muted);font:inherit;font-size:.875rem;font-weight:600;cursor:pointer}
- & button[aria-pressed=true]{border-color:var(--trend-color);background:color-mix(in srgb,var(--trend-color) 12%,var(--surface));color:var(--text)}
-}
+/* Choices: Selection.module.css, chips in the parameter colour. */
+.panel{--choice-color:var(--trend-color)}
 .panel[data-metric=temperature]{--trend-color:var(--param-temperature-max)}
 .panel[data-metric=precipitation]{--trend-color:var(--param-precipitation)}
 .panel[data-metric=pressure]{--trend-color:var(--param-pressure)}

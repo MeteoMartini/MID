@@ -5,7 +5,7 @@ const files=[
  'src/App.tsx','src/PushSettingsPanel.tsx','src/AppleWidgetSettings.tsx','src/StartupGuard.tsx','src/main.tsx',
  'src/TravelPlannerPanel.tsx','src/LongRangePanel.tsx','src/WeatherMapsPanel.tsx','src/DwdPrecipitationTypeRadar.tsx',
  'src/eventAviation.ts','src/pushNotifications.ts','src/ventilationAssistant.ts','src/seasonalForecast.ts',
- 'src/weather.ts','src/Px250Source.ts','src/travelPlanner.ts','src/SynopticPanel.tsx','index.html'
+ 'src/weather.ts','src/Px250Source.ts','src/travelPlanner.ts','index.html'
 ];
 const sources=new Map(await Promise.all(files.map(async file=>[file,await readFile(new URL(`../${file}`,import.meta.url),'utf8')])));
 const combined=[...sources.values()].join('\n');

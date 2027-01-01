@@ -169,16 +169,24 @@ function ensembleWeatherInTargetZone(w:Weather,timeZone?:string):Weather{
  });
  return {...w,timezone:timeZone,hourly:{...w.hourly,time},_mid_ensemble_source_time:{timezone:w.timezone,utc_offset_seconds:w.utc_offset_seconds,time:sourceTimes}};
 }
-async function fetchEnsembleWeather(lat:number,lon:number,forecastDays:number,modelId:string,signal?:AbortSignal,hourly='temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m,sunshine_duration',priority:OpenMeteoPriority='normal',timeZone?:string){
+// Open-Meteo documents explicit elevation as statistical downscaling support.
+ // A rounded metre is only the transport identity, not a meteorological correction.
+function ensembleElevationMatches(weather:Weather,elevation:number,proxied:boolean){
+ const actual=weather.elevation,receipt=weather._mid_ensemble_elevation;
+ return providerElevationMatches(actual,elevation)&&(!proxied||receipt?.source==='Open-Meteo Ensemble API'&&receipt.requestedElevation===elevation&&receipt.reportedElevation===actual);
+}
+async function fetchEnsembleWeather(lat:number,lon:number,forecastDays:number,modelId:string,signal?:AbortSignal,hourly='temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m,sunshine_duration',priority:OpenMeteoPriority='normal',timeZone?:string,elevation?:number){
  const modelDeadline=ensembleDeadline(signal,priority==='background'?34_000:ENSEMBLE_MODEL_TIMEOUT_MS,`${modelId}: Ensemble-Modellabruf hat das Zeitbudget überschritten.`),modelSignal=modelDeadline.signal;
  try{
   const forecast_days=Math.max(1,Math.min(15,Math.ceil(forecastDays))),request=async(rawVariables:string)=>{
-   const variables=ensembleVariablesForContract(modelId,rawVariables),parameters={lat,lon,model:modelId,forecast_days,variables,...(timeZone?{timezone:timeZone}:{})},directRegional=DIRECT_REGIONAL_ENSEMBLE_MODELS.has(modelId);let proxyError:unknown;
+   const variables=ensembleVariablesForContract(modelId,rawVariables),parameters={lat,lon,model:modelId,forecast_days,variables,...(timeZone?{timezone:timeZone}:{}),...(elevation!==undefined?{elevation}:{})},directRegional=DIRECT_REGIONAL_ENSEMBLE_MODELS.has(modelId);let proxyError:unknown;
+   const qualified=(weather:Weather,proxied:boolean)=>{if(modelId==='ecmwf_aifs_europe_ensemble'&&!aifsEuropeEnsembleContractValid(weather))throw new Error('ECMWF AIFS Europa Ensemble: Bewölkungs-/Niederschlagswerte außerhalb des Open-Meteo-Vertrags');if(elevation!==undefined&&!ensembleElevationMatches(weather,elevation,proxied))throw new Error(`${modelId}: ${proxied?'Worker-Höhenprovenienz':'Quellhöhe'} fehlt oder weicht ab`);return ensembleWeatherInTargetZone(weather,timeZone)};
+   if(directRegional&&elevation!==undefined)throw new Error(`${modelId}: Zielhöhe für nativen Regionaladapter nicht qualifiziert`);
    if(directRegional&&!timeZone)throw new Error(`${modelId}: verifizierte Zielort-Zeitzone fehlt`);
-   if(workerBaseCandidates('general').length){try{const proxied=await fetchWorkerJson<Weather&{error?:string}>('ensemble-proxy',parameters,{purpose:'general',signal:modelSignal,timeoutMs:priority==='foreground'?10_000:16_000,cache:'no-store'});if(Array.isArray(proxied?.hourly?.time)&&proxied.hourly.time.length>=12){if(modelId==='ecmwf_aifs_europe_ensemble'&&!aifsEuropeEnsembleContractValid(proxied))throw new Error('ECMWF AIFS Europa Ensemble: Bewölkungs-/Niederschlagswerte außerhalb des Open-Meteo-Vertrags');return ensembleWeatherInTargetZone(proxied,timeZone);}proxyError=new Error(`${modelId}: Regionalensemble-Adapter lieferte keine nutzbare Zeitreihe`)}catch(error){proxyError=error}}
+   if(workerBaseCandidates('general').length){try{const proxied=await fetchWorkerJson<Weather&{error?:string}>('ensemble-proxy',parameters,{purpose:'general',signal:modelSignal,timeoutMs:priority==='foreground'?10_000:16_000,cache:'no-store'});if(Array.isArray(proxied?.hourly?.time)&&proxied.hourly.time.length>=12){return qualified(proxied,true);}proxyError=new Error(`${modelId}: Regionalensemble-Adapter lieferte keine nutzbare Zeitreihe`)}catch(error){proxyError=error}}
    if(modelSignal.aborted)throw modelSignal.reason instanceof Error?modelSignal.reason:new DOMException('Abgebrochen','AbortError');
    if(directRegional)throw proxyError instanceof Error?proxyError:new Error(`${modelId}: numerischer Regionalensemble-Adapter nicht verfügbar`);
-   const p=new URLSearchParams({latitude:String(lat),longitude:String(lon),timezone:'auto',forecast_days:String(forecast_days),models:modelId,hourly:variables,wind_speed_unit:'kn'}),weather=await fetchEnsembleRequest(`https://ensemble-api.open-meteo.com/v1/ensemble?${p}`,modelSignal,priority);if(modelId==='ecmwf_aifs_europe_ensemble'&&!aifsEuropeEnsembleContractValid(weather))throw new Error('ECMWF AIFS Europa Ensemble: Bewölkungs-/Niederschlagswerte außerhalb des Open-Meteo-Vertrags');return ensembleWeatherInTargetZone(weather,timeZone)
+   const p=new URLSearchParams({latitude:String(lat),longitude:String(lon),timezone:'auto',forecast_days:String(forecast_days),models:modelId,hourly:variables,wind_speed_unit:'kn'});if(elevation!==undefined)p.set('elevation',String(elevation));const weather=await fetchEnsembleRequest(`https://ensemble-api.open-meteo.com/v1/ensemble?${p}`,modelSignal,priority);return qualified(weather,false)
   };
   const attempts=hourly.includes('_spread')?[hourly,'temperature_2m,precipitation']:[hourly,hourly.split(',').filter(value=>value!=='sunshine_duration').join(','),'temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m','temperature_2m,precipitation'].filter((value,index,list)=>value&&list.indexOf(value)===index);let lastError:unknown;for(let index=0;index<attempts.length;index++){try{return await request(attempts[index])}catch(error){lastError=error;if(modelSignal.aborted)throw error;if(index<attempts.length-1&&!ensembleVariableFallbackEligible(error))throw error}}throw lastError;
  }catch(error){if(signal?.aborted)throw error;if(modelDeadline.timedOut())throw new Error(`${modelId}: Ensemble-Modellabruf nach ${Math.round((priority==='background'?34_000:ENSEMBLE_MODEL_TIMEOUT_MS)/1000)} s abgebrochen; nächstes unabhängiges Modell wird versucht.`);throw error}finally{modelDeadline.cleanup()}
@@ -202,25 +210,25 @@ export type EnsembleForecastBundle={days:EnsembleDay[];models:string[];runs:Mode
 const ENSEMBLE_BOOTSTRAP_MEMBER_ORDER=['ecmwf_ifs025_ensemble','ncep_gefs05','gem_global_ensemble','google_weathernext2_ensemble','ecmwf_ifs_europe_ensemble'] as const;
 const ENSEMBLE_BOOTSTRAP_MEMBER_IDS=new Set<string>(ENSEMBLE_BOOTSTRAP_MEMBER_ORDER);
 function ensembleBootstrapModels(models:EnsembleModel[],ids:Set<string>,order:readonly string[]){const rank=new Map(order.map((id,index)=>[id,index])),seen=new Set<string>();return models.filter(model=>ids.has(model.id)&&model.maxDays>=10).sort((a,b)=>(rank.get(a.id)??99)-(rank.get(b.id)??99)).filter(model=>{if(seen.has(model.independenceGroup))return false;seen.add(model.independenceGroup);return true})}
-async function memberEnsembleBootstrap(lat:number,lon:number,signal?:AbortSignal,timeZone?:string){
+async function memberEnsembleBootstrap(lat:number,lon:number,signal?:AbortSignal,timeZone?:string,elevation?:number){
  const selected=ensembleBootstrapModels(selectedEnsembleModels(lat,lon),ENSEMBLE_BOOTSTRAP_MEMBER_IDS,ENSEMBLE_BOOTSTRAP_MEMBER_ORDER);if(!selected.length)return null;
- const loaded=await loadEnsembleUnits(selected,1,async model=>parseModelMembers(await fetchEnsembleWeather(lat,lon,Math.min(15,model.maxDays),model.id,signal,'temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m','foreground',timeZone),model),signal,1);if(signal?.aborted)throw new DOMException('Abgebrochen','AbortError');
+ const loaded=await loadEnsembleUnits(selected,1,async model=>parseModelMembers(await fetchEnsembleWeather(lat,lon,Math.min(15,model.maxDays),model.id,signal,'temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m','foreground',timeZone,elevation),model),signal,1);if(signal?.aborted)throw new DOMException('Abgebrochen','AbortError');
  const results=loaded.successes.map(row=>row.value),days=aggregateMembers(results,[],{minimumIndependentGroups:1,minimumWeightedSamples:5});if(!results.length||days.length<7)return null;
  return{days:days.slice(0,14),models:results.map(result=>result.model.label),runs:[],scenarios:buildEnsembleScenarios(results,days),bootstrap:true} satisfies EnsembleForecastBundle;
 }
-async function fastEnsembleBootstrap(lat:number,lon:number,signal?:AbortSignal,timeZone?:string,hasCache=false){
+async function fastEnsembleBootstrap(lat:number,lon:number,signal?:AbortSignal,timeZone?:string,hasCache=false,elevation?:number){
  const bootstrapDeadline=ensembleDeadline(signal,ENSEMBLE_BOOTSTRAP_TIMEOUT_MS,'Ensemble-Schnellstart hat das Zeitbudget überschritten.'),bootstrapSignal=bootstrapDeadline.signal;
  try{
-  const members=await memberEnsembleBootstrap(lat,lon,bootstrapSignal,timeZone);
+  const members=await memberEnsembleBootstrap(lat,lon,bootstrapSignal,timeZone,elevation);
   if(members||hasCache||bootstrapSignal.aborted)return members;
-  return await meanFallback(lat,lon,bootstrapSignal,'foreground',timeZone);
+  return await meanFallback(lat,lon,bootstrapSignal,'foreground',timeZone,elevation);
  }catch(error){if(signal?.aborted)throw error;return null}finally{bootstrapDeadline.cleanup()}
 }
 
-async function meanFallback(lat:number,lon:number,signal?:AbortSignal,priority:OpenMeteoPriority='normal',timeZone?:string):Promise<EnsembleForecastBundle|null>{
+async function meanFallback(lat:number,lon:number,signal?:AbortSignal,priority:OpenMeteoPriority='normal',timeZone?:string,elevation?:number):Promise<EnsembleForecastBundle|null>{
  const selected=selectedMeanModels(lat,lon);
  const loaded=await loadEnsembleUnits(selected,1,async definition=>{
-  const weather=await fetchEnsembleWeather(lat,lon,2,definition.id,signal,'temperature_2m,temperature_2m_spread,precipitation',priority,timeZone);
+  const weather=await fetchEnsembleWeather(lat,lon,2,definition.id,signal,'temperature_2m,temperature_2m_spread,precipitation',priority,timeZone,elevation);
   return hourlyEnsembleDiagnostic(weather,definition);
  },signal,1);
  if(signal?.aborted)throw new DOMException('Abgebrochen','AbortError');
@@ -258,21 +266,22 @@ export async function eventEnsembleForecast(lat:number,lon:number,date:string,st
  if(freshProbability){writeEventEnsembleCache(lat,lon,date,startTime,endTime,value,timeZone);return value}if(previous?.precipitationProbability)return value;if(days.length){writeEventEnsembleCache(lat,lon,date,startTime,endTime,value,timeZone);return value}if(previous)return previous;return value;
 }
 
-export async function ensembles(lat:number,lon:number,signal?:AbortSignal,priority:OpenMeteoPriority='normal',timeZone?:string,forceFresh=false):Promise<EnsembleForecastBundle>{
+function cachedEnsembleBundle(cache:NonNullable<ReturnType<typeof readEnsembleCache>>,stale=false):EnsembleForecastBundle{return{days:cache.days,models:stale?[...cache.models,'lokaler letzter erfolgreicher Stand']:cache.models,runs:cache.runs,scenarios:cache.scenarios??[],bootstrap:false}}
+export async function ensembles(lat:number,lon:number,signal?:AbortSignal,priority:OpenMeteoPriority='normal',timeZone?:string,forceFresh=false,targetElevation?:number):Promise<EnsembleForecastBundle>{
+ const elevation=ensembleRequestElevation(targetElevation);
  timeZone??=instantCachedCoreForecast(lat,lon)?.timezone;
- const cache=readEnsembleCache(lat,lon,timeZone);if(!forceFresh&&cache&&cache.ageMs<=ENSEMBLE_FRESH_CACHE_MS)return{days:cache.days,models:cache.models,runs:cache.runs,scenarios:cache.scenarios??[],bootstrap:false};
+ const cache=readEnsembleCache(lat,lon,timeZone,elevation);if(!forceFresh&&cache&&cache.ageMs<=ENSEMBLE_FRESH_CACHE_MS)return cachedEnsembleBundle(cache);
  if(priority==='foreground'){
-  const bootstrap=await fastEnsembleBootstrap(lat,lon,signal,timeZone,!!cache);if(bootstrap)return bootstrap;
-  if(cache)return{days:cache.days,models:[...cache.models,'lokaler letzter erfolgreicher Stand'],runs:cache.runs,scenarios:cache.scenarios??[],bootstrap:false};
+  const bootstrap=await fastEnsembleBootstrap(lat,lon,signal,timeZone,!!cache,elevation);if(bootstrap)return bootstrap;
+  if(cache)return cachedEnsembleBundle(cache,true);
   throw new Error('Ensemble-Schnellstart ohne vollständige Mitgliederdaten. MID versucht den Abruf erneut.');
  }
- const selected=selectedFullEnsembleModels(lat,lon),loaded=await loadEnsembleUnits(selected,6,async model=>parseModelMembers(await fetchEnsembleWeather(lat,lon,model.maxDays,model.id,signal,undefined,priority,timeZone),model),signal,2);if(signal?.aborted)throw new DOMException('Abgebrochen','AbortError');
+ const selected=selectedFullEnsembleModels(lat,lon),loaded=await loadEnsembleUnits(selected,6,async model=>parseModelMembers(await fetchEnsembleWeather(lat,lon,model.maxDays,model.id,signal,undefined,priority,timeZone,elevation),model),signal,2);if(signal?.aborted)throw new DOMException('Abgebrochen','AbortError');
  const results=loaded.successes.map(row=>row.value),rateLimitFailure=loaded.attempts.find(row=>row.status==='unavailable'&&isOpenMeteoRateLimitError(row.error));if(!results.length&&rateLimitFailure)throw rateLimitFailure.error;
  const activeModels=results.map(x=>x.model),runs=await ensembleModelRunMetas(loaded.attempts,selected,signal),runById=new Map(runs.map(run=>[run.id,run])),freshnessByModel=new Map(results.map(result=>[result.model.id,effectiveModelFreshness(result.model,runById.get(result.model.id))])),days=aggregateMembers(results,runs).map((day,lead)=>({...day,temperatureHours:aggregateHourlyTemperature(results,day.date,lead,freshnessByModel)})),scenarios=buildEnsembleScenarios(results,days);
- if(days.length>=7){const value={days:days.slice(0,14),models:activeModels.map(x=>x.label),runs,scenarios,bootstrap:false} satisfies EnsembleForecastBundle;writeEnsembleCache(lat,lon,value,timeZone);return value}
- if(days.length){const value={days,models:activeModels.map(x=>x.label),runs,scenarios,bootstrap:false} satisfies EnsembleForecastBundle;writeEnsembleCache(lat,lon,value,timeZone);return value}
- if(cache)return{days:cache.days,models:[...cache.models,'lokaler letzter erfolgreicher Stand'],runs:cache.runs,scenarios:cache.scenarios??[],bootstrap:false};
- const fallback=await meanFallback(lat,lon,signal,priority,timeZone);
+ if(days.length){const value={days:days.length>=7?days.slice(0,14):days,models:activeModels.map(x=>x.label),runs,scenarios,bootstrap:false} satisfies EnsembleForecastBundle;writeEnsembleCache(lat,lon,value,timeZone,elevation);return value}
+ if(cache)return cachedEnsembleBundle(cache,true);
+ const fallback=await meanFallback(lat,lon,signal,priority,timeZone,elevation);
  if(fallback)return fallback;
  const failedCount=loaded.attempts.filter(row=>row.status==='unavailable'||row.status==='adapter-not-configured').length;throw new Error(`Keine ausreichend vollständigen Ensemble-Daten: ${failedCount} priorisierte Mitgliedermodell-Abrufe bzw. Adapterpfade waren nicht nutzbar; auch die stündliche Ensemble-Statistik fehlt.`);
 }

@@ -29,9 +29,9 @@ assert.ok(after45>20&&after45<21,'Innerhalb der 90 Minuten muss ein echter Über
 assert.equal(module.bridgeObservedTemperature(21,20,90,90),20,'Nach 90 Minuten darf die kanonische Forecast-Temperatur erreicht sein.');
 
 const berlin='Europe/Berlin',now=Date.parse('2026-08-16T20:00:00Z'); // 22:00 MESZ
-assert.equal(module.relativeForecastTimeLabel(Date.parse('2026-08-16T20:30:00Z'),berlin,now),'22:30');
-assert.equal(module.relativeForecastTimeLabel(Date.parse('2026-08-17T06:00:00Z'),berlin,now),'morgen 08:00','Zeit am Folgetag braucht einen Tagesbezug.');
-assert.equal(module.relativeForecastTimeLabel(Date.parse('2026-08-18T06:00:00Z'),berlin,now),'übermorgen 08:00');
+assert.equal(module.relativeForecastTimePhrase(Date.parse('2026-08-16T20:30:00Z'),berlin,'at',now),'um 22:30 Uhr');
+assert.equal(module.relativeForecastTimePhrase(Date.parse('2026-08-17T06:00:00Z'),berlin,'at',now),'morgen um 08:00 Uhr','Zeit am Folgetag braucht einen Tagesbezug.');
+assert.equal(module.relativeForecastTimePhrase(Date.parse('2026-08-18T06:00:00Z'),berlin,'at',now),'übermorgen um 08:00 Uhr');
 
 for(const token of [
  'finalizationObservedTemperature=shortTermAnchor?.observed?.temperature?undefined:',

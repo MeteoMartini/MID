@@ -76,7 +76,7 @@ let directRequests=0,workerRequests=0,sharedDeletionRejections=0;
 for(const testCase of cases){
  const directPayload=fixture(testCase.value,testCase.present),originalDirect=structuredClone(directPayload),directCalls=[];
  let cleanups=0;
- const direct=runtime(weather,'weather.ts',['forecastCoreTimeZone','forecastCoreDimensions','forecastQuery','primaryCoreForecast','directOpenMeteoCoreForecast'],{
+ const direct=runtime(weather,'weather.ts',['forecastCoreTimeZone','coreForecastZone','validCoreForecastOffset','validCoreForecastTimeBasis','ensembleRequestElevation','providerElevationMatches','forecastCoreDimensions','forecastQuery','primaryCoreForecast','matchesCoreForecastElevation','directOpenMeteoCoreForecast'],{
   linkedTimeoutSignal:()=>({signal:new AbortController().signal,cleanup:()=>{cleanups++;}}),
   guardedOpenMeteoJson:async(url,init,options)=>{
    assert.equal(directCalls.length,0,'Direct path must make one outbound request');
@@ -97,7 +97,7 @@ for(const testCase of cases){
  let cacheReads=0;
  const workerRuntime=runtime(worker,'worker.js',[
   'WORKER_VERSION','OPEN_METEO_FORECAST','CORE_FORECAST_CURRENT','CORE_FORECAST_MINUTELY','CORE_FORECAST_HOURLY','CORE_FORECAST_DAILY','CORE_FORECAST_EDGE_FRESH_MS','CORE_FORECAST_EDGE_CACHE_VERSION',
-  'number','coreForecastTimeZone','coreForecastElevation','validCoreForecastPayload','openMeteoCoreForecast'
+  'number','coreForecastZone','coreForecastTimeZone','coreForecastElevation','coreForecastMatchesElevation','validCoreForecastTimeBasis','validCoreForecastPayload','openMeteoCoreForecast'
  ],{
   readCoreForecastEdgeCache:async()=>{cacheReads++;return null;},
   writeCoreForecastEdgeCache:async(...args)=>{writes.push(args);},

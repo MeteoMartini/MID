@@ -52,10 +52,9 @@
  & .ring{fill:var(--muted);font-size:10px;font-weight:400;paint-order:stroke;stroke:var(--surface);stroke-width:3px}
 }
 .speeds{justify-content:center;& i{width:.625rem;height:.625rem;border-radius:.1875rem;background:color-mix(in srgb,var(--rose) var(--mix),var(--surface))}}
-.switch{display:flex;gap:.25rem;padding:.25rem;border:1px solid var(--border);border-radius:.875rem;background:var(--s2);
- & button{flex:1;min-height:44px;border:0;border-radius:.625rem;background:transparent;color:var(--muted);font:inherit;font-size:.875rem;font-weight:600;cursor:pointer}
- & button[aria-pressed=true]{background:var(--surface);color:var(--text)}
-}
+/* Period: free months first, then the common ranges. */
+.controls{display:grid;gap:.75rem;min-width:0}
+.favorite{display:flex;align-items:center;gap:.5rem;min-height:44px;color:var(--text);font-size:.875rem;line-height:1.4;cursor:pointer;& input{flex:none;width:1.25rem;height:1.25rem;margin:0;accent-color:var(--accent)}}
 /* Month table: twelve comparable rows, details in a quiet second line. */
 .months{gap:.5rem;
  & abbr{text-decoration:none}

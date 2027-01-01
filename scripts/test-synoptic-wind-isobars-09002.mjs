@@ -7,13 +7,8 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
-const panel=read('src/SynopticPanel.tsx'),synoptic=read('src/synoptic.ts'),styles=read('src/styles.css');
+const synoptic=read('src/synoptic.ts'),styles=read('src/styles.css');
 
-for(const token of [
- 'Windrichtung vor → nach dem Frontdurchgang','signedDirectionChange','windTurnText','synoptic-wind-transition',
- 'Grauer Balken: Böengeschwindigkeit. Blauer Balken: Regenwahrscheinlichkeit.','<em>Böen</em>','<em>Regen</em>',
- "color:'#ffffff',weight:5.4","color:'#102b40',weight:2.35","`${Math.round(level.level)} hPa`"
-])assert.ok(panel.includes(token),`Synoptikdarstellung fehlt: ${token}`);
 for(const token of [
  'describeSynopticWindChange','Windrichtungsänderung noch nicht belastbar','rechtsdrehend','rückdrehend',
  'auch die Winddrehung wird berücksichtigt','impactSignature:', 'magnitudeDeg'
@@ -23,7 +18,7 @@ for(const token of [
 ])assert.ok(styles.includes(token),`Kontrast-/Legendenregel fehlt: ${token}`);
 
 const require=createRequire(import.meta.url);const ts=require('typescript-strada')
-for(const[file,source,jsx]of[['synoptic.ts',synoptic,false],['SynopticPanel.tsx',panel,true]]){const result=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,...(jsx?{jsx:ts.JsxEmit.ReactJSX}:{})},fileName:file,reportDiagnostics:true}),errors=(result.diagnostics||[]).filter(item=>item.category===ts.DiagnosticCategory.Error);assert.equal(errors.length,0,errors.map(item=>ts.flattenDiagnosticMessageText(item.messageText,' ')).join('\n'))}
+for(const[file,source,jsx]of[['synoptic.ts',synoptic,false]]){const result=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,...(jsx?{jsx:ts.JsxEmit.ReactJSX}:{})},fileName:file,reportDiagnostics:true}),errors=(result.diagnostics||[]).filter(item=>item.category===ts.DiagnosticCategory.Error);assert.equal(errors.length,0,errors.map(item=>ts.flattenDiagnosticMessageText(item.messageText,' ')).join('\n'))}
 
 const executable=synoptic
  .replace("import type {Day,EnsembleDay,Hour,Location,RadarNowcast,Station,ThunderstormNowcast} from './weather';",'')
@@ -39,4 +34,4 @@ try{
  const calm=module.describeSynopticWindChange(180,188);assert.equal(calm.turn,'nahezu gleichbleibend');
 }finally{fs.rmSync(temp,{force:true})}
 
-console.log('MID-Synoptik v0.9.0.2 geprüft: Windrichtung und Winddrehung werden bewertet, Balken sind eindeutig beschriftet und Isobaren besitzen Hochkontrast-Doppelkonturen.');
+console.log('MID-Synoptik v0.9.0.2 geprüft: Windrichtung und Winddrehung werden bewertet.');

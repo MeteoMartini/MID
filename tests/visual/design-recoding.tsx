@@ -58,7 +58,7 @@ function Preview() {
       <section className={ui.current} aria-label="Aktuelles Wetter im Designbeispiel"><div className={ui.currentMain}><WeatherPictogram code={2} day size={80} title="Wolkig"/><div><p className={ui.eyebrow}>Aktuell · Designbeispiel</p><div className={ui.currentValue}>8°</div><p>Wolkig · gefühlt 5 °C</p></div></div><dl className={ui.metrics}>
         <div><dt>Niederschlag</dt><dd>0 mm/h</dd></div><div><dt>Wind / Böen</dt><dd>7 / 14 kt</dd></div><div><dt>Luftfeuchte</dt><dd>72 %</dd></div><div><dt>Luftdruck</dt><dd>1014 hPa</dd></div>
       </dl></section>
-      <ForecastWorkspace days={days} ensemble={ensemble} hours={[]} unit="kn" horizon={horizon} onHorizonChange={setHorizon} experience={experience}
+      <ForecastWorkspace days={days} ensemble={ensemble} hours={[]} unit="kn" horizon={horizon} experience={experience}
         summary="Zum Wochenbeginn wechselhaft. Zur Wochenmitte freundlicher."
         source="Designbeispiel · keine Modelllauf- oder Aktualitätsbehauptung. Fehlende Angaben bleiben als – erkennbar."
         renderDayDetail={date => <p>Hier wird in der App das vorhandene kanonische Stundenprofil für {date} eingebunden. Die Vorschau erzeugt dafür keine erfundenen Stundenwerte.</p>}

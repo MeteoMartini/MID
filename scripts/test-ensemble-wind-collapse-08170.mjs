@@ -62,7 +62,6 @@ for(const token of [
   '.ensemble-chart-collapse{',
   '.ensemble-chart-collapse[aria-expanded="false"] svg{transform:rotate(-90deg)}',
   '.chart.wind-trend{',
-  '.wind-mode-switch{',
   '.wind-legend{',
   '.ensemble-wind-plot{',
   '@media(max-width:620px){'

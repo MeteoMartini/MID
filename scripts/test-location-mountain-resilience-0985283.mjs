@@ -17,7 +17,7 @@ assert.ok(baseline.requiredFiles?.includes(test),'Missing required file declarat
 // Only exact coordinates, normalized elevation and timezone may warm-start a location.
 // The 18-hour network-fallback/nearby cache MUST NOT become instant live weather.
 assert.match(weather,/export function instantCachedCoreForecast\(lat:number,lon:number,options:ForecastRequestOptions=\{\}\)/);
-assert.match(weather,/parseForecastCoreCache\(localStorage\.getItem\(forecastCoreCacheKey\(lat,lon,options\)\)\)/);
+assert.match(weather,/const key=forecastCoreCacheKey\(lat,lon,options\),exact=classifyForecastCoreEntry\(parseForecastCoreCache\(localStorage\.getItem\(key\)\),lat,lon,key,options\)/);
 assert.match(weather,/if\(!exact\|\|exact\.age>45\*60\*1000\)return null/);
 assert.match(weather,/cachedForecastResult\(exact,'network-fallback-local-cache'\)/);
 assert.match(app,/setLocState\(normalized\);setW\(instantCachedCoreForecast\(normalized\.latitude,normalized\.longitude,\{/);

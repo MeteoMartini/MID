@@ -6,9 +6,10 @@ import type {UnifiedMapSettings} from './unifiedMapCatalog';
  * area, so only a satellite picture, which lies below it, asks for lines. */
 const AREA_PARAMETERS=['temperature','wind','gust','cloud','precipitation'];
 export function unifiedLinesUseful(parameter:string,satellite:boolean){return !['snowdepth','snowlimit'].includes(parameter)&&(satellite||!AREA_PARAMETERS.includes(parameter))}
-export function unifiedMapPresentation(settings:Pick<UnifiedMapSettings,'presentation'>,observations:boolean,linesUseful=true){
- // "Auto" must never end in an empty map: without usable lines it shows the area.
- return settings.presentation==='auto'?(observations&&linesUseful?'lines':'fill'):settings.presentation;
+export function unifiedMapPresentation(settings:Pick<UnifiedMapSettings,'presentation'>,observations:boolean,linesUseful=true,onlyLines=false){
+ // "Auto" must never end in an empty map: without usable lines it shows the area,
+ // and a source that publishes only lines or barbs (DWD 10 m wind of ICON Global) shows those.
+ return settings.presentation==='auto'?(onlyLines||observations&&linesUseful?'lines':'fill'):settings.presentation;
 }
 /** Use only advertised provider styles, including level-specific restrictions. Never guess a WMS style. */
 export function unifiedWmsLineStyle(metadata:WeatherMapMetadata|null,level:number|undefined){
@@ -18,6 +19,8 @@ export function unifiedWmsLineStyle(metadata:WeatherMapMetadata|null,level:numbe
   return !restricted||Number(restricted[1])===level;
  })?.name;
 }
+/** DWD wind barbs are plain black and vanish on a dark map; isobars carry their own white core. */
+export function unifiedWmsLineTone(style:string|undefined,darkMap:boolean){return darkMap&&/windbarb/i.test(style??'')?{brightnessMin:.92}:undefined}
 /** Reconnect consecutive two-point wire segments into the original line strips.
  * Keeps all vertices/extrema without changing the published map-field schema.
  * Closed loops remain independent so unrelated touching contours are not joined.

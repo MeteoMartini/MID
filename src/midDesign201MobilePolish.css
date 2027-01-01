@@ -38,7 +38,7 @@
   padding:5px 8px!important;
   border-radius:13px!important;
  }
- html[data-mid-design='next'] .header-favorites .favorite-bubbles>button>span:not(.favorite-quick-grip){font-size:10px!important}
+ html[data-mid-design='next'] .header-favorites .favorite-bubbles>button>span:not(:empty){font-size:10px!important}
  html[data-mid-design='next'] .header-favorites .favorite-bubbles>button>small{font-size:7.5px!important}
  html[data-mid-design='next'] .header-favorites .favorite-strip-manage{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;border-radius:12px!important}
 

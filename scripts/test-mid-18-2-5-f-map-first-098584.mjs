@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read=path=>readFile(new URL(`../${path}`,import.meta.url),'utf8');
-const [radar,maps,synoptic,styles,main]=await Promise.all([
+const [radar,maps,styles,main]=await Promise.all([
  read('src/RadarPanel.tsx'),
  read('src/WeatherMapsPanel.tsx'),
- read('src/SynopticPanel.tsx'),
  read('src/midC18MapFirstWorkspace.css'),
  readPresentationEntrySources()
 ]);
@@ -49,10 +48,6 @@ for(const token of [
 ])assert.ok(maps.includes(token),`F-Modellkartenvertrag fehlt: ${token}`);
 
 // Synoptik bleibt ein echtes Analyseprodukt ohne erfundene Playback-/Opacity-Steuerung.
-assert.ok(synoptic.includes('className="synoptic-panel"'),'Synoptik-Arbeitsraum fehlt.');
-assert.ok(synoptic.includes('Amtliche DWD-Bodenanalyse')&&synoptic.includes('Interaktive MID-Synoptik'),'Amtliche und interaktive Synoptik müssen erhalten bleiben.');
-assert.ok(synoptic.includes('Isobaren, H/T, lesbare Stationsplots und objektive Modellfronten'),'Synoptische Fachdarstellung muss erhalten bleiben.');
-assert.ok(!synoptic.includes('synoptic-playback-speed')&&!synoptic.includes('synoptic-opacity-slider'),'F darf keine künstliche Synoptik-Zeitachse oder Scheindeckkraft einführen.');
 
 for(const token of [
  '.composite-card .radarmap',

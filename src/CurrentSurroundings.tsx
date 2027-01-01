@@ -1,3 +1,4 @@
+import {useDarkTheme} from './useDarkTheme';
 import {Fragment,useCallback,useEffect,useId,useMemo,useRef,useState} from 'react';
 import {compositeWmsProxy,loadCompositeTimes,loadOperaRaster,openFreeMapVectorTileProxy,openFreeMapGlyphProxy,type CompositeProductTimes,type WmsProvider} from './CompositeData';
 import {formatWeatherValue} from "./weatherValueFormat";
@@ -32,11 +33,6 @@ const DIRECT_VECTOR_TILES='https://tiles.openfreemap.org/planet/latest/{z}/{x}/{
 const DIRECT_VECTOR_GLYPHS='https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
 const surroundingReference={countries:true,regions:true,cities:true,water:true,roads:true};
 function mapSafe(value:string){return value.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]||c))}
-function useDarkMapTheme(){
- const [dark,setDark]=useState(()=>document.documentElement.dataset.theme==='dark'||document.documentElement.classList.contains('dark'));
- useEffect(()=>{const root=document.documentElement,update=()=>setDark(root.dataset.theme==='dark'||root.classList.contains('dark'));const observer=new MutationObserver(update);observer.observe(root,{attributes:true,attributeFilter:['data-theme','class']});return()=>observer.disconnect()},[]);
- return dark;
-}
 function MapCityInventory({onChange}:{onChange:(values:SurroundingsCityCandidate[])=>void}){
  const map=useMidMap();
  useEffect(()=>{if(!map)return;
@@ -114,7 +110,7 @@ export default function CurrentSurroundings(props:Props){
  const [mapCities,setMapCities]=useState<SurroundingsCityCandidate[]>([]);
  const [mapViewport,setMapViewport]=useState<{width:number;height:number}|null>(null);
  const mapFigureRef=useRef<HTMLElement|null>(null);
- const darkMap=useDarkMapTheme();
+ const darkMap=useDarkTheme();
  useEffect(()=>{
   const element=mapFigureRef.current;
   if(!element)return;

@@ -36,7 +36,7 @@ need('Widget Böenfarbe folgt Warnstufe',app,'widgetmeta-wind warning-${dwdWindW
 need('Widget zeigt Hinweise nur bei warnwürdigen Ereignissen',app,'showHazards&&d.hz.length?<div className="widgethazards"');
 need('Widget behandelt leeren Hinweiszustand layoutseitig wie ohne Hazards',app,'hasWidgetHazards=showHazards&&previewDays.some(day=>day.hz.length>0)');
 assert.ok(!app.includes('keine MID-Hinweise'),'Widget enthält weiterhin eine Entwarnungs-Pille ohne warnwürdiges Ereignis.');
-need('Winter Dezember bis Februar',climate,'Winter Dez–Feb');
+need('Winter Dezember bis Februar',climate,"['Winter',12,2]");
 need('Bedeckung 0/8 separat',climate,"label:'Wolkenlos · 0/8',max:6.25");
 need('Bedeckung 1–3/8 DWD-konform',climate,"label:'Leicht bewölkt · 1–3/8',max:43.75");
 need('Bedeckung 4–6/8 DWD-konform',climate,"label:'Wolkig · 4–6/8',max:81.25");
@@ -48,7 +48,8 @@ need('Referenzjahre pro Feld qualifizieren',travel,'const admitted=(values:numbe
 need('Schneefalltage nur aus qualifizierten Referenzjahren',travel,'snow=admitted(bucket.snowfall)');
 need('Böen nur aus qualifizierten Referenzjahren',travel,'gust=admitted(bucket.gust)');
 need('Schneefalltag-Schwelle transparent',travel,'snowfall>=.1');
-need('Klima-Cache wegen Schemaänderung erneuert',travel,"BASE_CACHE_PREFIX='mid:travel-climate:1991-2020:v10:'");
+need('Klima-Cache wegen Schemaänderung erneuert',travel,"BASE_CACHE_PREFIX='mid:travel-climate:1991-2020:v11:'");
+need('Alter Klimacache bleibt nur in der Legacy-Purge-Liste',travel,"TRAVEL_CACHE_PREFIXES=[BASE_CACHE_PREFIX,'mid:travel-climate:1991-2020:v10:'");
 need('Windrose benennt Tagesbasis',climate,'Armlänge = Häufigkeit der Windrichtung');
 need('Windrose behauptet keine Stundenstatistik',climate,'keine stündliche Häufigkeitsverteilung');
 need('Richtungsreferenz erfordert gleichzeitigen positiven Tagesmittelwind und Einheiten',travel,'pairedDailyWindDirection(windDirection,windMean,payload.daily_units)');
@@ -70,7 +71,7 @@ need('Böen sind kein Pflichtfeld',travel,'DAILY_VARIABLES_WITHOUT_GUST');
 need('Klimatologie speichert mittlere Tageshöchstböe',travel,'gustMaxMean:gust.length?mean(gust):undefined');
 need('Klimatologie speichert stärkste Böe',travel,'gustRecordMax:gust.length?Math.max(...gust):undefined');
 need('Windrose bietet Böenumschalter',climate,'aria-label="Darstellung der Windrose"');
-need('Böenumschalter verschwindet ohne Daten',climate,"gustAvailable?<div className={styles.switch}");
+need('Böenumschalter verschwindet ohne Daten',climate,"gustAvailable?<div className={selection.switch}");
 need('Niederschlagstage ganzzahlig ohne NaN-Anzeige',climate,'formatDecimal(summary.wetDays,0,0)');
 need('Schneefalltage ganzzahlig ohne NaN-Anzeige',climate,'formatDecimal(summary.snowDays,0,0)');
 need('Klima-Temperaturachse nutzt runde Skala',climate,'niceTemperatureScale(rows.flatMap(row=>[row.min,row.mean,row.max]))');
