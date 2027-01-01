@@ -2,14 +2,12 @@ import {loadPx250Metadata} from './Px250Source';
 import {projectWgs84,projectionFromDefinition} from './radarProjection';
 import {fetchWithDeadline} from './fetchDeadline';
 import {openRadarFile} from './radarFile';
+import {attr,scalar,text} from './radarFileAttributes';
 
 type H5Node={value?:ArrayLike<number>|unknown;shape?:number[];attrs?:Record<string,unknown>};
 type H5File={get(path:string):H5Node};
 export type HxBoundaryCheck={available:boolean;observedAt?:string;ageMinutes?:number;centerRate:number;siteSupport:number;nearestWetKm?:number;strongEcho:boolean;source:'DWD HX 250 m';error?:string};
 
-function text(value:unknown):string{if(typeof value==='string')return value.replace(/\0/g,'').trim();if(value instanceof Uint8Array)return new TextDecoder().decode(value).replace(/\0/g,'').trim();if(ArrayBuffer.isView(value)){const view=value as unknown as ArrayLike<number>;return Array.from({length:view.length},(_,index)=>String.fromCharCode(Number(view[index])||0)).join('').replace(/\0/g,'').trim()}return String(value??'').replace(/\0/g,'').trim()}
-function scalar(value:unknown):number|undefined{if(ArrayBuffer.isView(value)){const view=value as unknown as ArrayLike<number>;value=view.length?view[0]:undefined}else if(Array.isArray(value))value=value[0];const n=Number(value);return Number.isFinite(n)?n:undefined}
-function attr(node:H5Node|undefined,...names:string[]){const attrs=node?.attrs??{};for(const name of names){if(name in attrs)return attrs[name];const key=Object.keys(attrs).find(item=>item.toLowerCase()===name.toLowerCase());if(key)return attrs[key]}return undefined}
 function get(file:H5File,path:string){try{return file.get(path)}catch{return undefined}}
 function selectReflectivity(file:H5File){for(let dataset=1;dataset<=5;dataset++)for(let data=1;data<=6;data++){const base=`dataset${dataset}/data${data}`,node=get(file,`${base}/data`),what=get(file,`${base}/what`),quantity=text(attr(what,'quantity')).toUpperCase();if(node?.value&&node.shape?.length===2&&/DBZH|DBZ|TH/.test(quantity))return{node,what,quantity}}throw new Error('Kein Reflektivitätsraster im DWD-HX-HDF5 gefunden.')}
 function rateFromDbz(dbz:number){if(!Number.isFinite(dbz)||dbz<-10)return 0;const z=Math.pow(10,dbz/10);return Math.max(0,Math.pow(Math.max(0,z/200),1/1.6))}

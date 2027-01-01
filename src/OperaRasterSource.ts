@@ -2,6 +2,7 @@ import type {OperaRasterFrame} from './CompositeData';
 import type {RadarNowcast,RadarNowcastQuality} from './weather';
 import {fetchWithDeadline} from './fetchDeadline';
 import {openRadarFile} from './radarFile';
+import {attr,scalar,text} from './radarFileAttributes';
 
 type H5Node={value?:ArrayLike<number>|unknown;shape?:number[];attrs?:Record<string,unknown>};
 export type OperaProjection={lat0:number;lon0:number;x0:number;y0:number;a:number;e2:number;authalicRadius?:number};
@@ -23,23 +24,6 @@ function operaSeasonalEchoProfile(lat:number,epoch=Date.now()):OperaEchoProfile{
 export const OPERA_GRID_EXTENT_X=3_800_000;
 export const OPERA_GRID_EXTENT_Y=4_400_000;
 
-function text(value:unknown):string{
- if(typeof value==='string')return value.replace(/\0/g,'').trim();
- if(value instanceof Uint8Array)return new TextDecoder().decode(value).replace(/\0/g,'').trim();
- if(ArrayBuffer.isView(value)){const view=value as unknown as ArrayLike<number>;return Array.from({length:view.length},(_,index)=>String.fromCharCode(Number(view[index])||0)).join('').replace(/\0/g,'').trim()}
- if(Array.isArray(value)&&value.every(item=>typeof item==='number'))return String.fromCharCode(...value).replace(/\0/g,'').trim();
- return String(value??'').replace(/\0/g,'').trim();
-}
-function scalar(value:unknown):number|undefined{
- if(ArrayBuffer.isView(value)){const view=value as unknown as ArrayLike<number>;value=view.length?view[0]:undefined}
- else if(Array.isArray(value))value=value[0];
- const result=Number(value);return Number.isFinite(result)?result:undefined;
-}
-function attr(node:H5Node|undefined,...names:string[]):unknown{
- const attrs=node?.attrs??{};
- for(const name of names){if(name in attrs)return attrs[name];const found=Object.keys(attrs).find(key=>key.toLowerCase()===name.toLowerCase());if(found)return attrs[found]}
- return undefined;
-}
 function getNode(file:{get(path:string):H5Node},path:string){try{return file.get(path)}catch{return undefined}}
 function findDataset(file:{get(path:string):H5Node}){
  for(let datasetIndex=1;datasetIndex<=5;datasetIndex++)for(let dataIndex=1;dataIndex<=5;dataIndex++){

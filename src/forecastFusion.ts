@@ -500,9 +500,10 @@ function localAssimilatedValue(observed:number|undefined,modelNow:number|undefin
 }
 /** Visibility spans orders of magnitude: a station corrects it by ratio. A difference (8 km seen, 24 km
  * modelled) pushed the next, hazier hour below zero and so into fog that nobody reported. */
-function localAssimilatedVisibility(observed:number|undefined,modelNow:number|undefined,base:number,weight:number){
- const anchor=localAnchorFinite(observed),model=localAnchorFinite(modelNow);if(!Number.isFinite(base)||anchor===undefined||model===undefined)return base;
- return clamp(base*(Math.max(50,anchor)/Math.max(50,model))**weight,50,100000);
+export function localAssimilatedVisibility(observed:number|undefined,modelNow:number|undefined,base:number,weight:number){
+ const anchor=localAnchorFinite(observed);if(!Number.isFinite(base)||anchor===undefined||!(weight>0))return base;
+ // A measured 0 m holds at its own time; 50 m bounds the ratio afterwards.
+ return clamp(base*(Math.max(anchor,50*(1-weight))/Math.max(50,localAnchorFinite(modelNow)??base))**weight,0,100000);
 }
 /** Strict point-state reference: no coercion, nearest fallback or bridging a missing native slot. */
 function interpolatedForecastTemperature(hours:Hour[],epoch:number,maxSpan=90*60000){
