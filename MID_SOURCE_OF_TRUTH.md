@@ -1,3 +1,9 @@
+# MID v2027.1.1.9 · Radarzeiten ab jetzt, richtige Niederschlagsart in Hinweisen, genauere Messkarte
+
+- Push-Niederschlagsart stammt aus den Modell-Viertelstunden höchstens 30 Minuten um den Radarbeginn (eigene Festlegung, nicht an Beobachtungen geprüft); gefrierender Regen hat Vorrang, ohne Modellsignal gilt 'Niederschlag'.
+- Radarvorläufe zählen ab Abruf; Textstufen 5 Minuten bis 30 Minuten, danach 10 (docs/meteorology/MID_NOWCAST_TEMPORAL_RESOLUTION_2027_01_01.md).
+- Der Messhöchstwert wird nur veröffentlicht, wenn alle Stunden im 1-km-Original vorliegen.
+
 # MID v2027.1.1.8 · Niederschlagsart korrigiert, Karten und Planer verbessert
 
 - Promovierte Main=Stable v2027.1.1.7 22f59db89fc663d450c9d70ffbd29d417d3846fa.

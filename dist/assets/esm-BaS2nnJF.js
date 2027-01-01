@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./web-DPhSwssw.js","./index-WVGl9z58.js","./rolldown-runtime-BLXQ4ufn.js","./ReactVendor-L6eGzMSc.js","./ChartsVendor-De13g7Fj.js","./index-BdtjGzys.css"])))=>i.map(i=>d[i]);
+import{do as e,mo as t}from"./index-WVGl9z58.js";var n=t(`SplashScreen`,{web:()=>e(()=>import(`./web-DPhSwssw.js`).then(e=>()=>new e.SplashScreenWeb),__vite__mapDeps([0,1,2,3,4,5]),import.meta.url)});export{n as SplashScreen};

@@ -1,3 +1,11 @@
+# MID v2027.1.1.9
+
+- Radar: Minutenangaben zum Regenbeginn zählen ab jetzt und werden nicht mehr auf die Minute genau formuliert.
+- Push-Hinweise: Beginn und Niederschlagsart (auch Schnee und gefrierender Regen) werden richtig benannt. Fehlende Werte lösen keine scheinbaren Prognoseänderungen mehr aus.
+- Messkarte Niederschlag: feineres Raster, und der höchste Messwert im 1-km-Original geht nicht mehr verloren, sobald die Daten neu erzeugt sind.
+- Niederschlagssummen 3 bis 24 Stunden bleiben auch bei Ausfall des DWD-Kartendienstes verfügbar, sobald die Daten neu erzeugt sind.
+- Einheitlichere Schriftgrößen in Aktuell, Ab jetzt, Trend und Widgets; Widget-Farben folgen dem Widget-Thema. Kartenknöpfe im Dunkelmodus einheitlich.
+
 # MID v2027.1.1.8
 
 - Niederschlagsart: Die mit 2027.1.1.7 eingeführte Regel zeigte zu oft Schneeregen und ist zurückgenommen. Ein Vergleich mit Wetterstationen und Flugplatzmeldungen ergab bei kleinen Graupelanteilen meist Regen.
