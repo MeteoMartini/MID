@@ -1,3 +1,10 @@
+## MID v2027.1.1.2 · 2027-01-01 · Aktuelle Build-Werkzeuge und strengere Höhenprüfung im Flugwetter
+
+- #1395: feste, gemessene Plätze für 23 langsame Core-Tests, übrige nach Namenshash. Testbestand unverändert.
+- #1413: Teil A des Gate-Belegs; ohne Teil B (#1414) wirkungslos, alle Tests laufen weiter.
+- #1621: Node 24.24.0 in den acht restlichen Workflows (#1475, #1460, #1065); Vite 8.4.6, Rolldown 1.6.0, @vitejs/plugin-react 6.4.0, Lucide 1.96.0 (#1512). Der A/B-Vergleich bleibt auf 22.23.5.
+- tools/ruc/build_flight_area_fields.py: layer_centres verwirft Säulen, in denen eine Grenze in Auswertungshöhe unter der Schicht liegt, die sie abschließen soll. Test zuerst rot, danach 17/17 grün.
+
 ## MID v2027.1.1.1 · 2027-01-01 · Flugwetter: fehlende Höhenangaben gelten nicht mehr als Entwarnung
 
 - tools/ruc/build_flight_area_fields.py: wind_shear und icing behandeln fehlende und vertauschte Schichthöhen als Lücke, auch wenn erst die Mittelung sie verdecken würde oder eine spätere Höhe wieder unter die Auswertungsgrenze fällt. Karten einer früheren Berechnung werden über flightAlgorithm nicht weiterverwendet. Befund aus MID-Data #32 und Copilot-Review zu #1619; neue Tests zuerst rot, danach grün.

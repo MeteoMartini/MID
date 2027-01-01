@@ -1,3 +1,8 @@
+# MID v2027.1.1.2
+
+- Flugwetterkarten: Die Windscherung prüft jetzt auch die Schichtgrenzen der Modelldaten. Widersprüchliche Höhen erscheinen als „keine Daten“, nicht als ruhige Luft.
+- Technische Grundlage aktualisiert. Bedienung und Anzeige bleiben gleich.
+
 # MID v2027.1.1.1
 
 - Flugwetterkarten: Fehlen in den Modelldaten einzelne Höhenangaben, zeigt MID dort künftig „keine Daten“ statt „keine Vereisung“ oder „keine Windscherung“. Die Kartendaten übernehmen das, sobald die getrennte Datenversorgung umgestellt ist.

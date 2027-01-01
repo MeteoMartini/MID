@@ -1,3 +1,9 @@
+# MID v2027.1.1.2 · Aktuelle Build-Werkzeuge und strengere Höhenprüfung im Flugwetter
+
+- Promovierte Main=Stable v2027.1.1.1 69faa36b0f7cdbef89fb6b293418cca89255b501.
+- Donoren: #1395 5bf1b4e85c81a5fedaf997fdeaf7426b0ffdf74d, #1413 e3df542492f33710e68ed8466ecc97096318ef8a, #1621 d501e14880b797920df066e3edc38960d88d3619, #1512 fe86972b42c27c3ff27aad201aa6bb0086c0bbe3.
+- MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 unverändert.
+
 # MID v2027.1.1.1 · Flugwetter: fehlende Höhenangaben gelten nicht mehr als Entwarnung
 
 - Promovierte Main=Stable v2026.12.31.3 839902975ef226d7889cb66f56d39ca86fd33d6b / efa8c8791fc64b72fddad02eafa5d1e1bd1b4eab.
