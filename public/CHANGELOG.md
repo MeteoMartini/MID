@@ -1,3 +1,10 @@
+# MID v2027.1.1.15
+
+- Nowcast-Diagramm: Ein Band unter den Balken zeigt die Art des Niederschlags (Regen, Regen/Schnee, Schnee, gefrierender Regen, Graupel/Hagel oder nicht bestimmt), mit Angabe, ob gemessen, fortgeschrieben oder aus dem Modell.
+- DWD-Radarkarte: Der Schalter „Niederschlagsart“ zeigt die gemessene Art als Muster über dem Radarbild. Die Farbe zeigt weiter allein die Stärke.
+- Gefrierender Regen wird vom Radar meist nicht erkannt. Bei Frost gelten die amtlichen Glatteiswarnungen.
+- Karten: Bei Niederschlagssummen meldet die Kopfzeile nicht mehr „Keine Kartenzeitstände“.
+
 # MID v2027.1.1.14
 
 - Bedienung: Nach der Ortswahl reagierte die App teils sekundenlang nicht auf Tippen, weil Radardateien im Vordergrund entpackt wurden. Das läuft jetzt im Hintergrund.

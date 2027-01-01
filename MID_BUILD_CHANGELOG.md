@@ -1,3 +1,11 @@
+## MID v2027.1.1.15 · 2027-01-01 · Niederschlagsart im Nowcast-Diagramm und im DWD-Radar
+
+- Übernahme von #1666 ohne Anhebung des JavaScript-Budgets.
+- HymecNG wird im Radar-Worker entpackt und gemittelt.
+- Frühere Messtermine gelten nur als gemessen, wenn ihre Datei gelesen wurde.
+- Regen ohne Abruf nur, wenn jeder Termin eine Temperatur ab 10 °C hat; fehlende Temperatur zählt nicht als 0 °C.
+- ICON-D2 mit gefrierendem Regen bei Frost erscheint nicht mehr als Regen.
+
 ## MID v2027.1.1.14 · 2027-01-01 · Schnelle Reaktion auf Tippen, Niederschlagssummen klar lesbar
 
 - Radardateien (RADOLAN, HX, OPERA) werden im Worker einmal statt zweimal entpackt; im Speicher bleibt je RADOLAN-Datei nur der Ortswert.

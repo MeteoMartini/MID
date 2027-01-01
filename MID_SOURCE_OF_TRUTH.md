@@ -1,3 +1,7 @@
+# MID v2027.1.1.15 · Niederschlagsart im Nowcast-Diagramm und im DWD-Radar
+
+- Quelle DWD HymecNG; Klassen laut Legende in der Datei, am 01.01.2027 an einer Originaldatei bestätigt. Verfahren, Prüfung und Grenzen: docs/meteorology/MID_RADAR_PRECIPITATION_TYPE_2027_01_01.md.
+
 # MID v2027.1.1.14 · Schnelle Reaktion auf Tippen, Niederschlagssummen klar lesbar
 
 - Die neue Leseroutine liefert an echten DWD- und OPERA-Dateien vom 01.01.2027 in jeder Zelle dieselben Werte wie jsfive. Fehlende Datenblöcke werden nie als 0 gelesen.
