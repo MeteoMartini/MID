@@ -4,3 +4,12 @@
 .unified-presentation.unified-sum-periods{grid-template-columns:repeat(auto-fit,minmax(56px,1fr));margin:10px 0}
 /* The shared button tokens hid which choice is active. */
 html .unified-weather-map.unified-weather-map :is(.unified-presentation,.unified-selection-mode,.unified-place-buttons) button[aria-pressed=true]{background:color-mix(in srgb,var(--primary) 18%,var(--s2))!important;border-color:var(--primary)!important;font-weight:700}
+
+/* Telefon: Status oben, Produkt darunter. Nebeneinander wurden Hinweise wie
+   „Radar lückenhaft“ oder „Radar · <Modell>“ abgeschnitten. */
+@media(max-width:600px){
+ html[data-mid-design='next'] .unified-weather-map.unified-weather-map .composite-map-status{
+  flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:1px!important;
+ }
+ html[data-mid-design='next'] .unified-weather-map.unified-weather-map .composite-map-status>b{flex:0 0 auto!important;max-width:100%!important}
+}

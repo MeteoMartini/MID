@@ -23,7 +23,7 @@ function dwdRadarApplies(lat,lon,country=''){return directCountryCode(country)==
 function operaRadarApplies(lat,lon){return lat>=31.5&&lat<=72.5&&lon>=-30.5&&lon<=50.5}
 function mmhFromDbz(dbz){const z=10**(dbz/10);return Math.max(0,(z/200)**(1/1.6))}
 function validRadarRate(value){const v=number(value);return v===undefined||v<0||v>RADAR_RATE_LIMIT?undefined:v}
-function radarRateLabel(rate){if(rate>=50)return'extremes Radarecho';if(rate>=20)return'sehr stark';if(rate>=8)return'stark';if(rate>=2.5)return'mäßig';if(rate>=.5)return'leicht';if(rate>=.1)return'sehr leicht';return'kein messbarer Niederschlag'}
+function radarRateLabel(rate){return rate>=50?'sehr stark':rate>=10?'stark':rate>=2.5?'mäßig':rate>=.1?'leicht':'kein messbarer Niederschlag'}
 function normaliseDwdRate(value,key='',mapRate){
  const v=number(value);if(v===undefined||v<0)return undefined;const k=String(key).toLowerCase();
   // Modern RV bands contain native millimetres per 5-minute interval,
@@ -95,21 +95,13 @@ function selectDwdTimes(times,now=Date.now()){
 function dwdAnalysisTimes(times,now,validatedTime){const observed=times.filter(t=>t<=now+90000),future=times.filter(t=>t>now+90000),sample=[...observed.filter((_,i)=>i%2===0||i===observed.length-1),...future.filter((_,i)=>i%2===0||i===future.length-1),validatedTime].filter(Number.isFinite).sort((a,b)=>a-b);if(sample.length<=12)return[...new Set(sample)];const step=Math.ceil(sample.length/12),reduced=sample.filter((_,i)=>i%step===0);if(reduced.at(-1)!==sample.at(-1))reduced.push(sample.at(-1));return[...new Set(reduced)].slice(0,12)}
 function dwdCapabilitiesUrl(base){const u=new URL(base);u.searchParams.set('service','WMS');u.searchParams.set('version','1.3.0');u.searchParams.set('request','GetCapabilities');return u.toString()}
 async function dwdAvailableTimes(base,layer){const response=await fetch(dwdCapabilitiesUrl(base),{headers:{Accept:'application/xml,text/xml,*/*'},cf:{cacheTtl:300,cacheEverything:true}});if(!response.ok)throw new Error(`DWD Capabilities HTTP ${response.status}`);const text=await response.text(),times=dwdTimesFromCapabilities(text,layer);if(!times.length)throw new Error('DWD Capabilities ohne passende Zeitdimension');return times}
-function rgbHsl(r,g,b){r/=255;g/=255;b/=255;const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;let h=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));if(max===r)h=60*((g-b)/d%6);else if(max===g)h=60*((b-r)/d+2);else h=60*((r-g)/d+4);if(h<0)h+=360}return{h,s,l}}
+// DWD-WMS-Farben beider RV-Ebenen mit der Klassenmitte in mm/h. Die Abdeckungsgrenze (violett) und
+// Flächen ohne Daten (grau) sind durchscheinend oder keiner Klasse nahe und gelten nicht als Echo.
+const DWD_RV_PIXEL_RATES=[[51,255,255,.15],[26,204,154,.3],[1,153,52,.7],[77,179,27,1.5],[153,204,1,2.5],[204,230,1,4],[255,255,1,6.25],[255,196,1,8.75],[255,137,1,12.5],[255,69,1,22.5],[254,0,0,37.5],[229,0,76,60],[204,0,152,87.5],[102,0,203,125],[0,0,254,150]];
 function dwdPixelRate(r,g,b,a){
- if(a<18)return 0;const{h,s,l}=rgbHsl(r,g,b),max=Math.max(r,g,b),min=Math.min(r,g,b);
- // transparente/nahezu graue Hintergrund- und NoData-Pixel
- if(s<.12&&(max-min<28||l<.18||l>.94))return 0;
- // Vereinfachte Dekodierung der DWD-RV-Layerfarben. Sie dient nur als
- // Rückfall, wenn GetFeatureInfo für einen sichtbaren Pixel keinen Nutzwert liefert.
- if(h>=255&&h<340)return 50;
- if(h<18||h>=340)return 25;
- if(h<43)return 12;
- if(h<68)return 6;
- if(h<155)return 2.5;
- if(h<195)return 1.2;
- if(h<255)return l<.42?1:.35;
- return .2;
+ if(a<250)return 0;let best=40**2,rate=0;
+ for(const[red,green,blue,value]of DWD_RV_PIXEL_RATES){const d=(r-red)**2+(g-green)**2+(b-blue)**2;if(d<best){best=d;rate=value}}
+ return rate;
 }
 function precipitationCentroid(image,rateAt,kmPerPixelX,kmPerPixelY){const cx=(image.width-1)/2,cy=(image.height-1)/2,step=Math.max(2,Math.round(Math.min(image.width,image.height)/70));let total=0,east=0,north=0,wetPixels=0;for(let y=0;y<image.height;y+=step)for(let x=0;x<image.width;x+=step){const rate=rateAt(x,y);if(!Number.isFinite(rate)||rate<.1)continue;const weight=Math.sqrt(Math.min(80,rate));total+=weight;east+=(x-cx)*kmPerPixelX*weight;north+=(cy-y)*kmPerPixelY*weight;wetPixels++}return total>0&&wetPixels>=3?{centroidEastKm:east/total,centroidNorthKm:north/total,precipMass:total,wetPixels}:{} }
 function precipitationAnchors(image,rateAt,lat,lon,latDelta,lonDelta,maxAnchors=18,minimumRate=.12){const columns=7,rows=7,anchors=[];for(let row=1;row<rows-1;row++)for(let column=1;column<columns-1;column++){const x0=Math.floor(column*image.width/columns),x1=Math.max(x0+1,Math.floor((column+1)*image.width/columns)),y0=Math.floor(row*image.height/rows),y1=Math.max(y0+1,Math.floor((row+1)*image.height/rows)),step=Math.max(1,Math.floor(Math.min(x1-x0,y1-y0)/8));let total=0,weightedX=0,weightedY=0,peak=0,samples=0;for(let y=y0;y<y1;y+=step)for(let x=x0;x<x1;x+=step){const rate=rateAt(x,y);if(!Number.isFinite(rate)||rate<minimumRate)continue;const weight=Math.sqrt(Math.min(80,rate));total+=weight;weightedX+=x*weight;weightedY+=y*weight;peak=Math.max(peak,rate);samples++}if(total<=0||samples<3)continue;const px=weightedX/total,py=weightedY/total,anchorLat=lat+((image.height/2-py)/(image.height/2))*latDelta,anchorLon=lon+((px-image.width/2)/(image.width/2))*lonDelta;anchors.push({lat:Number(anchorLat.toFixed(5)),lon:Number(anchorLon.toFixed(5)),rate:Number(peak.toFixed(2))})}return anchors.sort((a,b)=>b.rate-a.rate).slice(0,maxAnchors)}
