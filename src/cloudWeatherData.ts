@@ -1,5 +1,4 @@
 import {fetchVerifiedMapFrameBytes} from './verifiedMapFrameCache';
-import {readDurableStorageValue,writeDurableStorageValue} from './storageSafety';
 import type {NativeField,NativeIndex} from './nativeModelFields';
 import type {SynopticField,SynopticIndex} from './nativeSynopticFields';
 import type {WeatherMapMetadata} from './WeatherMapsData';
@@ -134,23 +133,11 @@ export function cloudWeatherAt(data:CloudWeatherData,lat:number,lon:number):{clo
 
 export type CloudWeatherRenderMode='pseudo';
 export const CLOUD_WEATHER_ISOBARS_KEY='mid:cloud-weather-isobars:v1';
-export function readCloudWeatherIsobars():boolean{
- try{return readDurableStorageValue(CLOUD_WEATHER_ISOBARS_KEY)==='true'}catch{return false}
-}
-export function writeCloudWeatherIsobars(enabled:boolean){
- try{writeDurableStorageValue(CLOUD_WEATHER_ISOBARS_KEY,String(enabled))}catch{/* Storage access may be blocked. */}
-}
 /** Optional 500-hPa geopotential-height contours from the same synoptic model run and valid time.
  * Kept separate from the preexisting MSLP setting so old selections migrate losslessly.
  */
 export const parseCloudWeatherToggle=(raw:string|null):boolean|null=>raw==='true'?true:raw==='false'?false:null;
 export const CLOUD_WEATHER_ISOHEIGHTS_KEY='mid:cloud-weather-isoheights:v1';
-export function readCloudWeatherIsoheights():boolean{
- try{return readDurableStorageValue(CLOUD_WEATHER_ISOHEIGHTS_KEY)==='true'}catch{return false}
-}
-export function writeCloudWeatherIsoheights(enabled:boolean){
- try{writeDurableStorageValue(CLOUD_WEATHER_ISOHEIGHTS_KEY,String(enabled))}catch{/* unavailable storage: retain visible in-memory selection */ }
-}
 /** Display-only RGBA. No radiometry, inferred intensity or categorical interpolation. */
 export function cloudWeatherPixel(cloud:number|null,weather:number|null,mode:CloudWeatherRenderMode='pseudo'):[number,number,number,number]{
  if(mode!=='pseudo')throw new Error('Nur das schematische Modell-Wolkenbild ist freigegeben.');

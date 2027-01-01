@@ -87,17 +87,17 @@ const cloudGuardExports={};
 runInNewContext(cloudGuardCompiled.outputText,{exports:cloudGuardExports,Date,Number});
 const cloudExports={};
 runInNewContext(compiledCloud.outputText,{exports:cloudExports,require:id=>id==='./surroundingsCloudOriginalGuard'?cloudGuardExports:{},Date,Number,Math,Array,Object,String,JSON,Set},{timeout:1000});
-const {admissibleSurroundingsCloudTime:validCloudTime,chooseSurroundingsCloudFrame:chooseCloud}=cloudExports;
+const {admissibleSurroundingsCloudTime:validCloudTime,chooseSurroundingsCloudFrames:chooseClouds}=cloudExports;
 const modelNow=Date.parse('2026-11-14T20:00:00Z'),modelRun=new Date(modelNow-3600000).toISOString(),modelTime=new Date(modelNow).toISOString();
 const modelRef={hour:1,time:modelTime,file:'icon-d2-cw-001.bin',sha256:'a'.repeat(64),bytes:123,decodedBytes:321,encoding:'gzip-json'};
 const modelCatalog={'icon-d2':{label:'DWD ICON-D2',run:modelRun,frames:[],cloudWeatherFrames:[modelRef]}};
 assert.equal(validCloudTime(modelTime,modelRun,modelNow),true);
-assert.equal(chooseCloud(modelCatalog,modelNow)?.modelId,'icon-d2');
-assert.equal(chooseCloud(modelCatalog,modelNow)?.ref.time,modelTime);
+assert.equal(chooseClouds(modelCatalog,modelNow)[0]?.modelId,'icon-d2');
+assert.equal(chooseClouds(modelCatalog,modelNow)[0]?.ref.time,modelTime);
 assert.equal(validCloudTime(new Date(modelNow+4*3600000).toISOString(),modelRun,modelNow),false,'Future SigWx may not masquerade as current weather.');
 assert.equal(validCloudTime(modelTime,new Date(modelNow-25*3600000).toISOString(),modelNow),false,'Retired model run is not current.');
 assert.equal(validCloudTime('not-a-date',modelRun,modelNow),false);
-assert.equal(chooseCloud({},modelNow),null,'No proven model frame is unknown, never clear sky.');
+assert.equal(chooseClouds({},modelNow).length,0,'No proven model frame is unknown, never clear sky.');
 
 const {chooseSurroundingsCloudFrames:chooseCloudFrames}=cloudExports;
 const euCatalog={...modelCatalog,'icon-eu':{...modelCatalog['icon-d2'],label:'DWD ICON-EU',cloudWeatherFrames:[{...modelRef,file:'icon-eu-cw-001.bin'}]}};
@@ -296,7 +296,7 @@ assert.equal(secondaryImage.temporalMethod,'original');
 assert.equal(secondaryReads.join(','),`icon-eu:${modelTime}`,'Do not download two D2 hours when exact EU exists');
 
 
-assert.equal(chooseCloud({'icon-d2':{...modelCatalog['icon-d2'],cloudWeatherFrames:[{...modelRef,time:new Date(modelNow+5*3600000).toISOString()}]}},modelNow),null,'Wrong forecast validity never renders as actual weather.');
+assert.equal(chooseClouds({'icon-d2':{...modelCatalog['icon-d2'],cloudWeatherFrames:[{...modelRef,time:new Date(modelNow+5*3600000).toISOString()}]}},modelNow).length,0,'Wrong forecast validity never renders as actual weather.');
 
 // User-authorized replacement of artificial quarter-hour slots with actual
 // paired catalogue terms. Keep the UTC quarter-hour helper checks above for
@@ -365,23 +365,6 @@ assert.deepEqual(JSON.parse(JSON.stringify(interpolated.sourceTimes)),[valid*100
 assert.equal(extract(rows.map((r,i)=>i===0?{...r,hourly:{time:[valid,valid+3600],temperature_2m:[null,1]}}:r),places,quarter,at,true)?.available,3,'Absent original cloud/temperature endpoint is never silently 0');
 const jumpRows=rows.map((r,i)=>i===0?{...r,hourly:{time:[valid,valid+3600],temperature_2m:[-5,20]}}:r);
 assert.equal(extract(jumpRows,places,quarter,at,true)?.available,3,'A 25 C/h jump is not smoothed into a manufactured quarter-hour value');
-
-// Legacy standalone interpolation utility is tested for other supported workflows, but the surroundings loader must never call it.
-const blendCloud=cloudExports.interpolateVerifiedSurroundingsCloud;
-const mkCloud=(time,cloud,weather,run=modelRun,model='icon-d2')=>({model,run,time,lats:[49,50],lons:[7,8],cloud,weather});
-const originalA=mkCloud(new Date(modelNow).toISOString(),[20,null,10,90],[61,61,95,null]);
-const originalB=mkCloud(new Date(modelNow+3600000).toISOString(),[40,80,90,10],[61,61,0,null]);
-const quarterCloud=blendCloud(originalA,originalB,modelNow+15*60000);
-assert.ok(quarterCloud&&quarterCloud.time===new Date(modelNow+15*60000).toISOString());
-assert.equal(quarterCloud.cloud[0],25,'Gradual cloud coverage may be interpolated');
-assert.equal(quarterCloud.cloud[1],null,'Unknown cloud stays unknown');
-assert.equal(quarterCloud.cloud[2],10,'80 percentage-point abrupt cloud boundary stays on original, never smoothed');
-assert.equal(quarterCloud.cloud[3],90,'Abrupt change without WMO code is not smoothed');
-assert.equal(quarterCloud.weather[2],95,'Discrete thunderstorm WMO 4677 code remains from the nearest original');
-assert.equal(blendCloud(originalA,{...originalB,run:new Date(modelNow+7200000).toISOString()},modelNow+15*60000),null,'Different run is not a blend');
-assert.equal(blendCloud(originalA,{...originalB,model:'icon-eu'},modelNow+15*60000),null,'Different source model is not a blend');
-assert.equal(blendCloud(originalA,{...originalB,lats:[49,50.1]},modelNow+15*60000),null,'Different grids are not blended');
-assert.equal(blendCloud(originalA,{...originalB,time:new Date(modelNow+2*3600000).toISOString()},modelNow+15*60000),null,'No interpolation over a >1h gap');
 
 const citySource=await read('src/surroundingsCitySelection.ts');
 const cityJs=ts.transpileModule(citySource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});

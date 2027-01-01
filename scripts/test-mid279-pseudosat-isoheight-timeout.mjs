@@ -14,8 +14,8 @@ try{
  const cloud=await import(pathToFileURL(join(tmp,'cloud.mjs'))),contour=await import(pathToFileURL(join(tmp,'contours.mjs'))),exporter=await import(pathToFileURL(join(tmp,'export.mjs'))),{PSEUDO_SAT_BASEMAP:baseColors}=await import(pathToFileURL(join(tmp,'palette.mjs')));
  assert.equal(cloud.readCloudWeatherRenderMode,undefined,'Obsolete render selector removed by the explicit pseudo-only product change');
  assert.equal(cloud.writeCloudWeatherRenderMode,undefined);
- cloud.writeCloudWeatherIsobars(true);cloud.writeCloudWeatherIsoheights(true);
- assert.equal(cloud.readCloudWeatherIsobars(),true);assert.equal(cloud.readCloudWeatherIsoheights(),true,'Both line selections persist');
+ // Persistence of both line selections lives in the map's raw display preference.
+ assert.equal(cloud.parseCloudWeatherToggle(String(true)),true);assert.equal(cloud.parseCloudWeatherToggle(null),null);
  const data={model:'icon-d2',run:'2026-10-17T00:00:00Z',time:'2026-10-17T06:00:00Z',lats:[48,49],lons:[7,8],cloud:[0,50,98,null],weather:[0,61,71,null]};
  const coords=[[7.1,48.1],[7.5,48.5],[7.9,48.9]];
  const syn={model:data.model,run:data.run,time:data.time,height:{type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'LineString',coordinates:coords},properties:{level:552,label:'552'}}]}};
