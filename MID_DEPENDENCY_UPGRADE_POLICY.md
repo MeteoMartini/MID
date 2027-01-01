@@ -1,3 +1,10 @@
+# Build-Werkzeuge und Node 24 in den restlichen Prüfungen · 01.01.2027
+
+- **Vite: 8.4.6** (Rolldown 1.6.0, 16 Plattformbindungen), `@vitejs/plugin-react`: 6.4.0, Lucide React: 1.96.0 als Lockauflösung bei unverändertem Manifestbereich.
+- Quelle: Dependabot #1512 `fe86972b4`. Alle Fassungen waren am 01.01.2027 mindestens acht Tage veröffentlicht. Geändert sind nur diese Familien und ihre transitiven Pakete; die SRI-Sollwerte der Prüfungen stammen aus den Lockeinträgen.
+- Node.js 24.24.0 LTS jetzt auch in den acht Prüf- und Datenworkflows, die noch 22.23.5 nutzten (#1065, #1460, #1475). Ausnahme: Der A/B-Vergleich bleibt auf 22.23.5, weil sein signiertes Systemabbild diese Fassung enthält.
+- Kein gemessener Leistungsgewinn. Rückweg: vor Merge Entwurf halten, danach qualifiziertes Gegenrelease.
+
 # Gebündelte Bibliotheksupdates · Kandidat .685, 25.12.2026
 
 - **MapLibre GL JS: 6.23.1** / MapLibre GL JS 6.23.1 (Style-Spec 27.7.0), **Vite: 8.4.5** (Rolldown 1.5.1, 16 Plattformbindungen), **TypeScript: 7.1.2** / TypeScript 7.1.2, **PostCSS: 8.5.35**, **Lucide React: 1.95.0** und `@types/react` 19.3.4 als Lockauflösung bei unverändertem Manifestbereich.
