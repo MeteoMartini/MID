@@ -1,3 +1,9 @@
+## MID v2027.1.1.1 · 2027-01-01 · Flugwetter: fehlende Höhenangaben gelten nicht mehr als Entwarnung
+
+- tools/ruc/build_flight_area_fields.py: wind_shear und icing behandeln fehlende und vertauschte Schichthöhen als Lücke, auch wenn erst die Mittelung sie verdecken würde oder eine spätere Höhe wieder unter die Auswertungsgrenze fällt. Karten einer früheren Berechnung werden über flightAlgorithm nicht weiterverwendet. Befund aus MID-Data #32 und Copilot-Review zu #1619; neue Tests zuerst rot, danach grün.
+- Keine Änderung an Kartenleser, Abhängigkeiten, Gewichten, Schwellen, Budgets oder Workflows. #1512 bleibt ein eigenes Paket, weil es den Bündler Rolldown von 1.5 auf 1.6 hebt.
+- Offen: Eine Lücke verdeckt weiterhin eine in derselben Säule schon belegte Gefahr (Anzeige „keine Daten“). Das getrennt auszuweisen braucht ein neues Feld in Daten und Leser.
+
 ## MID v2026.12.31.3 · 2026-12-31 · Wetter im Umfeld: aktuelle, nachvollziehbare Wolkenbilder und robuste Karten-Fallbacks
 
 - Verlustfreier Transfer exakt sieben qualifizierter Fachblobs/Modes aus #1610, kein Datenreader-/Publisher-, Worker-, Fusionsgewichts-, Schwellen-, Releaseworkflow- oder Budgetwechsel. RUC höchstens 4 h, sonst qualifizierter nativer D2-Paarfallback vor geeigneten regionalen/globalen Originalen; vorhandene harte 18 s, echte Abort-Semantik und anteilige Restfrist; Provenienz und INIT des tatsächlich gehaltenen Bildes, Katalog-Teilergebnisse. Temperaturwerte bleiben eigenständige Best-Match-Verbraucher. Keine neue Modellautorität.
