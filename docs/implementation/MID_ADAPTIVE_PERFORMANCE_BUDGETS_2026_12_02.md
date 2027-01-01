@@ -104,3 +104,5 @@ Anlass: Nutzervorgabe vom 01.01.2027, Budgets bei Dringlichkeit adaptiv anzupass
 - **Kompensationsziel:** mindestens 4.000 B im Main-JS einsparen und die Grenze danach wieder senken. Größte Anteile (Sourcemap): App.tsx 324 kB, weather.ts 205 kB, ForecastCockpit.tsx 122 kB, forecastVerification.ts 63 kB, astronomy-engine 60 kB. Owner der Verschlankung: #1065.
 - **Messlücken:** keine Browser-, Geräte- oder Felddaten zur Ladezeit (n/a).
 - Die Gegenproben prüfen die neue Grenze genau und ein Byte darüber.
+
+**Nachtrag 01.01.2027, 14:30 Uhr:** Der Projekteigentümer hat die adaptive Anpassung bei Dringlichkeit im Chat MID-Meteorologie 3.0 zweimal bestätigt (13:19 und 13:52 Uhr: Budgets „können und dürfen“ verändert werden). Die Lage hat sich gegenüber dem HOLD in #1659 geändert: Stable 2027.1.1.13 misst 1.499.900 B (gzip 480.327, Brotli 376.296), also 100 B Reserve. Das Nowcast-Diagramm mit Niederschlagsart misst 1.500.680 B (480.650 / 376.386), +780 B roh, +323 B gzip. Karte, Band, Datenabruf und Auswertung werden erst bei Bedarf geladen; im Main-JS liegen nur Einbindung und Detailzeile. Reserve zur neuen Grenze: 3.320 B.
