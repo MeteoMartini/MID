@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.22",
+  "date": "2027-01-01",
+  "title": "Sichtweite, gefühlte Temperatur in der Sonne, lesbare Klimadiagramme",
+  "external": [
+    "Die vorhergesagte Sichtweite folgt jetzt Feuchte und Niederschlag derselben Stunde und erscheint als Bereich, zum Beispiel 4–10 km. Gemessene Werte bleiben Zahlen.",
+    "Die gefühlte Temperatur berücksichtigt die Sonne nach ihrem Stand statt nach dem UV-Index. Tagsüber liegt sie höher, an sonnigen Wintertagen um bis zu etwa 9 K.",
+    "Lange Wettertexte im Bereich „Aktuelles Wetter“ werden nicht mehr verdeckt.",
+    "Klimadiagramme und Windrose sind auf dem Smartphone besser lesbar. Fällt die Extremwetter-Karte aus, bleibt „Karte erneut starten“ sichtbar."
+  ],
+  "internal": [
+    "forecastVisibility() ersetzt die unveränderte Modellsicht; Stationskorrektur im Verhältnis.",
+    "Stunden tragen solarSine statt thermalUv; UV-Index und is_day sind für UTCI nicht mehr nötig. Ohne Sonnenhöhe gibt es keinen Wert.",
+    "Enthält #1680, #1682 und #1672."
+  ],
+  "sourceOfTruth": [
+    "docs/meteorology/MID_FORECAST_VISIBILITY_2027_01_01.md und docs/meteorology/MID_UTCI_SUNSHINE_2027_01_01.md: Methode, Prüfdaten und Grenzen.",
+    "Bei der Nebelerkennung bringt die neue Sicht keinen Gewinn. Geprüft ist die UTCI-Strahlungsrechnung, nicht die Vorhersage der App. Echte Geräte und Livewirkung sind nicht geprüft."
+  ]
+}

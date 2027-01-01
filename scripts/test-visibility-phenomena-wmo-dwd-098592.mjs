@@ -63,7 +63,7 @@ need('Risiko unterscheidet Phänomene',risk,"kind:'fog'|'mist'|'haze'|'restricte
 need('Feuchter Dunst im Risikomodul',risk,"reason=phenomenon.label");
 need('Nebelrisiko bleibt Prognoserisiko',risk,"reason='Nebelrisiko'");
 need('UI neutral Sichttrübung',cockpit,"label:'Sichttrübung'");
-need('UI Sichtweite + Sichttrübung',cockpit,'Sichtweite + Sichttrübung');
+need('UI Sichtklasse mit Ursache',cockpit,'aria-label="Sichtweite"');
 reject('UI pauschal Nebel/Sicht',cockpit,"label:'Nebel/Sicht'");
 
 console.log('WMO/DWD-Sichtvertrag statisch geschützt: Nebel <1000 m; feuchter/trockener Dunst; Bodennebel/Nebelbänke nur aus vertrauenswürdiger lokaler Meldung.');

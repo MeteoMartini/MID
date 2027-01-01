@@ -48,8 +48,9 @@
 .rose{display:block;width:min(100%,19rem);height:auto;margin-inline:auto;
  & circle{fill:none;stroke:var(--border)}
  & path{fill:color-mix(in srgb,var(--rose) var(--mix),var(--surface));stroke:var(--surface);stroke-width:1}
- & text{fill:var(--text);font-size:11px;font-weight:600;text-anchor:middle}
- & .ring{fill:var(--muted);font-size:10px;font-weight:400;paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+ & text{fill:var(--text);font-size:12px;font-weight:600;text-anchor:middle}
+ & .ring{fill:var(--muted);font-size:11px;font-weight:400;paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+ @media(max-width:359px){& text{font-size:14px}& .ring{font-size:13px}}
 }
 .speeds{justify-content:center;& i{width:.625rem;height:.625rem;border-radius:.1875rem;background:color-mix(in srgb,var(--rose) var(--mix),var(--surface))}}
 /* Period: free months first, then the common ranges. */
@@ -80,7 +81,8 @@
 :is(.stack,.shares) :global(.medium){background:#b8c0c6}
 :is(.stack,.shares) :global(.high){background:#87939c}
 :is(.stack,.shares) :global(.overcast){background:#596773}
-@media(max-width:620px){.chart text{font-size:24px}}
+@media(max-width:620px){.chart text{font-size:29px}}
+@media(max-width:359px){.chart{& text{font-size:32px}& [role=button]:nth-of-type(odd)>text:last-child{display:none}}}
 @media(max-width:374px){.months{padding-inline:.625rem;& tbody th span{display:none}}}
 @media(min-width:900px){.pair{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}}
 @media(min-width:760px){.summary{grid-template-columns:2fr 1fr 1fr}.temperature{grid-column:auto}.shares{grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.25rem 1.5rem}}

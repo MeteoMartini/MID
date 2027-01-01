@@ -9,11 +9,11 @@ import type {Station,StationFieldSource} from '../../src/weather';
 const epoch=Date.UTC(2026,11,12,22,30);
 const input=(changes:Partial<CurrentUtciInput>={}):CurrentUtciInput=>({
  temperatureC:25,humidityPercent:50,windSpeed:10,windUnit:'kt',
- cloudPercent:50,cloudIsObserved:false,uvIndex:5,isDay:1,elevationM:0,
+ cloudPercent:50,cloudIsObserved:false,solarSine:.6,elevationM:0,
  currentEpochMs:epoch,fieldEpochsMs:[epoch,epoch,epoch,epoch],...changes
 });
 const invalid=[undefined,null,NaN,Infinity,-Infinity,'','0','18',false,true,{},[],new Number(0)];
-const numericFields=['temperatureC','humidityPercent','windSpeed','cloudPercent','uvIndex','elevationM','currentEpochMs'] as const;
+const numericFields=['temperatureC','humidityPercent','windSpeed','cloudPercent','solarSine','elevationM','currentEpochMs'] as const;
 
 describe('Current UTCI raw-input admission',()=>{
  it.each(numericFields)('rejects missing and coerced %s before the unchanged core sees them',field=>{
@@ -22,12 +22,9 @@ describe('Current UTCI raw-input admission',()=>{
   }
  });
 
- it('requires an explicit wind unit, day/night value and cloud provenance flag',()=>{
+ it('requires an explicit wind unit and cloud provenance flag',()=>{
   for(const windUnit of [...invalid,'m/s','mph','kn','km/h']){
    expect(utciFromCurrentState(input({windUnit}))).toBeNull();
-  }
-  for(const isDay of [...invalid,-1,0.5,2]){
-   expect(utciFromCurrentState(input({isDay}))).toBeNull();
   }
   for(const cloudIsObserved of [undefined,null,0,1,'true'] as unknown as boolean[]){
    expect(utciFromCurrentState(input({cloudIsObserved}))).toBeNull();
@@ -36,11 +33,11 @@ describe('Current UTCI raw-input admission',()=>{
 
  it('preserves actual numeric zero, including zero humidity and epoch zero',()=>{
   const result=utciFromCurrentState(input({temperatureC:0,humidityPercent:0,
-   windSpeed:0,cloudPercent:0,uvIndex:0,isDay:0,elevationM:0,
+   windSpeed:0,cloudPercent:0,solarSine:-.5,elevationM:0,
    currentEpochMs:0,fieldEpochsMs:[0,0,0,0]}));
   expect(result).not.toBeNull();
   expect(Number.isFinite(result!.utci)).toBe(true);
-  expect(result!.tmrt).toBe(-8);
+  expect(result!.tmrt).toBeCloseTo(-14.8,1); // trockene klare Nacht: kleinste Himmelsstrahlung 0,6
   expect(result!.windFloorApplied).toBe(true);
   expect(result!.method).toBe('estimated-radiation');
  });
@@ -49,7 +46,7 @@ describe('Current UTCI raw-input admission',()=>{
   const knots=utciFromCurrentState(input({windSpeed:10,windUnit:'kt'}));
   const kmh=utciFromCurrentState(input({windSpeed:18.52,windUnit:'kmh'}));
   // 10 nautical miles per hour = 18,520 metres per 3,600 seconds.
-  const reference=utciFromHour(25,1852/360,50,4,5,true,0);
+  const reference=utciFromHour(25,1852/360,50,4,.6);
   expect(knots).not.toBeNull();expect(kmh).not.toBeNull();expect(reference).not.toBeNull();
   expect(knots!.utci).toBe(reference!.utci);
   expect(kmh!.utci).toBeCloseTo(reference!.utci,12);
@@ -94,13 +91,13 @@ describe('Current UTCI raw-input admission',()=>{
  });
 
  it('retains the established observed/model cloud rounding distinction',()=>{
-  const night=input({temperatureC:20,uvIndex:0,isDay:0});
+  const night=input({temperatureC:20,solarSine:-.5});
   const lowModel=utciFromCurrentState({...night,cloudPercent:1,cloudIsObserved:false});
   const lowObserved=utciFromCurrentState({...night,cloudPercent:1,cloudIsObserved:true});
   const highModel=utciFromCurrentState({...night,cloudPercent:99,cloudIsObserved:false});
   const highObserved=utciFromCurrentState({...night,cloudPercent:99,cloudIsObserved:true});
-  expect(lowModel?.tmrt).toBe(12);expect(lowObserved?.tmrt).toBe(13);
-  expect(highModel?.tmrt).toBe(20);expect(highObserved?.tmrt).toBe(19);
+  // 1 % rounds to 0/8 in the model, but an observed trace is 1/8; 99 % accordingly 8/8 and 7/8.
+  expect(lowObserved!.tmrt).toBeGreaterThan(lowModel!.tmrt);expect(highObserved!.tmrt).toBeLessThan(highModel!.tmrt);
   for(const cloudPercent of [0,100]){
    expect(utciFromCurrentState({...night,cloudPercent,cloudIsObserved:true})?.utci)
     .toBe(utciFromCurrentState({...night,cloudPercent,cloudIsObserved:false})?.utci);
@@ -122,24 +119,22 @@ describe('Current UTCI raw-input admission',()=>{
  });
 
  it('keeps large finite UVI available and does not invent an arbitrary UVI ceiling',()=>{
-  for(const uvIndex of [0,0.5,0.5001,5,20,50,200]){
-   expect(utciFromCurrentState(input({uvIndex}))).not.toBeNull();
-  }
-  expect(utciFromCurrentState(input({uvIndex:-0.001}))).toBeNull();
+  for(const solarSine of [-1,-.1,0,.01,.5,1])expect(utciFromCurrentState(input({solarSine}))).not.toBeNull();
+  for(const solarSine of [-1.001,1.001])expect(utciFromCurrentState(input({solarSine}))).toBeNull();
  });
 
  it('preserves the unchanged core for admitted complete meteorological inputs',()=>{
   const cases=[
-   {temperatureC:-40,humidityPercent:100,cloudPercent:100,uvIndex:0,isDay:0,elevationM:0},
-   {temperatureC:0,humidityPercent:100,cloudPercent:50,uvIndex:0.5,isDay:1,elevationM:500},
-   {temperatureC:20,humidityPercent:50,cloudPercent:0,uvIndex:0.5001,isDay:1,elevationM:0},
-   {temperatureC:40,humidityPercent:30,cloudPercent:25,uvIndex:8,isDay:1,elevationM:2000},
-   {temperatureC:50,humidityPercent:1,cloudPercent:75,uvIndex:0,isDay:0,elevationM:-400}
+   {temperatureC:-40,humidityPercent:100,cloudPercent:100,solarSine:-.5,elevationM:0},
+   {temperatureC:0,humidityPercent:100,cloudPercent:50,solarSine:.2,elevationM:500},
+   {temperatureC:20,humidityPercent:50,cloudPercent:0,solarSine:.5,elevationM:0},
+   {temperatureC:40,humidityPercent:30,cloudPercent:25,solarSine:.95,elevationM:2000},
+   {temperatureC:50,humidityPercent:1,cloudPercent:75,solarSine:-.5,elevationM:-400}
   ];
   for(const sample of cases){
    const result=utciFromCurrentState(input({...sample,windSpeed:3.6,windUnit:'kmh'}));
    const reference=utciFromHour(sample.temperatureC,1,sample.humidityPercent,sample.cloudPercent/12.5,
-    sample.uvIndex,sample.isDay===1,sample.elevationM);
+    sample.solarSine);
    expect(result).not.toBeNull();expect(reference).not.toBeNull();
    expect(result!.utci).toBe(reference!.utci);expect(result!.tmrt).toBe(reference!.tmrt);
    expect(result!.category).toEqual(reference!.category);

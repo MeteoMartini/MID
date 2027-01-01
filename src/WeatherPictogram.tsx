@@ -67,6 +67,8 @@ export function weatherPictogramIntensity(code:number):WeatherPictogramIntensity
  return'none';
 }
 
+/** Common rank of a weather code for choosing the symbol that stands for a longer period. */
+export function weatherPictogramImpact(code:number){const kind=weatherPictogramKind(code);return ['thunder','thunder-solid','thunder-graupel','thunder-hail'].includes(kind)?100:kind==='showers'||kind==='sleet-showers'||kind==='snow-showers'||kind==='graupel-showers'||kind==='hail-showers'?78:kind==='rain'||kind==='freezing-rain'||kind==='sleet'||kind==='snow'||kind==='snow-stars'||kind==='ice-crystals'||kind==='ice-pellets'||kind==='wintry-after-thunder'?68:kind==='drizzle'||kind==='freezing-drizzle'||kind==='snow-grains'?48:kind==='fog'||kind==='rime-fog'?42:kind==='cloudy'?28:kind==='partly-cloudy'?18:kind==='mostly-clear'?9:0}
 export function weatherPictogramKind(code:number):WeatherPictogramKind{
  const c=Math.round(Number(code));
  if(c===0)return'clear';

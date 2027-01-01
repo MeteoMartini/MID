@@ -22,28 +22,24 @@ export function vaporPressureKpa(taC: number, rhPercent: number): number {
   return (clampedRh / 100) * es_hpa / 10;
 }
 
+/** Sine of the solar elevation (Astronomical Almanac low-precision formula, about 0.01°). */
+export function solarElevationCosine(epoch:number,latitude:number,longitude:number){
+ const r=Math.PI/180,d=epoch/86400000-10957.5,g=(357.529+.98560028*d)*r,l=(280.459+.98564736*d+1.915*Math.sin(g)+.02*Math.sin(2*g))*r,e=23.439*r;
+ const declination=Math.asin(Math.sin(e)*Math.sin(l)),hourAngle=(280.46062+360.98564737*d+longitude)*r-Math.atan2(Math.cos(e)*Math.sin(l),Math.cos(l));
+ return Math.sin(latitude*r)*Math.sin(declination)+Math.cos(latitude*r)*Math.cos(declination)*Math.cos(hourAngle);
+}
 /**
- * Estimate mean radiant temperature (Tmrt) from available weather data.
- * Simplified approach using cloud cover, UV index, and solar elevation.
+ * Mean radiant temperature of a standing person in the open, from sun height, cloud, temperature and humidity.
+ * Clear-sky sunshine: Haurwitz (1945); cloud and diffuse share: Kasten & Czeplak (1980); atmospheric counter-
+ * radiation: Brutsaert (1975) with a cloud term; radiation balance: Di Napoli et al. (2020), albedo 0.2.
+ * Nothing is fitted. Check against 39 DWD radiation stations: docs/meteorology/MID_UTCI_SUNSHINE_2027_01_01.md.
  */
-export function estimateTmrt(
-  taC: number,
-  cloudOktas: number,
-  uvIndex: number,
-  isDay: boolean,
-  elevationM: number = 0
-): number {
-  if (!Number.isFinite(taC)) return taC;
-  const cloudFraction = Math.max(0, Math.min(1, (cloudOktas ?? 4) / 8));
-  const uv = Math.max(0, uvIndex ?? 0);
-  const altFactor = 1 + Math.min(0.15, (elevationM ?? 0) / 3000);
-
-  if (isDay && uv > 0.5) {
-    const solarGain = Math.min(35, uv * 2.8 * (1 - cloudFraction * 0.7)) * altFactor;
-    return taC + solarGain;
-  }
-  const radiativeCooling = (1 - cloudFraction) * 8;
-  return taC - radiativeCooling;
+export function estimateTmrt(taC:number,cloudOktas:number,solarSine:number,humidityPercent:number):number{
+  const kelvin=taC+273.15,cloud=Math.max(0,Math.min(1,cloudOktas/8)),sine=Math.max(0,solarSine),black=5.67e-8*kelvin**4;
+  const global=sine>.01?1098*sine*Math.exp(-.057/sine)*(1-.75*cloud**3.4):0,diffuse=global*(.3+.7*cloud**2);
+  const clear=Math.max(.6,1.24*(vaporPressureKpa(taC,humidityPercent)*10/kelvin)**(1/7)),sky=(clear+(1-clear)*.9*cloud**2.5)*black;
+  const height=Math.asin(Math.min(1,sine))*180/Math.PI,beam=sine>.01?(global-diffuse)/sine:0,silhouette=.308*Math.cos(height*(.998-height**2/50000)*Math.PI/180);
+  return((.5*(sky+black)+.7/.97*(.5*diffuse+.1*global+silhouette*beam))/5.67e-8)**.25-273.15;
 }
 
 /**
@@ -328,14 +324,12 @@ export function utciFromHour(
   windMs: number,
   humidityPercent: number,
   cloudOktas: number,
-  uvIndex: number,
-  isDay: boolean,
-  elevationM: number = 0
+  solarSine: number
 ): { utci: number; category: UtciCategory; tmrt: number } | null {
   if (!Number.isFinite(temperatureC) || !Number.isFinite(windMs) || !Number.isFinite(humidityPercent)) {
     return null;
   }
-  const tmrt = estimateTmrt(temperatureC, cloudOktas, uvIndex, isDay, elevationM);
+  const tmrt = estimateTmrt(temperatureC, cloudOktas, solarSine, humidityPercent);
   const utci = calculateUtci(temperatureC, tmrt, windMs, humidityPercent);
   if (!Number.isFinite(utci)) return null;
   return { utci, category: utciCategory(utci), tmrt };
@@ -347,8 +341,8 @@ export type UtciOutdoorState={
   windKnots:number;
   humidityPercent:number;
   cloudPercent:number;
-  uvIndex:number;
-  isDay:boolean;
+  /** Sine of the solar elevation at the valid time, negative at night. */
+  solarSine:number;
   elevationM?:number;
 };
 
@@ -367,11 +361,11 @@ const within=(value:unknown,min:number,max:number):value is number=>typeof value
  * tatsächliche Belastung dann mindestens so hoch wie angegeben.
  */
 export function utciFromOutdoorState(state:UtciOutdoorState,limitStormWind=false){
-  const {temperatureC,humidityPercent,cloudPercent,uvIndex,isDay,elevationM=0}=state,windKnots=limitStormWind&&state.windKnots>UTCI_MAX_WIND_KNOTS?UTCI_MAX_WIND_KNOTS:state.windKnots;
+  const {temperatureC,humidityPercent,cloudPercent,solarSine,elevationM=0}=state,windKnots=limitStormWind&&state.windKnots>UTCI_MAX_WIND_KNOTS?UTCI_MAX_WIND_KNOTS:state.windKnots;
   if(!within(temperatureC,-50,50)||!within(windKnots,0,UTCI_MAX_WIND_KNOTS)||!within(humidityPercent,0,100)||
-     !within(cloudPercent,0,100)||!within(uvIndex,0,Infinity)||typeof isDay!=='boolean'||!within(elevationM,-500,9000)||
+     !within(cloudPercent,0,100)||!within(solarSine,-1,1)||!within(elevationM,-500,9000)||
      vaporPressureKpa(temperatureC,humidityPercent)>5)return null;
-  const result=utciFromHour(temperatureC,Math.max(.5,windKnots*.514444),humidityPercent,Math.round(cloudPercent/12.5),uvIndex,isDay,elevationM);
+  const result=utciFromHour(temperatureC,Math.max(.5,windKnots*.514444),humidityPercent,Math.round(cloudPercent/12.5),solarSine);
   return result&&within(result.tmrt-temperatureC,-30,70)?result:null;
 }
 

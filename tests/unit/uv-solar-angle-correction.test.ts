@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
-import {correctedForecastUvi,mapDays,mapHours,solarElevationCosine,uvSolarAngleFactor,type Weather} from '../../src/weather';
-import {utciFromOutdoorState} from '../../src/utci';
+import {correctedForecastUvi,mapDays,mapHours,uvSolarAngleFactor,type Weather} from '../../src/weather';
+import {solarElevationCosine,utciFromOutdoorState} from '../../src/utci';
 
 const iso=(epoch:number)=>new Date(epoch).toISOString().slice(0,16);
 function weather(date:string,uv:(hour:number)=>number|null,hours=24):Weather{
@@ -49,9 +49,9 @@ describe('UV-Index der Vorhersage: Sonnenstandsfehler der GFS-Strahlung',()=>{
   const w=weather('2026-03-20',h=>h<6||h>17?0:Math.max(0,4.5-Math.abs(h-12)*.8),8);
   expect(mapDays(w)[0].uvMax).toBeCloseTo(4.5*uvSolarAngleFactor(Math.cos(48.14*Math.PI/180)),1);
  });
- it('lässt die gefühlte Temperatur unverändert, weil dort UV nur die Sonnenstrahlung vertritt',()=>{
+ it('rechnet die gefühlte Temperatur ohne UV-Index aus dem Sonnenstand',()=>{
   const hour=mapHours(weather('2026-03-20',h=>h===12?4.5:0))[12];
-  expect(hour.thermalUv).toBe(4.5);expect(hour.uvIndex).toBeLessThan(4);
-  expect(hour.apparent).toBeCloseTo(utciFromOutdoorState({temperatureC:10,windKnots:5,humidityPercent:60,cloudPercent:10,uvIndex:4.5,isDay:true,elevationM:400})!.utci,10);
+  expect(hour.uvIndex).toBeLessThan(4);expect(hour.solarSine).toBeCloseTo(solarElevationCosine(hour.epoch,48,11),1);
+  expect(hour.apparent).toBeCloseTo(utciFromOutdoorState({temperatureC:10,windKnots:5,humidityPercent:60,cloudPercent:10,solarSine:hour.solarSine!,elevationM:400})!.utci,10);
  });
 });
