@@ -1,0 +1,17 @@
+{
+  "schema": "mid.atomic-claim-record.v2",
+  "repository": "MeteoMartini/MID",
+  "scope": {
+    "kind": "source-merge",
+    "pr": 1644,
+    "version": "2027.1.1.7",
+    "epochSha": "22f59db89fc663d450c9d70ffbd29d417d3846fa",
+    "baseSha": "22f59db89fc663d450c9d70ffbd29d417d3846fa",
+    "headSha": "92d8ca7a931347d77c7d5b48021917a503440ac4",
+    "round": 0
+  },
+  "ref": "refs/tags/mid-cd-claims/v2027.1.1.7/dfcf79ac07bb2d5037e5e9e507008e045cecf3014cfb65105c7d59f148de41c9",
+  "owner": "source-bot:53120528110:1",
+  "actionAuthorized": false,
+  "releaseAuthorized": false
+}
