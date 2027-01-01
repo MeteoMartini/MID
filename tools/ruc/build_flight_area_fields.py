@@ -29,6 +29,7 @@ NO_CEILING_M=15_900 # DWD writes terrain height + 16,000 m where no ceiling exis
 WATER=.05 # g/m³, first class of supercooled cloud water
 TURBULENT=tuple(range(30,64)) # layer boundaries that carry turbulent energy, about 300 to 16,000 ft above ground
 SHEAR_LAYERS=tuple(range(55,65)) # layer centres, about 120 to 2,100 ft above ground
+ALGORITHM='flight-levels-v2' # icing and turbulence maps of another calculation are never reused
 LOWEST_M,SHEAR_TOP_M=150,610 # turbulence from 500 ft above ground, shear up to 2,000 ft
 EDR_CLASSES=(.1,.2,.45) # ICAO: light, moderate, severe
 UPPER={500:180,400:240,300:300,250:340,200:390} # hPa: flight level
@@ -76,15 +77,17 @@ def icing(water,temperature,heights,edges):
     water: mixing ratio per layer (top to bottom); temperature, heights: pressure levels (bottom to top);
     edges: layer boundaries (top to bottom), one more than layers.
     """
-    shape=water[0].shape;known=np.isfinite(edges[-1]);most=np.zeros(shape);base=np.full(shape,np.nan);top=np.full(shape,np.nan)
+    shape=water[0].shape;known=np.isfinite(edges[-1]);beyond=np.zeros(shape,bool);most=np.zeros(shape);base=np.full(shape,np.nan);top=np.full(shape,np.nan)
     logs=np.log(np.array(PRESSURE)*100.)
     for index in range(len(water)-1,-1,-1): # from the ground up
         middle=(edges[index]+edges[index+1])/2;t=np.where(middle<heights[0],temperature[0],np.nan);p=np.where(middle<heights[0],logs[0],np.nan)
         for low in range(len(PRESSURE)-1):
             inside=(middle>=heights[low])&(middle<=heights[low+1]);share=np.divide(middle-heights[low],heights[low+1]-heights[low],out=np.zeros(shape),where=inside)
             t=np.where(inside,temperature[low]+share*(temperature[low+1]-temperature[low]),t);p=np.where(inside,logs[low]+share*(logs[low+1]-logs[low]),p)
-        relevant=edges[index+1]<=TOP_FT/FEET
-        known&=~relevant|np.isfinite(water[index])&np.isfinite(t)
+        # A layer is out of scope only once a known boundary lies above the limit; a missing or inverted one is a gap, not clear air.
+        # A boundary back below the limit contradicts the order of the layers.
+        beyond|=edges[index+1]>TOP_FT/FEET;relevant=~beyond;known&=~(beyond&(edges[index]<=TOP_FT/FEET))
+        known&=beyond|(edges[index]>edges[index+1])&np.isfinite(water[index])&np.isfinite(t)
         amount=np.where(relevant&(t<273.15),water[index]*np.exp(p)/(287.05*t)*1000,0);wet=amount>=WATER
         most=np.where(wet,np.maximum(most,amount),most);base=np.where(wet&~np.isfinite(base),edges[index+1],base);top=np.where(wet,edges[index],top)
     return np.where(known,most,np.nan),base,top
@@ -108,12 +111,20 @@ def low_turbulence(energy,heights,ground):
         bottoms.append((height+heights[index+2])/2);tops.append((height+heights[index])/2)
     return strongest(np.array(rates),bottoms,tops)
 
+def layer_centres(edges):
+    """Middle of each layer; missing where its boundaries are missing or inverted, which their mean would hide."""
+    return [np.where(upper>lower,(upper+lower)/2,np.nan) for upper,lower in zip(edges,edges[1:])]
+
 def wind_shear(u,v,centres,ground):
     """Greatest change of the wind vector between neighbouring layers up to 2,000 ft above ground, in tenths of kt per 100 ft."""
-    worst=np.zeros(ground.shape);known=np.isfinite(ground)
+    worst=np.zeros(ground.shape);known=np.isfinite(ground);beyond=~known
     for low in range(len(u)-1,0,-1): # from the ground up
-        high=low-1;inside=centres[high]-ground<=SHEAR_TOP_M;value=np.hypot(u[high]-u[low],v[high]-v[low])/(centres[high]-centres[low])*30.48*3.6/1.852
-        known&=~inside|np.isfinite(value);worst=np.where(inside&np.isfinite(value),np.maximum(worst,value),worst)
+        high=low-1;depth=centres[high]-centres[low]
+        # Out of scope only once a known height lies above the limit; a missing or inverted one is a gap, not calm air.
+        # A height back below the limit contradicts the order of the layers.
+        known&=np.where(beyond,~(centres[high]-ground<=SHEAR_TOP_M),depth>0);beyond|=centres[high]-ground>SHEAR_TOP_M
+        value=np.divide(np.hypot(u[high]-u[low],v[high]-v[low]),depth,out=np.full(ground.shape,np.nan),where=depth>0)*30.48*3.6/1.852
+        known&=beyond|np.isfinite(value);worst=np.where(~beyond&np.isfinite(value),np.maximum(worst,value),worst)
     return np.where(known,np.floor(worst*10+1e-6),np.nan)
 
 def smooth(values,size):
@@ -169,7 +180,8 @@ def stored(product,key,hours,output):
     return result
 
 def build_model(product,output,deadline):
-    run=datetime.fromisoformat(product['run']);frames=stored(product,'flightFrames',HOURS,output);layers=stored(product,'flightIcingFrames',ICING_HOURS,output);rough=stored(product,'flightTurbulenceFrames',ICING_HOURS,output)
+    if product.get('flightAlgorithm')!=ALGORITHM:product['flightIcingFrames']=product['flightTurbulenceFrames']=[]
+    product['flightAlgorithm']=ALGORITHM;run=datetime.fromisoformat(product['run']);frames=stored(product,'flightFrames',HOURS,output);layers=stored(product,'flightIcingFrames',ICING_HOURS,output);rough=stored(product,'flightTurbulenceFrames',ICING_HOURS,output)
     wanted=[h for h in HOURS if h not in {f['hour'] for f in frames}];wanted_layers=[h for h in ICING_HOURS if h not in {f['hour'] for f in layers}];wanted_rough=[h for h in ICING_HOURS if h not in {f['hour'] for f in rough}]
     try:
         if not wanted and not wanted_layers and not wanted_rough:return
@@ -208,7 +220,7 @@ def build_model(product,output,deadline):
                     except FAILURES as error:print(f'::notice::flight icing +{hour}h: {error}',flush=True)
             if wanted_rough and edges:
                 listed=available_hours(MODEL,'tke',run,TURBULENT[-1],surface=150);edge=lambda level:edges[level-LAYERS[0]];ground=edges[-1];several=lambda field,hour,levels:list(pool.map(load,((field,hour,level) for level in levels)))
-                heights=[edge(level) for level in range(TURBULENT[0]-1,TURBULENT[-1]+2)];centres=[(edge(level)+edge(level+1))/2 for level in SHEAR_LAYERS]
+                heights=[edge(level) for level in range(TURBULENT[0]-1,TURBULENT[-1]+2)];centres=layer_centres([edge(level) for level in (*SHEAR_LAYERS,SHEAR_LAYERS[-1]+1)])
                 for hour in wanted_rough:
                     if time.monotonic()>=deadline:break
                     if hour not in listed:continue
