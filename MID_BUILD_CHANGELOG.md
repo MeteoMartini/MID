@@ -1,3 +1,13 @@
+## MID v2027.1.1.21 · 2027-01-01 · Radar-Nowcast in Radarfarben, DWD-Intensitätsstufen
+
+- precipitationLevels in src/precipitation.ts ist die eine Tabelle der Intensitätsgrenzen; der Worker nutzt dieselben Werte.
+- Nowcast-Achse, Balken und Spanne in mm/h; Unsicherheit nur als Schraffur; Band der Niederschlagsart in den App-Standardfarben.
+
+## MID v2027.1.1.20 · 2027-01-01 · Häufiger aktualisierte Widgets
+
+- widget-export.yml prüft halbstündlich (17,47 * * * *) und rendert erst ab 4 h Paketalter; workflow_dispatch rendert immer.
+- Der neue Prüfjob hat nur contents: read; Render und Publikation sind unverändert.
+
 ## MID v2027.1.1.19 · 2027-01-01 · Genauerer UV-Index
 
 - UV aus GFS-DUVB mit Sonnenstandskorrektur 1,15 · sin(h)^0,92; Tagesmaximum aus denselben Stunden; UTCI rechnet unverändert mit thermalUv.
