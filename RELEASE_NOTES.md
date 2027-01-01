@@ -1,3 +1,7 @@
+# MID v2027.1.1.20
+
+- Die herunterladbaren Wetter-Widgets werden häufiger neu erzeugt. Ziel ist ein Stand, der höchstens sechs Stunden alt ist.
+
 # MID v2027.1.1.19
 
 - Der vorhergesagte UV-Index ist genauer: bei tiefstehender Sonne niedriger, bei hoher Sonne etwas höher als bisher.
