@@ -30,3 +30,9 @@ und verschiebt sie nicht auf die Farbgrenze. Die Stufen sind keine amtlichen War
 - Die DWD-Farben sind fest eingetragen. Ändert der DWD seinen Stil, müssen sie nachgezogen werden.
 - Die Lexikongrenzen gelten für 60 Minuten; im Nowcast werden sie auf die Rate des 5-Minuten-Werts angewandt.
 - Der Radartext des Workers folgt mit einem eigenen Paket.
+
+## Darstellung im Radar-Nowcast (Nachtrag 01.01.2027)
+
+- Achse, Balkenhöhe und Einzelwert stehen in mm/h. Eine Umrechnung in mm je 5 Minuten wird nicht mehr gezeigt, die Rate eines 5-Minuten-Werts bleibt fachlich dieselbe.
+- Die Spanne P25–P75 steht ebenfalls in mm/h und nur, wenn beide Werte verschieden sind.
+- Das Band der Niederschlagsart nutzt die appweiten Farben für Regen, Schnee, Mischphase, gefrierenden Niederschlag und Gewitter. Die Farbe der Balken bleibt die Farbtabelle des Radarbilds.
