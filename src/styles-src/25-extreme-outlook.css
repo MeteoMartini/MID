@@ -1,7 +1,8 @@
 /* MID v0.9.66.9 · probabilistic DACH extreme-weather outlook */
 .extreme-outlook-panel{display:grid;gap:14px;min-width:0;padding:2px 0 8px}
-.extreme-outlook-head{display:flex;align-items:flex-start;justify-content:space-between;gap:22px;padding:2px 2px 0}
-.extreme-outlook-head>div:first-child{min-width:0;max-width:850px}
+.extreme-outlook-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:22px;padding:2px 2px 0}
+.extreme-outlook-head>div:first-child{flex:1 1 26rem;min-width:0;max-width:850px}
+.extreme-outlook-head>.extreme-source-badge{flex:1 1 24rem;min-width:0}
 .extreme-eyebrow{display:block;color:var(--accent);font-size:.75rem;font-weight:650;letter-spacing:.11em;text-transform:uppercase}
 .extreme-outlook-head h2{margin:4px 0 5px;font-size:clamp(22px,2.5vw,32px);line-height:1.08}
 .extreme-outlook-head p{margin:0;color:var(--muted);font-size:.75rem;line-height:1.5}
@@ -10,7 +11,7 @@
 .extreme-info-popover{display:grid;gap:10px}.extreme-info-popover>strong{font-size:1rem}.extreme-info-popover p{margin:0;line-height:1.5}.extreme-info-popover dl{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;margin:0}.extreme-info-popover dt{color:var(--muted)}.extreme-info-popover dd{margin:0;font-weight:650}
 .extreme-controls{display:grid;gap:9px;padding:10px;border:1px solid var(--border);border-radius:17px;background:color-mix(in srgb,var(--s2) 92%,transparent)}
 .extreme-validity{display:grid;grid-template-columns:minmax(170px,.65fr) minmax(260px,1.2fr) auto;align-items:center;gap:12px;border:1px solid var(--border);border-radius:15px}
-.extreme-validity>span{display:grid;min-width:0}.extreme-validity small{color:var(--accent);letter-spacing:.08em;text-transform:uppercase}.extreme-validity em{overflow:hidden;color:var(--muted);font-style:normal;text-overflow:ellipsis;white-space:nowrap}
+.extreme-validity>span{display:grid;min-width:0}.extreme-validity small{color:var(--accent);letter-spacing:.08em;text-transform:uppercase}.extreme-validity em{color:var(--muted);font-style:normal}
 .extreme-validity>button{display:flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-weight:650}.extreme-validity>button:disabled{opacity:.58}
 .extreme-stale{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:0;padding:8px 10px;border:1px solid color-mix(in srgb,#e7b92f 48%,var(--border));border-radius:11px;background:color-mix(in srgb,#e7b92f 10%,var(--surface));color:var(--text);font-size:.75rem;line-height:1.45;overflow-wrap:anywhere}
 .extreme-stale>button{min-height:44px;margin-inline-start:auto}
@@ -35,7 +36,7 @@
 .extreme-footer{display:flex;justify-content:space-between;gap:15px;padding:1px 3px;color:var(--muted)}.extreme-footer b{color:var(--text)}
 .extreme-outlook-state{display:grid;min-height:360px;place-items:center;align-content:center;gap:8px;padding:22px;border:1px solid var(--border);border-radius:17px;background:var(--s2);text-align:center}.extreme-outlook-state>svg{color:var(--accent)}.extreme-outlook-state strong{font-size:.875rem}.extreme-outlook-state span{max-width:560px;color:var(--muted);font-size:.75rem;line-height:1.5}.extreme-outlook-state.error>svg{color:#e46a73}.extreme-outlook-state button{margin-top:5px}
 @media(max-width:1050px){.extreme-main-grid{grid-template-columns:1fr}.extreme-map{height:560px}.extreme-region-list{grid-template-columns:repeat(2,minmax(0,1fr))}.extreme-selected-region{grid-column:1/-1}.extreme-method-content{grid-template-columns:1fr}.extreme-source-badge{min-width:225px}}
-@media(max-width:720px){.extreme-outlook-head{display:grid}.extreme-source-badge{width:100%;min-width:0}.extreme-validity{grid-template-columns:1fr auto}.extreme-validity>span:first-child{display:none}.extreme-validity em{white-space:normal}.extreme-main-grid{gap:9px}.extreme-map{height:500px;border-radius:15px}.extreme-map-legend{right:7px;bottom:20px}.extreme-region-list{grid-template-columns:1fr}.extreme-legends{grid-template-columns:1fr}.extreme-footer{display:grid}.extreme-method-content{padding:10px}.extreme-selected-region dl{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.extreme-outlook-head{display:grid}.extreme-source-badge{width:100%;min-width:0}.extreme-validity{grid-template-columns:1fr auto}.extreme-validity>span:first-child{display:none}.extreme-main-grid{gap:9px}.extreme-map{height:500px;border-radius:15px}.extreme-map-legend{right:7px;bottom:20px}.extreme-region-list{grid-template-columns:1fr}.extreme-legends{grid-template-columns:1fr}.extreme-footer{display:grid}.extreme-method-content{padding:10px}.extreme-selected-region dl{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:480px){.extreme-outlook-panel{gap:10px}.extreme-outlook-head h2{font-size:1.25rem}.extreme-source-badge{padding:8px 9px}.extreme-controls{margin-inline:-1px;padding:7px}.extreme-validity>button span{display:none}.extreme-map{height:455px}.extreme-map-label>span{min-width:29px;padding:3px}.extreme-regions{padding:9px}.extreme-selected-region dl{grid-template-columns:repeat(2,minmax(0,1fr))}.extreme-legends>section{padding:8px}.extreme-method>summary{padding:10px}.extreme-method>summary small{display:none}.extreme-info-popover dl{grid-template-columns:90px 1fr}}
 
 /* 0.9.66.8 · readable validity, diagnostics and true foreground map labels */
