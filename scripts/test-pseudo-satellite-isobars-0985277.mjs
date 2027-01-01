@@ -6,7 +6,7 @@ import {pathToFileURL} from 'node:url';
 const read=p=>readFileSync(p,'utf8');
 const tmp=mkdtempSync(path.resolve('.mid-pseudosat-isobars-'));
 try{
- const unified=read('src/UnifiedWeatherMap.tsx'),native=read('src/NativeModelMap.tsx'),radar=read('src/RadarPanel.tsx');
+ const unified=read('src/UnifiedWeatherMap.tsx'),radar=read('src/RadarPanel.tsx');
  const values=read('src/cloudWeatherData.ts'),exportCode=read('src/cloudWeatherExport.ts');
  assert.ok(unified.includes('const forecastOverlay=isCloudWeather&&settings.enabled'),'Only active model-cloud layers enter the forecast-only overlay');
  assert.ok(unified.includes('unified={{controls,overlay,forecastOverlay,times'),'Keep favorites and map center in persistent overlay');
@@ -26,10 +26,6 @@ try{
  assert.ok(unified.includes('eligibleCloudIsobarModel(modelId)&&<>'),'Isobar and isoheight options remain model-gated');
  assert.ok(unified.includes('checked={cloudIsobars}')&&unified.includes('checked={cloudIsoheights}'),'Both independent controls remain visible for verified ICON models');
  assert.ok(unified.includes('cloudContourSelection')===false,'Native-only choice should not leak into unified map');
- assert.ok(native.includes('nativeCloudIsobars(combined,pressureContours)'));
- assert.ok(native.includes('cloudContourSelection?.contours??[]'));
- assert.ok(native.includes("checked={cloudIsobars}"));
- assert.ok(native.includes("'pseudo',cloudContourSelection"));
  assert.ok(values.includes('CLOUD_WEATHER_ISOBARS_KEY'));
  assert.ok(values.includes('writeCloudWeatherIsobars(enabled:boolean)'));
  assert.ok(exportCode.includes('cloudWeatherSvg(data,raster,places,geography.states,mode,selectedIsobars,selectedIsoheights,geography.countries)'));

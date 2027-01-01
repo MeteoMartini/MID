@@ -1,3 +1,10 @@
+# MID v2027.1.1.8
+
+- Niederschlagsart: Die mit 2027.1.1.7 eingeführte Regel zeigte zu oft Schneeregen und ist zurückgenommen. Ein Vergleich mit Wetterstationen und Flugplatzmeldungen ergab bei kleinen Graupelanteilen meist Regen.
+- Karten: Wer ein Produkt wählt, das erst später beginnt (zum Beispiel 24-Stunden-Summen), sieht sofort dessen ersten Termin statt weiter das Radarbild.
+- Karten: Beim Ensemble-Höhenwind stehen nur noch Höhen zur Wahl, für die der DWD Daten anbietet.
+- Event-, Reise- und Wassersportplaner sowie Fluggebiete verwenden dieselbe Auswahl; die Klimaansicht nutzt auf Tablets die ganze Fläche.
+
 # MID v2027.1.1.7
 
 - Schneeregen: Die Stundenprognose übernimmt jetzt die Niederschlagsart des DWD-Modells ICON-D2-RUC für die ersten Stunden nach jedem Modelllauf. Bisher kam von dort nur die Menge, Schneeregen und Graupel erschienen als Regen.

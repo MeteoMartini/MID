@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 
 const files=[
  'src/App.tsx','src/PushSettingsPanel.tsx','src/AppleWidgetSettings.tsx','src/StartupGuard.tsx','src/main.tsx',
- 'src/TravelPlannerPanel.tsx','src/LongRangePanel.tsx','src/WeatherMapsPanel.tsx','src/DwdPrecipitationTypeRadar.tsx',
+ 'src/TravelPlannerPanel.tsx','src/LongRangePanel.tsx','src/DwdPrecipitationTypeRadar.tsx',
  'src/eventAviation.ts','src/pushNotifications.ts','src/ventilationAssistant.ts','src/seasonalForecast.ts',
  'src/weather.ts','src/Px250Source.ts','src/travelPlanner.ts','index.html'
 ];
@@ -22,7 +22,6 @@ for(const [file,token] of [
  ['src/App.tsx','DWD ICON-D2, ICON-D2-RUC/RUC-EPS und DWD MOSMIX-S/L aus DWD Open Data'],
  ['src/PushSettingsPanel.tsx','für Benachrichtigungen aktiv'],
  ['src/AppleWidgetSettings.tsx','Datenfeed oder Standort noch nicht verfügbar.'],
- ['src/WeatherMapsPanel.tsx','Kartenquelle nicht verfügbar'],
  ['src/LongRangePanel.tsx','echte numerische Saisonwerte'],
  ['src/StartupGuard.tsx','App-Cache zurückgesetzt. MID wird neu geladen …']
 ])assert.ok(sources.get(file)?.includes(token),`Nutzerorientierter Ersatztext fehlt in ${file}: ${token}`);

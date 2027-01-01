@@ -42,28 +42,22 @@ it('keeps raw upstream exceptions out of the public core forecast and DWD metada
   } finally { vi.unstubAllGlobals(); }
 });
 
-it('serves reflected fixture metadata strictly as JSON with MIME sniffing disabled', () => {
+it('never reflects request parameters from the browser fixture server', () => {
   const source = readFileSync('scripts/verify-native-model-browser-0985141.mjs', 'utf8');
   const begin = source.indexOf('const server=createServer(');
   const end = source.indexOf(';await new Promise(r=>server.listen', begin);
   expect(begin).toBeGreaterThan(0);
   expect(end).toBeGreaterThan(begin);
   const handler = runInNewContext(source.slice(begin, end) + ';server', {
-    createServer: (fn: unknown) => fn, URL, now: '2026-12-19T10:00:00Z',
-    setTimeout: (fn: () => void) => fn()
+    createServer: (fn: unknown) => fn, URL, html: '<html></html>', worker: 'worker.js', fixtureStyles: new Map()
   });
   const hostile = '<script>alert("fixture")</script>';
-  for (const mode of ['weather-map-metadata', 'weather-map-point']) {
-    const headers: Record<string, string> = {};
+  for (const url of [`/?q=${hostile}`, `/api?layer=${hostile}`, `/${hostile}`]) {
     let body = '';
-    handler({ url: `/api?mode=${mode}&layer=${encodeURIComponent(hostile)}&time=${encodeURIComponent(hostile)}` }, {
-      setHeader: (name: string, value: string) => { headers[name.toLowerCase()] = value; },
-      end: (value: string) => { body = value; }
-    });
-    expect(headers['content-type']).toBe('application/json; charset=utf-8');
-    expect(headers['x-content-type-options']).toBe('nosniff');
-    expect(JSON.parse(body).layer).toBe(hostile);
-    if (mode === 'weather-map-point') expect(JSON.parse(body).time).toBe(hostile);
+    const response = { statusCode: 200, setHeader: () => undefined, end: (value?: unknown) => { body = String(value ?? ''); } };
+    handler({ url }, response);
+    expect(body).not.toContain(hostile);
+    if (!url.startsWith('/?')) expect(response.statusCode).toBe(404);
   }
 });
 

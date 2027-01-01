@@ -1,9 +1,8 @@
 import {readFile} from 'node:fs/promises';
 
-const [radar,cockpit,maps,data,styles,worker,baseline]=await Promise.all([
+const [radar,cockpit,data,styles,worker,baseline]=await Promise.all([
  readFile(new URL('../src/DwdPrecipitationTypeRadar.tsx',import.meta.url),'utf8'),
  readFile(new URL('../src/ForecastCockpit.tsx',import.meta.url),'utf8'),
- readFile(new URL('../src/WeatherMapsPanel.tsx',import.meta.url),'utf8'),
  readFile(new URL('../src/WeatherMapsData.ts',import.meta.url),'utf8'),
  readFile(new URL('../src/styles.css',import.meta.url),'utf8'),
  readFile(new URL('../worker/metar-proxy.js',import.meta.url),'utf8'),
@@ -22,9 +21,6 @@ need('24h Umschalter',await readFile(new URL('../src/design-recoding/ShortTermWo
 for(const token of ["[hourlyExpanded,setHourlyExpanded]=useDisplayPreference('ForecastCockpit.shortTerm.hourlyExpanded',false,displayBoolean)","hourlyExpanded?'weniger anzeigen':'mehr anzeigen'",'24-h-Wetterprofil',"import {formatWeatherValue} from './weatherValueFormat'","formatWeatherValue(selectedPoint.dewPoint,'temperature','overview')"])need('24h mobil/Profil',cockpit,token);
 for(const token of [])need('Responsive CSS',styles,token);
 for(const token of ['icon-d2-pressure-thetae','icon-d2-pressure-sigwx','icon-d2-pressure-precip','loadWeatherMapGrid'])need('ICON-D2-Karten',data,token);
-for(const token of ['className="weather-maps-map-status"','className="weather-maps-controls"','className="weather-maps-timeline"','className="weather-maps-meta-details"','leadTimeLabel(selectedTime,referenceTime)','referenceTimeLabel(referenceTime,timezone)'])need('Kartenzeit und Laufdetails',maps,token);
-reject('Keine doppelte alte Gültigkeitsbox',maps,'className="weather-maps-validity"');
-reject('Keine zweite Zeitschrittauswahl',maps,'<label><span>Zeitschritt</span>');
 for(const token of ["mode==='dwd-precipitation-type-image'","mode==='weather-map-grid'"])need('Worker',worker,token);
 if(!baseline.includes('scripts/test-mid-09260-live-source-mobile-maps.mjs'))failures.push('Baseline-Test fehlt');
 

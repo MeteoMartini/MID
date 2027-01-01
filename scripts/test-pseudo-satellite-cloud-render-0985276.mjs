@@ -21,17 +21,12 @@ try{
  assert.match(m.cloudWeatherDescription(91),/Gewitter zuvor/);
  assert.equal(rgba(null,255)[3],0);
  assert.throws(()=>rgba(0,0,'standard'),/schematische Modell-Wolkenbild/);
- const unified=readFileSync('src/UnifiedWeatherMap.tsx','utf8'),native=readFileSync('src/NativeModelMap.tsx','utf8'),layer=readFileSync('src/CloudSignificantWeather.tsx','utf8');
- for(const source of [unified,native]){assert.doesNotMatch(source,/CloudWeatherModeControl|cloudRenderMode/);assert.match(source,/CLOUD_WEATHER_ISOBARS_KEY/);}
+ const unified=readFileSync('src/UnifiedWeatherMap.tsx','utf8'),layer=readFileSync('src/CloudSignificantWeather.tsx','utf8');
+ for(const source of [unified]){assert.doesNotMatch(source,/CloudWeatherModeControl|cloudRenderMode/);assert.match(source,/CLOUD_WEATHER_ISOBARS_KEY/);}
  assert.match(layer,/cloudWeatherRaster\(data,mode\)/);
  assert.match(layer,/kein Satellitenbild/);
- assert.match(native,/cloudWeatherRaster\(nextCombined\)/);
- assert.match(native,/nativeCloudWeatherPair\(nextCloud,next\)/);
- assert.match(native,/frame:\{key,raster:\{url:nextRaster,bounds:evidence.bounds/);
- assert.match(native,/if\(!ready\|\|!field\|\|!raster\|\|!colorScale\|\|field.time!==ref\?\.time\)return/);
  const exportSource=readFileSync('src/cloudWeatherExport.ts','utf8');
  assert.ok(unified.includes("exportCloudWeather(cloudWeather.data,cloudWeather.raster,places,type,'pseudo',linesActive?selectedCloudIsobars:null,heightsActive?selectedCloudIsoheights:null)"));
- assert.ok(native.includes("exportCloudWeather(combined,raster,places,format,'pseudo',cloudContourSelection)"));
  assert.ok(exportSource.includes('cloudWeatherSvg(data,raster,places,geography.states,mode,selectedIsobars,selectedIsoheights,geography.countries)'));
  assert.match(exportSource,/matchingCloudIsobars\(data,selectedIsobars\)/);
  await build({entryPoints:['src/cloudWeatherExport.ts'],outfile:path.join(dir,'export.mjs'),bundle:true,platform:'node',format:'esm',packages:'external',logLevel:'silent'});

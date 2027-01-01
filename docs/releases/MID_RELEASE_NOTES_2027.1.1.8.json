@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.8",
+  "date": "2027-01-01",
+  "title": "Niederschlagsart korrigiert, Karten und Planer verbessert",
+  "external": [
+    "Niederschlagsart: Die mit 2027.1.1.7 eingeführte Regel zeigte zu oft Schneeregen und ist zurückgenommen. Ein Vergleich mit Wetterstationen und Flugplatzmeldungen ergab bei kleinen Graupelanteilen meist Regen.",
+    "Karten: Wer ein Produkt wählt, das erst später beginnt (zum Beispiel 24-Stunden-Summen), sieht sofort dessen ersten Termin statt weiter das Radarbild.",
+    "Karten: Beim Ensemble-Höhenwind stehen nur noch Höhen zur Wahl, für die der DWD Daten anbietet.",
+    "Event-, Reise- und Wassersportplaner sowie Fluggebiete verwenden dieselbe Auswahl; die Klimaansicht nutzt auf Tablets die ganze Fläche."
+  ],
+  "internal": [
+    "#1634 464dba4b5da9fec8af3d0249abdc1408d6d8ec90, #1636 277b9848aca586f5d1f0a803e088d569b80a2b4b, #1640 26f66a2981ea285f3fe414ea098a31f525b4a90e übernommen; CSS-Herkunft von MapWorkspace.css für beide Änderungen zusammengeführt.",
+    "RUC-Phasenregel aus #1641 in Worker und 15-Minuten-Reihe entfernt, kein Produzentenumbau. Nachweis: docs/science/MID_RUC_PHASE_20270101.md."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Main=Stable v2027.1.1.7 22f59db89fc663d450c9d70ffbd29d417d3846fa.",
+    "Fachübergaben an #1634, #1636 und #1640.",
+    "MID-Data 7787cbe9d0666f629f49e2d1a50af34aafcb33c1 unverändert."
+  ]
+}

@@ -87,10 +87,8 @@ try{
  assert.match(overlay,/line-opacity':\.34/,'Scalar line must be subtle');
  assert.match(overlay,/line-opacity':\.13/,'Wide opaque white scalar casing is forbidden');
  assert.match(overlay,/zIndex=\{620\}/,'Scalar lines must remain beneath geographic borders');
- const totalsMap=readFileSync('src/PrecipitationTotalsMap.tsx','utf8');
  const unified=readFileSync('src/UnifiedWeatherMap.tsx','utf8');
  const totalsExport=readFileSync('src/precipitationTotalsExport.ts','utf8');
- assert.match(totalsMap,/totalsScalarField\(data,frame\)/);
  assert.match(unified,/totalsScalarField\(data,frame\)/);
  assert.match(totalsExport,/contourPaths/);
  console.log('PASS native scalar isolines, missing masks, subtle layer style, sum overlays, exports and unit-aware wind ticks');

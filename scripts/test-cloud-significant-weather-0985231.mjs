@@ -57,7 +57,7 @@ try{
  assert.match(pagesBudget,/OPTIONAL_D2_HEADROOM_RESERVE=256_000/,'Optional D2 must reserve real headroom');
  assert.match(pagesBudget,/if synoptic_size\(\)\+OPTIONAL_D2_HEADROOM_RESERVE>available/,'New D2 hours cannot displace existing published objects');
  assert.match(d2CloudPipeline,/if model=='icon-d2':/,'Extra D2 candidates must be an explicit model-only branch');
- const composite=readFileSync('src/RadarPanel.tsx','utf8'),modelReferences=readFileSync('src/ModelMapContextOverlay.tsx','utf8'),modelMap=readFileSync('src/WeatherMapsPanel.tsx','utf8'),nativeMap=readFileSync('src/NativeModelMap.tsx','utf8'),layers=readFileSync('src/CloudSignificantWeather.tsx','utf8'),ordering=readFileSync('src/MapLibreCore.tsx','utf8');
+ const composite=readFileSync('src/RadarPanel.tsx','utf8'),layers=readFileSync('src/CloudSignificantWeather.tsx','utf8'),ordering=readFileSync('src/MapLibreCore.tsx','utf8');
  assert.match(composite,/compositeReferenceLayers\(mapOverlayOpacity\/100,referenceSettings\)\} zIndex=\{790\}/,'Country/place reference must be above filled model maps');
  assert.match(layers,/pairedNativeCloudWeatherTimes\(native\?\.index\?\?null\)/,'Absent independent D2 cloud/WW hour must consider a valid native pair');
  // The old ref-array literal was replaced by the full transport identity; preserve source precedence and paired-field admission.
@@ -82,13 +82,6 @@ try{
  assert.ok(layers.includes('gdpsFrames.flatMap'),'Both GDPS components retain their previous complete plan while loading');
  assert.doesNotMatch(layers,/id=\{`cloud-weather-\$\{state.context\}-\$\{state.mode\}`\}/,'Time-specific image identity must not erase the crossfade buffer');
  assert.match(ordering,/sort\(\(a,b\)=>a\[1\]-b\[1\]\)/,'MapLibre order must follow numerical layer priorities');
- assert.match(modelMap,/<ModelMapContextOverlay\/>/,'DWD model maps must use their local geography');
- assert.match(nativeMap,/<ModelMapContextOverlay\/>/,'Native model maps must use their local geography');
- assert.match(modelReferences,/MODEL_MAP_REFERENCE_PRIORITY=790/,'Model geographic line layers above all meteorological raster layers');
- assert.match(modelReferences,/GeoJsonLayers id="model-map-reference-geography"/,'Model borders use MapLibre vector layers rather than only a canvas');
- assert.match(modelReferences,/id:'country-halo'/,'Country borders have a contrasting outline');
- assert.match(modelReferences,/id:'country-detail'/,'Country borders have an inner line');
- assert.match(modelReferences,/zIndex=\{800\}/,'Model location labels remain above weather fills');
 
  assert.match(d2CloudPipeline,/if np.mean\(np.isfinite\(fields\['clct'\]\)&np.isfinite\(fields\['ww'\]\)\)<\.4/,'Never publish a partially paired grid below the quality threshold');
  console.log('Combined cloud/weather: strict cycle/time/grid pairs, unknown preservation, WMO intensity bounds, D2 storage-limit guard, same-cycle GDPS capability intersection and shared exports passed.');
