@@ -112,8 +112,10 @@ def wind_shear(u,v,centres,ground):
     """Greatest change of the wind vector between neighbouring layers up to 2,000 ft above ground, in tenths of kt per 100 ft."""
     worst=np.zeros(ground.shape);known=np.isfinite(ground)
     for low in range(len(u)-1,0,-1): # from the ground up
-        high=low-1;inside=centres[high]-ground<=SHEAR_TOP_M;value=np.hypot(u[high]-u[low],v[high]-v[low])/(centres[high]-centres[low])*30.48*3.6/1.852
-        known&=~inside|np.isfinite(value);worst=np.where(inside&np.isfinite(value),np.maximum(worst,value),worst)
+        high=low-1;depth=centres[high]-centres[low];inside=centres[high]-ground<=SHEAR_TOP_M
+        value=np.divide(np.hypot(u[high]-u[low],v[high]-v[low])*30.48*3.6/1.852,depth,out=np.full(ground.shape,np.nan),where=depth>0)
+        # Layers that are not stacked upwards are an error in the heights, never calm air.
+        known&=(depth>0)&(~inside|np.isfinite(value));worst=np.where(inside&np.isfinite(value),np.maximum(worst,value),worst)
     return np.where(known,np.floor(worst*10+1e-6),np.nan)
 
 def smooth(values,size):

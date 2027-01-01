@@ -174,6 +174,7 @@ class BuilderTests(unittest.TestCase):
         kt=1.852/3.6;centres=[cell(100+v*.3048) for v in (3000,700,200)]
         shear=lambda *u:flight.wind_shear([cell(v*kt) for v in u],[cell(0)]*3,centres,ground)[0,0]
         self.assertEqual((shear(90,20,10),shear(90,-10,20)),(20,60));self.assertTrue(np.isnan(shear(0,nan,10)))
+        for broken in ([cell(nan)],[cell(160)]):self.assertTrue(np.isnan(flight.wind_shear([cell(0)]*3,[cell(0)]*3,[centres[0],*broken,centres[2]],ground)[0,0]))
         # The base and top belong to the strongest class only, and a missing layer is never calm air.
         rates=np.array([cell(.12),cell(.25),cell(.3)]);self.assertEqual([v[0,0] for v in flight.strongest(rates,[cell(3000),cell(2000),cell(1000)],[cell(4000),cell(3000),cell(2000)])],[30,1000,3000])
         self.assertTrue(np.isnan(flight.strongest(np.array([cell(.5),cell(nan)]),[cell(0)]*2,[cell(1)]*2)[0][0,0]))

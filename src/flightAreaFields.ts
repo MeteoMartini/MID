@@ -15,7 +15,9 @@ export type FlightHour=Base&{ceiling:Values;weather:Values;gust:Values;/** Fligh
 export type FlightIcing=Base&{water:Values;base:Values;top:Values;freezingLevel:Values};
 /** EDR in hundredths, bases and tops in 100 ft (CAT: flight levels), shear in tenths of kt per 100 ft. */
 export type FlightTurbulence=Base&{turbulence:Values;turbulenceBase:Values;turbulenceTop:Values;cat:Values;catBase:Values;catTop:Values;shear:Values};
-export type FlightData={hours:FlightHour[];icing:FlightIcing[];turbulence:FlightTurbulence[]};
+/** Hours of the shown period without a usable field, per source. */
+export type TermGaps={hours:number;icing:number;turbulence:number};
+export type FlightData={hours:FlightHour[];icing:FlightIcing[];turbulence:FlightTurbulence[];gaps?:TermGaps};
 export type FlightPeriodId='near'|'later';
 export type FlightHazardId='all'|'thunder'|'turbulence'|'cat'|'shear'|'icing'|'freezing'|'gust';
 export const NO_CEILING=101,CEILING_OPEN=100;
@@ -27,7 +29,7 @@ export const COLOUR_STATES=[
  {code:'RED',below:2,label:'unter 200 ft',color:'#c0141f',ink:'#fff'},{code:'AMB',below:3,label:'200 bis unter 300 ft',color:'#e8790c',ink:'#10202e'},
  {code:'YLO',below:7,label:'300 bis unter 700 ft',color:'#f7d417',ink:'#10202e'},{code:'GRN',below:15,label:'700 bis unter 1500 ft',color:'#5cc26a',ink:'#10202e'},
  {code:'WHT',below:25,label:'1500 bis unter 2500 ft',color:'#f7f9fb',ink:'#10202e'},{code:'BLU',below:Infinity,label:'ab 2500 ft oder keine',color:'#2a5fc4',ink:'#fff'}] as const;
-const [RED,,YLO,GRN]=COLOUR_STATES;
+const [RED,,YLO,GRN,,BLU]=COLOUR_STATES;
 /** Fog means visibility below 1 km, so AMB at best: rated RED, striped so that it stays recognisable. */
 export const FOG={label:'Nebel (Sicht unter 1 km), gewertet als RED',cell:'fog',color:'#5a0a12',swatch:`repeating-linear-gradient(135deg,#5a0a12 0 2px,${RED.color} 2px 6px)`};
 /** One severity scale for every hazard, in the colours of DWD's icing charts (LGT green, MOD yellow, SEV red). */
@@ -53,7 +55,7 @@ export const colourState=(ceiling:number|null|undefined,weather:number|null|unde
 /** 0 none, 1 LGT, 2 MOD, 3 SEV. The value is the weather code for thunder and freezing precipitation. */
 function severityLevel(kind:HazardKind,value:number|null|undefined){
  if(value===null||value===undefined)return 0;
- if(kind==='thunder')return [17,95,96,97,99].includes(value)?3:0;
+ if(kind==='thunder')return [17,95,96,97,98,99].includes(value)?3:0;
  if(kind==='freezing')return value===56?2:[57,66,67].includes(value)?3:0;
  return LIMITS[kind].filter(limit=>value>=limit).length;
 }
@@ -72,6 +74,18 @@ export function flightPeriods(model:SynopticModel|undefined,now:number):FlightPe
  return (['near','later'] as const).map((id,i)=>{const start=from+i*9*HOUR,end=start+9*HOUR,at=(f:SynopticFrame)=>Date.parse(f.time),layered=(frames:SynopticFrame[])=>frames.filter(f=>at(f)>=start&&at(f)<=end+HOUR);
   // Three-hourly terms of the layers: also the one at either edge, so that every hour has a term at most one hour away.
   return {id,start,end,hours:hours.filter(f=>at(f)>start&&at(f)<=end),icing:layered(icing),turbulence:layered(turbulence)}});
+}
+/** Three-hourly terms count for the hours at most one hour away. */
+export const nearTerms=<T extends {time:string}>(terms:T[],time:number)=>terms.filter(f=>Math.abs(Date.parse(f.time)-time)<=HOUR);
+export function termGaps({hours,icing,turbulence}:FlightData,times:number[]):TermGaps{
+ const without=(terms:{time:string}[])=>times.filter(t=>!nearTerms(terms,t).length).length;
+ return {hours:times.filter(t=>!hours.some(h=>Date.parse(h.time)===t)).length,icing:without(icing),turbulence:without(turbulence)};
+}
+/** One field that fails its download or check leaves a gap; the others stay usable. */
+export async function loadedTerms<R,T>(refs:R[],load:(ref:R)=>Promise<T>){
+ const results=await Promise.allSettled(refs.map(load)),values:T[]=[],errors:string[]=[];
+ for(const r of results)if(r.status==='fulfilled')values.push(r.value);else errors.push(r.reason instanceof Error?r.reason.message:String(r.reason));
+ return {values,errors};
 }
 function validate<T extends Base>(raw:unknown,model:SynopticModel,ref:SynopticFrame,kind:Kind,limits:Record<string,readonly [number,number]>):T{
  const d=raw as T,fail=():never=>{throw new Error('Flugwetterkarte: Modellfeld ungültig.')};
@@ -99,29 +113,29 @@ export const loadFlightTurbulence=(base:string,model:SynopticModel,ref:SynopticF
 
 type Rgb=[number,number,number];
 const rgb=(hex:string):Rgb=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)) as Rgb;
-/** Colour per cell. Worst state of all given hours; a cell without any value stays marked as missing. */
+/** Colour per cell. Worst state of all given hours. Without any value, or where only the best state is known but an hour is missing, the cell is marked as missing. */
 export function conditionCells(hours:FlightHour[]):(string|null)[]{
  const size=hours[0]?.ceiling.length??0;
  return Array.from({length:size},(_,i)=>{
-  let worst:number|null=null,fog=false;
-  for(const h of hours){if(isFog(h.weather[i]))fog=true;const c=h.ceiling[i];if(c!==null&&(worst===null||c<worst))worst=c}
-  return fog?FOG.cell:colourState(worst,null)?.color??null;
+  let worst:number|null=null,fog=false,gap=false;
+  for(const h of hours){if(isFog(h.weather[i]))fog=true;const c=h.ceiling[i];if(c===null||h.weather[i]===null)gap=true;if(c!==null&&(worst===null||c<worst))worst=c}
+  const state=colourState(worst,null);return fog?FOG.cell:gap&&state===BLU?null:state?.color??null;
  });
 }
 const KINDS=Object.keys(HAZARD_INFO) as HazardKind[];
 const valuesOf=(kind:HazardKind,{hours,icing,turbulence}:FlightData):Values[]=>kind==='icing'?icing.map(f=>f.water):kind==='turbulence'||kind==='cat'||kind==='shear'?turbulence.map(f=>f[kind]):hours.map(h=>kind==='gust'?h.gust:h.weather);
 /** Strongest severity per cell over all given hours and the hazards that reach it (bits in the order of KINDS).
- * -1 = no data; also where nothing was found but a loaded hazard has no value. */
+ * -1 = no data; also where nothing was found but a loaded hazard lacks a value in any hour. */
 export function hazardField(hours:FlightHour[],icing:FlightIcing[],hazard:FlightHazardId,turbulence:FlightTurbulence[]=[]){
  const size=hours[0]?.weather.length??icing[0]?.water.length??turbulence[0]?.cat.length??0,levels=new Int8Array(size),kinds=new Uint8Array(size),gaps=new Uint8Array(size);
  KINDS.forEach((kind,k)=>{
-  if(hazard!=='all'&&hazard!==kind)return;const terms=valuesOf(kind,{hours,icing,turbulence}),known=new Uint8Array(size);
+  if(hazard!=='all'&&hazard!==kind)return;const terms=valuesOf(kind,{hours,icing,turbulence});
   // A hazard without any term is named beside the map; hatching everything would hide the others.
   if(hazard==='all'&&!terms.length)return;
   for(const values of terms)for(let i=0;i<size;i++){
-   const value=values[i];if(value===null)continue;known[i]=1;const found=severityLevel(kind,value);if(!found)continue;if(found>levels[i]){levels[i]=found;kinds[i]=1<<k}else if(found===levels[i])kinds[i]|=1<<k
+   const value=values[i];if(value===null){gaps[i]=1;continue}const found=severityLevel(kind,value);if(!found)continue;if(found>levels[i]){levels[i]=found;kinds[i]=1<<k}else if(found===levels[i])kinds[i]|=1<<k
   }
-  for(let i=0;i<size;i++)if(!known[i])gaps[i]=1;
+  if(!terms.length)gaps.fill(1);
  });
  for(let i=0;i<size;i++)if(gaps[i]&&!levels[i])levels[i]=-1;
  return {levels,kinds,faint:hazard==='all'};
@@ -150,16 +164,17 @@ function areaPlace(area:number[],cols:number,grid:{lats:number[];lons:number[]})
 }
 const apart=(shown:AreaName[],area:AreaName)=>shown.every(s=>Math.abs(s.lat-area.lat)>1.6||Math.abs(s.lon-area.lon)>7);
 /** Thunderstorm areas as on a significant weather chart: blocks of about 45 km with a thunderstorm in any hour, named with the share of
- * the area covered in the worst hour (ICAO: ISOL, OCNL, FRQ) and the highest 18 dBZ echo there. The cloud itself reaches higher. */
+ * the area covered in the worst hour (ICAO: ISOL, OCNL, FRQ; left out where missing cells could change it) and the highest 18 dBZ echo there. The cloud itself reaches higher. */
 export function thunderLabels(hours:FlightHour[],grid:{lats:number[];lons:number[]},limit=3){
- const cols=Math.floor(grid.lons.length/BLOCK),rows=Math.floor(grid.lats.length/BLOCK),width=grid.lons.length,marked=new Uint8Array(cols*rows),counts=hours.map(()=>new Uint16Array(cols*rows)),tops=new Uint16Array(cols*rows);
+ const cols=Math.floor(grid.lons.length/BLOCK),rows=Math.floor(grid.lats.length/BLOCK),width=grid.lons.length,marked=new Uint8Array(cols*rows),counts=hours.map(()=>new Uint16Array(cols*rows)),unknown=hours.map(()=>new Uint16Array(cols*rows)),tops=new Uint16Array(cols*rows);
  hours.forEach((h,n)=>h.weather.forEach((code,i)=>{
-  if(!severityLevel('thunder',code))return;const r=Math.floor(i/width/BLOCK),c=Math.floor(i%width/BLOCK);if(r>=rows||c>=cols)return;
-  const at=r*cols+c;marked[at]=1;counts[n][at]++;tops[at]=Math.max(tops[at],h.echoTop?.[i]??0);
+  if(code!==null&&!severityLevel('thunder',code))return;const r=Math.floor(i/width/BLOCK),c=Math.floor(i%width/BLOCK);if(r>=rows||c>=cols)return;
+  const at=r*cols+c;if(code===null){unknown[n][at]++;return}marked[at]=1;counts[n][at]++;tops[at]=Math.max(tops[at],h.echoTop?.[i]??0);
  }));
  const areas=blockAreas(cols,marked).map(area=>{
-  const share=Math.max(...counts.map(count=>area.reduce((s,v)=>s+count[v],0)))/(area.length*BLOCK*BLOCK),top=Math.max(...area.map(v=>tops[v]));
-  return {text:`SEV CB ${share>.75?'FRQ':share>=.5?'OCNL':'ISOL'}${top?` · Echo FL${String(top).padStart(3,'0')}`:''}`,level:3,size:area.length,above:true,...areaPlace(area,cols,grid)};
+  const cells=area.length*BLOCK*BLOCK,sum=(count:Uint16Array)=>area.reduce((s,v)=>s+count[v],0),cover=(share:number)=>share>.75?' FRQ':share>=.5?' OCNL':' ISOL';
+  const least=cover(Math.max(...counts.map(sum))/cells),most=cover(Math.max(...counts.map((count,n)=>sum(count)+sum(unknown[n])))/cells),top=Math.max(...area.map(v=>tops[v]));
+  return {text:`SEV CB${least===most?least:''}${top?` · Echo FL${String(top).padStart(3,'0')}`:''}`,level:3,size:area.length,above:true,...areaPlace(area,cols,grid)};
  }),shown:AreaName[]=[];
  for(const area of areas.sort((a,b)=>b.size-a.size))if(shown.length<limit&&apart(shown,area))shown.push(area);
  return shown;
@@ -211,21 +226,22 @@ export const weatherText=(code:number|null|undefined)=>code===null||code===undef
 const decimal=(value:number,digits:number)=>value.toFixed(digits).replace('.',',');
 const level=(value:number)=>String(value).padStart(3,'0');
 const bandText=(base:number|null|undefined,top:number|null|undefined)=>base===null||base===undefined||top===null||top===undefined?'':`${base===0?'Boden':feet(base)}–${feet(top)} ft`;
-export type HazardAt={level:number;severity?:(typeof SEVERITIES)[number];value:string;where:string};
+/** `partial`: an hour or term has no value here, so the severity is the least that is to be expected. */
+export type HazardAt={level:number;partial:boolean;severity?:(typeof SEVERITIES)[number];value:string;where:string};
 /** Strongest severity of one hazard at one map point over all given terms, with its value and height. Level -1 = no data. */
 export function hazardAt(kind:HazardKind,data:FlightData,cell:number):HazardAt{
- const terms=valuesOf(kind,data);let best=-1,term=-1,value=0;
- terms.forEach((values,n)=>{const v=values[cell];if(v===null||v===undefined)return;const found=severityLevel(kind,v);if(found>best||found===best&&v>value){best=found;term=n;value=v}});
- if(term<0)return {level:-1,value:'–',where:''};
+ const terms=valuesOf(kind,data);let best=-1,term=-1,value=0,partial=(data.gaps?.[kind==='icing'?'icing':kind==='turbulence'||kind==='cat'||kind==='shear'?'turbulence':'hours']??0)>0;
+ terms.forEach((values,n)=>{const v=values[cell];if(v===null||v===undefined){partial=true;return}const found=severityLevel(kind,v);if(found>best||found===best&&v>value){best=found;term=n;value=v}});
+ if(term<0)return {level:-1,partial,value:'–',where:''};
  const severity=SEVERITIES[best-1],at=(text:string)=>severity?text:'';
- if(kind==='thunder'||kind==='freezing'){const top=data.hours[term].echoTop?.[cell];return {level:best,severity,value:severity?kind==='thunder'?'Gewitter':weatherText(value):'keine',where:kind==='thunder'&&top?at(`Echo bis FL${level(top)}`):''}}
- if(kind==='gust')return {level:best,severity,value:`${value} kt`,where:''};
- if(kind==='icing'){const f=data.icing[term];return {level:best,severity,value:severity?`${decimal(value/100,2)} g/m³`:value>=5?'Spuren':'keine',where:at(bandText(f.base[cell],f.top[cell]))}}
+ if(kind==='thunder'||kind==='freezing'){const top=data.hours[term].echoTop?.[cell];return {level:best,partial,severity,value:severity?kind==='thunder'?'Gewitter':weatherText(value):'keine',where:kind==='thunder'&&top?at(`Echo bis FL${level(top)}`):''}}
+ if(kind==='gust')return {level:best,partial,severity,value:`${value} kt`,where:''};
+ if(kind==='icing'){const f=data.icing[term];return {level:best,partial,severity,value:severity?`${decimal(value/100,2)} g/m³`:value>=5?'Spuren':'keine',where:at(bandText(f.base[cell],f.top[cell]))}}
  const f=data.turbulence[term];
- if(kind==='shear')return {level:best,severity,value:`${decimal(value/10,1)} kt/100 ft`,where:at('bis 2.000 ft')};
- if(kind==='turbulence')return {level:best,severity,value:`EDR ${decimal(value/100,2)}`,where:at(bandText(f.turbulenceBase[cell],f.turbulenceTop[cell]))};
- const base=f.catBase[cell],top=f.catTop[cell];return {level:best,severity,value:`EDR ${decimal(value/100,2)}`,where:base===null||top===null?'':at(`FL${level(base)}–${level(top)}`)};
+ if(kind==='shear')return {level:best,partial,severity,value:`${decimal(value/10,1)} kt/100 ft`,where:at('bis 2.000 ft')};
+ if(kind==='turbulence')return {level:best,partial,severity,value:`EDR ${decimal(value/100,2)}`,where:at(bandText(f.turbulenceBase[cell],f.turbulenceTop[cell]))};
+ const base=f.catBase[cell],top=f.catTop[cell];return {level:best,partial,severity,value:`EDR ${decimal(value/100,2)}`,where:base===null||top===null?'':at(`FL${level(base)}–${level(top)}`)};
 }
 export const HAZARD_KINDS=KINDS;
-/** Strongest severity of all hazards at one point; `missing` when one of them has no value there. */
-export function strongestHazard(data:FlightData,cell:number){const levels=KINDS.map(kind=>hazardAt(kind,data,cell).level);return {level:Math.max(...levels),missing:levels.includes(-1)}}
+/** Strongest severity of all hazards at one point; `missing` when one of them lacks a value there. */
+export function strongestHazard(data:FlightData,cell:number){const all=KINDS.map(kind=>hazardAt(kind,data,cell));return {level:Math.max(...all.map(h=>h.level)),missing:all.some(h=>h.level<0||h.partial)}}
