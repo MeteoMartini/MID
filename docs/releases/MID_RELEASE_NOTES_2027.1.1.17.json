@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.17",
+  "date": "2027-01-01",
+  "title": "Ruhigere Warnseite, ehrlicher Pollenausblick",
+  "external": [
+    "Die Warnseite ist ruhiger: ein Kopfbereich, kein doppelter Rahmen um die Warnkarten.",
+    "Beginnt und endet eine Warnung am selben Tag, steht das Datum nur einmal.",
+    "Der Pollenausblick zeigt nur die Tage, die der DWD tatsächlich liefert.",
+    "Der Lüftungsassistent führt ohne Netatmo direkt zu den Einstellungen."
+  ],
+  "internal": [
+    "WarningOverview in WarningCard.module.css besitzt den Seitenkopf allein und ersetzt Regeln aus mehreren CSS-Dateien.",
+    "Pollen-Reichweite nach Kalendertagen heute bis übermorgen; fehlende Tage innerhalb der Reichweite gelten als Lücke."
+  ],
+  "sourceOfTruth": [
+    "Warnstufen, Kriterien, Auswahl und Reihenfolge der amtlichen Warnungen sind unverändert.",
+    "DWD-Pollenflug-Gefahrenindex: endet das Produkt früher, verkürzt sich der Ausblick."
+  ]
+}
