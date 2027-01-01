@@ -1,3 +1,10 @@
+# MID v2027.1.1.7
+
+- Schneeregen: Die Stundenprognose übernimmt jetzt die Niederschlagsart des DWD-Modells ICON-D2-RUC für die ersten Stunden nach jedem Modelllauf. Bisher kam von dort nur die Menge, Schneeregen und Graupel erschienen als Regen.
+- Regenradar: Beginn und Ende des Niederschlags am Ort lagen fünf Minuten zu spät und stimmen jetzt mit dem Diagramm überein.
+- Widgets auf dem iPhone: Regenrisiko und Sonnenschein gelten für die laufende Stunde, nicht mehr für die vergangene.
+- Der automatische Bildexport wartet auf die vollständige MID-Prognose und nennt deren Quelle.
+
 # MID v2027.1.1.6
 
 - Vorhersage: MID fragt Modelle nur noch in ihrem Rechengebiet ab. Orte wie München und Wien erhalten dadurch zusätzliche passende Regionalmodelle; AROME von Météo-France fließt erstmals in die Tagesprognose ein.
