@@ -31,6 +31,7 @@ import {alertAltitudePlaceText} from './warningAltitude';
 import {formatInZone,formatRawInZone,formatDateOnly,type AutomaticHazard,Title,WindDirectionArrow,windToDegrees,windDirectionDescription,windDirectionWarningLevel,visibilityLabel,officialAlertIsRelevant,officialAlertKind,automaticHazardIsRelevant,officialAlertValidity,alertTime,officialAlertMetric,KMH_PER_KT,hazardValidityLabel,type SkybarDisplayMode,type DailyHazardBadge,dailyHazards,highestDailyHazardsByKind,localDateInZone,AUTOMATIC_HAZARD_LEVEL_RANK,WeatherPeriodIcons} from './ForecastDisplayPrimitives';
 import {radarForecastCoverage,radarFrameAvailable,radarEvidenceByTime,radarIntervalEvidence} from './radarCoverage';
 import {radarChartRelevant,radarDryRemainder,radarRainEndedText} from './radarRainEnd';
+import {nextRadarRunDue,radarArrivalMinutes} from './radarArrival';
 import {Fragment,lazy,memo,Suspense,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type CSSProperties,type KeyboardEvent as ReactKeyboardEvent,type MouseEvent as ReactMouseEvent,type PointerEvent as ReactPointerEvent,type TouchEvent as ReactTouchEvent,type ReactNode,type RefObject} from 'react';
 import {AlertTriangle,BadgeCheck,Bell,CalendarDays,CalendarRange,ChevronDown,ChevronLeft,ChevronRight,ChevronUp,Cloud,CloudFog,CloudLightning,CloudRain,CloudSun,Clock3,Contrast,Download,Droplets,Eye,FileDown,Gauge,GripVertical,Info,LocateFixed,Menu,MountainSnow,Monitor,Moon,Navigation,RefreshCw,Search,Settings2,SlidersHorizontal,Star,Sun,Thermometer,Trash2,Upload,Waves,WifiOff,Wind,X,LayoutGrid} from 'lucide-react';
 import {createPortal} from 'react-dom';
@@ -127,7 +128,7 @@ import {EventSummaryValues,EventWeatherIcon} from './EventSummaryValues';
 import {PlanTag,plannerStyles} from './design-recoding/Planner';
 import {refreshAllEventWeather,refreshStaleEventWeather,startEventWeatherMonitor} from './eventWeatherRefresh';
 import {markForegroundNetworkBusy,markForegroundNetworkReady,runBackgroundNetworkTask} from './backgroundNetwork';
-import {subscribeRefreshChannel} from './refreshBroker';
+import {alignRefreshChannel,subscribeRefreshChannel} from './refreshBroker';
 import {getMidCurrentPosition} from './locationPlatform';
 import {captureMidExternalOAuthReturn,finishMidExternalOAuthReturn} from './externalNavigation';
 import {takePendingMidNativeUrl,type MidNativeUrlOpen} from './runtimePlatform';
@@ -736,6 +737,7 @@ useEffect(()=>{try{localStorage.setItem(POLLEN_DISPLAY_SETTINGS_KEY,JSON.stringi
   const unsubscribeRefresh=subscribeRefreshChannel({key:`radar-analysis:${loc.latitude.toFixed(3)}:${loc.longitude.toFixed(3)}`,intervalMs:5*60*1000,minGapMs:45*1000,initialLastRunAt:Date.now(),run:refreshRadar});
   return()=>{active=false;unsubscribeRefresh();abortRequest('radar-analysis')};
  },[loc?.id,loc?.latitude,loc?.longitude,loc?.country_code,loc?.country]);
+ useEffect(()=>{if(loc&&radarAnalysis?.source==='dwd')alignRefreshChannel(`radar-analysis:${loc.latitude.toFixed(3)}:${loc.longitude.toFixed(3)}`,nextRadarRunDue(radarAnalysis.observedAt))},[loc?.latitude,loc?.longitude,radarAnalysis?.source,radarAnalysis?.observedAt]);
  useEffect(()=>{
   if(!loc||!localHazardDisplaySettings.showThunderAndFlashFlood){abortRequest('heavy-rain-analysis');setHeavyRainBase(null);return}const cached=readAnalysisCache<HeavyRainBase>('heavy-rain',loc.latitude,loc.longitude,5*60000,650);if(cached)setHeavyRainBase(cached);let active=true,inFlight=false;
   const refreshHeavyRain=()=>{if(!active||inFlight||document.visibilityState==='hidden')return;inFlight=true;const controller=beginRequest('heavy-rain-analysis');loadHeavyRainBase(loc.latitude,loc.longitude,loc.country_code||loc.country,controller.signal).then(result=>{if(active&&!controller.signal.aborted){setHeavyRainBase(result);writeAnalysisCache('heavy-rain',loc.latitude,loc.longitude,result)}}).catch(reason=>{if(active&&!isAbort(reason,controller.signal))setHeavyRainBase(null)}).finally(()=>{inFlight=false;finishRequest('heavy-rain-analysis',controller)})};
@@ -1470,7 +1472,7 @@ function radarCompactSource(radar:RadarNowcast|null,fallback:string,timezone?:st
 function combineRadarAndModel(model:PrecipNowResult,radar:RadarNowcast|null,loading:boolean,error:string,timezone?:string):PrecipNowResult{
  if(!radar){return{...model,source:loading?`${model.source} · Radarabgleich läuft …`:error?`${model.source} · Radarabgleich nicht verfügbar`:model.source}}
  if(radar.source==='model'||radar.coverage===false){if(radar.temporaryUnavailable||radar.coverageExpected)return{...model,source:`${model.source} · ${radar.expectedSource||'Radar'} vorübergehend nicht auswertbar`};return{...model,source:`${model.source} · keine verwertbare Radarabdeckung`}};
- const observedMs=radar.observedAt?Date.parse(radar.observedAt):NaN,ageMinutes=Number.isFinite(observedMs)?Math.round((Date.now()-observedMs)/60000):Infinity,siteSignal=radarSiteSignalDetected(radar),nearbyOnly=!siteSignal&&radarNearbySignalDetected(radar),arrival=Number.isFinite(radar.arrivalMinutes as number)&&radar.arrivalKind==='site'?Number(radar.arrivalMinutes):(Number(radar.currentRate||0)>=radarSiteThreshold(radar)?0:120);
+ const observedMs=radar.observedAt?Date.parse(radar.observedAt):NaN,ageMinutes=Number.isFinite(observedMs)?Math.round((Date.now()-observedMs)/60000):Infinity,siteSignal=radarSiteSignalDetected(radar),nearbyOnly=!siteSignal&&radarNearbySignalDetected(radar),arrival=radar.arrivalKind==='site'&&radarArrivalMinutes(radar)!==undefined?radarArrivalMinutes(radar)!:(Number(radar.currentRate||0)>=radarSiteThreshold(radar)?0:120);
  if(ageMinutes>35||ageMinutes<-10)return{...model,source:`${model.source} · Radarstand veraltet oder zeitlich unplausibel`};
  if(typeof model.probability!=='number'||!Number.isFinite(model.probability)){
   const observedText=radarSummary(radar,timezone);
