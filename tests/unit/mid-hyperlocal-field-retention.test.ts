@@ -5,7 +5,7 @@ import type {Hour} from '../../src/weather';
 
 const now=Date.UTC(2026,10,28,12);
 function hour(overrides:Partial<Hour>={}):Hour{
- return {time:new Date(now).toISOString(),epoch:now,timezone:'GMT',temperature:15,apparent:14,humidity:60,dewPoint:7,pressure:1010,precipitation:0,rain:0,showers:0,snowfall:0,probability:0,code:2,wind:5,gust:9,direction:350,cloud:50,lowCloud:20,uvIndex:0,visibility:10000,cape:0,liftedIndex:0,sunshineDuration:null,isDay:true,...overrides};
+ return {time:new Date(now).toISOString(),epoch:now,timezone:'GMT',temperature:15,apparent:14,humidity:60,dewPoint:7,pressure:1010,precipitation:0,rain:0,showers:0,snowfall:0,probability:0,code:2,wind:5,gust:9,direction:350,cloud:50,lowCloud:20,solarSine:.5,uvIndex:0,visibility:10000,cape:0,liftedIndex:0,sunshineDuration:null,isDay:true,...overrides};
 }
 function anchor(key:ForecastLocalAnchorField,value:unknown):ForecastLocalAnchor{
  return {active:true,observed:{[key]:true},[key]:value} as ForecastLocalAnchor;
@@ -124,7 +124,7 @@ describe('hyperlocal temperature time support (#1045)',()=>{
 });
 
 describe('canonical UTCI input admission during hyperlocal correction (#1045)',()=>{
- const required=['temperature','wind','humidity','cloud','uvIndex'] as const;
+ const required=['temperature','wind','humidity','cloud','solarSine'] as const;
  const invalid=[null,undefined,'0','',false,NaN,Infinity,-Infinity];
  for(const field of required)it.each(invalid)('does not derive UTCI with missing '+field+' (%s)',value=>{
   const base=hour({[field]:value,apparent:13,apparentKind:undefined} as unknown as Partial<Hour>);
@@ -134,10 +134,10 @@ describe('canonical UTCI input admission during hyperlocal correction (#1045)',(
   expect(result.apparentKind).toBe(base.apparentKind);
   expect(result.pressure).toBeCloseTo(1015);
  });
- it('preserves the provider apparent value when UV is negative',()=>{
-  const base=hour({uvIndex:-1,apparent:13,apparentKind:undefined});
+ it('preserves the provider apparent value when the sun height is impossible',()=>{
+  const base=hour({solarSine:-2,apparent:13,apparentKind:undefined});
   const result=applyHyperlocalForecastHours([base],anchor('pressure',1015),now,[hour()])[0];
-  expect(result.uvIndex).toBe(-1);expect(result.apparent).toBe(13);expect(result.apparentKind).toBe(base.apparentKind);
+  expect(result.solarSine).toBe(-2);expect(result.apparent).toBe(13);expect(result.apparentKind).toBe(base.apparentKind);
  });
  it('retains existing finite base bounds without inventing a missing field',()=>{
   const base=hour({humidity:110,lowCloud:-2,gust:null as unknown as number});

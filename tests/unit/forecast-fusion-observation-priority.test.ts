@@ -11,7 +11,7 @@ const hour=(overrides:Partial<Hour>={}):Hour=>({
  time:iso(now),epoch:now,temperature:8,apparent:7,humidity:70,dewPoint:3,
  pressure:1010,wind:10,gust:20,direction:350,cloud:50,lowCloud:20,
  precipitation:0,rain:0,showers:0,snowfall:0,probability:0,code:2,
- uvIndex:0,isDay:true,sunshineDuration:0,...overrides,
+ uvIndex:0,solarSine:.4,isDay:true,sunshineDuration:0,...overrides,
 } as Hour);
 const quarter=(lead=15,overrides:Partial<Minute15>={}):Minute15=>({
  time:iso(now+lead*minute),epoch:now+lead*minute,temperature:8,humidity:70,
@@ -121,7 +121,7 @@ describe('shared fusion state boundaries',()=>{
  it('recomputes UTCI when a weather-only bundle changes radiation inputs',()=>{
   vi.useFakeTimers();vi.setSystemTime(now);
   const input=hour({temperature:30,humidity:55,wind:5,cloud:100,uvIndex:8,isDay:true,apparentKind:'utci'});
-  const calc=(h:Hour)=>utciFromOutdoorState({temperatureC:h.temperature,humidityPercent:h.humidity,windKnots:h.wind,cloudPercent:h.cloud,uvIndex:h.uvIndex,isDay:h.isDay,elevationM:0})!.utci;
+  const calc=(h:Hour)=>utciFromOutdoorState({temperatureC:h.temperature,humidityPercent:h.humidity,windKnots:h.wind,cloudPercent:h.cloud,solarSine:h.solarSine!,elevationM:0})!.utci;
   input.apparent=calc(input);
   const bundle={...input,cloud:0,lowCloud:0,code:0,sourceId:'icon_d2',sourceLabel:'Controlled source',sourceFamily:'dwd',sourceRole:'repair'};
   const output=applyForecastFusionHours([input],[],[],{active:true,days:[],weatherHours:[bundle]} as unknown as ForecastFusionResult)[0];
@@ -235,7 +235,7 @@ describe('central MOSMIX uses one correction route per hourly parameter',()=>{
   expect(output.temperature).toBeCloseTo(temperature,10);
   expect(output.dewPoint).toBeCloseTo(Math.min(temperature,5.5),10);
   expect(output.humidity).toBeCloseTo(dwdHumidityFromDewPoint(temperature,Math.min(temperature,5.5))!,8);
-  expect(output.apparent).toBeCloseTo(utciFromOutdoorState({temperatureC:temperature,humidityPercent:output.humidity,windKnots:output.wind,cloudPercent:output.cloud,uvIndex:output.uvIndex,isDay:output.isDay,elevationM:0})!.utci,8);
+  expect(output.apparent).toBeCloseTo(utciFromOutdoorState({temperatureC:temperature,humidityPercent:output.humidity,windKnots:output.wind,cloudPercent:output.cloud,solarSine:output.solarSine!,elevationM:0})!.utci,8);
  });
  it('preserves missing moisture, independent gusts and original input',()=>{
   const input=hour({time:iso(epoch),epoch,temperature:6,dewPoint:NaN,humidity:NaN,wind:NaN,gust:25});

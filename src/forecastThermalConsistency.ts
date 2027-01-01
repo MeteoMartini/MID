@@ -19,7 +19,7 @@ export function adjustForecastTemperature(hour:Hour,temperature:number):Hour{
  if(!Number.isFinite(hour.temperature)||!Number.isFinite(temperature)||temperature===hour.temperature)return hour;
  const {dewPoint,humidity}=forecastTemperatureMoisture(hour,temperature);
  const next:Hour={...hour,temperature,dewPoint,humidity,apparent:Number.isFinite(hour.apparent)?hour.apparent+temperature-hour.temperature:Number.NaN};
- const utci=utciFromOutdoorState({temperatureC:temperature,humidityPercent:humidity,windKnots:hour.wind,cloudPercent:hour.cloud,uvIndex:hour.thermalUv??hour.uvIndex,isDay:hour.isDay,elevationM:hour.elevation??0});
+ const utci=utciFromOutdoorState({temperatureC:temperature,humidityPercent:humidity,windKnots:hour.wind,cloudPercent:hour.cloud,solarSine:hour.solarSine??Number.NaN,elevationM:hour.elevation??0});
  if(utci)return{...next,apparent:utci.utci,apparentKind:'utci'};
  return hour.apparentKind==='utci'?{...next,apparent:Number.NaN,apparentKind:undefined}:next;
 }

@@ -45,7 +45,7 @@ function hours(patch=()=>({})){
   epoch:time,timezone:'UTC',elevation:0,temperature:25,apparent:28,apparentKind:'provider-fallback',
   humidity:50,dewPoint:14,pressure:1010,precipitation:0,rain:0,showers:0,snowfall:0,
   probability:0,code:1,wind:10,gust:14,direction:180,cloud:50,lowCloud:20,midCloud:30,highCloud:10,
-  uvIndex:isDay?5:0,visibility:20000,cape:0,liftedIndex:0,convectiveInhibition:0,columnWaterVapour:10,
+  uvIndex:isDay?5:0,solarSine:isDay?.6:-.4,visibility:20000,cape:0,liftedIndex:0,convectiveInhibition:0,columnWaterVapour:10,
   sunshineDuration:isDay?1800:0,isDay,sunriseEpoch:dayStart+6*H,sunsetEpoch:dayStart+18*H,
   weatherSourceId:'best_match',weatherSourceLabel:'Open-Meteo Best Match',weatherBundleKind:'best-match',...patch(index)
  };});
@@ -131,23 +131,23 @@ try{
  check('Exact incoming provider zero stays visible and neutral',()=>{
   // The initial hourly selection then lands on an actual native full hour;
   // intermediate quarter-hour rows correctly have no provider fallback.
-  const html=render(hours(()=>({uvIndex:NaN,apparent:0})),epoch+H/4);
+  const html=render(hours(()=>({uvIndex:NaN,solarSine:NaN,apparent:0})),epoch+H/4);
   checkFiniteChart(html);checkNeutral(html);assert.ok(html.includes('Gefühlt'));
   assert.ok(/<dt>Gefühlt<\/dt><dd>0\s*°<\/dd>/.test(html),'The selected provider zero must remain visible with its own metric label');
   assert.ok(html.includes('Modellwert der eingehenden Stundenprognose.'));
  });
  check('Unknown incoming provenance remains unknown and neutral',()=>{
-  const html=render(hours(()=>({uvIndex:NaN,apparent:12,apparentKind:undefined})));
+  const html=render(hours(()=>({uvIndex:NaN,solarSine:NaN,apparent:12,apparentKind:undefined})));
   checkFiniteChart(html);checkNeutral(html);assert.ok(html.includes('Gefühlt'));
   assert.match(html,/Methode nicht ausgewiesen|Methode unbekannt/);
  });
  check('Missing apparent has no synthetic air-temperature/zero curve or UTCI class',()=>{
-  const html=render(hours(()=>({uvIndex:NaN,apparent:NaN,apparentKind:undefined})));
+  const html=render(hours(()=>({uvIndex:NaN,solarSine:NaN,apparent:NaN,apparentKind:undefined})));
   checkFiniteChart(html);checkNeutral(html);assert.equal(apparentPath(html).trim(),'');
  });
  check('Provenance changes and missing spans break the actual rendered line',()=>{
-  const html=render(hours(index=>index>=6&&index<10?{uvIndex:NaN,apparent:0}:
-   index>=10&&index<14?{uvIndex:NaN,apparent:NaN,apparentKind:undefined}:{}));
+  const html=render(hours(index=>index>=6&&index<10?{uvIndex:NaN,solarSine:NaN,apparent:0}:
+   index>=10&&index<14?{uvIndex:NaN,solarSine:NaN,apparent:NaN,apparentKind:undefined}:{}));
   checkFiniteChart(html);
   const path=apparentPath(html),starts=path.match(/\bM\b/g)??[];
   assert.ok(starts.length>=3,`UTCI/provider/missing/UTCI require separate visible subpaths, got ${starts.length}`);
@@ -337,7 +337,7 @@ try{
   assert.deepEqual(rendered.path.slice(0,4).map(point=>point.command),['M','L','L','L']);
  });
  quarterCheck('all missing apparent retains neutral intervals and no curve',()=>{
-  const rendered=inspectNativeThermal(hours(()=>({uvIndex:NaN,apparent:NaN,apparentKind:undefined})),quarterRows([{}, {}, {}, {}]));
+  const rendered=inspectNativeThermal(hours(()=>({uvIndex:NaN,solarSine:NaN,apparent:NaN,apparentKind:undefined})),quarterRows([{}, {}, {}, {}]));
   assert.equal(rendered.path.length,0);checkNeutral(rendered.html);
  });
  quarterCheck('partial first quarter, quarter/hour seam and last end retain exact coverage',()=>{

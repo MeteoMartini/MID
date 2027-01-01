@@ -36,7 +36,7 @@ try {
   run(label,()=>{
    const hours=mapped(rawWind,rawGust),h=hours[0],before=structuredClone(h);
    eq(h.wind,expectedWind,`${label}/mapped wind`);eq(h.gust,expectedGust,`${label}/mapped gust`);
-   assert.ok(Number.isNaN(h.uvIndex),'Missing UVI must not be filled');assert.equal(h.apparentKind,'provider-fallback');
+   assert.ok(Number.isNaN(h.uvIndex),'Missing UVI must not be filled');assert.equal(h.apparentKind,Number.isFinite(expectedWind)?'utci':'provider-fallback');
    const useDaily=mode==='daily'||mode==='combined',useMosmix=mode==='mosmix'||mode==='combined';
    const target=17+(useDaily?1:0)+2;
    const f=useMosmix?fusion(h,target,Number.isFinite(h.gust)?h.gust:15):undefined;

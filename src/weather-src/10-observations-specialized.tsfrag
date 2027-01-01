@@ -565,12 +565,6 @@ export function uvAltitudeFactor(elevation:number|undefined){
 export function altitudeCorrectedUvi(value:number,elevation:number|undefined){
  const uv=Number(value);if(!Number.isFinite(uv))return Number.NaN;return Number(Math.max(0,uv*uvAltitudeFactor(elevation)).toFixed(1));
 }
-/** Sine of the solar elevation (Astronomical Almanac low-precision formula, about 0.01°). */
-export function solarElevationCosine(epoch:number,latitude:number,longitude:number){
- const r=Math.PI/180,d=epoch/86400000-10957.5,g=(357.529+.98560028*d)*r,l=(280.459+.98564736*d+1.915*Math.sin(g)+.02*Math.sin(2*g))*r,e=23.439*r;
- const declination=Math.asin(Math.sin(e)*Math.sin(l)),hourAngle=(280.46062+360.98564737*d+longitude)*r-Math.atan2(Math.cos(e)*Math.sin(l),Math.cos(l));
- return Math.sin(latitude*r)*Math.sin(declination)+Math.cos(latitude*r)*Math.cos(declination)*Math.cos(hourAngle);
-}
 /** The forecast UVI is GFS DUVB. Against SURFRAD it is about twice too high at low
  * sun and 10 % too low at high sun. Fit and independent tests, also for Europe:
  * docs/meteorology/MID_UV_SOLAR_ANGLE_2027_01_01.md. Constant below the tested range. */

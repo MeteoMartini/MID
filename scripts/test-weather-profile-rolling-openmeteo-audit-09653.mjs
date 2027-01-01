@@ -110,7 +110,7 @@ for(const token of [
  'const utciResult=utciFromCurrentState({temperatureC:temp,humidityPercent:hum,',
  "windSpeed:utciWindObserved?st!.windSpeed:c.wind_speed_10m,windUnit:utciWindObserved?st!.windUnit:'kt'",
  'cloudPercent:utciCloudObserved?st!.cloudCover:c.cloud_cover,cloudIsObserved:utciCloudObserved',
- 'uvIndex:c.uv_index,isDay:c.is_day,elevationM:w.elevation,currentEpochMs:currentUtciProviderTimeValid(c.time)?modelMoistureEpoch:Number.NaN',
+ 'solarSine:solarElevationCosine(modelMoistureEpoch,w.latitude,w.longitude),elevationM:w.elevation,currentEpochMs:currentUtciProviderTimeValid(c.time)?modelMoistureEpoch:Number.NaN',
  'fieldEpochsMs:currentUtciFieldEpochs(st,',
  '<CurrentUtciHighlight value={utciResult?.utci??Number.NaN} modelValue={modelApparentTemperature}'
 ])assert.ok(currentSource.includes(token),`Current-UTCI-Quellenvertrag fehlt: ${token}`);
