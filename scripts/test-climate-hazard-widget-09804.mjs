@@ -70,7 +70,7 @@ need('Böen sind kein Pflichtfeld',travel,'DAILY_VARIABLES_WITHOUT_GUST');
 need('Klimatologie speichert mittlere Tageshöchstböe',travel,'gustMaxMean:gust.length?mean(gust):undefined');
 need('Klimatologie speichert stärkste Böe',travel,'gustRecordMax:gust.length?Math.max(...gust):undefined');
 need('Windrose bietet Böenumschalter',climate,'aria-label="Darstellung der Windrose"');
-need('Böenumschalter verschwindet ohne Daten',climate,"gustAvailable?<div className={styles.switch}");
+need('Böenumschalter verschwindet ohne Daten',climate,"gustAvailable?<div className={selection.switch}");
 need('Niederschlagstage ganzzahlig ohne NaN-Anzeige',climate,'formatDecimal(summary.wetDays,0,0)');
 need('Schneefalltage ganzzahlig ohne NaN-Anzeige',climate,'formatDecimal(summary.snowDays,0,0)');
 need('Klima-Temperaturachse nutzt runde Skala',climate,'niceTemperatureScale(rows.flatMap(row=>[row.min,row.mean,row.max]))');

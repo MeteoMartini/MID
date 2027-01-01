@@ -16,6 +16,7 @@ assert.ok(panel.includes('Poor-Man’s-Ensemble')&&panel.includes('eine Stimme j
 assert.ok(comparison.includes('series:ModelSeries[]=models.map')&&comparison.includes('Einzelmodelle · {')&&comparison.includes('alle verfügbaren numerischen Modelle'),'Alle verfügbaren numerischen Saisonmodelle müssen zusätzlich gemeinsam in einem Diagramm erscheinen.');
 assert.ok(!panel.includes('C3S-Vergleich')&&!panel.includes('Numerische Saisonmodelle')&&!panel.includes('long-range-gateway-status')&&!panel.includes('mid:long-range:selected-model'),'Unnötige Katalog-/Status-/Einzelmodell-Kästchen müssen aus der Season-Hauptansicht entfernt sein.');
 assert.ok(seasonal.includes('freshModels.push(...c3s.models)')&&seasonal.includes('const freshDeduped=preferredIndependentModels(freshModels)'),'Alle verfügbaren numerischen Quellen müssen in den unabhängigen Modellsystem-Pool einfließen.');
+assert.ok(tone.includes('Math.sqrt(Math.abs(signed))')&&tone.includes('backgroundShare=')&&tone.includes('borderShare='),'Kleine Tmin/Tmax-Klimaabweichungen müssen über deutlich reagierende farbige Kästchen sichtbar sein.');
 // Temperature pigments and readable text now belong to the shared scoped renderer.
 assert.ok(!cockpit.includes('in 7 Tagen keine Klimaabweichungen')&&!cockpit.includes('Weiterentwickelter Wetterstreifen oberhalb'),'Prompt-/Umsetzungsanweisungen dürfen nicht als UI-Text erscheinen.');
 // Temperature pigments and readable text now belong to the shared scoped renderer.
