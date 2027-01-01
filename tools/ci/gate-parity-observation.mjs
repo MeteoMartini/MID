@@ -152,7 +152,7 @@ const readTimingZip=[
  ' assert len(data)==i.file_size and len(data)<=4194304',
  ' sys.stdout.buffer.write(data)'
 ].join('\n');
-function parseTimingArchive(metadata,archive){
+export function readTimingArchive(metadata,archive){
  if(!Buffer.isBuffer(archive)||archive.length<1||archive.length>ARCHIVE_LIMIT||metadata?.expired!==false||metadata.size_in_bytes!==archive.length||'sha256:'+createHash('sha256').update(archive).digest('hex')!==metadata.digest)throw Error('archive bytes or digest mismatch');
  try{
   const raw=execFileSync('python3',['-I','-S','-c',readTimingZip],{input:archive,timeout:3000,maxBuffer:REPORT_LIMIT+1,stdio:['pipe','pipe','pipe']});
@@ -172,7 +172,7 @@ export function observeExecutionArchive(phase,gate,{artifactId,archive,expected}
  if(!slot||!positive(artifactId)||slot.timingArtifactId!==artifactId)fail('missing or mismatched timing artifact');
  const metadata=gate.artifacts.artifacts.find(a=>a.id===artifactId);
  let report;
- try{report=parseTimingArchive(metadata,archive);}catch{fail('timing archive bytes or format rejected');}
+ try{report=readTimingArchive(metadata,archive);}catch{fail('timing archive bytes or format rejected');}
  const observed=observeExecutionReport(phase,gate,{artifactId,report,expected});
  return {...observed,status:'MATCHED_DIGEST_BOUND_EXECUTION_ONLY',archiveDigestVerified:true,artifactDigest:metadata.digest,artifactBytes:metadata.size_in_bytes};
 }
