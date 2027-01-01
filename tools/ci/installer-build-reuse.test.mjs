@@ -119,7 +119,7 @@ for(const [name,mutate] of [
  ['unknown metadata',p=>p.sources[0].unknown=true],['invalid timestamp',p=>p.iosRaw=canonical({releaseVersion:version,updatedAt:'2026-02-31T00:00:00.000Z'})]
 ])test('independent source inventory refuses '+name,()=>{const f=fixture();mutate(f.parsed);assert.throws(()=>installerSnapshotSourceInventory(f.parsed,version));});
 for(const [name,mutate] of [
- ['grant release',r=>r.releaseAuthorized=true],['test results reused',r=>r.testResultsReused=true],['cross-attempt scope',r=>r.scope='all-runs'],
+ ['grant release',r=>r.releaseAuthorized=true],['test results reused',r=>r.testResultsReused=true],['unbound Source gate',r=>{r.sourceGate={runId:1};r.testResultsReused=true;}],['cross-attempt scope',r=>r.scope='all-runs'],
  ['expired',r=>r.notAfter=t(60)],['future',r=>r.issuedAt=t(200)],['long life',r=>r.notAfter=t(10000)],['invalid time',r=>r.issuedAt='2026-02-31T00:00:00.000Z'],
  ['unknown field',r=>r.unknown=true],['missing byte inventory',r=>r.manifest.files=[]],['foreign source',r=>r.context.packageSha='d'.repeat(40)],
  ['expired native artifact',r=>r.observation.artifacts.payload.expiresAt=t(60)],['duplicate native id',r=>r.observation.artifacts.payload.id=r.observation.artifacts.build.id],
