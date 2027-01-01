@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.20",
+  "date": "2027-01-01",
+  "title": "Häufiger aktualisierte Widgets",
+  "external": [
+    "Die herunterladbaren Wetter-Widgets werden häufiger neu erzeugt. Ziel ist ein Stand, der höchstens sechs Stunden alt ist."
+  ],
+  "internal": [
+    "widget-export.yml prüft halbstündlich (17,47 * * * *) und rendert erst ab 4 h Paketalter; workflow_dispatch rendert immer.",
+    "Der neue Prüfjob hat nur contents: read; Render und Publikation sind unverändert."
+  ],
+  "sourceOfTruth": [
+    "Der Widget-Zeitplan ersetzt den Vier-Läufe-Vertrag aus 0.9.85.188 (Auftrag des Projekteigentümers vom 01.01.2027).",
+    "GitHub garantiert geplante Läufe nicht; sechs Stunden sind ein Ziel, keine Garantie. Die Laufabstände sind nach der Veröffentlichung zu prüfen."
+  ]
+}

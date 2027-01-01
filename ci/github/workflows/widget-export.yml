@@ -3,7 +3,9 @@ run-name: MID-Widgets serverseitig aktualisieren
 
 on:
   schedule:
-    - cron: '17 0,6,12,18 * * *'
+    # GitHub führt geplante Läufe verspätet oder gar nicht aus. Deshalb häufig
+    # prüfen und nur rendern, wenn das Paket älter als 4 Stunden ist (Ziel: <= 6 h).
+    - cron: '17,47 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -14,8 +16,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  due:
+    name: Alter des Widget-Pakets prüfen
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      render: ${{ steps.age.outputs.render }}
+    steps:
+      - name: Nur bei fälligem Paket rendern
+        id: age
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAX_AGE_SECONDS: '14400'
+        run: |
+          set -euo pipefail
+          render=true
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            updated="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/widget-latest" --jq '[.assets[]|select(.name=="mid-widget-export-latest.zip")|.updated_at][0] // empty' || true)"
+            if [ -n "$updated" ] && epoch="$(date -u -d "$updated" +%s)"; then
+              age=$(( $(date -u +%s) - epoch ))
+              echo "Widget-Paket ist ${age} s alt (Stand ${updated})."
+              [ "$age" -ge "$MAX_AGE_SECONDS" ] || render=false
+            fi
+          fi
+          echo "render=${render}" >> "$GITHUB_OUTPUT"
+
   render:
     name: MID-Widget-PNGs aus mid-stable rendern
+    needs: due
+    if: needs.due.outputs.render == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
