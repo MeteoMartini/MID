@@ -1,6 +1,7 @@
 import {readRucDataCatalog,rucDataObjectUrl} from './rucDataCatalog';
 import {createMapColorScale,roundMapScale,mapColorAt,type MapColorMode,type MapColorScale} from './modelMapColorScale';
-export type TotalsFrame={hours:number;validFrom?:string;validTo:string;maximum:number;values:number[]};
+export type TotalsPeak={value:number;latitude:number;longitude:number};
+export type TotalsFrame={peak?:TotalsPeak;hours:number;validFrom?:string;validTo:string;maximum:number;values:number[]};
 export type TotalsData={schema:'mid.icon-d2.totals.v1'|'mid.radolan.observed.v1';kind?:'observed';run:string;generatedAt:string;source:string;license:string;attribution:string;grid:string;scale:number;lats:number[];lons:number[];frames:TotalsFrame[]};
 export function totalsStartAt(data:TotalsData,frame:TotalsFrame){return data.kind==='observed'?frame.validFrom!:data.run}
 /** Lightweight publication discovery. The payload is still strictly validated by loadTotals on selection. */
@@ -16,12 +17,15 @@ export function totalsMapScale(data:TotalsData,frame:TotalsFrame,mode:MapColorMo
  return roundMapScale(createMapColorScale(TOTALS_COLORS,values,mode,{transparentBelow:.1,minimumSpan:.1,nonnegative:true}),1,.1);
 }
 function axisValid(axis:number[]){return Array.isArray(axis)&&axis.length>1&&axis.length<2000&&axis.every((v,i)=>Number.isFinite(v)&&(!i||v>axis[i-1]))&&axis.every((v,i)=>!i||Math.abs((v-axis[i-1])-(axis[1]-axis[0]))<1e-5)}
+function peakValid(data:TotalsData,frame:TotalsFrame){const p=frame.peak;return !!p&&[p.value,p.latitude,p.longitude].every(v=>typeof v==='number'&&Number.isFinite(v))&&p.value>=frame.maximum-.051&&p.value<=6500&&p.latitude>=data.lats[0]&&p.latitude<=data.lats.at(-1)!&&p.longitude>=data.lons[0]&&p.longitude<=data.lons.at(-1)!}
+/** Highest original 1-km value where published; the display grid skips cells and can miss it. */
+export function totalsMaximum(frame:TotalsFrame){return Math.max(frame.maximum,frame.peak?.value??0)}
 export function validateTotals(raw:unknown):TotalsData{
  const data=raw as TotalsData,stamp=Date.parse(data?.run),age=Date.now()-stamp;
  const observed=data?.schema==='mid.radolan.observed.v1'&&data?.kind==='observed';
  if((!observed&&(data?.schema!=='mid.icon-d2.totals.v1'||data.kind!==undefined))||!Number.isFinite(stamp)||age< -3600000||age>(observed?3:24)*3600000||data.scale!==.1||!axisValid(data.lats)||!axisValid(data.lons)||data.lats[0]>47.03||data.lats.at(-1)!<55.17||data.lons[0]>5.53||data.lons.at(-1)!<15.57)throw new Error('Kein aktuelles, vollständiges Deutschlandraster verfügbar.');
  if(!Array.isArray(data.frames)||!data.frames.length||new Set(data.frames.map(f=>f.hours)).size!==data.frames.length)throw new Error('Ungültige Zeitfenster.');
- for(const f of data.frames){if(!f||typeof f.maximum!=='number'||!Number.isFinite(f.maximum)||f.maximum<0||!(observed?[1,6,12,24,48]:[6,12,24,48]).includes(f.hours)||Date.parse(f.validTo)!==(observed?stamp:stamp+f.hours*3600000)||(observed&&Date.parse(f.validFrom||'')!==stamp-f.hours*3600000)||!Array.isArray(f.values)||f.values.length!==data.lats.length*data.lons.length)throw new Error('Summenraster oder Laufzeit ungültig.');let max=-1;for(const v of f.values){if(!Number.isInteger(v)||v<(observed?-1:0)||v>65000)throw new Error('Summenraster oder Laufzeit ungültig.');if(v>max)max=v;}if(max<0)throw new Error('Summenraster vollständig ohne Daten.');if(Math.abs(max*data.scale-f.maximum)>.051)throw new Error('Maximum passt nicht zum Raster.');}
+ for(const f of data.frames){if(!f||typeof f.maximum!=='number'||!Number.isFinite(f.maximum)||f.maximum<0||!(observed?[1,6,12,24,48]:[6,12,24,48]).includes(f.hours)||Date.parse(f.validTo)!==(observed?stamp:stamp+f.hours*3600000)||(observed&&Date.parse(f.validFrom||'')!==stamp-f.hours*3600000)||!Array.isArray(f.values)||f.values.length!==data.lats.length*data.lons.length)throw new Error('Summenraster oder Laufzeit ungültig.');let max=-1;for(const v of f.values){if(!Number.isInteger(v)||v<(observed?-1:0)||v>65000)throw new Error('Summenraster oder Laufzeit ungültig.');if(v>max)max=v;}if(max<0)throw new Error('Summenraster vollständig ohne Daten.');if(Math.abs(max*data.scale-f.maximum)>.051)throw new Error('Maximum passt nicht zum Raster.');if(f.peak!==undefined&&!peakValid(data,f))throw new Error('Höchstwert passt nicht zum Raster.');}
  return data;
 }
 export async function loadTotals(signal:AbortSignal,kind:'forecast'|'observed'='forecast'){
