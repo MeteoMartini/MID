@@ -33,9 +33,9 @@ for(const token of [
  'coverageUntil?:string;',
  'function smoothLeadTransition(leadHours:number,startHours:number,endHours:number,startWeight:number,endWeight:number)',
  'export function mosmixHourlyLeadStrength(leadHours:number){const lead=Math.max(0,Number(leadHours)||0);if(lead<=3)return .18;if(lead<12)return smoothLeadTransition(lead,3,12,.18,.38)',
- 'export function forecastFusionMosmixContributionRanges',
- 'precipitation0to6:.28*q',
- 'precipitation6to14:.20*q',
+ 'const MOSMIX_SHARE={temperature:1,dewPoint:.7,pressure:.35,wind:.58,gust:.58} as const;',
+ 'export function mosmixContributions(',
+ "strength('pressure')",
  'const leadStrength=mosmixHourlyLeadStrength(leadHours)'
 ])assert.ok(fusion.includes(token),`Frontend-MOSMIX-Anteilsvertrag fehlt: ${token}`);
 for(const token of [
@@ -43,14 +43,14 @@ for(const token of [
  "return'Aktualität nicht verifizierbar'",
 
  'function mosmixContributionDetail',
- 'MOSMIX-Anteil ca. vor Begrenzungen',
- 'Temperatur stündlich',
- 'Tmin/Tmax',
- 'Niederschlagsmenge bis',
+ 'MOSMIX-Beimischung vor Begrenzungen, kein Anteil am Endwert',
+ 'keine Prognosegüte',
+ 'Zuordnung der Werte nicht belegt',
  '${cockpitModelFreshnessLabel(row)}'
 ])assert.ok(cockpit.includes(token),`Modellstand-Transparenz fehlt: ${token}`);
-for(const token of ['MOSMIX-L-Init zurückfallen','2,5 h','direkte Korrekturanteile','28 %','20 %'])assert.ok(contract.includes(token),`MOSMIX-Vertrag unvollständig: ${token}`);
+for(const token of ['MOSMIX-L-Init zurückfallen','2,5 h','direkte Korrekturanteile','28 %','20 %','12 %','fallback_source_ids'])assert.ok(contract.includes(token),`MOSMIX-Vertrag unvollständig: ${token}`);
 
+assert.ok(worker.includes('leadHours<=6?.28:leadHours<=14?.20:.12'),'Dokumentierte RR1c-Gewichte müssen der Rechnung entsprechen.');
 const freshness=await readFile(new URL('src/modelFreshnessStatus.ts',root),'utf8');
 assert.ok(freshness.includes("const limit=mosmix&&cadence<=1?2.5:mosmix?Math.max(8.5,cadence*1.45):Math.max(3,cadence*1.6);"),'Originale MOSMIX-S- und L-Überfälligkeitsgrenzen müssen im gemeinsamen Modul erhalten bleiben.');
 assert.ok(!fusion.includes('leadHours<=6?.18:leadHours<=48?.38:leadHours<=120?.3:.16'),'MOSMIX-Gewicht darf nicht mehr hart an +6/+48/+120 h springen.');

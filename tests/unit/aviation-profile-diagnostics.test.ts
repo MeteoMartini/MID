@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {aboveGround,impliedFreezingRain,layerTurbulence,wmoTropopause} from '../../src/verticalProfileDiagnostics';
+import {aboveGround,impliedFreezingRain,layerTurbulence,profileIcing,wmoTropopause} from '../../src/verticalProfileDiagnostics';
 
 const level=(pressure:number,height:number,temperature:number,windSpeed:number,humidity=30)=>({pressure,height,temperature,windSpeed,windDirection:270,humidity});
 describe('gradient Richardson number uses potential temperature',()=>{
@@ -19,6 +19,10 @@ describe('gradient Richardson number uses potential temperature',()=>{
   expect(layerTurbulence(lower,mid,{...upper,windSpeed:30})?.risk).toBe(0);
   expect(layerTurbulence(lower,mid,{...upper,temperature:null})).toBeNull();
  });
+ it('makes no statement where the layers are not stacked upwards',()=>{
+  for(const broken of [{...upper,height:7200},{...upper,height:6000}])expect(layerTurbulence(lower,mid,{...broken,windSpeed:140})).toBeNull();
+  for(const height of [null,7000,10300])expect(layerTurbulence(lower,{...mid,height},{...upper,windSpeed:140})).toBeNull();
+ });
 });
 it('ignores pressure levels below the terrain',()=>expect(aboveGround([{height:110},{height:760},{height:1460},{height:null}],1368)).toEqual([{height:1460}]));
 describe('tropopause follows the WMO lapse-rate definition',()=>{
@@ -33,3 +37,8 @@ describe('implied freezing rain',()=>{
  it('does not call rain above 0 °C freezing',()=>expect(impliedFreezingRain({...base,temperature:.4})).toBe(false));
 });
 it('both views share the diagnostics',()=>{for(const file of ['src/MeteogramPanel.tsx','src/eventAviation.ts'])expect(readFileSync(file,'utf8')).toContain('layerTurbulence(')});
+
+describe('icing at one level of the meteogram',()=>{
+ it('keeps the former grades',()=>expect([[-8,95,0],[-8,85,0],[-8,70,93],[-18,95,0],[-8,70,null],[1,99,99],[-23,99,99]].map(([t,rh,c])=>profileIcing(t,rh,c))).toEqual([2,1,2,1,0,0,0]));
+ it('tells missing values from no icing',()=>{expect([profileIcing(null,95,90),profileIcing(-8,null,90),profileIcing(-8,null,null)]).toEqual([null,null,null]);expect(profileIcing(5,null,null)).toBe(0)});
+});

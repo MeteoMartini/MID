@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {COLOUR_STATES,FOG,SEVERITIES,ceilingText,colourState,conditionCells,flightCell,flightPeriods,flightPixels,hazardAt,hazardCells,hazardField,hazardLabels,hazardSeverity,strongestHazard,thunderLabels,weatherText,type FlightHour,type FlightIcing,type FlightTurbulence} from '../../src/flightAreaFields';
+import {COLOUR_STATES,FOG,SEVERITIES,ceilingText,colourState,conditionCells,flightCell,flightPeriods,flightPixels,hazardAt,hazardCells,hazardField,hazardLabels,hazardSeverity,loadedTerms,strongestHazard,termGaps,thunderLabels,weatherText,type FlightHour,type FlightIcing,type FlightTurbulence} from '../../src/flightAreaFields';
 
 const HOUR=3_600_000,run='2026-12-24T12:00:00+00:00',at=(hour:number)=>new Date(Date.parse(run)+hour*HOUR).toISOString().replace('.000Z','+00:00');
 const ref=(hour:number,prefix='fa')=>({hour,time:at(hour),file:`icon-d2-${prefix}-${String(hour).padStart(3,'0')}.bin`,bytes:10,decodedBytes:20,encoding:'gzip-json',sha256:'a'.repeat(64)});
@@ -100,6 +100,39 @@ describe('Fluggebietskarten: Einstufung',()=>{
   const both=(water:number)=>hazardLabels(hazardField([h],[ice(west(water))],'all'),grid).map(l=>l.text);
   expect(both(130)).toEqual(['SEV ICE + GUST']);expect(both(70)).toEqual(['SEV GUST']);
  });
+});
+describe('Fluggebietskarten: Lücken innerhalb des Zeitraums',()=>{
+ const color=(code:string)=>COLOUR_STATES.find(s=>s.code===code)!.color;
+ it('never calls a cell free when one of the hours has no value there',()=>{
+  const [LGT]=SEVERITIES.map(s=>s.color);
+  expect(hazardCells([hour([1,1,1],[3,3,3],[5,30,5]),hour([1,1,1],[3,3,3],[null,null,6])],[],'gust')).toEqual([null,LGT,'']);
+  // A known restriction stays as the least that is to be expected; the best state needs every hour.
+  expect(conditionCells([hour([60,5,20],[3,3,3]),hour([null,null,60],[3,3,3])])).toEqual([null,color('YLO'),color('WHT')]);
+  expect(conditionCells([hour([60,60],[3,45]),hour([60,null],[null,null])])).toEqual([null,FOG.cell]);
+ });
+ it('says at the point that the data are incomplete, and keeps what was found',()=>{
+  const data={hours:[hour([1,1],[3,95],[5,5]),hour([1,1],[null,null],[5,5])],icing:[],turbulence:[]},at=(kind:Parameters<typeof hazardAt>[0],cell:number,extra={})=>{const h=hazardAt(kind,{...data,...extra},cell);return [h.level,h.partial]};
+  expect([at('thunder',0),at('thunder',1),at('gust',0)]).toEqual([[0,true],[3,true],[0,false]]);
+  // Whole hours without a file count as well, each for its own source.
+  expect(at('gust',0,{gaps:{hours:2,icing:0,turbulence:0}})).toEqual([0,true]);expect(at('gust',0,{gaps:{hours:0,icing:6,turbulence:9}})).toEqual([0,false]);
+  expect(strongestHazard({hours:[hour([1],[3],[5])],icing:[ice([0])],turbulence:[rough([0])]},0)).toEqual({level:0,missing:false});
+  expect(strongestHazard({hours:[hour([1],[3],[5])],icing:[ice([0])],turbulence:[rough([0])],gaps:{hours:0,icing:6,turbulence:0}},0)).toEqual({level:0,missing:true});
+ });
+ it('counts the hours without a term at most one hour away',()=>{
+  const start=Date.parse(at(0)),times=range(1,9).map(h=>start+h*HOUR),term=(h:number)=>({time:at(h)});
+  const gaps=(hours:number[],layers:number[])=>termGaps({hours:hours.map(term),icing:layers.map(term),turbulence:[]} as never,times);
+  expect(gaps(range(1,9),[0,3,6,9])).toEqual({hours:0,icing:0,turbulence:9});expect(gaps([1,2,3],[6])).toEqual({hours:6,icing:6,turbulence:9});
+ });
+ it('uses every field that arrives and reports the others',async()=>{
+  const load=(n:number)=>n===2?Promise.reject(new Error('Prüfsumme ungültig')):Promise.resolve(n*10);
+  expect(await loadedTerms([1,2,3],load)).toEqual({values:[10,30],errors:['Prüfsumme ungültig']});expect(await loadedTerms([],load)).toEqual({values:[],errors:[]});
+ });
+ it('names the coverage of thunderstorms only where missing cells cannot change it',()=>{
+  const lats=Array.from({length:60},(_,i)=>45+i*.04),lons=Array.from({length:60},(_,i)=>5+i*.06),grid={lats,lons},size=3600;
+  const area=(share:number,unknown:number)=>hour(Array(size).fill(1),Array.from({length:size},(_,i)=>{const n=i%10/10;return i%60<20&&i<1200?n<share?95:n<share+unknown?null:3:3})),names=(share:number,unknown:number)=>thunderLabels([area(share,unknown)],grid).map(l=>l.text);
+  expect([names(.4,.4),names(.4,0),names(.2,.2),names(.5,.1),names(.8,.2)]).toEqual([['SEV CB'],['SEV CB ISOL'],['SEV CB ISOL'],['SEV CB OCNL'],['SEV CB FRQ']]);
+ });
+ it('knows every WMO code for a thunderstorm at the time of observation',()=>{expect([17,29,91,94,95,96,97,98,99].filter(c=>hazardSeverity('thunder',c))).toEqual([17,95,96,97,98,99])});
 });
 describe('Fluggebietskarten: Punktwerte und Bild',()=>{
  it('writes heights, weather and icing layers plainly',()=>{

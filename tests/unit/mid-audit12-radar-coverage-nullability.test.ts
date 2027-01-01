@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {radarFrameAvailable,radarForecastCoverage,radarEvidenceByTime} from '../../src/radarCoverage';
-import {applyHxBoundaryCalibration,applyRadarNowcastEnsemble,applyRsAmountCalibration} from '../../src/RadarNowcastCalibration';
+import {applyHxBoundaryCalibration,applyGrowthDecayAmounts,applyRadarNowcastEnsemble} from '../../src/RadarNowcastCalibration';
 import type {RadarNowcast,RadarNowcastFrame} from '../../src/weather';
 const BASE=Date.parse('2026-11-18T12:00:00Z'),time=(index:number)=>new Date(BASE+index*300000).toISOString();
 const frame=(index:number):RadarNowcastFrame=>({time:time(index),future:true,rate:1.2,amountMm:.1});
@@ -75,7 +75,7 @@ describe('exact observation-origin grid across radar consumers',()=>{
   expect(radarForecastCoverage(b)).toEqual(radarForecastCoverage(a));
   expect(radarEvidenceByTime(b.nowcastSeries!,BASE).has(BASE+450000)).toBe(false);
   expect(applyRadarNowcastEnsemble(b).ensemble).toEqual(applyRadarNowcastEnsemble(a).ensemble);
-  expect(applyRsAmountCalibration(b,null).nowcastSeries!.find(f=>f.time===extra.time)).toEqual(extra);
+  expect(applyGrowthDecayAmounts(b).nowcastSeries!.find(f=>f.time===extra.time)).toEqual(extra);
  });
  it('keeps exact original offset-grid intervals and rejects shifted frames',()=>{
   const a=radar(),offset=60000,anchor=BASE+offset;
@@ -96,8 +96,8 @@ describe('exact observation-origin grid across radar consumers',()=>{
   expect(radarForecastCoverage(a).availableSlots).toBe(23);
   expect(applyRadarNowcastEnsemble(a).ensemble).toBeUndefined();
  });
- it('does not synthesize a growth/RS calibration origin from wall clock',()=>{
+ it('does not synthesize a growth calibration origin from wall clock',()=>{
   const a=radar();delete a.observedAt;
-  expect(applyRsAmountCalibration(a,null)).toBe(a);
+  expect(applyGrowthDecayAmounts(a)).toBe(a);
  });
 });

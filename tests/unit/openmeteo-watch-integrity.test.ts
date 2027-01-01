@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {TextEncoder} from 'node:util';
-import {applyForecastFusionHours,type ForecastFusionResult} from '../../src/forecastFusion';
+import {applyForecastFusionHours,mosmixContributions,type ForecastFusionResult} from '../../src/forecastFusion';
 import type {Hour} from '../../src/weather';
 const worker=readFileSync(new URL('../../worker/metar-proxy.js',import.meta.url),'utf8');
 const code=worker.replace(/^export \{[^\n]*\};?\s*$/gm,'').replace(/^export default/m,'const midWorkerDefault =');
@@ -197,5 +197,54 @@ describe('Reparaturstunde und Glatteis',()=>{
  });
  it('ohne Glatteis im Basismodell entsteht keines',()=>{
   expect(repair('ecmwf_ifs',{},{code:63}).code).toBe(61);
+ });
+});
+
+describe('MOSMIX field origin, complete days and field-wise model weights (#422)',()=>{
+ const HOUR=3600000,start=Date.UTC(2026,11,31,12);
+ const weather=(fallback?:Record<string,unknown>)=>Array.from({length:60},(_,i)=>({timestamp:new Date(start+i*HOUR).toISOString(),source_id:1,temperature:i<20?-i:5,dew_point:-20,pressure_msl:1000,wind_speed:18.52,wind_gust_speed:37.04,precipitation:0,precipitation_probability:0,...(fallback?{fallback_source_ids:fallback}:{})}));
+ const sources=[{id:1,observation_type:'forecast',station_name:'GIPFEL',height:2960,distance:400},{id:2,observation_type:'forecast',station_name:'TAL',height:800,distance:7800},{id:3,observation_type:'historical',station_name:'MESSUNG',height:2960,distance:100}];
+ class Clock extends Date{constructor(...args:any[]){if(args.length)super(...(args as [number]));else super(start)}static now(){return start}}
+ const worker=runInNewContext(code+'\n;({fetchMosmixForecast,forecastFusionResponse})',{TextEncoder,URL,URLSearchParams,Response,Request,Headers,AbortController,DOMException,Intl,setTimeout,clearTimeout,Date:Clock,fetch:async(input:any)=>String(input?.url??input).includes('brightsky')?Response.json(current):new Response('',{status:404})},{timeout:5000});
+ let current:unknown;
+ const load=async(fallback?:Record<string,unknown>)=>{current={sources,weather:weather(fallback)};return worker.fetchMosmixForecast(47.42,10.98,2960,'DE')};
+ it('leaves primary values untouched and takes daily extremes only from complete days',async()=>{
+  const plain=await load();
+  expect(plain.hours[0]).toMatchObject({temperature:0,pressure:1000});expect(plain.hours[0].fieldQuality).toBeUndefined();expect(plain.fieldFallbacks).toBeUndefined();
+  expect(plain.days.map((day:any)=>day.date)).not.toContain('2026-12-31');
+ });
+ it('gives substitute values the suitability of their own point',async()=>{
+  const result=await load({pressure_msl:2,temperature:null});
+  expect(result.hours[0].pressure).toBe(1000);
+  expect(result.hours[0].fieldQuality.pressure).toBeLessThan(result.quality);
+  expect(result.fieldFallbacks).toEqual([expect.objectContaining({field:'pressure',stationName:'TAL',stationElevation:800,hours:60})]);
+ });
+ it.each([['valley wind on a summit',{wind_speed:2,wind_gust_speed:2},['wind','gust']],['unknown point',{pressure_msl:99},['pressure']],['observation instead of forecast',{dew_point:3},['dewPoint']]])('keeps %s missing instead of blending it',async(_,fallback,fields)=>{
+  const result=await load(fallback as Record<string,unknown>);
+  for(const field of fields as string[])expect(result.hours[0][field]).toBeUndefined();
+  expect(result.hours[0].temperature).toBe(0);expect(result.hours[1].precipitation).toBe(0);
+ });
+ it('discloses only shares that the correction really applies',()=>{
+  const now=start,row=(i:number,extra:object)=>({time:'',epoch:now+i*HOUR,temperature:1,wind:0,gust:Number.NaN,...extra});
+  const fusion={active:true,mosmix:{available:true,applied:true,quality:.9},hours:[row(1,{pressure:1000,fieldQuality:{pressure:.5}}),row(20,{})],weatherHours:[{epoch:now+20*HOUR,mosmixPrecipitationWeight:.115}]} as unknown as ForecastFusionResult;
+  const shares=mosmixContributions(fusion,24,now);
+  expect(shares.temperature).toEqual({hours:2,min:expect.closeTo(.162,6),max:expect.closeTo(.342,6)});
+  expect(shares.wind?.hours).toBe(2);expect(shares.gust).toBeUndefined();expect(shares.dewPoint).toBeUndefined();
+  expect(shares.pressure?.max).toBeCloseTo(.18*.35*.5,8);expect(shares.precipitation).toEqual({hours:1,min:.115,max:.115});
+  expect(mosmixContributions({...fusion,active:false},24,now)).toEqual({});
+ });
+ it('does not let a model without gusts dilute its group or count as a contributor',async()=>{
+  const date=['2027-01-01','2027-01-02'],daily=(gust:number|null)=>({time:date,temperature_2m_max:[5,5],temperature_2m_min:[1,1],wind_speed_10m_max:[gust===null?null:10,10],wind_gusts_10m_max:[gust,gust],precipitation_sum:[0,0],precipitation_probability_max:[0,0],weather_code:[3,3],sunshine_duration:[0,0]});
+  const respond=(withAifs:boolean)=>async(input:any)=>{const url=new URL(String(input?.url??input)),id=url.searchParams.get('models')||'';if(!url.pathname.includes('/v1/forecast')||id.includes(','))return new Response('{}',{status:503});
+   const gust=({best_match:20,ecmwf_ifs:40,ecmwf_aifs025_single:null,gfs_seamless:40,gfs_global:40,icon_global:40,dwd_icon:40} as Record<string,number|null>)[id];
+   if(gust===undefined||id.includes('aifs')&&!withAifs)return new Response('{}',{status:400});
+   return Response.json({timezone:'America/New_York',utc_offset_seconds:0,daily:daily(gust),hourly:{time:[]}})};
+  const run=async(withAifs:boolean)=>{const w=runInNewContext(code+'\n;({forecastFusionResponse})',{TextEncoder,URL,URLSearchParams,Response,Request,Headers,AbortController,DOMException,Intl,setTimeout,clearTimeout,Date:Clock,fetch:respond(withAifs)},{timeout:5000});return(await w.forecastFusionResponse(new URL('https://x/?lat=40.7&lon=-74&country=US'),{})).json()};
+  const without=await run(false),including=await run(true),contributors=including.diagnostics.weightingByDate[0].contributors,aifs=contributors.find((row:any)=>row.id==='ecmwf_aifs');
+  expect(without.diagnostics.weightingByDate[0].changed).toContain('gust');
+  expect(aifs).toMatchObject({windWeight:0,gustWeight:0});expect(aifs.normalizedWeight).toBeGreaterThan(0);
+  expect(including.modelDays[0].gust).toBeCloseTo(without.modelDays[0].gust,1);
+  expect(including.sources.find((row:any)=>row.id==='ecmwf_aifs')).toMatchObject({usedInCanonical:false,usedDays:0});
+  expect(including.sources.find((row:any)=>row.id==='ecmwf_ifs').usedDays).toBeGreaterThan(0);
  });
 });
