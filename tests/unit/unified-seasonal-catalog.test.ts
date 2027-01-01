@@ -94,9 +94,9 @@ describe('seasonal WXCharts-inspired cards stay inside the original MID map sele
     schema:number;ok:boolean;totals:Record<string,number>;failures:string[];
    };
    console.log('[MID #741 isolation only] Vite candidate main JS '+jsBytes+
-    '/1500000 B; main CSS '+cssBytes+'/1760000 B; full budget '+(report.ok?'PASS':'BLOCKED')+
+    '/1504000 B; main CSS '+cssBytes+'/1760000 B; full budget '+(report.ok?'PASS':'BLOCKED')+
     '; '+report.failures.join(' | '));
-   expect(jsBytes,'Main-JS-Rohbudget unverändert').toBeLessThanOrEqual(1_500_000);
+   expect(jsBytes,'Main-JS-Rohbudget').toBeLessThanOrEqual(1_504_000);
    expect(cssBytes,'Main-CSS-Rohbudget unverändert').toBeLessThanOrEqual(1_760_000);
    expect(report.schema).toBe(2);
    expect(budgetResult.status===0).toBe(report.ok);

@@ -47,7 +47,7 @@ describe('MID #344 CSS pilot: isolated genuine Vite production build, NO release
    expect(html).toContain(pollenJs[0]);
    expect(css.length).toBeLessThan(1_759_965);
    expect(css.length).toBeLessThanOrEqual(1_760_000);
-   expect(jsSize).toBeLessThanOrEqual(1_500_000);
+   expect(jsSize).toBeLessThanOrEqual(1_504_000);
    expect(gzipSync(css,{level:9}).length).toBeLessThanOrEqual(320_000);
    expect(brotliCompressSync(css,{params:{[constants.BROTLI_PARAM_QUALITY]:6}}).length).toBeLessThanOrEqual(225_000);
    const budget=spawnSync(process.execPath,['scripts/test-bundle-budget-098594.mjs'],{

@@ -88,3 +88,19 @@ Die ursprüngliche vollständige Featureprüfung bleibt als FAIL erhalten: Core1
 Explizite kleine Neukalibrierung: Core raw1119000→1129000 (3158B Reserve,0,281%); Worker559000→527000 (2211B,0,421%); Familienaggregate1751000→1729000 raw (4923B,0,286%),477000→472000 gzip (2063B,0,439%) und392000→388000 Brotli (1782B,0,462%). Reserve jeweils gerundete kleine technische Marge über gemessener Last, keine automatische Ableitung aus rotem Gate. Der Core-Mehrbedarf wird durch engere Worker- und alle drei Familiengrenzen mehr als ausgeglichen. Die engere Gesamtgrenze verhindert Aufsplitten/Lastverschiebung. Alle Main-/Startup-/anderen Feature-/Security-/Kosten-/Fach-/Releasegrenzen unverändert. Bestehende Missing/Invalid/Split-/Grenze+1-Negativprüfungen bleiben verpflichtend und folgen den exakten neuen Sollgrenzen.
 
 Lokale npm-ci-/Typ-/Vite-Abnahme, Audit0Funde, Vitest1379PASS/5SKIP und 14 bestehende Dependency-/Policyprüfungen sind separate Vorqualifikation. 22 echte Positiv-/Mutationsläufe der kopierten Originalprüfer bestehen, u.a. falsche Version/SRI für Core/Style-Spec/Workerbinding/Rolldown/Oxc/Vite/Lucide sowie unqualifizierter Manifestbereich/Peer. Die aktuellen Browserbelege werden getrennt ergänzt; keine Feld-CWV-, Netztransfer-, Heap-Leak-, physische iOS-/VoiceOver- oder Produktionsfreigabe behauptet. Vor Merge HOLD bei widersprüchlicher Kombination, nach Promotion ausschließlich qualifizierter Gegenrelease. Nach tatsächlicher .638-Promotion Zielgraph erneut auf actual Stable requalifizieren; kein zweiter Train.
+
+## Main-JS: 1.500.000 → 1.504.000 B, 01.01.2027
+
+Anlass: Nutzervorgabe vom 01.01.2027, Budgets bei Dringlichkeit adaptiv anzupassen. Dringlichkeit: Stable 2027.1.1.10 `612f318b05d7796f43649b6e6c9af581f942c355` hat noch 1.077 B Reserve. Mit den zwei fertigen Fachkorrekturen #1656 (eigene Netatmo-Station) und Nebelrisiko (Branch `claude/v2027.1.1.10-fog-overcast`) bleiben 55 B. Beide bestehen die alte Grenze; ab dann würde aber jede weitere kleine Fehlerkorrektur im Hauptbündel blockiert.
+
+| Main-JS (index-*.js, gleicher Host, Node 22.24.0) | raw | gzip-9 | Brotli-11 |
+|---|---:|---:|---:|
+| Stable 2027.1.1.10 | 1498923 | 480003 | 375857 |
+| mit #1656 und Nebelrisiko | 1499945 | 480316 | 376138 |
+| Differenz | +1022 | +313 | +281 |
+
+- **Neue Grenze:** 1.504.000 B (+0,27 %), 4.055 B Reserve zum gemessenen Stand. Keine weitere Grenze geändert: Initiales HTML-JS bleibt bei 2.400.000 B roh (Stable 2.379.462 B) und begrenzt das Wachstum zusätzlich.
+- **Alternativen:** Die Mischfunktion in #1656 wurde bereits gekürzt. Der Compiler meldet keine ungenutzten lokalen Werte, die Suche nach doppelten Zeichenketten ergab keine nennenswerte Einsparung. Kein Auslagern in andere Chunks.
+- **Kompensationsziel:** mindestens 4.000 B im Main-JS einsparen und die Grenze danach wieder senken. Größte Anteile (Sourcemap): App.tsx 324 kB, weather.ts 205 kB, ForecastCockpit.tsx 122 kB, forecastVerification.ts 63 kB, astronomy-engine 60 kB. Owner der Verschlankung: #1065.
+- **Messlücken:** keine Browser-, Geräte- oder Felddaten zur Ladezeit (n/a).
+- Die Gegenproben prüfen die neue Grenze genau und ein Byte darüber.

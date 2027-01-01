@@ -43,7 +43,9 @@ try{
  test=run({'index-a.js':100,'index-a.css':1760001});
  assert.notEqual(test.status,0,'CSS budget must still be enforced');
  assert.match(test.stderr,/Main-CSS/);
- test=run({'index-a.js':1500001,'index-a.css':100});
+ test=run({'index-a.js':1504000,'index-a.css':100});
+ assert.equal(test.status,0,'JS budget is inclusive');
+ test=run({'index-a.js':1504001,'index-a.css':100});
  assert.notEqual(test.status,0,'JS budget must still be enforced');
  assert.match(test.stderr,/Main-JS/);
  assert.match(test.stdout,/MID_BUDGET_CALIBRATION .*RECALIBRATION_REVIEW_REQUIRED/);
@@ -68,5 +70,5 @@ try{
  test=run({...fixture,'MapLibreCore-a.js':1129001},feature);
  assert.notEqual(test.status,0,'Recalibrated MapLibre Core limit must still be enforced');
  assert.match(test.stderr,/MapLibreCore JS: 1129001 B > 1129000 B/);
- console.log('Bundle-Budget: source-only skip remains explicit; incomplete built bundles fail closed; Main JS/CSS size limits unchanged; MapLibre aggregate guard checked.');
+ console.log('Bundle-Budget: source-only skip remains explicit; incomplete built bundles fail closed; Main JS/CSS size limits enforced; MapLibre aggregate guard checked.');
 }finally{rmSync(base,{recursive:true,force:true});}

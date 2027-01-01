@@ -11,7 +11,7 @@ const files=fs.readdirSync(assets).map(name=>({name,size:fs.statSync(path.join(a
 const mainChunks=files.filter(item=>/^index-.*\.js$/.test(item.name));
 const mainJs=mainChunks.length?{size:mainChunks.reduce((total,item)=>total+item.size,0)}:undefined;
 const mainCss=files.filter(item=>/^index-.*\.css$/.test(item.name)).sort((a,b)=>b.size-a.size)[0];
-const budgets={js:1_500_000,css:1_760_000};
+const budgets={js:1_504_000,css:1_760_000};
 const failures=[];
 // When a build directory exists, its startup bundles are mandatory. Missing
 // index assets must not be reported as a successful (0-byte) production build.
