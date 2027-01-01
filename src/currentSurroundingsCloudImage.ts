@@ -68,10 +68,6 @@ export function chooseSurroundingsCloudFrames(
  return candidates.sort((a,b)=>Number(Date.parse(b.ref.time)===now)-Number(Date.parse(a.ref.time)===now));
 }
 
-/** The highest-priority exact original wins; otherwise preserve established source order. */
-export function chooseSurroundingsCloudFrame(models:Record<string,SynopticModel>,now:number){
- return chooseSurroundingsCloudFrames(models,now)[0]??null;
-}
 function usableAtSite(data:CloudWeatherData,lat:number,lon:number):boolean{
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||data.lats.length<2||data.lons.length<2||
   lat<data.lats[0]||lat>data.lats.at(-1)!||lon<data.lons[0]||lon>data.lons.at(-1)!)return false;
@@ -80,29 +76,6 @@ function usableAtSite(data:CloudWeatherData,lat:number,lon:number):boolean{
  const idx=row*data.lons.length+col;
  return Number.isFinite(data.cloud[idx])&&Number.isFinite(data.weather[idx]);
 }
-/** SHA-bound same-run temporal visualization. Only cloud fraction is continuous.
- * WMO 4677 categories are NEVER interpolated; abrupt cloud changes retain an original.
- */
-export function interpolateVerifiedSurroundingsCloud(earlier:CloudWeatherData,later:CloudWeatherData,target:number):CloudWeatherData|null{
- const a=Date.parse(earlier.time),b=Date.parse(later.time);
- if(!Number.isFinite(a)||!Number.isFinite(b)||!Number.isFinite(target)||
-  !(a<target&&target<b)||b-a>HOUR||b-a<15*60000||
-  earlier.run!==later.run||earlier.model!==later.model||
-  earlier.lats.length!==later.lats.length||earlier.lons.length!==later.lons.length||
-  earlier.cloud.length!==later.cloud.length||earlier.weather.length!==later.weather.length||
-  earlier.cloud.length!==earlier.lats.length*earlier.lons.length||
-  earlier.lats.some((v,i)=>v!==later.lats[i])||earlier.lons.some((v,i)=>v!==later.lons[i]))return null;
- const ratio=(target-a)/(b-a),nearest=ratio<=.5?earlier:later;
- const cloud=earlier.cloud.map((v,i)=>{
-  const next=later.cloud[i];if(v===null||next===null||!Number.isFinite(v)||!Number.isFinite(next))return null;
-  if(v<0||v>100||next<0||next>100)return null;
-  const w1=earlier.weather[i],w2=later.weather[i];
-  if(Math.abs(next-v)>40||(w1!==null&&w2!==null&&w1!==w2))return nearest.cloud[i]??null;
-  return Math.max(0,Math.min(100,Math.round((v+(next-v)*ratio)*10)/10));
- });
- return {...nearest,time:new Date(target).toISOString(),cloud,weather:[...nearest.weather]};
-}
-
 function displayCloudFrame(data:CloudWeatherData,label:string,lat:number,lon:number,now:number,referenceNow:number,cloudsOnly=false):SurroundingsCloudImage{
  if(Date.parse(data.time)!==now||!admissibleSurroundingsCloudTime(data.time,data.run,now,referenceNow,data.model)||!usableAtSite(data,lat,lon))
   throw new Error('Für den gewählten Ort und Zeitpunkt kein verifiziertes Modellfeld verfügbar.');

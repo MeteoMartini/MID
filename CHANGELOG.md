@@ -1,3 +1,23 @@
+# MID v2027.1.1.11
+
+- Eigene Netatmo-Station: Veraltete Werte einzelner Module gelten nicht mehr als aktuell, und ein Innenraumsensor wird nicht mehr als Außenwert verwendet.
+- Eigene Station: Die Regenmenge ist jetzt die Stundensumme, und jeder Wert behält die Zeit und Quelle seines Messgeräts.
+
+# MID v2027.1.1.10
+
+- Warnungen im Ausland: Orte außerhalb eines Warngebiets erhalten keine Warnungen der Nachbargebiete mehr, wenn die amtliche Karte dort kein Warngebiet zeigt. Im Zweifel bleibt die Warnung sichtbar.
+- Lüften: Keine Empfehlung „Jetzt lüften“ mehr bei laufendem Regen. Kühlen mit feuchter Außenluft wird nicht mehr empfohlen, und die Zeitangaben beginnen nicht mehr in der Vergangenheit.
+- Wassersport: Zu kaltes Wasser, starke Böen, hohe Wellen oder Gewitter begrenzen die Eignung; ohne Böenwert heißt es nie „günstig“.
+- Wetterkarte: Die Datenquelle steht jetzt auch bei eigenen Kartenfeldern auf der Karte und klappt auf dem Smartphone nach wenigen Sekunden ein.
+
+# MID v2027.1.1.9
+
+- Radar: Minutenangaben zum Regenbeginn zählen ab jetzt und werden nicht mehr auf die Minute genau formuliert.
+- Push-Hinweise: Beginn und Niederschlagsart (auch Schnee und gefrierender Regen) werden richtig benannt. Fehlende Werte lösen keine scheinbaren Prognoseänderungen mehr aus.
+- Messkarte Niederschlag: feineres Raster, und der höchste Messwert im 1-km-Original geht nicht mehr verloren, sobald die Daten neu erzeugt sind.
+- Niederschlagssummen 3 bis 24 Stunden bleiben auch bei Ausfall des DWD-Kartendienstes verfügbar, sobald die Daten neu erzeugt sind.
+- Einheitlichere Schriftgrößen in Aktuell, Ab jetzt, Trend und Widgets; Widget-Farben folgen dem Widget-Thema. Kartenknöpfe im Dunkelmodus einheitlich.
+
 # MID v2027.1.1.8
 
 - Niederschlagsart: Die mit 2027.1.1.7 eingeführte Regel zeigte zu oft Schneeregen und ist zurückgenommen. Ein Vergleich mit Wetterstationen und Flugplatzmeldungen ergab bei kleinen Graupelanteilen meist Regen.

@@ -1,3 +1,18 @@
+## MID v2027.1.1.11 · 2027-01-01 · Eigene Wetterstation: nur frische Messwerte
+
+- Übernahme von #1656.
+
+## MID v2027.1.1.10 · 2027-01-01 · Warnungen im Ausland genauer, Lüften und Wassersport richtig bewertet
+
+- Übernahme von #1648 (Restcommit), #1652, #1653, #1654 und #1655.
+- Nicht mehr genutzte Wolkenbild- und Speicherfunktionen der Karten entfernt.
+
+## MID v2027.1.1.9 · 2027-01-01 · Radarzeiten ab jetzt, richtige Niederschlagsart in Hinweisen, genauere Messkarte
+
+- Übernahme von #1642, #1643, #1645, #1646, #1647, #1648 und #1649.
+- Nicht mehr eingebundenes Niederschlagsart-Radar samt drei Worker-Abrufen und zugehörigen Prüfskripten entfernt.
+- Datenteile (Messsumme, Summenfelder, Publisher-Warnung) wirken erst mit dem Wissenschafts-Pin in MID-Data.
+
 ## MID v2027.1.1.8 · 2027-01-01 · Niederschlagsart korrigiert, Karten und Planer verbessert
 
 - #1634 464dba4b5da9fec8af3d0249abdc1408d6d8ec90, #1636 277b9848aca586f5d1f0a803e088d569b80a2b4b, #1640 26f66a2981ea285f3fe414ea098a31f525b4a90e übernommen; CSS-Herkunft von MapWorkspace.css für beide Änderungen zusammengeführt.

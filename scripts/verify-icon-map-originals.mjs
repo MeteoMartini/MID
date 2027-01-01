@@ -6,7 +6,7 @@ import {createServer} from 'vite';
 const root=process.argv[2],server=await createServer({configFile:false,logLevel:'error',server:{middlewareMode:true}});
 try{
  const {validateNativeField}=await server.ssrLoadModule('/src/nativeModelFields.ts'),{validateSynopticField}=await server.ssrLoadModule('/src/nativeSynopticFields.ts');
- const {iconSurfaceIndex,iconSurfaceSelection}=await server.ssrLoadModule('/src/iconSurfaceFields.ts');
+ const {iconRainWindow,iconSurfaceIndex,iconSurfaceSelection,iconSurfaceSubstitute}=await server.ssrLoadModule('/src/iconSurfaceFields.ts');
  const {overviewFrames}=await server.ssrLoadModule('/src/iconOverviewCatalog.ts'),{validateOverviewField}=await server.ssrLoadModule('/src/iconOverviewFields.ts');
  const {validateCloudWeatherField}=await server.ssrLoadModule('/src/cloudWeatherData.ts'),{validateTotals}=await server.ssrLoadModule('/src/precipitationTotals.ts');
  const field=async(folder,ref)=>{const bytes=await readFile(`${root}/${folder}/${ref.file}`);if(bytes.length!==ref.bytes||createHash('sha256').update(bytes).digest('hex')!==ref.sha256)throw Error('Prüfsumme '+ref.file);return JSON.parse(gunzipSync(bytes))};
@@ -22,6 +22,10 @@ try{
   const maps={'icon-d2':['snowdepth','snowlimit'],'icon-eu':['snowdepth','snowlimit'],icon:['snowdepth']}[id];
   if(Object.keys(surface?.products??{}).length!=={'icon-d2':3,'icon-eu':5,icon:4}[id]||maps.some(parameter=>!iconSurfaceSelection(synoptic,id,parameter)))throw Error(id+': Bodenfelder fehlen');
   for(const [kind,product] of Object.entries(surface?.products??{}))for(const ref of product.frames){validateNativeField(await field('synoptic-fields',ref),surface,ref,kind);counts.surface++}
+  if(id!=='icon-d2')for(const parameter of ['rain-3h','rain-6h','rain-12h','rain-24h']){
+   const sums=iconSurfaceSubstitute(synoptic,id,parameter);if(!sums)throw Error(id+': '+parameter+' fehlt');
+   for(const ref of sums.products.precipitation.frames){iconRainWindow(await field('synoptic-fields',ref),ref.start?await field('synoptic-fields',ref.start):null,sums,ref);counts.surface++}
+  }
   const views=overviewFrames(model,id);if(views.length!==model.cloudWeatherFrames.filter(ref=>ref.hour>0).length)throw Error(id+': Übersichtskarten fehlen');
   for(const ref of views){validateOverviewField(await field('synoptic-fields',ref),id,model,ref);counts.overview++}
  }

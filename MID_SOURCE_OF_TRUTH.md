@@ -1,3 +1,19 @@
+# MID v2027.1.1.11 · Eigene Wetterstation: nur frische Messwerte
+
+- Netatmo-Werte gelten je Modul höchstens 45 Minuten und nur bei erreichbarem Modul; fehlende Werte bleiben fehlend (docs/meteorology/MID_NETATMO_FIELD_TRUTH_2027_01_01.md).
+
+# MID v2027.1.1.10 · Warnungen im Ausland genauer, Lüften und Wassersport richtig bewertet
+
+- Eine leere MeteoAlarm-Punktkachel schließt ein Gebiet nur aus, wenn dieselbe amtliche Ebene die Geometrie jedes Kandidaten belegt; sonst gilt der bisherige vorsichtige Rückfall.
+- Lüftungsfenster prüfen Regen, Wahrscheinlichkeit und Böen in der Stunde, die das Fenster abdeckt (Werte gelten für die Stunde vor dem Zeitstempel).
+- Der Faktor 1,5 über der persönlichen Grenze (Wassersport) ist eine eigene, nicht an Beobachtungen geprüfte Festlegung.
+
+# MID v2027.1.1.9 · Radarzeiten ab jetzt, richtige Niederschlagsart in Hinweisen, genauere Messkarte
+
+- Push-Niederschlagsart stammt aus den Modell-Viertelstunden höchstens 30 Minuten um den Radarbeginn (eigene Festlegung, nicht an Beobachtungen geprüft); gefrierender Regen hat Vorrang, ohne Modellsignal gilt 'Niederschlag'.
+- Radarvorläufe zählen ab Abruf; Textstufen 5 Minuten bis 30 Minuten, danach 10 (docs/meteorology/MID_NOWCAST_TEMPORAL_RESOLUTION_2027_01_01.md).
+- Der Messhöchstwert wird nur veröffentlicht, wenn alle Stunden im 1-km-Original vorliegen.
+
 # MID v2027.1.1.8 · Niederschlagsart korrigiert, Karten und Planer verbessert
 
 - Promovierte Main=Stable v2027.1.1.7 22f59db89fc663d450c9d70ffbd29d417d3846fa.

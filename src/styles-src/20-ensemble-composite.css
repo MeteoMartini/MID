@@ -913,14 +913,11 @@ body,#root{
 .cockpit-local-badge{display:inline-flex;align-items:center;justify-self:start;margin-top:3px;padding:3px 7px;border:1px solid color-mix(in srgb,var(--accent) 32%,var(--border));border-radius:999px;background:color-mix(in srgb,var(--accent) 8%,var(--surface));color:var(--accent);font-style:normal;font-weight:800;letter-spacing:.02em}
 
 /* MID v0.9.12.1 – kompakter Radar-Nowcast-Metabereich */
-.precip-now-source-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--border) 78%,transparent)}
-.precip-now-source-row>em{display:block;min-width:0;margin:0!important;color:var(--muted);font-size:8px!important;font-style:normal;line-height:1.25;text-overflow:ellipsis}
-.precip-now-source-row>.mode-info{flex:0 0 auto}
 .precip-now-info{display:grid;gap:8px}.precip-now-info>strong{font-size:11px}.precip-now-info>p{margin:0;color:var(--muted);font-size:9px;line-height:1.45}.precip-now-info>dl{display:grid;grid-template-columns:minmax(90px,.8fr) minmax(130px,1.2fr);gap:5px 9px;margin:0}.precip-now-info dt{color:var(--muted);font-size:8px;font-weight:800}.precip-now-info dd{margin:0;color:var(--text);font-size:8px;line-height:1.35}
 .radar-nowcast-title .radar-nowcast-total{display:inline-flex!important;align-items:center;gap:5px;padding:3px 7px;border:1px solid color-mix(in srgb,var(--primary) 34%,var(--border));border-radius:999px;background:color-mix(in srgb,var(--primary) 11%,var(--surface));color:var(--text)!important}
 .radar-nowcast-title .radar-nowcast-total small{color:var(--muted);font-size:6.7px;font-weight:800;letter-spacing:.02em;text-transform:uppercase}
 .radar-nowcast-title .radar-nowcast-total strong{color:var(--text);font-size:9px;font-weight:900;letter-spacing:0}
-@media(max-width:520px){.precip-now-source-row>em{font-size:7.6px!important}.radar-nowcast-title .radar-nowcast-total{padding:3px 6px}.radar-nowcast-title .radar-nowcast-total small{font-size:6.2px}.radar-nowcast-title .radar-nowcast-total strong{font-size:8.5px}.precip-now-info>dl{grid-template-columns:1fr}}
+@media(max-width:520px){.radar-nowcast-title .radar-nowcast-total{padding:3px 6px}.radar-nowcast-title .radar-nowcast-total small{font-size:6.2px}.radar-nowcast-title .radar-nowcast-total strong{font-size:8.5px}.precip-now-info>dl{grid-template-columns:1fr}}
 
 /* MID v0.9.13.1 – getrennte Tag-/Nachtpiktogramme ohne Schriftzug und meteoblue-ähnliche Tagesakkordeons */
 .mid-weather-pictogram{overflow:visible;shape-rendering:geometricPrecision}.mid-weather-pictogram .mid-weather-cloud-high{filter:drop-shadow(0 1px 1px rgba(49,67,90,.15))}.mid-weather-pictogram.cloud-layer-high .mid-weather-cloud-high{opacity:.96}.mid-weather-pictogram.cloud-layer-layered .mid-weather-cloud-layered{opacity:1}.forecast-icon>small,.forecast-icon>em{grid-column:2}.forecast-icon>small{grid-row:1}.forecast-icon>em{grid-row:2}

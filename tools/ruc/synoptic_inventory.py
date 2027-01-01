@@ -5,7 +5,7 @@ PREVIOUS='prev-'
 MAX_PREVIOUS_AGE=timedelta(hours=23) # readers refuse a run older than 24 h
 # The builder and the publication check share this list: a file that is built is a file that may be published.
 # DWD publishes no snowfall limit for ICON Global.
-SURFACE={'icon-eu':('gust','wind','snowdepth','snowlimit'),'icon':('gust','precipitation','snowdepth'),'icon-d2':('snowdepth','snowlimit')}
+SURFACE={'icon-eu':('gust','wind','snowdepth','snowlimit','rainsum'),'icon':('gust','precipitation','snowdepth','rainsum'),'icon-d2':('snowdepth','snowlimit')}
 FILENAME_RE=re.compile(r'^(prev-)?(icon-d2|icon-eu|icon|gfs|ifs)-((cw|ov|fa|fi|ft|'+'|'.join(sorted({kind for kinds in SURFACE.values() for kind in kinds}))+r')-)?\d{3}\.bin$')
 # Whole maps that are additions to the core fields, by their key in the index.
 ADDITION_KEYS=('overviewFrames','flightFrames','flightIcingFrames','flightTurbulenceFrames')

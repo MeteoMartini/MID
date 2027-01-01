@@ -24,10 +24,10 @@ def main(root):
         published={hour for hour in hours if hour} # DWD may still be uploading distant terms of a new run
         for kind in SURFACE[model]:
             frames=product['surface'][kind]['frames'];hours=[f['hour'] for f in frames];largest=0
-            for f in frames:largest=max(largest,max(v for v in json.loads(gzip.decompress((root/'synoptic-fields'/f['file']).read_bytes()))['values'] if v is not None)/10)
+            for f in frames:field=json.loads(gzip.decompress((root/'synoptic-fields'/f['file']).read_bytes()));largest=max(largest,max(v for v in field['values'] if v is not None)*field['scale'])
             report['synoptic'][model][kind]={'terms':len(hours),'maximum':largest,'intervals':sorted({f['intervalHours'] for f in frames}),'bytes':sum(f['bytes'] for f in frames)}
             assert ({hour for hour in published if hour<=48} if kind=='precipitation' else published)<=set(hours),f'{model}: {kind} incomplete {hours}'
-            assert {'wind':20,'gust':30,'precipitation':.5,'snowdepth':0,'snowlimit':500}[kind]<largest<{'wind':250,'gust':350,'precipitation':200,'snowdepth':5000,'snowlimit':7000}[kind],f'{model}: implausible {kind} {largest}'
+            assert {'wind':20,'gust':30,'precipitation':.5,'rainsum':.5,'snowdepth':0,'snowlimit':500}[kind]<largest<{'wind':250,'gust':350,'precipitation':200,'rainsum':600,'snowdepth':5000,'snowlimit':7000}[kind],f'{model}: implausible {kind} {largest}'
     # DWD's snowfall limit never lies below the model ground; compare it with the terrain of the same run.
     from eccodes import codes_grib_new_from_file,codes_release
     import tempfile

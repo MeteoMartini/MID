@@ -222,13 +222,16 @@ class BuilderTests(unittest.TestCase):
     def test_surface_maps_of_the_icon_models(self):
         import build_icon_surface_fields as surface
         from synoptic_inventory import FILENAME_RE,frame_references
-        for model,expected in (('icon-eu',{'wind':180,'gust':720,'snowdepth':123,'snowlimit':12340}),('icon',{'gust':720,'precipitation':5,'snowdepth':123}),('icon-d2',{'snowdepth':123,'snowlimit':12340})):
+        for model,expected in (('icon-eu',{'wind':180,'gust':720,'snowdepth':123,'snowlimit':12340,'rainsum':None}),('icon',{'gust':720,'precipitation':5,'snowdepth':123,'rainsum':None}),('icon-d2',{'snowdepth':123,'snowlimit':12340})):
             with self.subTest(model),tempfile.TemporaryDirectory() as td,self.patched(surface),patch.object(surface,'cloud_hours',return_value=(0,1,3)):
                 product={'run':STAMP.isoformat()};out=Path(td);surface.build({model:product,'gfs':{}},out)
                 self.assertEqual({k:[f['hour'] for f in v['frames']] for k,v in product['surface'].items()},dict.fromkeys(expected,[1,3]))
                 for kind,value in expected.items():
                     ref=product['surface'][kind]['frames'][1];field=json.loads(gzip.decompress((out/ref['file']).read_bytes()))
-                    self.assertEqual(ref['intervalHours'],1 if kind in ('gust','precipitation') else 0);known=[v for v in field['values'] if v is not None];self.assertEqual(max(known),value)
+                    self.assertEqual(ref['intervalHours'],1 if kind in ('gust','precipitation') else 3 if kind=='rainsum' else 0);known=[v for v in field['values'] if v is not None]
+                    if kind=='rainsum': # the sum since the start of the run, in steps of 0.05 mm
+                        value=round(self.values(model,'tot_prec',3,None).max()/.05);self.assertEqual((field['scale'],field['unit']),(.05,'mm'))
+                    self.assertEqual(max(known),value)
                 for prefix,frame in frame_references(product):self.assertRegex(frame['file'],FILENAME_RE);self.assertEqual(frame['file'],f"{model}-{prefix}{frame['hour']:03d}.bin") # publication refuses any other name
                 count=len(self.requests);surface.build({model:product},out);self.assertEqual(len(self.requests),count) # same run: reuse, no download
                 before=json.dumps(product)

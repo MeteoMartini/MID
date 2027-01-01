@@ -27,7 +27,7 @@ try{
  assert.ok(unified.includes('checked={cloudIsobars}')&&unified.includes('checked={cloudIsoheights}'),'Both independent controls remain visible for verified ICON models');
  assert.ok(unified.includes('cloudContourSelection')===false,'Native-only choice should not leak into unified map');
  assert.ok(values.includes('CLOUD_WEATHER_ISOBARS_KEY'));
- assert.ok(values.includes('writeCloudWeatherIsobars(enabled:boolean)'));
+ assert.ok(unified.includes('useRawDisplayPreference(CLOUD_WEATHER_ISOBARS_KEY'));
  assert.ok(exportCode.includes('cloudWeatherSvg(data,raster,places,geography.states,mode,selectedIsobars,selectedIsoheights,geography.countries)'));
  assert.ok(exportCode.includes('matchingCloudIsobars(data,selectedIsobars)'));
  await build({entryPoints:['src/CompositeTimeline.ts'],outfile:path.join(tmp,'timeline.mjs'),bundle:true,platform:'node',format:'esm',packages:'external',logLevel:'silent'});

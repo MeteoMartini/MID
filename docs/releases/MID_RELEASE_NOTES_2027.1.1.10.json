@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.10",
+  "date": "2027-01-01",
+  "title": "Warnungen im Ausland genauer, Lüften und Wassersport richtig bewertet",
+  "external": [
+    "Warnungen im Ausland: Orte außerhalb eines Warngebiets erhalten keine Warnungen der Nachbargebiete mehr, wenn die amtliche Karte dort kein Warngebiet zeigt. Im Zweifel bleibt die Warnung sichtbar.",
+    "Lüften: Keine Empfehlung „Jetzt lüften“ mehr bei laufendem Regen. Kühlen mit feuchter Außenluft wird nicht mehr empfohlen, und die Zeitangaben beginnen nicht mehr in der Vergangenheit.",
+    "Wassersport: Zu kaltes Wasser, starke Böen, hohe Wellen oder Gewitter begrenzen die Eignung; ohne Böenwert heißt es nie „günstig“.",
+    "Wetterkarte: Die Datenquelle steht jetzt auch bei eigenen Kartenfeldern auf der Karte und klappt auf dem Smartphone nach wenigen Sekunden ein."
+  ],
+  "internal": [
+    "Übernahme von #1648 (Restcommit), #1652, #1653, #1654 und #1655.",
+    "Nicht mehr genutzte Wolkenbild- und Speicherfunktionen der Karten entfernt."
+  ],
+  "sourceOfTruth": [
+    "Eine leere MeteoAlarm-Punktkachel schließt ein Gebiet nur aus, wenn dieselbe amtliche Ebene die Geometrie jedes Kandidaten belegt; sonst gilt der bisherige vorsichtige Rückfall.",
+    "Lüftungsfenster prüfen Regen, Wahrscheinlichkeit und Böen in der Stunde, die das Fenster abdeckt (Werte gelten für die Stunde vor dem Zeitstempel).",
+    "Der Faktor 1,5 über der persönlichen Grenze (Wassersport) ist eine eigene, nicht an Beobachtungen geprüfte Festlegung."
+  ]
+}

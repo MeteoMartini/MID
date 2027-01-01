@@ -10,6 +10,7 @@ import './MapAvailability.css';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type {MapRendererStatus} from './mapRendererReadiness';
 import {observeMapLifecycle} from './mapGpuLifecycle';
+import './mapControlsDark.css';
 
 // MapLibre GL JS 6 is ESM-only. Vite must emit its module worker as a
 // self-contained asset; without this boundary raster/HTML layers can mount
@@ -49,6 +50,8 @@ export function MidMapLibre({center,zoom,minZoom=2,maxZoom=14,className,scrollZo
   const map=new maplibregl.Map({container,style:EMPTY_STYLE,center:[center[1],center[0]],zoom,...retryCamera.current,minZoom,maxZoom,attributionControl:false,interactive,scrollZoom,dragRotate:false,pitchWithRotate:false,fadeDuration:0,validateStyle:false,locale:{'NavigationControl.ZoomIn':'Vergrößern','NavigationControl.ZoomOut':'Verkleinern'}});
   mapRef.current=map;map.touchZoomRotate.disableRotation();map.touchPitch.disable();
   if(attributionControl)map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right');
+  // On a narrow map the credits are read first, then fold into the info button and free the map.
+  const foldCredits=window.setTimeout(()=>{const credits=container.querySelector('.maplibregl-ctrl-attrib');if(credits&&container.clientWidth<=640){credits.removeAttribute('open');credits.classList.remove('maplibregl-compact-show')}},6000);
   if(navigationControl)map.addControl(new maplibregl.NavigationControl({showCompass:false,visualizePitch:false}),'top-right');
   let active=true,recovering=false,restored=false,restoreStyleLoaded=false;
   const lostLayers=new Set<string>();
@@ -83,7 +86,7 @@ export function MidMapLibre({center,zoom,minZoom=2,maxZoom=14,className,scrollZo
   map.on('load',handleLoad);map.on('error',handleGpuError);map.on('webglcontextlost',handleContextLost);map.on('webglcontextrestored',handleContextRestored);map.on('style.load',handleStyleLoad);if(onClick)map.on('click',handleClick);if(onZoomStart)map.on('zoomstart',onZoomStart);if(onZoomEnd)map.on('zoomend',onZoomEnd);if(onMoveEnd)map.on('moveend',onMoveEnd);
   // MapLibre owns the throttled container ResizeObserver (trackResize defaults
   // to true), including CSS hide/show. map.remove() disconnects it.
-  return()=>{active=false;map.off('load',handleLoad);map.off('webglcontextlost',handleContextLost);map.off('webglcontextrestored',handleContextRestored);map.off('style.load',handleStyleLoad);map.off('error',handleGpuError);setLoaded(false);mapRef.current=null;map.remove()};
+  return()=>{active=false;window.clearTimeout(foldCredits);map.off('load',handleLoad);map.off('webglcontextlost',handleContextLost);map.off('webglcontextrestored',handleContextRestored);map.off('style.load',handleStyleLoad);map.off('error',handleGpuError);setLoaded(false);mapRef.current=null;map.remove()};
   }catch(error){try{mapRef.current?.remove()}catch{}container.replaceChildren();mapRef.current=null;setLoaded(false);setMapError(error instanceof Error?error.message:'Karte konnte nicht gestartet werden');statusRef.current?.('error')}
  },[attempt,released]);
  // Child centering/bounds effects also run on a new map. Replay the explicit
@@ -190,7 +193,12 @@ export function VectorTileLayers({id,url,layers,zIndex=0,glyphsUrl}:{id:string;u
   try{for(const spec of layers){const layerId=`${safeId(id)}-${safeId(spec.id)}`;if(map.getLayer(layerId))map.removeLayer(layerId);map.addLayer({id:layerId,type:spec.type,source:sourceId,'source-layer':spec.sourceLayer,...(spec.minzoom!==undefined?{minzoom:spec.minzoom}:{}),...(spec.maxzoom!==undefined?{maxzoom:spec.maxzoom}:{}),...(spec.paint?{paint:spec.paint as any}:{}),...(spec.layout?{layout:spec.layout as any}:{}),...(spec.filter?{filter:spec.filter as any}:{})} as maplibregl.AddLayerObject);registerMapLayerOrder(map,layerId,zIndex+layers.indexOf(spec)/1000)}}catch{}
   return()=>{try{layerIds.forEach(layerId=>{unregisterMapLayerOrder(map,layerId);if(map.getLayer(layerId))map.removeLayer(layerId)})}catch{}};
  },[map,id,sourceId,url,JSON.stringify(layers),zIndex,glyphsUrl]);return null}
-export function GeoJsonLayers({id,data,layers,hoverProperty,zIndex=0}:{id:string;data:any;layers:MidGeoLayer[];hoverProperty?:string;zIndex?:number}){
+/** Names the origin of a field MID draws itself; image sources carry no attribution of their own. */
+export function MapSourceCredit({text}:{text:string}){
+ return <GeoJsonLayers key={text} id="map-source-credit" data={NO_FEATURES} attribution={text} layers={CREDIT_LAYERS}/>;
+}
+const NO_FEATURES={type:'FeatureCollection',features:[]},CREDIT_LAYERS:MidGeoLayer[]=[{id:'anchor',type:'circle',paint:{'circle-opacity':0}} as MidGeoLayer];
+export function GeoJsonLayers({id,data,layers,hoverProperty,attribution,zIndex=0}:{id:string;data:any;layers:MidGeoLayer[];hoverProperty?:string;attribution?:string;zIndex?:number}){
  const map=useMidMap(),sourceId=`${safeId(id)}-source`;
  useEffect(()=>{
   if(!map)return;
@@ -201,7 +209,7 @@ export function GeoJsonLayers({id,data,layers,hoverProperty,zIndex=0}:{id:string
   const onPopupClose=()=>{pinned=false};
   popup?.on('close',onPopupClose);
   try{
-   if(!map.getSource(sourceId))map.addSource(sourceId,{type:'geojson',data});
+   if(!map.getSource(sourceId))map.addSource(sourceId,{type:'geojson',data,...(attribution?{attribution}:{})});
    else(map.getSource(sourceId) as maplibregl.GeoJSONSource).setData(data);
    for(const spec of layers){
     const layerId=`${safeId(id)}-${safeId(spec.id)}`;
