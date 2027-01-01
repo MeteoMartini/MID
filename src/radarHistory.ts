@@ -41,13 +41,20 @@ const RADAR_HISTORY_CACHE_MAX_AGE=5*60000;
 const RADAR_HISTORY_CACHE_LIMIT=24;
 function key(lat:number,lon:number){return`${lat.toFixed(3)}:${lon.toFixed(3)}`}
 function validAmount(value:number){return Number.isFinite(value)?Math.max(0,Math.min(500,value)):undefined}
+const HOUR_INTERVALS=12,INTERVAL=300000;
+/** Eine Stundensumme besteht aus genau zwölf verschiedenen Fünfminutenwerten. Der Datendienst führt am Rand ein dreizehntes Intervall mit. */
+function hourFrames(product:RadarHistoryProduct){
+ const end=Date.parse(product.observedAt),byTime=new Map(product.frames.map(frame=>[Date.parse(frame.time),frame]));
+ return Array.from({length:HOUR_INTERVALS},(_,index)=>byTime.get(end-index*INTERVAL)).filter(frame=>frame!==undefined);
+}
 async function sampleProduct(product:RadarHistoryProduct,lat:number,lon:number,signal?:AbortSignal){
- const frames=product.frames??[];
+ const sum=product.mode==='sum',frames=sum?hourFrames(product):product.frames??[],expected=sum?HOUR_INTERVALS:frames.length;
  if(!frames.length)return{amount:undefined,completeness:0};
  let cursor=0,successful=0,total=0;
  const workers=Array.from({length:Math.min(4,frames.length)},async()=>{while(cursor<frames.length){const frame=frames[cursor++];try{const sample=await loadAndSampleRadolan(frame.fileUrl,lat,lon,signal);if(sample.covered){successful++;total+=sample.amountMm}}catch(error){if(signal?.aborted)throw error}}});
  await Promise.all(workers);
- return{amount:successful?validAmount(total):undefined,completeness:frames.length?successful/frames.length:0};
+ // Eine lückenhafte Summe wäre keine Menge der letzten Stunde.
+ return{amount:successful===expected?validAmount(total):undefined,completeness:successful/expected};
 }
 
 export async function radarHistory(lat:number,lon:number,signal?:AbortSignal):Promise<RadarHistory|null>{

@@ -12,14 +12,13 @@ const coverageSource=fs.readFileSync(path.join(root,'src','radarCoverage.ts'),'u
 const weatherSource=fs.readFileSync(path.join(root,'src','weather.ts'),'utf8');
 const fusionSource=fs.readFileSync(path.join(root,'src','forecastFusion.ts'),'utf8');
 const workerSource=fs.readFileSync(path.join(root,'worker','metar-proxy.js'),'utf8');
-const rsSource=fs.readFileSync(path.join(root,'src','DwdRsSource.ts'),'utf8');
 const hxSource=fs.readFileSync(path.join(root,'src','HxRadarPointSource.ts'),'utf8');
 
-for(const token of ['applyRsAmountCalibration','applyHxBoundaryCalibration','applyStationAmountCalibration','applyRadarNowcastEnsemble','needsHxBoundaryCheck','9-member timing/intensity ensemble','distanceWeight=clamp','ageWeight=clamp'])assert.ok(calibrationSource.includes(token),`Kalibrierungsbaustein fehlt: ${token}`);
-for(const token of ['loadDwdRsCalibration','loadHxBoundaryCheck','finalizeRadarNowcastCalibration','nativeRainStationCalibration','if(fast&&dwdRequested)'])assert.ok(weatherSource.includes(token),`Radar-Enrichment fehlt: ${token}`);
+for(const token of ['applyGrowthDecayAmounts','applyHxBoundaryCalibration','applyStationAmountCalibration','applyRadarNowcastEnsemble','needsHxBoundaryCheck','9-member timing/intensity ensemble','distanceWeight=clamp','ageWeight=clamp'])assert.ok(calibrationSource.includes(token),`Kalibrierungsbaustein fehlt: ${token}`);
+for(const token of ['loadHxBoundaryCheck','finalizeRadarNowcastCalibration','nativeRainStationCalibration','if(fast&&dwdRequested)'])assert.ok(weatherSource.includes(token),`Radar-Enrichment fehlt: ${token}`);
 assert.ok(fusionSource.includes('Number(frame.amountMm)'), 'Stunden-Nowcast verwendet die kalibrierte 5-Minuten-Menge noch nicht.');
 for(const token of ["DWD_RS_ROOTS","mode==='rs-file'","mode==='rs-meta'",'localGrid=motionGrid','radarGrowthDecayFromFields','preferredFieldMotion',"weather?.precipitation_10","url.searchParams.set('max_dist','15000')",'ageMs>30*60000'])assert.ok(workerSource.includes(token),`Worker-Nowcast-Baustein fehlt: ${token}`);
-assert.ok(rsSource.includes("leadMinutes===60||frame.leadMinutes===120"),'RS-Anker +60/+120 fehlen.');
+assert.ok(!weatherSource.includes('rs-meta')&&!calibrationSource.includes('DWD RS ·'),'RS ist die Summe von RV und darf nicht als unabhängiger Anker zurückkehren.');
 assert.ok(hxSource.includes("meta.product!=='hx'"),'HX-Grenzprüfung muss auf das nationale 250-m-Komposit begrenzt bleiben.');
 
 // RS-TAR-Parser funktional absichern: Cloudflare darf aus dem amtlichen Container
@@ -34,7 +33,6 @@ const require=createRequire(import.meta.url);const ts=require('typescript-strada
 const executable=inlineRadarEvidenceDependencies(coverageSource)
  .replace("import type {RadarNowcast,RadarNowcastFrame} from './weather';",'')+'\n'+calibrationSource
  .replace("import type {RadarNowcast,RadarNowcastFrame} from './weather';",'')
- .replace("import type {DwdRsCalibration} from './DwdRsSource';",'')
  .replace("import type {HxBoundaryCheck} from './HxRadarPointSource';",'')
  .replace("import {radarForecastCoverage,radarFrameAvailable,radarEvidenceByTime} from './radarCoverage';",'')
  .replace("export {radarForecastCoverage,radarFrameAvailable,radarEvidenceByTime} from './radarCoverage';",'');
@@ -44,12 +42,11 @@ const temp=fs.mkdtempSync(path.join(os.tmpdir(),'mid-radar-cal-')),modulePath=pa
 try{
  const base=Date.UTC(2026,7,10,9,0),frames=[];for(let lead=-10;lead<=120;lead+=5)frames.push({time:new Date(base+lead*60000).toISOString(),rate:lead<=0?1.2:lead<=60?2.4:1.8,nearbyRate:2.8,siteSupport:lead<=45?.35:.7,nearestWetKm:.4,hitClass:'site',future:lead>0});
  const radar={source:'dwd',provider:'DWD RV',quality:'high',radarProbability:95,currentRate:1.2,peakRate:2.8,coverage:true,observedAt:new Date(base).toISOString(),siteEchoThreshold:.05,nearbyEchoThreshold:.18,growthRatePerHour:-.22,growthTrend:'decaying',growthConfidence:'medium',nowcastSeries:frames,summary:'Test',motionConfidence:'medium',diagnostics:{meteorologicalContext:{cape:80}}};
- const rs={available:true,observedAt:new Date(base).toISOString(),provider:'DWD',product:'RS',anchors:[{leadMinutes:60,amountMm:.7,nearbyAmountMm:.8,source:'DWD RS',confidence:'high'},{leadMinutes:120,amountMm:.45,nearbyAmountMm:.5,source:'DWD RS',confidence:'high'}]};
- const calibrated=mod.applyRsAmountCalibration(radar,rs);assert.ok(calibrated.amountSource.includes('DWD RS'),'RS wurde nicht als Mengenanker verwendet');assert.ok(calibrated.forecastAmount60<1.05&&calibrated.forecastAmount60>.45,'RS-Kalibrierung der ersten Stunde ist unplausibel');assert.ok(calibrated.forecastAmount120<1.7,'2-h-Menge wurde trotz RS noch überschätzt');
+ const calibrated=mod.applyGrowthDecayAmounts(radar),rawHour=12*2.4/12;assert.ok(calibrated.forecastAmount60<rawHour&&calibrated.forecastAmount60>.8*rawHour,'Zerfall muss die erste Stunde moderat mindern');assert.ok(calibrated.forecastAmount120>calibrated.forecastAmount60);
  const hx=mod.applyHxBoundaryCalibration(calibrated,{available:true,observedAt:new Date(base).toISOString(),centerRate:.01,siteSupport:.04,nearestWetKm:1.4,strongEcho:false,source:'DWD HX 250 m'});const earlyBefore=calibrated.nowcastSeries.filter(x=>x.future&&Date.parse(x.time)<=base+45*60000).reduce((sum,x)=>sum+(x.amountMm||0),0),earlyAfter=hx.nowcastSeries.filter(x=>x.future&&Date.parse(x.time)<=base+45*60000).reduce((sum,x)=>sum+(x.amountMm||0),0);assert.ok(earlyAfter<earlyBefore*.8,'HX-Randprüfung dämpft einen schwach gestützten RV-Treffer nicht ausreichend');
  const station=mod.applyStationAmountCalibration(hx,{available:true,name:'DWD Test',provider:'DWD',observedAt:new Date(base).toISOString(),distanceKm:6,amount10m:.05},base);const earlyStation=station.nowcastSeries.filter(x=>x.future&&Date.parse(x.time)<=base+30*60000).reduce((sum,x)=>sum+(x.amountMm||0),0);assert.ok(earlyStation<=earlyAfter,'trockener Stationsabgleich darf die frühe Radar-Menge nicht erhöhen');
  const distantStation=mod.applyStationAmountCalibration(hx,{available:true,name:'DWD Fern',provider:'DWD',observedAt:new Date(base-25*60000).toISOString(),distanceKm:14,amount10m:.05},base);const earlyDistant=distantStation.nowcastSeries.filter(x=>x.future&&Date.parse(x.time)<=base+30*60000).reduce((sum,x)=>sum+(x.amountMm||0),0);assert.ok(earlyStation<=earlyDistant,'eine nahe/frische Station muss stärker gewichtet werden als eine ferne/ältere Station');
  const ensemble=mod.applyRadarNowcastEnsemble(station);assert.equal(ensemble.ensemble.members,9);assert.ok(ensemble.ensemble.totalP25<=ensemble.ensemble.totalMedian&&ensemble.ensemble.totalMedian<=ensemble.ensemble.totalP75,'Ensemble-Quantile sind nicht monoton');assert.ok(ensemble.nowcastSeries.some(x=>x.future&&Number.isFinite(x.amountP25)&&Number.isFinite(x.amountP75)),'5-Minuten-Ensemble-Spanne fehlt');
- const noRs=mod.applyRsAmountCalibration({...radar,growthRatePerHour:-.5},null),first=noRs.nowcastSeries.find(x=>x.future),last=[...noRs.nowcastSeries].reverse().find(x=>x.future);assert.ok((last?.growthFactor??1)<(first?.growthFactor??1),'Zerfall wird mit der Vorhersagezeit nicht stärker berücksichtigt');
+ const noRs=mod.applyGrowthDecayAmounts({...radar,growthRatePerHour:-.5}),first=noRs.nowcastSeries.find(x=>x.future),last=[...noRs.nowcastSeries].reverse().find(x=>x.future);assert.ok((last?.growthFactor??1)<(first?.growthFactor??1),'Zerfall wird mit der Vorhersagezeit nicht stärker berücksichtigt');
 }finally{fs.rmSync(temp,{recursive:true,force:true})}
-console.log('MID v0.9.37.0: RS-Mengenanker, HX-Randprüfung, Wachstum/Zerfall, lokales Bewegungsfeld, 9-Member-Ensemble und Stationskalibrierung geprüft.');
+console.log('MID v0.9.37.0: HX-Randprüfung, Wachstum/Zerfall, lokales Bewegungsfeld, 9-Member-Ensemble und Stationskalibrierung geprüft.');

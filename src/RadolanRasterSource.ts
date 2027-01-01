@@ -1,7 +1,7 @@
 import {fetchWithDeadline} from './fetchDeadline';
+import {projectWgs84,projectionFromDefinition,type RadarProjection} from './radarProjection';
 type H5Node={value?:ArrayLike<number>|unknown;shape?:number[];attrs?:Record<string,unknown>};
-type Projection={kind:'stere'|'laea';lat0:number;latTs:number;lon0:number;x0:number;y0:number;a:number;e2:number};
-export type RadolanRaster={values:ArrayLike<number>;width:number;height:number;gain:number;offset:number;nodata:number;undetect:number;quantity:string;projection:Projection;minX:number;maxY:number;xScale:number;yScale:number};
+export type RadolanRaster={values:ArrayLike<number>;width:number;height:number;gain:number;offset:number;nodata:number;undetect:number;quantity:string;projection:RadarProjection;minX:number;maxY:number;xScale:number;yScale:number};
 export type RadolanPointSample={covered:boolean;amountMm:number;nearbyAmountMm:number;nearestWetKm?:number;column?:number;row?:number};
 
 const rasterCache=new Map<string,Promise<RadolanRaster>>();
@@ -28,19 +28,19 @@ function findDataset(file:{get(path:string):H5Node}){
  }
  throw new Error('Kein unterstütztes RADOLAN-Niederschlagsraster im HDF5 gefunden.');
 }
-function param(definition:string,name:string,fallback:number){const match=definition.match(new RegExp(`(?:^|\\s)\\+${name}=([^\\s]+)`,'i')),result=match?Number(match[1]):NaN;return Number.isFinite(result)?result:fallback}
-function projectionFrom(where:H5Node|undefined):Projection{
- const definition=text(attr(where,'projdef','projection_definition','proj4')),kind=/\+proj=laea\b/i.test(definition)?'laea':'stere',ellipsoid=(definition.match(/(?:^|\s)\+ellps=([^\s]+)/i)?.[1]||'SPHERE').toUpperCase(),a=param(definition,'a',param(definition,'R',6370040)),inverseFlattening=ellipsoid==='GRS80'?298.257222101:ellipsoid==='WGS84'?298.257223563:Infinity,e2=Number.isFinite(inverseFlattening)?2/inverseFlattening-1/(inverseFlattening*inverseFlattening):0;
- return{kind,lat0:param(definition,'lat_0',kind==='stere'?90:52),latTs:param(definition,'lat_ts',60),lon0:param(definition,'lon_0',10),x0:param(definition,'x_0',kind==='stere'?0:4321000),y0:param(definition,'y_0',kind==='stere'?0:3210000),a,e2};
+/** Ab neun Ortsattributen legt das HDF5-Format sie „dicht“ ab. jsfive liest diese Ablage nicht und meldet ein leeres Verzeichnis. Die Projektion steht trotzdem unkomprimiert in der Datei. */
+function projectionDefinition(where:H5Node|undefined,buffer:ArrayBuffer):string{
+ const stated=text(attr(where,'projdef','projection_definition','proj4'));if(stated)return stated;
+ return new TextDecoder('latin1').decode(buffer).match(/\+proj=stere[ -~]+/)?.[0].trim()??'';
 }
-function q(phi:number,e2:number){if(e2<=0)return 2*Math.sin(phi);const e=Math.sqrt(e2),sin=Math.sin(phi),denominator=1-e2*sin*sin;return(1-e2)*(sin/denominator-(1/(2*e))*Math.log((1-e*sin)/(1+e*sin)))}
-function forward(latDegrees:number,lonDegrees:number,projection:Projection):[number,number]|null{
- const radians=Math.PI/180,phi=latDegrees*radians,lambda=lonDegrees*radians,lambda0=projection.lon0*radians,delta=lambda-lambda0;
- if(projection.kind==='stere'){
-  const denominator=1+Math.sin(phi);if(denominator<=1e-9)return null;const scale=projection.a*(1+Math.sin(projection.latTs*radians)),rho=scale*Math.cos(phi)/denominator;
-  return[projection.x0+rho*Math.sin(delta),projection.y0-rho*Math.cos(delta)];
- }
- const phi0=projection.lat0*radians,qp=q(Math.PI/2,projection.e2),beta=Math.asin(Math.max(-1,Math.min(1,q(phi,projection.e2)/qp))),beta0=Math.asin(Math.max(-1,Math.min(1,q(phi0,projection.e2)/qp))),rq=projection.a*Math.sqrt(qp/2),m0=Math.cos(phi0)/Math.sqrt(1-projection.e2*Math.sin(phi0)**2),d=projection.a*m0/(rq*Math.cos(beta0)),denominator=1+Math.sin(beta0)*Math.sin(beta)+Math.cos(beta0)*Math.cos(beta)*Math.cos(delta);if(denominator<=1e-12)return null;const b=rq*Math.sqrt(2/denominator);return[projection.x0+b*d*Math.cos(beta)*Math.sin(delta),projection.y0+(b/d)*(Math.cos(beta0)*Math.sin(beta)-Math.sin(beta0)*Math.cos(beta)*Math.cos(delta))];
+const nearly=(value:number,expected:number)=>Math.abs(value-expected)<1;
+/** Lage des Rasters nur aus Angaben der Datei. Ohne lesbare Eckkoordinaten gilt der Ursprung ausschließlich für das bekannte DWD-Deutschlandraster, dessen erste Zellmitte in der Projektion bei 0/0 liegt. */
+export function radolanGeoreference(definition:string,attributes:Record<string,unknown>,width:number,height:number,xScale:number,yScale:number):{projection:RadarProjection;minX:number;maxY:number}{
+ const projection=projectionFromDefinition(definition),where={attrs:attributes};if(projection?.kind!=='stere')throw new Error('RADOLAN-Projektion fehlt oder wird nicht unterstützt.');
+ const llX=scalar(attr(where,'LL_x')),urY=scalar(attr(where,'UR_y'));if(llX!==undefined&&urY!==undefined)return{projection,minX:llX,maxY:urY};
+ const lat=scalar(attr(where,'UL_lat')),lon=scalar(attr(where,'UL_lon')),corner=lat!==undefined&&lon!==undefined?projectWgs84(lat,lon,projection):null;if(corner)return{projection,minX:corner[0],maxY:corner[1]};
+ if(width===1100&&height===1200&&xScale===1000&&yScale===1000&&nearly(projection.x0,543196.835)&&nearly(projection.y0,3622588.862))return{projection,minX:-xScale/2,maxY:yScale/2};
+ throw new Error('RADOLAN-Ursprung ist nicht bestimmbar.');
 }
 function decoded(raster:RadolanRaster,column:number,row:number):{covered:boolean;amountMm:number}{
  if(column<0||column>=raster.width||row<0||row>=raster.height)return{covered:false,amountMm:0};const raw=Number(raster.values[row*raster.width+column]);if(!Number.isFinite(raw)||raw===raster.nodata)return{covered:false,amountMm:0};if(raw===raster.undetect)return{covered:true,amountMm:0};const physical=raw*raster.gain+raster.offset,amount=/RATE/.test(raster.quantity)?physical/12:physical;
@@ -49,12 +49,12 @@ function decoded(raster:RadolanRaster,column:number,row:number):{covered:boolean
  return{covered:true,amountMm:amount};
 }
 export function sampleRadolanPoint(raster:RadolanRaster,lat:number,lon:number):RadolanPointSample{
- const projected=forward(lat,lon,raster.projection);if(!projected)return{covered:false,amountMm:0,nearbyAmountMm:0};const column=Math.floor((projected[0]-raster.minX)/raster.xScale),row=Math.floor((raster.maxY-projected[1])/raster.yScale),centre=decoded(raster,column,row);let nearby=0,valid=0,total=0,nearest=Infinity;
+ const projected=projectWgs84(lat,lon,raster.projection);if(!projected)return{covered:false,amountMm:0,nearbyAmountMm:0};const column=Math.floor((projected[0]-raster.minX)/raster.xScale),row=Math.floor((raster.maxY-projected[1])/raster.yScale),centre=decoded(raster,column,row);let nearby=0,valid=0,total=0,nearest=Infinity;
  for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const value=decoded(raster,column+dx,row+dy);if(!value.covered)continue;if(Math.abs(dx)<=1&&Math.abs(dy)<=1){valid++;total+=value.amountMm;nearby=Math.max(nearby,value.amountMm)}if(value.amountMm>=.005)nearest=Math.min(nearest,Math.hypot(dx*raster.xScale,dy*raster.yScale)/1000)}
  const amountMm=centre.covered?centre.amountMm:valid?total/valid:0;return{covered:centre.covered||valid>=3,amountMm,nearbyAmountMm:nearby,nearestWetKm:Number.isFinite(nearest)?Number(nearest.toFixed(2)):undefined,column,row};
 }
 async function decodeRadolan(url:string):Promise<RadolanRaster>{
- const response=await fetchWithDeadline(url,{cache:'force-cache'},14000,'RADOLAN-Rasterabruf hat das Zeitlimit überschritten.');if(!response.ok)throw new Error(`RADOLAN-YW HDF5 HTTP ${response.status}`);const buffer=await response.arrayBuffer();if(buffer.byteLength<1000)throw new Error('RADOLAN-YW-Datei ist unvollständig.');const hdf5=await import('jsfive'),file=new hdf5.File(buffer,url),where=getNode(file,'where'),{dataset,what,quantity}=findDataset(file),shape=dataset.shape??[],height=Number(shape[0]),width=Number(shape[1]);if(!width||!height||width*height>10_000_000)throw new Error('Ungültige RADOLAN-Rastergröße.');const values=dataset.value as ArrayLike<number>;if(!values||values.length<width*height)throw new Error('RADOLAN-Raster ist unvollständig.');const xScale=Math.abs(scalar(attr(where,'xscale','x_scale'))??1000),yScale=Math.abs(scalar(attr(where,'yscale','y_scale'))??1000),llX=scalar(attr(where,'LL_x','ll_x')),urY=scalar(attr(where,'UR_y','ur_y')),urX=scalar(attr(where,'UR_x','ur_x')),llY=scalar(attr(where,'LL_y','ll_y')),minX=llX??(urX!==undefined?urX-width*xScale:-543196.835),maxY=urY??(llY!==undefined?llY+height*yScale:-3622588.861);return{values,width,height,gain:scalar(attr(what,'gain'))??.01,offset:scalar(attr(what,'offset'))??0,nodata:scalar(attr(what,'nodata'))??65535,undetect:scalar(attr(what,'undetect'))??0,quantity,projection:projectionFrom(where),minX,maxY,xScale,yScale};
+ const response=await fetchWithDeadline(url,{cache:'force-cache'},14000,'RADOLAN-Rasterabruf hat das Zeitlimit überschritten.');if(!response.ok)throw new Error(`RADOLAN-YW HDF5 HTTP ${response.status}`);const buffer=await response.arrayBuffer();if(buffer.byteLength<1000)throw new Error('RADOLAN-YW-Datei ist unvollständig.');const hdf5=await import('jsfive'),file=new hdf5.File(buffer,url),where=getNode(file,'where'),{dataset,what,quantity}=findDataset(file),shape=dataset.shape??[],height=Number(shape[0]),width=Number(shape[1]);if(!width||!height||width*height>10_000_000)throw new Error('Ungültige RADOLAN-Rastergröße.');const values=dataset.value as ArrayLike<number>;if(!values||values.length<width*height)throw new Error('RADOLAN-Raster ist unvollständig.');const xScale=Math.abs(scalar(attr(where,'xscale','x_scale'))??1000),yScale=Math.abs(scalar(attr(where,'yscale','y_scale'))??1000),georeference=radolanGeoreference(projectionDefinition(where,buffer),where?.attrs??{},width,height,xScale,yScale);return{values,width,height,gain:scalar(attr(what,'gain'))??.01,offset:scalar(attr(what,'offset'))??0,nodata:scalar(attr(what,'nodata'))??65535,undetect:scalar(attr(what,'undetect'))??0,quantity,...georeference,xScale,yScale};
 }
 function abortable<T>(promise:Promise<T>,signal?:AbortSignal):Promise<T>{if(!signal)return promise;if(signal.aborted)return Promise.reject(signal.reason??new DOMException('Vorgang abgebrochen.','AbortError'));return new Promise<T>((resolve,reject)=>{const abort=()=>reject(signal.reason??new DOMException('Vorgang abgebrochen.','AbortError'));signal.addEventListener('abort',abort,{once:true});promise.then(value=>{signal.removeEventListener('abort',abort);resolve(value)},error=>{signal.removeEventListener('abort',abort);reject(error)})})}
 export async function loadAndSampleRadolan(url:string,lat:number,lon:number,signal?:AbortSignal):Promise<RadolanPointSample>{let promise=rasterCache.get(url);if(!promise){promise=decodeRadolan(url).catch(error=>{rasterCache.delete(url);throw error});rasterCache.set(url,promise);while(rasterCache.size>MAX_CACHE){const oldest=rasterCache.keys().next().value as string|undefined;if(!oldest)break;rasterCache.delete(oldest)}}return sampleRadolanPoint(await abortable(promise,signal),lat,lon)}

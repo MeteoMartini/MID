@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 const files=[
  'src/App.tsx','src/PushSettingsPanel.tsx','src/AppleWidgetSettings.tsx','src/StartupGuard.tsx','src/main.tsx',
  'src/TravelPlannerPanel.tsx','src/LongRangePanel.tsx','src/WeatherMapsPanel.tsx','src/DwdPrecipitationTypeRadar.tsx',
- 'src/DwdRsSource.ts','src/eventAviation.ts','src/pushNotifications.ts','src/ventilationAssistant.ts','src/seasonalForecast.ts',
+ 'src/eventAviation.ts','src/pushNotifications.ts','src/ventilationAssistant.ts','src/seasonalForecast.ts',
  'src/weather.ts','src/Px250Source.ts','src/travelPlanner.ts','src/SynopticPanel.tsx','index.html'
 ];
 const sources=new Map(await Promise.all(files.map(async file=>[file,await readFile(new URL(`../${file}`,import.meta.url),'utf8')])));
