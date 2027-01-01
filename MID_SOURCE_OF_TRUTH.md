@@ -1,3 +1,9 @@
+# MID v2027.1.1.7 · Schneeregen und genauere Regenzeiten
+
+- Promovierte Main=Stable v2027.1.1.6 e5116a0f2bc879eb1b7d756ee56a5413b101d58b.
+- Fachübergaben an #1635, #1637, #1638 und #1639.
+- MID-Data 7787cbe9d0666f629f49e2d1a50af34aafcb33c1 unverändert.
+
 # MID v2027.1.1.6 · Mehr passende Regionalmodelle und stabilere Vorhersage
 
 - Promovierte Main=Stable v2027.1.1.5 f3bc9b122c5360b7c72f28866e98afd8f144546e.
