@@ -1,3 +1,10 @@
+# MID v2027.1.1.22
+
+- Die vorhergesagte Sichtweite folgt jetzt Feuchte und Niederschlag derselben Stunde und erscheint als Bereich, zum Beispiel 4–10 km. Gemessene Werte bleiben Zahlen.
+- Die gefühlte Temperatur berücksichtigt die Sonne nach ihrem Stand statt nach dem UV-Index. Tagsüber liegt sie höher, an sonnigen Wintertagen um bis zu etwa 9 K.
+- Lange Wettertexte im Bereich „Aktuelles Wetter“ werden nicht mehr verdeckt.
+- Klimadiagramme und Windrose sind auf dem Smartphone besser lesbar. Fällt die Extremwetter-Karte aus, bleibt „Karte erneut starten“ sichtbar.
+
 # MID v2027.1.1.21
 
 - Der Radar-Nowcast zeigt die Farben des Radarbilds, Werte in mm/h und markiert, ab wann Niederschlag als mäßig oder stark gilt.

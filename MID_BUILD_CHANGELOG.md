@@ -1,3 +1,9 @@
+## MID v2027.1.1.22 · 2027-01-01 · Sichtweite, gefühlte Temperatur in der Sonne, lesbare Klimadiagramme
+
+- forecastVisibility() ersetzt die unveränderte Modellsicht; Stationskorrektur im Verhältnis.
+- Stunden tragen solarSine statt thermalUv; UV-Index und is_day sind für UTCI nicht mehr nötig. Ohne Sonnenhöhe gibt es keinen Wert.
+- Enthält #1680, #1682 und #1672.
+
 ## MID v2027.1.1.21 · 2027-01-01 · Radar-Nowcast in Radarfarben, DWD-Intensitätsstufen
 
 - precipitationLevels in src/precipitation.ts ist die eine Tabelle der Intensitätsgrenzen; der Worker nutzt dieselben Werte.
