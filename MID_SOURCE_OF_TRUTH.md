@@ -1,3 +1,7 @@
+# MID v2027.1.1.16 · Wind an kanadischen Flugplätzen
+
+- ECCC SWOB-GeoMet: Feldnamen avg_wnd_spd_10m_pst10mts, pst2mts, pst1mt. Fehlende Werte bleiben fehlend.
+
 # MID v2027.1.1.15 · Niederschlagsart im Nowcast-Diagramm und im DWD-Radar
 
 - Quelle DWD HymecNG; Klassen laut Legende in der Datei, am 01.01.2027 an einer Originaldatei bestätigt. Verfahren, Prüfung und Grenzen: docs/meteorology/MID_RADAR_PRECIPITATION_TYPE_2027_01_01.md.

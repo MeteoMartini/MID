@@ -1,3 +1,7 @@
+# MID v2027.1.1.16
+
+- An kanadischen Flugplatzstationen, die nur 2- oder 1-Minuten-Mittel melden, wird der Wind jetzt angezeigt.
+
 # MID v2027.1.1.15
 
 - Nowcast-Diagramm: Ein Band unter den Balken zeigt die Art des Niederschlags (Regen, Regen/Schnee, Schnee, gefrierender Regen, Graupel/Hagel oder nicht bestimmt), mit Angabe, ob gemessen, fortgeschrieben oder aus dem Modell.
