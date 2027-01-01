@@ -1,3 +1,4 @@
+import {useDarkTheme} from './useDarkTheme';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {AlertTriangle,ArrowUpDown,CloudHail,CloudLightning,Layers,Plane,RefreshCw,Snowflake,Waves,Wind,type LucideIcon} from 'lucide-react';
 import {HtmlMarker,ImageQuadLayer,MapFitBounds,MidMapLibre} from './MapLibreCore';
@@ -31,15 +32,10 @@ function HazardTile({id,name,at,detail,pressed,onPress}:{id:FlightHazardId;name:
  const Icon=ICONS[id],state=SEVERITIES[at.level-1];
  return <button type="button" className="flight-hazard" aria-pressed={pressed} onClick={onPress}><Icon size={20} aria-hidden="true"/><span className="flight-hazard-name">{name.replace('Windscherung','Wind\u00adscherung')}</span><span className="flight-hazard-now"><StateCode state={state} none={at.level<0?'keine Daten':'keine'}/>{state&&detail?<small>{detail}</small>:null}</span></button>;
 }
-function useDark(){
- const read=()=>typeof document!=='undefined'&&(document.documentElement.dataset.theme==='dark'||document.documentElement.classList.contains('dark')),[dark,setDark]=useState(read);
- useEffect(()=>{const observer=new MutationObserver(()=>setDark(read()));observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});return()=>observer.disconnect()},[]);return dark;
-}
-
 export default function FlightAreaPanel({lat,lon,timezone}:{lat:number;lon:number;timezone:string}){
  const [catalog,setCatalog]=useState<Catalog|null>(null),[revision,setRevision]=useState(0),[error,setError]=useState(''),[loading,setLoading]=useState(true),[now,setNow]=useState(()=>Date.now());
  const [view,setView]=useDisplayPreference<'conditions'|'hazards'>('FlightAreaPanel.view','conditions',displayChoice('conditions','hazards')),[hazard,setHazard]=useDisplayPreference<FlightHazardId>('FlightAreaPanel.hazard','all',displayChoice<FlightHazardId>('all',...HAZARD_KINDS));
- const [periodId,setPeriodId]=useState<FlightPeriodId>('near'),[hour,setHour]=useState(0),[loaded,setLoaded]=useState<Loaded|null>(null),[point,setPoint]=useState<{lat:number;lon:number}|null>(null),cache=useRef(new Map<string,Field>()),dark=useDark();
+ const [periodId,setPeriodId]=useState<FlightPeriodId>('near'),[hour,setHour]=useState(0),[loaded,setLoaded]=useState<Loaded|null>(null),[point,setPoint]=useState<{lat:number;lon:number}|null>(null),cache=useRef(new Map<string,Field>()),dark=useDarkTheme();
  // The nine-hour windows follow the clock; a new full hour also asks for newer data.
  useEffect(()=>{const timer=window.setTimeout(()=>{setNow(Date.now());setRevision(v=>v+1)},HOUR-Date.now()%HOUR+1000);return()=>window.clearTimeout(timer)},[now]);
  useEffect(()=>{const c=new AbortController();setLoading(true);setError('');void loadEstablishedSynopticIndex(c.signal).then(value=>{if(!c.signal.aborted)setCatalog(value)}).catch(e=>{if(!c.signal.aborted){setError(e instanceof Error?e.message:String(e));setLoading(false)}});return()=>c.abort()},[revision]);

@@ -12,6 +12,10 @@ for(const observations of [false,true]){
  assert.equal(p.unifiedMapPresentation({presentation:'auto'},observations),observations?'lines':'fill');
  assert.equal(p.unifiedMapPresentation({presentation:'auto'},observations,false),'fill','Automatic never leaves a product without lines empty');
  assert.equal(p.unifiedMapPresentation({presentation:'lines'},observations,false),'lines','An explicit choice stays');
+ assert.equal(p.unifiedMapPresentation({presentation:'auto'},observations,false,true),'lines','A source with lines only is shown as lines');
+ assert.equal(p.unifiedMapPresentation({presentation:'fill'},observations,false,true),'fill','An explicit choice stays');
+ assert.equal(p.unifiedWmsLineTone('icon_reg025_fd_pl_uv_wmc_windbarbs',observations)?.brightnessMin,observations?.92:undefined,'Black wind barbs turn light on dark maps only');
+ assert.equal(p.unifiedWmsLineTone('icon_reg025_fd_sl_pmsl_wmc_isoline_label',true),undefined,'Isobars keep the original colours');
 }
 for(const parameter of ['temperature','wind','gust','cloud','precipitation']){assert.equal(p.unifiedLinesUseful(parameter,false),false,'Radar lies above the area, so the colours stay');assert.equal(p.unifiedLinesUseful(parameter,true),true,'A satellite picture lies below and would be hidden')}
 assert.equal(p.unifiedLinesUseful('pressure',false),true);assert.equal(p.unifiedLinesUseful('snowdepth',true),false);
