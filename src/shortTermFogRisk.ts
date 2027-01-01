@@ -70,7 +70,8 @@ export function shortTermFogRisk(point:ShortTermFogRiskPoint,latitude?:number):S
  let score=visibilityScore(phenomenon.kind,visibility),reason=phenomenon.label,kind:ShortTermFogRiskResult['kind']=visibilityPhenomenonIsFog(phenomenon.kind)?'fog':phenomenon.kind==='mist'?'mist':phenomenon.kind==='haze'?'haze':phenomenon.kind==='restricted-visibility'?'restricted-visibility':'none';
  const calm=windKt<=5,veryCalm=windKt<=3,nearSaturated=humidity>=97&&spread<=.8,saturated=humidity>=95&&spread<=1.2,borderline=humidity>=92&&spread<=2;
  let saturationScore=0;
- if(kind==='none'&&saturationComplete){
+ // Forecast visibility follows humidity, so mist accompanies the near saturation that fog needs.
+ if((kind==='none'||kind==='mist')&&saturationComplete){
   if(!point.isDay){
    if(nearSaturated&&veryCalm)saturationScore=warmSeason?64:72;
    else if(saturated&&calm)saturationScore=warmSeason?48:58;

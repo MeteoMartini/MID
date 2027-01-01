@@ -64,6 +64,11 @@ describe('Hinweis neben der Sichtweite',()=>{
   expect(note({visibility:400,humidity:100,dewPoint:1,code:45})).toBe('Nebel');
   expect(note({isDay:false,humidity:98,dewPoint:.8,wind:2})).toMatch(/^Nebelrisiko (gering|erhöht|hoch)$/);
  });
+ it('verdeckt ein Nebelrisiko nicht durch feuchten Dunst derselben Feuchte',()=>{
+  const night={...point,isDay:false,humidity:98,dewPoint:.7,wind:2};
+  expect(shortTermFogRisk({...night,visibility:v(98)})).toEqual(shortTermFogRisk({...night,visibility:24000}));
+  expect(shortTermFogRisk({...night,wind:12,visibility:v(98)}).kind).toBe('mist');
+ });
  it('bleibt beim WMO-Vertrag für gemeldeten Dunst',()=>expect(classifyVisibilityPhenomenon({visibility:3000,humidity:90}).kind).toBe('mist'));
 });
 describe('Aktuelle Sichtweite ohne Messung',()=>{

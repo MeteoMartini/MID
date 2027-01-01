@@ -41,7 +41,7 @@ assert.ok(phaseColor.includes("type==='snow'||type==='snowShowers'||type==='snow
 
 // Perioden-/Detail-Piktogramme dürfen Graupel, Hagel oder WMO 93/94 nicht wegen alter Whitelists verlieren.
 for(const [name,source] of [['App',app],['Cockpit',cockpit]])assert.ok(source.includes('weatherPictogramImpact(code)'),`${name}: gemeinsame Rangfolge der Wetterzeichen fehlt.`);
-for(const [name,source] of [['Gemeinsame Rangfolge',readFileSync('src/WeatherPictogram.tsx','utf8').match(/function weatherPictogramImpact[^\n]+/)[0]],['Periodenaggregator',periodVisual]]){
+for(const [name,source] of [['Gemeinsame Rangfolge',pictogram.match(/function weatherPictogramImpact[^\n]+/)[0]],['Periodenaggregator',periodVisual]]){
  assert.ok(source.includes('graupel-showers')&&source.includes('hail-showers'),`${name}: Graupel-/Hagelschauer fehlen im Repräsentanzpfad.`);
  assert.ok(source.includes('wintry-after-thunder'),`${name}: WMO 93/94 fehlen im Repräsentanzpfad.`);
 }
