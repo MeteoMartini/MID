@@ -605,16 +605,6 @@ function rapidStateFinite(value:unknown){return value!==null&&value!==undefined&
 function rapidStateBlend(base:unknown,rapid:unknown,weight:number,cap:number,minimum=-Infinity,maximum=Infinity){const a=Number(base),b=Number(rapid);if(!rapidStateFinite(rapid))return rapidStateFinite(base)?a:undefined;if(!rapidStateFinite(base))return clamp(b,minimum,maximum);return clamp(a+clamp(b-a,-cap,cap)*weight,minimum,maximum)}
 
 export type ForecastMinute15FinalizationOptions={radar?:RadarNowcast|null;localAnchor?:ForecastLocalAnchor;now?:number;skyBaseHours?:Hour[];rucRapidMinutes15?:ForecastFusionRapidMinute15[]};
-/** Native ICON-D2-RUC phase with the limits of the sleet rule of the MID maps:
- * graupel counts as snow unless it prevails in mild air. Worker twin: rucNativePhaseMix. */
-export function nativePhaseMix(rain:number,snow:number,graupel:number,temperature:number){
- if(![rain,snow,graupel,temperature].every(Number.isFinite)||Math.min(rain,snow,graupel)<0)return undefined;
- const frozen=snow+graupel,total=rain+frozen;if(total<.05)return undefined;
- const share=frozen/total;if(share<.1)return undefined;
- if(graupel>snow&&temperature>3)return undefined;
- if(share<=.9&&temperature<-2)return undefined;
- return{frozenShare:share,snow:share>.9};
-}
 /**
  * Finalisiert die 15-Minuten-Reihe vor jeder sichtbaren Verwendung. Sie übernimmt
  * die Änderungen der kanonischen Stunden als Rahmen, wendet Radar mit derselben
@@ -650,12 +640,8 @@ export function finalizeForecastMinute15(minutes15:MappedMinute15[],baseHours:Ho
      else if(finalHour?.temperature!=null&&finalHour.temperature<=1)snowfall=nextAmount*SNOWFALL_CM_PER_MM;
      else rain=nextAmount;
      const rapidRain=rapidStateFinite(rucRapid.rain)?Number(rucRapid.rain):NaN,rapidSnow=rapidStateFinite(rucRapid.snowfallWaterEquivalent)?Number(rucRapid.snowfallWaterEquivalent):NaN;
-     // Graupel counts as snow, with the same limits as in the worker hours and on the maps.
-     const phaseMix=nativePhaseMix(Number(rucRapid.rain??NaN),Number(rucRapid.snowfallWaterEquivalent??NaN),Number(rucRapid.graupelWaterEquivalent??NaN),Number(finalHour?.temperature??NaN));
      const phaseTotal=Number.isFinite(rapidRain)&&rapidRain>=0&&Number.isFinite(rapidSnow)&&rapidSnow>=0?rapidRain+rapidSnow:0;
-     if((phaseMix||phaseTotal>.001)&&nextAmount>.001){const snowShare=phaseMix?phaseMix.frozenShare:Math.max(0,rapidSnow)/phaseTotal;snowfall=nextAmount*snowShare*SNOWFALL_CM_PER_MM;rain=nextAmount*(1-snowShare);showers=0;
-      // Quarter-hour amounts are too small for the component-based inference, so name the mixture here.
-      if(phaseMix&&!phaseMix.snow&&[0,1,2,3,51,53,55,61,63,65,80,81,82].includes(code))code=code>=80?(nextAmount*4>.5?84:83):nextAmount*4>.5?69:68}
+     if(phaseTotal>.001&&nextAmount>.001){const snowShare=Math.max(0,rapidSnow)/phaseTotal;snowfall=nextAmount*snowShare*SNOWFALL_CM_PER_MM;rain=nextAmount*(1-snowShare);showers=0}
     }
     const peak=rapidStateFinite(rucRapid.peakRateMmh)&&Number(rucRapid.peakRateMmh)>=0?Number(rucRapid.peakRateMmh):NaN;
     const cape=rapidStateFinite(rucRapid.cape)&&Number(rucRapid.cape)>=0?Number(rucRapid.cape):NaN;

@@ -1,3 +1,9 @@
+# MID v2027.1.1.8 · Niederschlagsart korrigiert, Karten und Planer verbessert
+
+- Promovierte Main=Stable v2027.1.1.7 22f59db89fc663d450c9d70ffbd29d417d3846fa.
+- Fachübergaben an #1634, #1636 und #1640.
+- MID-Data 7787cbe9d0666f629f49e2d1a50af34aafcb33c1 unverändert.
+
 # MID v2027.1.1.7 · Schneeregen und genauere Regenzeiten
 
 - Promovierte Main=Stable v2027.1.1.6 e5116a0f2bc879eb1b7d756ee56a5413b101d58b.

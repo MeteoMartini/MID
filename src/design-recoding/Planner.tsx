@@ -1,3 +1,4 @@
+import selection from './Selection.module.css'
 import type {ReactNode} from 'react';
 import {ChevronDown} from 'lucide-react';
 import {MidDisclosure} from '../UiPrimitives';
@@ -22,5 +23,5 @@ export function PlanStrip({label,children}:{label:string;children:ReactNode}){re
 
 export type PlanOption<T extends string>={id:T;label:ReactNode;detail?:string;icon?:ReactNode};
 export function PlanChoices<T extends string>({label,value,options,detailed=false,onChange}:{label:string;value:T;options:readonly PlanOption<T>[];detailed?:boolean;onChange:(value:T)=>void}){
- return <div className={s.choice}><span>{label}</span><div className={s.choices} role="group" aria-label={label} data-detailed={detailed||undefined}>{options.map(option=><button type="button" key={option.id} aria-pressed={option.id===value} title={detailed?undefined:option.detail} onClick={()=>onChange(option.id)}>{option.icon}<span>{option.label}{detailed&&option.detail?<small>{option.detail}</small>:null}</span></button>)}</div></div>;
+ return <div className={s.choice}><span>{label}</span><div className={detailed?s.choices:selection.chips} role="group" aria-label={label}>{options.map(option=><button type="button" key={option.id} aria-pressed={option.id===value} title={detailed?undefined:option.detail} onClick={()=>onChange(option.id)}>{option.icon}<span>{option.label}{detailed&&option.detail?<small>{option.detail}</small>:null}</span></button>)}</div></div>;
 }
