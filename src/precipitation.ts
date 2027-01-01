@@ -144,17 +144,20 @@ function deterministicSignalMinimumProbability(leadHours:unknown){
 function stratiformCode(code:number){return[51,53,55,56,57,61,63,65,66,67,68,69,71,73,75,77].includes(code)}
 function showerCode(code:number){return[80,81,82,83,84,85,86,87,88,89,90,91,92,95,96,97,99].includes(code)}
 function normalizedIntervalHours(intervalSeconds:unknown){const seconds=Math.min(6*3600,Math.max(60,Number(intervalSeconds)||3600));return seconds/3600}
-function rainCodeForAmount(total:number,intervalSeconds=3600){const rate=Math.max(0,total)/normalizedIntervalHours(intervalSeconds);return rate>4?65:rate>.5?63:61}
-function snowCodeForAmount(snowfall:number,intervalSeconds=3600){const rate=Math.max(0,snowfall)/normalizedIntervalHours(intervalSeconds);return rate>4?75:rate>.5?73:71}
-function showerCodeForAmount(total:number,intervalSeconds=3600){const tenMinute=Math.max(0,total)/(Number(intervalSeconds)||3600)*600;return tenMinute>8?82:tenMinute>=.7?81:80}
+/** Gleich SNOWFALL_CM_PER_MM (precipitationUnits); dieses Modul bleibt ohne Import. */
+const SNOW_CM_PER_MM=.7;
+const levelForAmount=(type:PrecipType,total:number,intervalSeconds:number)=>precipitationRateLevel(Math.max(0,total)/normalizedIntervalHours(intervalSeconds),type);
+function rainCodeForAmount(total:number,intervalSeconds=3600){return[61,61,63,65,65][levelForAmount('rain',total,intervalSeconds)]}
+function snowCodeForAmount(snowfall:number,intervalSeconds=3600){return[71,71,73,75][levelForAmount('snow',snowfall/SNOW_CM_PER_MM,intervalSeconds)]}
+function showerCodeForAmount(total:number,intervalSeconds=3600){return[80,80,81,81,82][levelForAmount('showers',total,intervalSeconds)]}
 function showerEquivalentCode(code:number,total:number,snowfall:number,intervalSeconds=3600){
- if([68,69].includes(code))return Math.max(0,total)/normalizedIntervalHours(intervalSeconds)>.5?84:83;
- if([71,73,75,77].includes(code)||snowfall>=.05)return snowCodeForAmount(snowfall,intervalSeconds)>=75?86:85;
+ if([68,69].includes(code))return levelForAmount('sleetShowers',total,intervalSeconds)>1?84:83;
+ if([71,73,75,77].includes(code)||snowfall>=.05)return levelForAmount('snowShowers',snowfall/SNOW_CM_PER_MM,intervalSeconds)>1?86:85;
  if([95,96,97,99].includes(code))return code;
  return showerCodeForAmount(total,intervalSeconds);
 }
 function stratiformEquivalentCode(code:number,total:number,snowfall:number,intervalSeconds=3600){
- if([83,84].includes(code))return Math.max(0,total)/normalizedIntervalHours(intervalSeconds)>.5?69:68;
+ if([83,84].includes(code))return levelForAmount('sleet',total,intervalSeconds)>1?69:68;
  if([85,86].includes(code)||snowfall>=.05)return snowCodeForAmount(snowfall,intervalSeconds);
  if([95,96,97,99].includes(code))return code;
  return rainCodeForAmount(total,intervalSeconds);
@@ -197,10 +200,10 @@ function mixedForecastPrecipitationCode(total:number,rain:number,showers:number,
  if(observed||![0,1,2,3,51,53,55,61,63,65,68,69,71,73,75,80,81,82,83,84,85,86].includes(code))return code;
  const liquid=rain+showers,snowWater=snowCm/.7,sum=liquid+snowWater;
  if(total<.1||liquid<.05||snowWater<.05||liquid/sum<.1||snowWater/sum<.1||Math.abs(sum-total)>Math.max(.1,total*.2))return code;
- const showery=[80,81,82,83,84,85,86].includes(code)||showers>rain,moderate=total/normalizedIntervalHours(intervalSeconds)>.5;
+ const showery=[80,81,82,83,84,85,86].includes(code)||showers>rain,moderate=levelForAmount(showery?'sleetShowers':'sleet',total,intervalSeconds)>1;
  return showery?(moderate?84:83):(moderate?69:68);
 }
-function warmLiquidEquivalentCode(code:number,total:number,showery:boolean,intervalSeconds=3600){const rate=Math.max(0,total)/normalizedIntervalHours(intervalSeconds);if(showery)return showerCodeForAmount(total,intervalSeconds);if([56,57].includes(code))return rate>=.5?55:rate>=.1?53:51;return rainCodeForAmount(total,intervalSeconds)}
+function warmLiquidEquivalentCode(code:number,total:number,showery:boolean,intervalSeconds=3600){const rate=Math.max(0,total)/normalizedIntervalHours(intervalSeconds);if(showery)return showerCodeForAmount(total,intervalSeconds);if([56,57].includes(code))return [51,51,53,55][precipitationRateLevel(rate,'drizzle')];return rainCodeForAmount(total,intervalSeconds)}
 
 /**
  * Trennt konvektive und stratiforme Niederschlagssignale aus mehreren
@@ -382,69 +385,48 @@ export function precipitationSampleIntervalSeconds(sample:Pick<PrecipSample,'pre
 }
 
 /**
+ * DWD-Wetterlexikon „Niederschlagsintensität" (gelesen 01.01.2027): Beginn von mäßig, stark und sehr stark
+ * je Niederschlagsart in mm/h Wasser. Schauerarten gelten dort je 10 min und stehen hier mal sechs.
+ */
+const FINE=[.1,.5],FROZEN=[1,5],LIQUID=[2.5,10,50],FROZEN_SHOWER=[1.2,5.4],SHOWER=[3,10.2,49.8];
+export function precipitationLevels(type:PrecipType):readonly number[]{
+ return type==='drizzle'||type==='freezingDrizzle'||type==='snowGrains'?FINE:type==='snow'||type==='sleet'||type==='icePellets'?FROZEN:type==='snowShowers'||type==='sleetShowers'?FROZEN_SHOWER:type==='rain'||type==='freezingRain'?LIQUID:SHOWER;
+}
+/** Floating-point sums such as 0.1 + 0.2 must not miss a class by 1e-17. */
+export function precipitationRateLevel(rate:number,type:PrecipType='rain'){return 1+precipitationLevels(type).filter(level=>rate>=level-1e-9).length as PrecipitationIntensityLevel}
+/**
  * Gemeinsame Intensitätsklassifikation für Piktogramme, Texte und Skybar.
- * Die Schwellen folgen der DWD-Bodenbeobachtung: Dauerregen <=0,5 / >0,5–4 /
- * >4 mm/h; Regenschauer <0,4 / 0,7–<2 / 2–8 / >8 mm je 10 min. Der in der
- * DWD-Mengentabelle nicht eindeutig klassifizierte Bereich 0,4–<0,7 mm/10 min
- * bleibt bei reiner Mengenableitung konservativ leicht; ein expliziter Code 81/92
- * hebt auf mindestens mäßig an. Schnee <=0,5 / >0,5–4 / >4 cm/h Schneedeckenzuwachs.
- * Sprühregen nutzt die DWD/WMO-Stufen bzw. 0,1/0,5 mm/h, wenn kein belastbarer
- * Intensitätscode vorliegt.
+ * Die Grenzen je Art stehen in precipitationLevels. Fehlt bei Schnee die Wassermenge oder ist sie kleiner
+ * als der Schneeanteil, gilt der Schneezuwachs mit 0,7 cm je mm. Gemeldete WMO-Codes bleiben Mindeststufe, wo sie eine Stufe tragen.
  */
 export function precipitationIntensityDescriptor(type:PrecipType,amount:number,snowfall:number,intervalSeconds=3600,sourceCode=0):PrecipitationIntensityDescriptor|null{
- if(type==='none'||type==='iceCrystals'||type==='snowStars'||type==='icePellets')return null;
+ if(type==='none'||type==='iceCrystals'||type==='snowStars')return null;
  const seconds=Math.min(6*3600,Math.max(60,Number(intervalSeconds)||3600)),hours=seconds/3600,rateMmh=Math.max(0,Number(amount)||0)/hours,snowRateCmh=Math.max(0,Number(snowfall)||0)/hours,tenMinuteMm=rateMmh/6,code=Math.round(Number(sourceCode)||0);
- const result=(level:PrecipitationIntensityLevel,label:PrecipitationIntensityDescriptor['label'],basis:string):PrecipitationIntensityDescriptor=>({level,label,rateMmh,snowRateCmh,tenMinuteMm,basis});
- if(type==='drizzle'||type==='freezingDrizzle'){
-  const amountLevel:PrecipitationIntensityLevel=rateMmh>.5?3:rateMmh>=.1?2:1;
-  if(type==='drizzle'&&[50,51,52,53,54,55].includes(code)){const codeLevel:PrecipitationIntensityLevel=[54,55].includes(code)?3:[52,53].includes(code)?2:1,level=Math.max(amountLevel,codeLevel) as PrecipitationIntensityLevel,label:PrecipitationIntensityDescriptor['label']=level>=3?'stark':level>=2?'mäßig':'leicht';return result(level,label,`WMO/DWD-Code ${code} · ${rateMmh.toFixed(rateMmh>=10?0:1)} mm/h`)}
-  if(type==='freezingDrizzle'&&[56,57].includes(code)){const codeLevel:PrecipitationIntensityLevel=code===57?2:1,level=Math.max(amountLevel,codeLevel) as PrecipitationIntensityLevel,label:PrecipitationIntensityDescriptor['label']=level>=3?'stark':level>=2?'mäßig':'leicht';return result(level,label,`WMO/DWD-Code ${code} · ${rateMmh.toFixed(rateMmh>=10?0:1)} mm/h`)}
-  return rateMmh>.5?result(3,'stark',`${rateMmh.toFixed(rateMmh>=10?0:1)} mm/h`):rateMmh>=.1?result(2,'mäßig',`${rateMmh.toFixed(1)} mm/h`):result(1,'leicht',`${rateMmh.toFixed(1)} mm/h`);
- }
+ const result=(level:PrecipitationIntensityLevel,basis:string):PrecipitationIntensityDescriptor=>({level,label:(['leicht','mäßig','stark','sehr stark'] as const)[level-1],rateMmh,snowRateCmh,tenMinuteMm,basis});
+ const digits=(value:number)=>value.toFixed(value>=10?0:1),codeBasis=`WMO/DWD-Code ${code||'—'}`,frozen=type==='snow'||type==='snowShowers'||type==='snowGrains';
+ if(type==='snowGrains'&&rateMmh<=0&&snowRateCmh<=0)return null;
+ // WMO 93/94 nennen die einzelne Phase nicht, daher nur die kodierte Stufe statt einer Umdeutung der Menge.
+ if(type==='wintryAfterThunder')return result(code===93?1:2,code===94?`${codeBasis} (mäßig bis stark)`:code===93?codeBasis:'WMO/DWD-Sammelcode');
+ // Die Gesamtmenge kann nicht kleiner sein als ihr Schneeanteil.
+ const rate=Math.max(rateMmh,frozen?snowRateCmh/SNOW_CM_PER_MM:0),amountLevel=rate>0?precipitationRateLevel(rate,type):1;
  if(type==='graupelShowers'||type==='hailShowers'){
-  // WMO 87/89 = leicht; 88/90 bündeln mäßig und stark. Ohne explizite
-  // Beobachtungsintensität darf MID daraus keine künstliche starke Stufe ableiten.
-  if([87,89].includes(code))return result(1,'leicht',`WMO/DWD-Code ${code}`);
-  if([88,90].includes(code))return result(2,'mäßig',`WMO/DWD-Code ${code} (mäßig bis stark)`);
-  return result(2,'mäßig',`WMO/DWD-Phasencode`);
- }
- if(type==='wintryAfterThunder'){
-  // WMO 93/94 legen die einzelne Phase (Schnee/Schneeregen/Hagel) nicht fest.
-  // Daher nur die kodierte Intensitätsgruppe wiedergeben, nicht aus mm/cm umdeuten.
-  if(code===93)return result(1,'leicht',`WMO/DWD-Code ${code}`);
-  if(code===94)return result(2,'mäßig',`WMO/DWD-Code ${code} (mäßig bis stark)`);
-  return result(2,'mäßig',`WMO/DWD-Sammelcode`);
+  // WMO 87/89 = leicht; 88/90 bündeln mäßig und stark. „Stark" folgt nur aus einer Menge, nie aus dem Code.
+  if([87,89].includes(code))return result(1,codeBasis);
+const combined=[88,90].includes(code);
+  return rate>0&&(amountLevel>2||!combined)?result(amountLevel,`${digits(tenMinuteMm)} mm/10 min`):result(2,combined?`${codeBasis} (mäßig bis stark)`:'WMO/DWD-Phasencode');
  }
  if(type==='showers'||type==='thunderstorm'||type==='thunderstormHail'){
-  // Schauerintensitäten sind beim DWD auf 10-min-Mengen bezogen. Eine 1-h-
-  // Akkumulation darf daher nicht so behandelt werden, als sei der Schauer
-  // während der ganzen Stunde gleichmäßig gefallen. Die auf 10 min normierte
-  // Intervallmenge ist bei längeren Slots lediglich eine sichere Untergrenze
-  // für den stärksten 10-min-Abschnitt; ein expliziter WMO-Code darf dadurch
+  // Schauerintensitäten sind beim DWD auf 10-min-Mengen bezogen. Die auf 10 min normierte Menge ist bei
+  // längeren Slots nur eine Untergrenze des stärksten Abschnitts; ein expliziter WMO-Code darf dadurch
   // insbesondere nicht von 82 (sehr stark/violent) auf "mäßig" herabgestuft werden.
-  const amountLevel:PrecipitationIntensityLevel=tenMinuteMm<.7?1:tenMinuteMm<2?2:tenMinuteMm<=8?3:4;
-  // 0,4–<0,7 mm/10 min is not uniquely assigned by the DWD observation table;
-  // amount-only classification therefore stays conservatively light. Explicit code 81/92 still raises it.
-  const codeFloor:PrecipitationIntensityLevel|0=code===82?4:[97,99].includes(code)?3:[81,92,95,96].includes(code)?2:[80,91].includes(code)?1:0;
-  const level=Math.max(amountLevel,codeFloor) as PrecipitationIntensityLevel;
-  const label:PrecipitationIntensityDescriptor['label']=level>=4?'sehr stark':level>=3?'stark':level>=2?'mäßig':'leicht';
-  const minutes=Math.round(seconds/60),amountBasis=seconds<=20?`${tenMinuteMm.toFixed(tenMinuteMm>=10?0:1)} mm/10 min`:`Untergrenze aus ${minutes} min: ${tenMinuteMm.toFixed(tenMinuteMm>=10?0:1)} mm/10 min`;
-  const basis=codeFloor>amountLevel?`WMO/DWD-Code ${code}`:codeFloor===amountLevel&&codeFloor>0?`WMO/DWD-Code ${code} · ${amountBasis}`:amountBasis;
-  return result(level,label,basis);
+  const codeFloor=code===82?4:[97,99].includes(code)?3:[81,92,95,96].includes(code)?2:[80,91].includes(code)?1:0;
+  const amountBasis=`${seconds<=600?'':`Untergrenze aus ${Math.round(seconds/60)} min: `}${digits(tenMinuteMm)} mm/10 min`;
+  return result(Math.max(amountLevel,codeFloor) as PrecipitationIntensityLevel,codeFloor>amountLevel?codeBasis:codeFloor===amountLevel?`${codeBasis} · ${amountBasis}`:amountBasis);
  }
- if(type==='snowGrains'&&snowRateCmh<=0)return null;
- if(type==='snow'||type==='snowShowers'||type==='snowGrains'){
-  const basis=`${snowRateCmh.toFixed(snowRateCmh>=10?0:1)} cm/h Schneezuwachs`;
-  if(snowRateCmh<=0){if([74,75].includes(code))return result(3,'stark',`WMO/DWD-Code ${code}`);if([72,73,86].includes(code))return result(2,'mäßig',`WMO/DWD-Code ${code}`);return result(1,'leicht',`WMO/DWD-Code ${code||'—'}`)}
-  if(snowRateCmh<=.5)return result(1,'leicht',basis);
-  if(snowRateCmh<=4)return result(2,'mäßig',basis);
-  return result(3,'stark',basis);
- }
- const basis=`${rateMmh.toFixed(rateMmh>=10?0:1)} mm/h`;
- if(rateMmh<=0){if([64,65].includes(code))return result(3,'stark',`WMO/DWD-Code ${code}`);if([57,59,62,63,67,69,84,92].includes(code))return result(2,'mäßig',`WMO/DWD-Code ${code}`);return result(1,'leicht',`WMO/DWD-Code ${code||'—'}`)}
- if(rateMmh<=.5)return result(1,'leicht',basis);
- if(rateMmh<=4)return result(2,'mäßig',basis);
- return result(3,'stark',basis);
+ const drizzleFloor=type==='drizzle'?({50:1,51:1,52:2,53:2,54:3,55:3} as Record<number,1|2|3>)[code]:type==='freezingDrizzle'?({56:1,57:2} as Record<number,1|2|3>)[code]:undefined;
+ if(drizzleFloor)return result(Math.max(amountLevel,drizzleFloor) as PrecipitationIntensityLevel,`${codeBasis} · ${digits(rateMmh)} mm/h`);
+ if(rate<=0)return result([64,65,74,75].includes(code)?3:[57,59,62,63,67,69,72,73,84,86,92].includes(code)?2:1,codeBasis);
+ return result(amountLevel,rate<=rateMmh?`${digits(rateMmh)} mm/h`:`${digits(snowRateCmh)} cm/h Schneezuwachs`);
 }
 
 export function precipitationVisualIntensity(intensity:PrecipitationIntensityDescriptor|null):PrecipitationVisualIntensity{

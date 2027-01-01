@@ -81,25 +81,28 @@ html .forecast-range-guide[data-range-layout="fourteen-day-detail"] .forecast-ra
 
 /* Tablet/mobile rows must not inherit classic per-day column placement. */
 
-/* MID .319: measurable rain-rate intensity is encoded by hue.
-   Forecast uncertainty is encoded separately by stipple/hatching and opacity.
+/* Bar colour = colour table of the radar image (--radar-intensity, radarNowcastScale.tsx).
+   Forecast uncertainty is encoded only by hatching, never by fading the colour.
    Percentage = uncalibrated nowcast ensemble hit fraction, NOT official probability. */
-html #mid-radar-nowcast .radar-nowcast-wet.intensity-light{--radar-intensity:#3589d8}
-html #mid-radar-nowcast .radar-nowcast-wet.intensity-moderate{--radar-intensity:#15996f}
-html #mid-radar-nowcast .radar-nowcast-wet.intensity-strong{--radar-intensity:#da6a26}
-html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-wet:not(.radar-nowcast-missing):not(.nearby){background:var(--radar-intensity,#3589d8)!important;opacity:.98!important}
-html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-wet.scenario-high:not(.nearby):not(.radar-nowcast-missing){background:var(--radar-intensity)!important;opacity:.95!important}
-html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-wet.scenario-medium:not(.nearby):not(.radar-nowcast-missing){background:repeating-linear-gradient(135deg,var(--radar-intensity) 0 5px,color-mix(in srgb,var(--radar-intensity) 38%,transparent) 5px 9px)!important;opacity:.79!important}
-html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-wet.scenario-low:not(.nearby):not(.radar-nowcast-missing){background:repeating-linear-gradient(135deg,var(--radar-intensity) 0 3px,transparent 3px 9px)!important;opacity:.59!important}
-html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-wet.scenario-unknown:not(.nearby):not(.radar-nowcast-missing){background:repeating-linear-gradient(135deg,var(--radar-intensity) 0 3px,transparent 3px 7px)!important;opacity:.68!important}
+html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-wet:not(.radar-nowcast-missing):not(.nearby){background:var(--radar-intensity)!important;opacity:1!important;outline:1px solid color-mix(in srgb,var(--radar-intensity) 45%,var(--text))!important;outline-offset:-1px!important}
+html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-wet.scenario-medium:not(.nearby):not(.radar-nowcast-missing){background:repeating-linear-gradient(135deg,var(--radar-intensity) 0 5px,transparent 5px 7px)!important}
+html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-wet.scenario-low:not(.nearby):not(.radar-nowcast-missing),
+html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-wet.scenario-unknown:not(.nearby):not(.radar-nowcast-missing){background:repeating-linear-gradient(135deg,var(--radar-intensity) 0 3px,transparent 3px 7px)!important}
 html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-wet.nearby:not(.radar-nowcast-missing){background:repeating-linear-gradient(135deg,#7c8b9a 0 3px,transparent 3px 8px)!important;opacity:.65!important}
 html #mid-radar-nowcast.radar-nowcast-strip.compact .radar-nowcast-wet.radar-nowcast-missing{background:repeating-linear-gradient(135deg,transparent 0 3px,#8994a0 3px 4px)!important;opacity:.65!important}
-html #mid-radar-nowcast .radar-nowcast-visual-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0;margin:0;font-size:10px;line-height:1.45;color:var(--text)}
-html #mid-radar-nowcast .radar-nowcast-visual-legend>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-html #mid-radar-nowcast .radar-nowcast-visual-legend i{display:inline-block;width:10px;height:9px;border-radius:2px;background:#3589d8}
-html #mid-radar-nowcast .radar-nowcast-visual-legend i.intensity-moderate{background:#15996f}
-html #mid-radar-nowcast .radar-nowcast-visual-legend i.intensity-strong{background:#da6a26}
-html #mid-radar-nowcast .radar-nowcast-visual-legend small{flex-basis:100%;min-width:0;color:var(--muted);font-size:.75rem;line-height:1.45;text-transform:none;letter-spacing:normal}
+/* Where an intensity class begins. The names stand beside the bars; track and type band share the gutter. */
+html #mid-radar-nowcast.radar-nowcast-strip.compact:has(.radar-nowcast-level) .radar-nowcast-track{margin-right:36px!important}
+#mid-radar-nowcast:has(.radar-nowcast-level) .radar-phase-row{padding-right:36px}
+#mid-radar-nowcast .radar-nowcast-level{position:absolute;z-index:1;left:0;right:0;height:0;border-top:1.5px solid color-mix(in srgb,var(--text) 55%,transparent);pointer-events:none}
+#mid-radar-nowcast .radar-nowcast-level.leader{border-top:1px dotted color-mix(in srgb,var(--text) 35%,transparent)}
+#mid-radar-nowcast .radar-nowcast-level b{position:absolute;left:100%;top:0;width:min-content;padding-left:4px;transform:translateY(-50%);color:var(--text);font-size:11px;font-weight:700;line-height:1}
+html #mid-radar-nowcast .radar-nowcast-visual-legend{display:grid;gap:4px;min-width:0;margin:0;color:var(--text)}
+#mid-radar-nowcast .radar-nowcast-scale{position:relative;height:48px}
+#mid-radar-nowcast .radar-nowcast-scale>i{display:block;height:12px;border:1px solid color-mix(in srgb,var(--text) 40%,transparent);border-radius:3px;box-sizing:border-box;background-origin:border-box!important}
+#mid-radar-nowcast .radar-nowcast-scale>span{position:absolute;top:0;bottom:0;padding:15px 0 0 4px;border-left:1.5px solid var(--text);color:var(--muted);font-size:11px;line-height:1.25;white-space:nowrap}
+#mid-radar-nowcast .radar-nowcast-scale>span:first-of-type{padding-left:0;border:0}
+#mid-radar-nowcast .radar-nowcast-scale b{display:block;color:var(--text)}
+html #mid-radar-nowcast .radar-nowcast-visual-legend small{min-width:0;color:var(--muted);font-size:.75rem;line-height:1.45;text-transform:none;letter-spacing:normal}
 
 /* Point forecasts and model distributions answer different questions. */
 .forecast-range-context{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 12px;color:var(--text);font-size:12px;line-height:1.4}

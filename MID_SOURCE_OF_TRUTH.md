@@ -1,3 +1,8 @@
+# MID v2027.1.1.21 · Radar-Nowcast in Radarfarben, DWD-Intensitätsstufen
+
+- docs/meteorology/MID_PRECIPITATION_INTENSITY_2027_01_01.md: Quelle DWD-Wetterlexikon, Tabelle alt/neu und Grenzen der Anwendung.
+- Die Intensitätsstufen sind keine amtlichen Warnstufen. Live-Lage mit Starkregen, Safari und echte Geräte sind nicht geprüft.
+
 # MID v2027.1.1.20 · Häufiger aktualisierte Widgets
 
 - Der Widget-Zeitplan ersetzt den Vier-Läufe-Vertrag aus 0.9.85.188 (Auftrag des Projekteigentümers vom 01.01.2027).

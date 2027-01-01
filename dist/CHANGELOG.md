@@ -1,3 +1,9 @@
+# MID v2027.1.1.21
+
+- Der Radar-Nowcast zeigt die Farben des Radarbilds, Werte in mm/h und markiert, ab wann Niederschlag als mäßig oder stark gilt.
+- Die Stufen leicht, mäßig und stark folgen jetzt je Niederschlagsart dem DWD-Wetterlexikon. Regen heißt erst ab 2,5 mm/h mäßig und ab 10 mm/h stark. Regenmengen und amtliche Warnungen ändern sich nicht.
+- Die Legende der DWD-Radarkarte zeigt jetzt die Farben, die im Bild vorkommen.
+
 # MID v2027.1.1.20
 
 - Die herunterladbaren Wetter-Widgets werden häufiger neu erzeugt. Ziel ist ein Stand, der höchstens sechs Stunden alt ist.

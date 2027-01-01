@@ -14,7 +14,7 @@ try{
  const run=Date.UTC(2026,9,28,12),min=60000,hour=60*min;
  const sample=(duration,extra={})=>({
   epoch:run,precipitationIntervalStartEpoch:run,precipitationIntervalEndEpoch:run+duration,
-  precipitation:1.25,rain:1.25,showers:0,snowfall:0,probability:60,code:61,cloud:70,isDay:true,...extra
+  precipitation:2.5,rain:2.5,showers:0,snowfall:0,probability:60,code:61,cloud:70,isDay:true,...extra
  });
  for(const duration of [15*min,hour]){
   const valid=sample(duration),startMissing=sample(duration,{precipitationIntervalStartEpoch:undefined});
@@ -35,9 +35,9 @@ try{
   assert.equal(slot(sample(duration,{precipitationIntervalEndEpoch:undefined}),900),900,'Explicit caller fallback preserved');
  }
  const quarter=sample(15*min);
- assert.equal(intensity('rain',1.25,0,slot(quarter)).rateMmh,5,'15-minute rate is 5 mm/h');
+ assert.equal(intensity('rain',2.5,0,slot(quarter)).rateMmh,10,'15-minute rate is 10 mm/h');
  assert.equal(parts(quarter).intensity,'heavy','DWD strong continuous rain retains original classification');
- assert.equal(parts(sample(hour)).intensity,'moderate','60-minute rate is 1.25 mm/h');
+ assert.equal(parts(sample(hour)).intensity,'moderate','60-minute rate is 2.5 mm/h');
  const trueZero=sample(15*min,{precipitation:0,rain:0,showers:0,code:0});
  assert.equal(parts(trueZero).total,0,'A real reported zero stays an original zero');
  assert.equal(slot({precipitationIntervalStartEpoch:0,precipitationIntervalEndEpoch:15*min}),900,'A genuine numeric Unix epoch zero must remain valid');
