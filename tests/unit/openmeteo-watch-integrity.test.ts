@@ -248,3 +248,56 @@ describe('MOSMIX field origin, complete days and field-wise model weights (#422)
   expect(including.sources.find((row:any)=>row.id==='ecmwf_ifs').usedDays).toBeGreaterThan(0);
  });
 });
+
+describe('Supply of the forecast fusion under quota limits and outside regional grids (#422)',()=>{
+ const start=Date.UTC(2027,0,1,0),date=['2027-01-01','2027-01-02'];
+ const daily={time:date,temperature_2m_max:[5,5],temperature_2m_min:[1,1],wind_speed_10m_max:[10,10],wind_gusts_10m_max:[20,20],precipitation_sum:[0,0],precipitation_probability_max:[0,0],weather_code:[3,3]};
+ const harness=(batch:(attempt:number)=>Response,single:(id:string)=>Response=()=>Response.json({timezone:'Europe/Berlin',utc_offset_seconds:3600,daily,hourly:{time:[]}}))=>{
+  let now=start,attempts=0;const forecasts:string[]=[],metadata:string[]=[];
+  class Clock extends Date{constructor(...args:any[]){if(args.length)super(...(args as [number]));else super(now)}static now(){return now}}
+  // Waiting advances the controlled clock; request deadlines never fire.
+  const setTimer=(callback:()=>void,delay=0)=>{if(delay<=8200&&delay!==2500&&delay!==7000&&delay!==8000){now+=delay;queueMicrotask(callback)}return 0};
+  const worker=runInNewContext(code+'\n;({forecastFusionResponse,forecastFusionSelection,fusionModelApplies,FORECAST_FUSION_MODELS})',{TextEncoder,TextDecoder,URL,URLSearchParams,Response,Request,Headers,AbortController,DOMException,Intl,setTimeout:setTimer,clearTimeout:()=>{},queueMicrotask,Date:Clock,fetch:async(input:any)=>{
+   const url=new URL(String(input?.url??input)),ids=url.searchParams.get('models')||'';
+   if(url.pathname.endsWith('/meta.json')){metadata.push(url.pathname.split('/')[2]);return Response.json({last_run_initialisation_time:start/1000-6*3600,last_run_availability_time:start/1000-3*3600,update_interval_seconds:21600})}
+   if(!url.hostname.endsWith('open-meteo.com')||!url.pathname.includes('/v1/forecast'))return new Response('{}',{status:503});
+   forecasts.push(ids);return ids.includes(',')?batch(++attempts):single(ids);
+  }},{timeout:5000}) as any;
+  return{worker,forecasts,metadata,run:async()=>{const response=await worker.forecastFusionResponse(new URL('https://x/?mode=forecast-fusion&lat=50.81&lon=7.03&country=DE&elevation=55'),{});return{cache:response.headers.get('cache-control'),body:await response.json()}}};
+ };
+ const limited=()=>Response.json({error:true,reason:'Minutely API request limit exceeded.'},{status:429});
+ const complete=(ids:string[])=>Response.json({timezone:'Europe/Berlin',utc_offset_seconds:3600,daily:Object.assign({time:date},...ids.flatMap(id=>Object.entries(daily).filter(([key])=>key!=='time').map(([key,values])=>({[`${key}_${id}`]:values})))),hourly:{time:[]}});
+ it('waits out a short limit once and then delivers every model',async()=>{
+  const h=harness(attempt=>attempt===1?limited():complete(h.forecasts.at(-1)!.split(',')));const{cache,body}=await h.run();
+  expect(h.forecasts.filter(ids=>ids.includes(','))).toHaveLength(2);
+  expect(body.degraded).toBeUndefined();expect(cache).toContain('max-age=1200');
+  expect(body.sources.filter((row:any)=>row.successful).length).toBeGreaterThan(10);
+ });
+ it('does not answer an exhausted quota with one request per model and marks the result',async()=>{
+  const h=harness(limited,()=>limited());const{cache,body}=await h.run();
+  expect(h.forecasts.length).toBeLessThanOrEqual(3);expect(body.degraded).toBe(true);
+  expect(cache).toBe('public, max-age=60');
+  expect(body.sources.every((row:any)=>!row.successful)).toBe(true);
+ });
+ it('still isolates a rejected batch model by model without calling it degraded',async()=>{
+  const h=harness(()=>Response.json({error:true,reason:'bad model'},{status:400}));const{body}=await h.run();
+  expect(h.forecasts.filter(ids=>!ids.includes(',')).length).toBeGreaterThan(10);expect(body.degraded).toBeUndefined();
+  expect(body.sources.find((row:any)=>row.id==='ecmwf_ifs').successful).toBe(true);
+ });
+ it('looks up the run of every delivering model',async()=>{
+  const h=harness(()=>complete(h.forecasts.at(-1)!.split(',')));const{body}=await h.run();
+  const delivering=body.sources.filter((row:any)=>row.successful&&row.id!=='best_match');
+  expect(delivering.length).toBeGreaterThan(12);
+  expect(delivering.filter((row:any)=>!row.initialisationTime).map((row:any)=>row.id)).toEqual([]);
+  expect(h.metadata.length).toBeLessThan(30);expect(h.metadata).toContain('meteofrance_arome_france_hd');
+ });
+ it('uses AROME with daily values and the published MET Nordic id',()=>{
+  const ids=(id:string)=>[...harness(limited).worker.FORECAST_FUSION_MODELS.find((row:any)=>row.id===id).apiIds];
+  expect(ids('meteofrance_arome')).toEqual(['meteofrance_arome_seamless','meteofrance_arome_france']);expect(ids('metno_nordic')).toEqual(['metno_nordic']);
+ });
+ // Measured against the forecast API on 2027-01-01.
+ it.each([['icon_d2',[[50.81,7.03],[47.27,11.39],[53.55,10]],[[52.23,21],[47.5,19.04],[48.39,-4.49]]],['knmi_harmonie',[[52.37,4.9],[50.81,7.03]],[[48.14,11.58],[48.85,2.35]]],['chmi_aladin_cz',[[50.08,14.44]],[[48.14,11.58],[48.21,16.37],[47.5,19.04]]],['chmi_aladin_ce',[[50.81,7.03],[44.43,26.1]],[[53.35,-6.26],[59.9,10.75],[38.7,-9.1]]],['knmi_harmonie_europe',[[48.21,16.37],[59.9,10.75]],[[44.43,26.1]]],['hrrr',[[40.71,-74.01]],[[53.5,-113.5]]]] as [string,number[][],number[][]][])('asks %s only inside its grid',(id,inside,outside)=>{
+  const{worker}=harness(limited),model=worker.FORECAST_FUSION_MODELS.find((row:any)=>row.id===id),applies=([lat,lon]:number[])=>worker.fusionModelApplies(model,lat,lon,'');
+  expect(inside.map(applies)).toEqual(inside.map(()=>true));expect(outside.map(applies)).toEqual(outside.map(()=>false));
+ });
+});

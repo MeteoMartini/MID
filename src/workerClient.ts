@@ -1,7 +1,7 @@
 import {MID_VERSION} from './version';
 
 export type WorkerPurpose='general'|'metar'|'alerts'|'radar'|'meteogram';
-type WorkerPayload={error?:string};
+type WorkerPayload={error?:string;degraded?:boolean};
 type WorkerFetchOptions={purpose?:WorkerPurpose;signal?:AbortSignal;timeoutMs?:number;cache?:RequestCache;maxAgeMs?:number;staleIfErrorMs?:number;cacheKey?:string};
 /** Local response receipt, retained on reuse. Provider/model timestamps stay in data. */
 export type WorkerJsonEvidence<T>={readonly data:T;readonly receivedAt:number;readonly cache:'network'|'fresh-cache'|'stale-if-error'};
@@ -124,7 +124,7 @@ async function fetchWorkerJsonUncoalesced<T extends WorkerPayload>(mode:string,p
    const text=await response.text(),data=parseWorkerPayload<T>(response,text);
    if(!response.ok||data.error)throw new WorkerRequestError(data.error||`HTTP ${response.status}`,response.status);
    const receivedAt=Date.now();
-   rememberLastGood(purpose,base);endpointSuccess(purpose,base);if(maxAgeMs>0||staleIfErrorMs>0)storeWorkerPayload(cacheKey,data,receivedAt);
+   rememberLastGood(purpose,base);endpointSuccess(purpose,base);/* A response with transient gaps must neither count as fresh nor replace a complete one. */if((maxAgeMs>0||staleIfErrorMs>0)&&data.degraded!==true)storeWorkerPayload(cacheKey,data,receivedAt);
    return{data,receivedAt,cache:'network'};
   }catch(error){
    if(options.signal?.aborted)throw abortReason(options.signal);

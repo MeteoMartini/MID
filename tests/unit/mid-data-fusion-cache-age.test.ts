@@ -54,6 +54,19 @@ describe('MID Fusion generation age across Worker and persistent cache',()=>{
   const next=await h.fusion.loadForecastFusion(LAT,LON,undefined,ELEVATION);
   expect(next.marker).toBe('automatic policy');expect(h.calls).toHaveLength(2);
  });
+ it('keeps a complete forecast when the next answer has transient model gaps',async()=>{
+  const h=createHarness();h.respond(payload(undefined,{marker:'complete'}));await h.load();
+  h.now(T0+HOUR);h.respond(payload(new Date(T0+HOUR).toISOString(),{marker:'gaps',degraded:true}));
+  expect((await h.load()).marker).toBe('complete');expect(h.entry().value.marker).toBe('complete');
+  h.respond(payload(new Date(T0+HOUR).toISOString(),{marker:'recovered'}));
+  expect((await h.load()).marker).toBe('recovered');expect(h.entry().value.marker).toBe('recovered');
+ });
+ it('shows an incomplete first answer but asks again instead of treating it as fresh',async()=>{
+  const h=createHarness();h.respond(payload(undefined,{marker:'gaps',degraded:true}));
+  expect((await h.load()).marker).toBe('gaps');expect(h.entry()).toBeUndefined();
+  h.now(T0+MINUTE);h.respond(payload(undefined,{marker:'complete'}));
+  expect((await h.load()).marker).toBe('complete');expect(h.calls).toHaveLength(2);
+ });
  it('does not reuse a fresh fusion from another point inside the old 0.05 degree cell',async()=>{
   const h=createHarness();h.respond(payload(undefined,{marker:'first point'}));
   await h.fusion.loadForecastFusion(50.8201,7.1401,'DE',55);
