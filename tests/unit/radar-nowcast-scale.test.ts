@@ -29,10 +29,10 @@ describe('Beginn der Stufen',()=>{
  });
  it('zeichnet im Diagramm nur Stufen, die in die Achse passen, und lässt Platz für ihre Namen',()=>{
   const lines=(max:number)=>renderToStaticMarkup(createElement(dwd.Levels,{max}));
-  expect(lines(.1)).toBe('');
-  expect(lines(.5)).toContain('mäßig');expect(lines(.5)).not.toContain('stark');
-  expect(lines(1)).toContain('mäßig');expect(lines(1)).toContain('>stark<');
-  expect(lines(6)).toContain('sehr stark');expect(lines(6)).not.toContain('mäßig');
+  expect(lines(1)).toBe('');
+  expect(lines(5)).toContain('mäßig');expect(lines(5)).not.toContain('stark');
+  expect(lines(20)).toContain('mäßig');expect(lines(20)).toContain('>stark<');
+  expect(lines(100)).toContain('sehr stark');expect(lines(100)).not.toContain('mäßig');
  });
  it('nennt in der Legende Farben, Beginn jeder Stufe und die Schneeregel nur bei Bedarf',()=>{
   const html=renderToStaticMarkup(createElement(dwd.Legend,{texts:undefined}));
@@ -41,8 +41,8 @@ describe('Beginn der Stufen',()=>{
   expect(renderToStaticMarkup(createElement(dwd.Legend,{texts:new Map([[1,'Schnee · gemessen'],[2,'Regen · gemessen']])}))).toContain('mäßig ab 1, stark ab 5 mm/h');
  });
  it('verlegt Linien und Skala bei durchgehendem Schnee auf die Schneegrenzen',()=>{
-  const texts=new Map([[1,'Schnee · gemessen'],[2,'Regen/Schnee · fortgeschrieben']]),legend=renderToStaticMarkup(createElement(dwd.Legend,{texts})),lines=renderToStaticMarkup(createElement(dwd.Levels,{max:.2,texts}));
+  const texts=new Map([[1,'Schnee · gemessen'],[2,'Regen/Schnee · fortgeschrieben']]),legend=renderToStaticMarkup(createElement(dwd.Legend,{texts})),lines=renderToStaticMarkup(createElement(dwd.Levels,{max:2,texts}));
   expect(legend).toContain('ab 1<');expect(legend).toContain('ab 5<');expect(legend).not.toContain('sehr stark');
-  expect(lines).toContain('mäßig');expect(renderToStaticMarkup(createElement(dwd.Levels,{max:.2}))).toBe('');
+  expect(lines).toContain('mäßig');expect(renderToStaticMarkup(createElement(dwd.Levels,{max:2}))).toBe('');
  });
 });

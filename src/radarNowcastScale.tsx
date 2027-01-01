@@ -24,7 +24,7 @@ export function radarNowcastScale(source:string){
   word:(rate:number,phase?:string)=>WORDS[rainRateLevel(rate,isSnow(phase)?SNOW_RATE_LEVELS:RAIN_RATE_LEVELS)-1],
   Levels:({max,texts}:{max:number;texts?:PhaseTexts})=>{
    let above=BAR+14;
-   return <>{levelsFor(texts).map((rate,index)=>({word:WORDS[index+1],height:rate/12/max*BAR})).reverse().filter(level=>{const shown=level.height>=10&&level.height<=BAR&&above-level.height>=13;if(shown)above=level.height;return shown}).map(level=><span key={level.word} aria-hidden="true" className="radar-nowcast-level" style={{bottom:BASE+level.height}}><b>{level.word}</b></span>)}</>;
+   return <>{levelsFor(texts).map((rate,index)=>({word:WORDS[index+1],height:rate/max*BAR})).reverse().filter(level=>{const shown=level.height>=6&&level.height<=BAR&&above-level.height>=13;if(shown)above=level.height;return shown}).map(level=><span key={level.word} aria-hidden="true" className="radar-nowcast-level" style={{bottom:BASE+level.height}}><b>{level.word}</b></span>)}</>;
   },
   Legend:({texts}:{texts?:PhaseTexts})=>{
    const levels=levelsFor(texts),snow=levels===SNOW_RATE_LEVELS,begins=levels.map(rate=>`ab ${formatDecimal(rate,1)}`);
@@ -33,7 +33,7 @@ export function radarNowcastScale(source:string){
      <i style={{background:`linear-gradient(90deg,${stops.map((stop,index)=>`${stop.color} ${index/stops.length*100}% ${(index+1)/stops.length*100}%`).join(',')})`}}/>
      {['mm/h',...begins].map((begin,index)=><span key={begin} style={{left:`${index?position(levels[index-1]):0}%`}}><b>{WORDS[index]}</b>{begin}</span>)}
     </div>
-    <small>Farben wie im Radarbild, Stufen nach DWD-Wetterlexikon{snow?' für Schnee (Wasser in mm/h)':''}.{!snow&&phases(texts).some(isSnow)&&' Bei Schnee und Schneeregen: mäßig ab 1, stark ab 5 mm/h.'} Schraffur = weniger Szenarien zeigen Niederschlag (unkalibriert). Grau = Datenlücke.</small>
+    <small>Farben wie im Radarbild.{snow&&' Stufen für Schnee (Wasser in mm/h).'}{!snow&&phases(texts).some(isSnow)&&' Bei Schnee und Schneeregen: mäßig ab 1, stark ab 5 mm/h.'} Schraffiert = weniger Szenarien mit Niederschlag (unkalibriert). Grau = Datenlücke.</small>
    </div>;
   }
  };
