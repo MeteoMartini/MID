@@ -85,10 +85,6 @@ for(const [name,test] of auditOnlyTests){
  if(reachable.has(join(srcDir,name)))failures.push('Unqualified audit-only module entered production: '+name);
 }
 const expectedDormant=new Set([...auditOnlyTests.keys(),'openMeteoSpatialByteRange.ts','openMeteoSpatialCellIntegrity.ts','openMeteoSpatialEvidenceCapture.ts','openMeteoSpatialManifest.ts','openMeteoSpatialRangeProof.ts',
- // Explicit Recode decision: remove only the live Ab-jetzt image mounts. The
- // original, independently tested DWD product/geometry stays versioned but
- // must not regain production reachability without separate qualification.
- 'DwdPrecipitationTypeRadar.tsx',
  'RouteWeatherPanel.tsx','routeWeather.ts']),unexpectedDormant=sourceNames.filter(name=>!reachable.has(join(srcDir,name))&&!expectedDormant.has(name)),unexpectedActive=[...expectedDormant].filter(name=>reachable.has(join(srcDir,name)));
 
 if(!reachable.has(join(srcDir,'CrossSectionPanel.tsx')))failures.push('Das reaktivierte Flug-Streckenbriefing CrossSectionPanel.tsx ist nicht im aktiven Flugmeteorologiepfad erreichbar.');

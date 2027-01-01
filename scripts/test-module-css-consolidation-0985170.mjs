@@ -498,7 +498,6 @@ const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWea
   postcss.parse(entry.original).walkRules(rule=>assert.ok(!rule.selectors.every(selector=>retiredSelector(selector,row.file)),'No unreachable rule remains'));
   entry.original=historical;entry.tree=postcss.parse(historical,{from:entry.file});
  }
- assert.ok(!read('src/DwdPrecipitationTypeRadar.tsx').includes('export function DwdPrecipitationTypeDisclosure'));
  assert.ok(!read('src/MidDesign.tsx').includes('mid-short-term-signature'),'No producer for the retired signature');
  for(const file of ['src/App.tsx','src/ForecastCockpit.tsx','src/ShortTermForecast.tsx'])assert.ok(!read(file).includes('DwdPrecipitationTypeDisclosure'),'No retired image mount');
 }

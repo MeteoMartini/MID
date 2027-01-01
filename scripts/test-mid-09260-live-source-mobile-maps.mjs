@@ -1,7 +1,6 @@
 import {readFile} from 'node:fs/promises';
 
-const [radar,cockpit,data,styles,worker,baseline]=await Promise.all([
- readFile(new URL('../src/DwdPrecipitationTypeRadar.tsx',import.meta.url),'utf8'),
+const [cockpit,data,styles,worker,baseline]=await Promise.all([
  readFile(new URL('../src/ForecastCockpit.tsx',import.meta.url),'utf8'),
  readFile(new URL('../src/WeatherMapsData.ts',import.meta.url),'utf8'),
  readFile(new URL('../src/styles.css',import.meta.url),'utf8'),
@@ -12,8 +11,6 @@ const [radar,cockpit,data,styles,worker,baseline]=await Promise.all([
 const failures=[];
 const need=(label,text,token)=>{if(!text.includes(token))failures.push(`${label}: ${token}`)};
 const reject=(label,text,token)=>{if(text.includes(token))failures.push(`${label} sollte fehlen: ${token}`)};
-
-for(const token of ["buildWorkerUrl(base,'dwd-precipitation-type-image'",'dwd-precip-type-radar__original-viewport','changeZoom','x-mid-radar-at','x-mid-satellite-at'])need('DWD-Livebild',radar,token);
 // Taupunkt bleibt im mobilen Profil sichtbar und nutzt den appweiten NoData-fähigen Formatter.
 // "Ab jetzt" uses the shared workspace module since .661; the same intent is checked at its owner.
 need('24h eingeklappt sechs Stunden',cockpit,'hourlyExpanded?timelinePoints:timelinePoints.slice(0,6)');
@@ -21,7 +18,7 @@ need('24h Umschalter',await readFile(new URL('../src/design-recoding/ShortTermWo
 for(const token of ["[hourlyExpanded,setHourlyExpanded]=useDisplayPreference('ForecastCockpit.shortTerm.hourlyExpanded',false,displayBoolean)","hourlyExpanded?'weniger anzeigen':'mehr anzeigen'",'24-h-Wetterprofil',"import {formatWeatherValue} from './weatherValueFormat'","formatWeatherValue(selectedPoint.dewPoint,'temperature','overview')"])need('24h mobil/Profil',cockpit,token);
 for(const token of [])need('Responsive CSS',styles,token);
 for(const token of ['icon-d2-pressure-thetae','icon-d2-pressure-sigwx','icon-d2-pressure-precip','loadWeatherMapGrid'])need('ICON-D2-Karten',data,token);
-for(const token of ["mode==='dwd-precipitation-type-image'","mode==='weather-map-grid'"])need('Worker',worker,token);
+for(const token of ["mode==='weather-map-grid'"])need('Worker',worker,token);
 if(!baseline.includes('scripts/test-mid-09260-live-source-mobile-maps.mjs'))failures.push('Baseline-Test fehlt');
 
 if(failures.length){

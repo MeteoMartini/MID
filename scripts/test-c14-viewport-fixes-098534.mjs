@@ -3,11 +3,10 @@ import {readAppFeatureSources} from './lib/appFeatureSources.mjs';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
-const [main,fixes,app,dwd,timeline,pkg,publicChangelog]=await Promise.all([
+const [main,fixes,app,timeline,pkg,publicChangelog]=await Promise.all([
  readPresentationEntrySources(),
  readFile(new URL('../src/midC14ViewportFixes.css',import.meta.url),'utf8'),
  readAppFeatureSources(),
- readFile(new URL('../src/DwdPrecipitationTypeRadar.tsx',import.meta.url),'utf8'),
  readFile(new URL('../src/CompositeTimeline.ts',import.meta.url),'utf8'),
  readFile(new URL('../package.json',import.meta.url),'utf8'),
  readFile(new URL('../public/CHANGELOG.md',import.meta.url),'utf8')
@@ -29,7 +28,6 @@ for(const token of [
 
 assert.ok(app.includes('function ImprintDialog({open,onClose}'),'Das Impressum muss weiterhin als eigener Dialog existieren.');
 assert.ok(app.includes('aria-label="Impressum schließen"'),'Das Impressum braucht einen expliziten Schließen-Button.');
-assert.ok(dwd.includes('dwd-precip-type-radar__original-viewport'),'Das DWD-Originalbild muss in einem eigenen Scroll-/Zoom-Viewport bleiben; dynamische Zustandsklassen sind zulässig.');
 
 assert.ok(timeline.includes("export type CompositeTimePhase='observation'|'nowcast'|'forecast'"),'Die gemeinsame Kartenzeitachse muss Beobachtung, Nowcast und Forecast unterscheiden.');
 assert.ok(timeline.includes('phaseSources?:Partial<Record<CompositeTimePhase,string>>'),'Die Zeitachse muss einen transparenten Quellenwechsel je Phase unterstützen.');
