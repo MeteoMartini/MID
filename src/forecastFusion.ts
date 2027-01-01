@@ -14,7 +14,7 @@ import {dwdHumidityFromDewPoint,dwdDewPointFromHumidity} from './currentMoisture
 export type ForecastFusionTier=1|2|3|4;
 
 function withCanonicalUtci(hour:Hour):Hour{
- const result=utciFromOutdoorState({temperatureC:hour.temperature,windKnots:hour.wind,humidityPercent:hour.humidity,cloudPercent:hour.cloud,uvIndex:hour.uvIndex,isDay:Boolean(hour.isDay),elevationM:Number(hour.elevation)||0});
+ const result=utciFromOutdoorState({temperatureC:hour.temperature,windKnots:hour.wind,humidityPercent:hour.humidity,cloudPercent:hour.cloud,uvIndex:hour.thermalUv??hour.uvIndex,isDay:Boolean(hour.isDay),elevationM:Number(hour.elevation)||0});
  if(result)return{...hour,apparent:result.utci,apparentKind:'utci'};
  // Ein früherer UTCI gehört nicht zum geänderten Zustand; Anbieterwerte behalten ihre Kennzeichnung.
  return hour.apparentKind==='utci'?{...hour,apparent:Number.NaN,apparentKind:undefined}:hour;
