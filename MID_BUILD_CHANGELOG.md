@@ -1,3 +1,8 @@
+## MID v2027.1.1.16 · 2027-01-01 · Wind an kanadischen Flugplätzen
+
+- SWOB-Wind: Perioden pst10mts, pst2mts und pst1mt in dieser Reihenfolge; Richtung aus derselben Periode.
+- Die Mittelungsdauer wird je Periode mit 10, 2 oder 1 Minute ausgewiesen statt pauschal mit 10 Minuten.
+
 ## MID v2027.1.1.15 · 2027-01-01 · Niederschlagsart im Nowcast-Diagramm und im DWD-Radar
 
 - Übernahme von #1666 ohne Anhebung des JavaScript-Budgets.
