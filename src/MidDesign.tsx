@@ -25,8 +25,6 @@ export function MidWeatherThread({points=[],label='Temperaturverlauf',className=
  {markers!=='none'?<circle className="mid-weather-thread-current" cx={x(first.index)} cy={y(first.value)} r="2.1"/>:null}{markers==='both'?<circle className="mid-weather-thread-end" cx={x(last.index)} cy={y(last.value)} r="1.35"/>:null}</svg>
 }
 
-export type MidTimelineFrame={id:string;label:string;detail?:string;phase?:'observation'|'nowcast'|'forecast';live?:boolean};
 
-export type MidLayerChip={id:string;label:string;active?:boolean;disabled?:boolean;loading?:boolean};
 
 export function MidForecastRow({className='',children,...props}:{className?:string;children:ReactNode}&HTMLAttributes<HTMLDivElement>){return <div {...props} className={`mid-forecast-row${className?` ${className}`:''}`}>{children}</div>}
