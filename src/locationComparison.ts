@@ -66,7 +66,15 @@ export function projectPlaceWarnings(row:ComparisonRow,now:number,windowEnd:numb
 }
 const finite=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v);
 export function distanceKm(a:Location,b:Location){const r=Math.PI/180,d=(b.latitude-a.latitude)*r,l=(b.longitude-a.longitude)*r,q=Math.sin(d/2)**2+Math.cos(a.latitude*r)*Math.cos(b.latitude*r)*Math.sin(l/2)**2;return 6371*2*Math.atan2(Math.sqrt(q),Math.sqrt(Math.max(0,1-q)))}
-export function comparisonHours(w:Weather){return mapHours(w).map((h,i)=>({...h,precipitation:finite(w.hourly.precipitation?.[i])?h.precipitation:NaN,probability:!w._mid_core_proxy?.fallback&&w._mid_core_proxy?.precipitationProbabilityAvailable!==false&&finite(w.hourly.precipitation_probability?.[i])?h.probability:NaN,temperature:finite(w.hourly.temperature_2m?.[i])?h.temperature:NaN,gust:finite(w.hourly.wind_gusts_10m?.[i])?h.gust:NaN}))}
+/** Mengen und Wahrscheinlichkeiten gelten für die Stunde vor ihrem Zeitstempel. Hier steht jede Zeile für die folgende Stunde, wie in der Stundenprognose. Fehlendes bleibt NaN. */
+export function comparisonHours(w:Weather){
+ const rows=mapHours(w),byEpoch=new Map(rows.map(h=>[h.epoch,h])),rawIndex=new Map((w.hourly.time as string[]).map((time,i)=>[time,i]));
+ const probabilityKnown=!w._mid_core_proxy?.fallback&&w._mid_core_proxy?.precipitationProbabilityAvailable!==false;
+ return rows.map(h=>{
+  const end=byEpoch.get(h.epoch+3600000);
+  return{...h,precipitation:end?.precipitationAvailable?end.precipitation:NaN,probability:probabilityKnown&&end?.probabilityAvailable?end.probability:NaN,gust:finite(w.hourly.wind_gusts_10m?.[rawIndex.get(h.sourceTime??'')??-1])?h.gust:NaN};
+ });
+}
 export function comparePlace(place:PlaceForecast,origin:Location,start:number,count:number,profile:CompareProfile='dry'):ComparisonRow{
  const source=place.weather?comparisonHours(place.weather):[],slots=Array.from({length:count},(_,i)=>source.find(h=>h.epoch===start+i*3600000)),hours=slots.filter((h):h is Hour=>Boolean(h)),valid=slots.filter(h=>h&&[h.temperature,h.gust,h.precipitation,h.probability].every(finite)).length;
  const stale=Boolean(place.weather?._mid_core_proxy?.stale)||(place.weather?._mid_core_proxy?.ageMs??0)>3*3600000;
