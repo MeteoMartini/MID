@@ -1,7 +1,7 @@
 import {AppInfoHint} from './AppInfoPopover';
 import {FORECAST_ARCHIVE_UPDATED} from './ForecastChangeArchive';
 import {formatWeatherValue} from './weatherValueFormat';
-import './LocationIntelligence.css';
+import './PrognoseRadar.css';
 import {useEffect,useState} from 'react';
 import {Activity,ArrowRight,Clock3} from 'lucide-react';
 import {wind,type Day,type EnsembleDay,type Hour,type Location,type ModelRunMeta,type WindUnit} from './weather';
