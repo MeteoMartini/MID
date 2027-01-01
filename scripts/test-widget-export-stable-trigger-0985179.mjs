@@ -10,7 +10,7 @@ const [canonical,active,baseline,pkg]=await Promise.all([
 ]);
 assert.equal(active,canonical,'Aktiver und kanonischer Widget-Workflow müssen bytegleich sein.');
 for(const token of [
- "cron: '17 0,6,12,18 * * *'",
+ "cron: '17,47 * * * *'","MAX_AGE_SECONDS: '14400'","if: needs.due.outputs.render == 'true'",
  'workflow_dispatch:',
  'ref: mid-stable'
 ])assert.ok(canonical.includes(token),`Widget-Zeitplan fehlt: ${token}`);
