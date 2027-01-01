@@ -124,29 +124,8 @@
 
 /* MID v0.9.15.6 · sichtbare KONRAD3D-Zellfläche, Zugbahn und Unsicherheitsellipsen */
 .konrad-footprint-sample{width:13px;height:13px;border:1.5px solid #f2b134;border-radius:50%;background:rgba(242,177,52,.12);box-shadow:0 0 0 2px rgba(255,255,255,.65) inset}
-.maplibre-overlay-compat .konrad-current-footprint,.maplibre-overlay-compat .konrad-probability-corridor,.maplibre-overlay-compat .konrad-track-halo,.maplibre-overlay-compat .konrad-track,.maplibre-overlay-compat .konrad-uncertainty-ellipse,.maplibre-overlay-compat .konrad-forecast-node{vector-effect:non-scaling-stroke}
-.maplibre-overlay-compat .konrad-track-halo{filter:drop-shadow(0 1px 2px rgba(0,0,0,.42))}
-.maplibre-overlay-compat .konrad-track,.maplibre-overlay-compat .konrad-forecast-node{filter:drop-shadow(0 1px 2px rgba(0,0,0,.32))}
-.maplibre-overlay-compat .konrad-probability-corridor,.maplibre-overlay-compat .konrad-uncertainty-ellipse{mix-blend-mode:multiply}
-[data-theme="dark"] .maplibre-overlay-compat .konrad-probability-corridor,[data-theme="dark"] .maplibre-overlay-compat .konrad-uncertainty-ellipse{mix-blend-mode:screen}
-
-
-/* MID v0.9.15.9: K3D vector layers use an explicit SVG renderer in the custom nowcast pane. */
-.maplibre-mid-nowcast-objects-pane,.maplibre-mid-nowcast-objects-pane svg{overflow:visible!important}
-.maplibre-mid-nowcast-objects-pane .konrad-current-footprint,.maplibre-mid-nowcast-objects-pane .konrad-current-footprint-halo,.maplibre-mid-nowcast-objects-pane .konrad-probability-corridor,.maplibre-mid-nowcast-objects-pane .konrad-probability-corridor-halo,.maplibre-mid-nowcast-objects-pane .konrad-track-halo,.maplibre-mid-nowcast-objects-pane .konrad-track,.maplibre-mid-nowcast-objects-pane .konrad-uncertainty-ellipse,.maplibre-mid-nowcast-objects-pane .konrad-uncertainty-ellipse-halo,.maplibre-mid-nowcast-objects-pane .konrad-forecast-node{vector-effect:non-scaling-stroke}
-.maplibre-mid-nowcast-objects-pane .konrad-track-halo,.maplibre-mid-nowcast-objects-pane .konrad-probability-corridor-halo,.maplibre-mid-nowcast-objects-pane .konrad-current-footprint-halo,.maplibre-mid-nowcast-objects-pane .konrad-uncertainty-ellipse-halo{pointer-events:none}
-.maplibre-mid-nowcast-objects-pane .konrad-track,.maplibre-mid-nowcast-objects-pane .konrad-forecast-node{filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
 .mid-map-tooltip.konrad-forecast-label{padding:2px 5px;border:1px solid rgba(255,255,255,.9);border-radius:7px;background:rgba(16,35,56,.9);color:#fff;font-weight:850;box-shadow:0 2px 8px rgba(0,0,0,.28)}
 .mid-map-tooltip.konrad-forecast-label:before{display:none}
-
-
-/* MID v0.9.15.12 · K3D-Vektoren und Marker in getrennten, garantiert oberhalb des Radars liegenden Pane-Ebenen */
-.maplibre-mid-nowcast-vectors-pane,.maplibre-mid-nowcast-vectors-pane svg,.maplibre-mid-nowcast-labels-pane{overflow:visible!important}
-.maplibre-mid-nowcast-vectors-pane svg{pointer-events:none!important}
-.maplibre-mid-nowcast-vectors-pane .konrad-current-footprint,.maplibre-mid-nowcast-vectors-pane .konrad-current-footprint-halo,.maplibre-mid-nowcast-vectors-pane .konrad-probability-corridor,.maplibre-mid-nowcast-vectors-pane .konrad-probability-corridor-halo,.maplibre-mid-nowcast-vectors-pane .konrad-track-halo,.maplibre-mid-nowcast-vectors-pane .konrad-track,.maplibre-mid-nowcast-vectors-pane .konrad-uncertainty-ellipse,.maplibre-mid-nowcast-vectors-pane .konrad-uncertainty-ellipse-halo{vector-effect:non-scaling-stroke}
-.maplibre-mid-nowcast-vectors-pane .konrad-track-halo,.maplibre-mid-nowcast-vectors-pane .konrad-probability-corridor-halo,.maplibre-mid-nowcast-vectors-pane .konrad-current-footprint-halo,.maplibre-mid-nowcast-vectors-pane .konrad-uncertainty-ellipse-halo{filter:drop-shadow(0 1px 2px rgba(0,0,0,.46))}
-.maplibre-mid-nowcast-vectors-pane .konrad-track,.maplibre-mid-nowcast-vectors-pane .konrad-probability-corridor,.maplibre-mid-nowcast-vectors-pane .konrad-current-footprint,.maplibre-mid-nowcast-vectors-pane .konrad-uncertainty-ellipse{filter:drop-shadow(0 1px 2px rgba(0,0,0,.28))}
-.maplibre-mid-nowcast-vectors-pane .konrad-probability-corridor,.maplibre-mid-nowcast-vectors-pane .konrad-uncertainty-ellipse{mix-blend-mode:normal}
 .mid-konrad-node-div-icon{background:transparent!important;border:0!important;overflow:visible!important}
 .mid-konrad-node{display:flex;align-items:center;gap:5px;width:max-content;min-height:18px;pointer-events:none;transform:translateZ(0)}
 .mid-konrad-node i{display:block;width:13px;height:13px;flex:0 0 13px;border:3px solid #fff8cf;border-radius:50%;background:var(--konrad-color);box-shadow:0 1px 5px rgba(0,0,0,.65),0 0 0 1px rgba(7,23,39,.72)}
@@ -1266,7 +1245,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 .composite-focus-layer-switches>.composite-switch:last-child{
  grid-column:1/-1;
 }
-.composite-maplibre .leaflet-tile-pane>.leaflet-layer{transition:opacity .48s cubic-bezier(.22,.61,.36,1)}
 .navigation-bottom-tabs .composite-focus-mode>.composite-advanced{
  margin:8px 0 0;
  border-radius:14px;

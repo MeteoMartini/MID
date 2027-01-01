@@ -622,7 +622,7 @@ footer a:hover{opacity:1;color:var(--accent)}
 
 /* v0.7.22 · PowerPoint-Export, layerweise Deckkraft und Favoriten-DnD auf der Startebene */
 .header-favorites .favorite-bubbles>button:not(.tracked-location){padding-left:22px}.header-favorites .favorite-bubbles>button.dragging{opacity:.46;transform:scale(.97)}.header-favorites .favorite-bubbles>button.drag-over{border-color:color-mix(in srgb,var(--primary) 72%,var(--border));box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent)}
-.layer-opacity-controls{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.layer-opacity-controls label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;padding:7px 9px;border:1px solid var(--border);border-radius:11px;background:var(--s2)}.layer-opacity-controls label b{color:var(--primary);font-variant-numeric:tabular-nums}.layer-opacity-controls label input{grid-column:1/-1;width:100%;accent-color:var(--primary)}.composite-card .maplibregl-canvas-container .maplibregl-canvas,.composite-card .maplibre-overlay-compat svg,.composite-card .maplibre-interactive-compat{transition:opacity .24s ease,fill-opacity .24s ease,stroke-opacity .24s ease}.ring-legend i{background:transparent!important;border:2px solid currentColor;border-radius:50%}
+.layer-opacity-controls{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.layer-opacity-controls label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;padding:7px 9px;border:1px solid var(--border);border-radius:11px;background:var(--s2)}.layer-opacity-controls label b{color:var(--primary);font-variant-numeric:tabular-nums}.layer-opacity-controls label input{grid-column:1/-1;width:100%;accent-color:var(--primary)}.composite-card .maplibregl-canvas-container .maplibregl-canvas{transition:opacity .24s ease,fill-opacity .24s ease,stroke-opacity .24s ease}.ring-legend i{background:transparent!important;border:2px solid currentColor;border-radius:50%}
 @media(max-width:700px){.layer-opacity-controls{grid-template-columns:1fr}.header-favorites .favorite-bubbles>button:not(.tracked-location){padding-left:20px}}
 
 /* v0.7.23: Karten-Rezentrierung, direkte Höhenangabe und klarere Bergwerte */
@@ -1585,11 +1585,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
   max-width:1096px!important;
 }
 
-/* MID v0.7.106.3 – getrennte Berg-Metadaten */
-
-/* MID v0.7.107.0 · sichtbare Modellkonturen und entlastete Kompositdarstellung */
-.composite-card .maplibre-mid-model-lines-pane{mix-blend-mode:normal}
-
 /* MID v0.7.108.1 – dauerhaft lesbare Achsentitel im Ensemble-Niederschlagsdiagramm */
 .ensemble-rain-plot{
   gap:6px;
@@ -2030,24 +2025,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .composite-playback-speed{display:flex;align-items:center;gap:5px;font-size:11px;min-width:0}.composite-playback-speed select{max-width:145px;min-height:36px;font:inherit;border-radius:8px}.composite-playback-status{margin:6px 10px;line-height:1.4}
 .composite-card .composite-playback-speed{grid-column:1/-1;grid-row:2;justify-self:end}
 @media(max-width:760px){.composite-card .composite-playback-speed{grid-row:3}}
-
-/* Reise-Center · festgepinnte Reisen und kompakte Eckdaten */
-
-/* Reiseplaner · transparente Prognose-/Witterungs-/Klimafusion */
-
-
-/* MID v0.9.84.55 · Synoptik: sichtbare 500-hPa-Isohypsen auch auf heller Basiskarte */
-.leaflet-mid-model-lines-pane,
-.maplibre-mid-model-lines-pane{
- z-index:665!important;
- pointer-events:none!important;
- mix-blend-mode:normal!important;
-}
-.leaflet-mid-model-lines-pane svg,
-.maplibre-mid-model-lines-pane svg{
- overflow:visible!important;
- pointer-events:none!important;
-}
 .mid-model-contour.isoheights{stroke-opacity:1}
 .mid-model-contour.foreground.isoheights{filter:none}
 
@@ -2089,9 +2066,7 @@ button,input,select,[role="button"]{touch-action:manipulation}
 
 /* MID 18.2.15 · kompakte, weiterhin lesbare Bergprognose */
 
-/* MID v0.8.25.1 · Kompositbild: Standort, Blitzpunkte, Modelllinien und dezente Zugpfeile */
-.maplibre-mid-lightning-points-pane{z-index:710!important;pointer-events:auto!important}
-.maplibre-mid-motion-arrows-pane{z-index:525!important;pointer-events:none!important}
+
 .mid-lightning-ring{paint-order:stroke fill;filter:drop-shadow(0 0 2px rgba(2,8,16,.98)) drop-shadow(0 0 5px rgba(255,220,84,.72));vector-effect:non-scaling-stroke}
 .mid-lightning-ring.newest{animation:mid-lightning-visible-pulse 1.15s ease-in-out infinite}
 @keyframes mid-lightning-visible-pulse{0%,100%{stroke-opacity:1;fill-opacity:.82}50%{stroke-opacity:.62;fill-opacity:.46}}
@@ -2805,12 +2780,7 @@ body,#root{
   }
 }
 
-.hour-tooltip-source{display:block;margin-top:8px;padding:7px 9px;border-radius:10px;background:var(--s2);color:var(--muted);font-size:10px;line-height:1.35;overflow-wrap:anywhere}
-
-/* MID v0.9.0.0 professional synoptic module */
-
-/* MID v0.9.0.1 – Synoptik-Kartenbasis, lesbare Plots und kompakte Ereignisgrafiken */
-.maplibre-pane-compat.maplibre-synoptic-isobars-pane,.maplibre-pane-compat.maplibre-synoptic-corridor-pane,.maplibre-pane-compat.maplibre-synoptic-fronts-pane{pointer-events:none}.synoptic-front-marker .cold:before{content:"";position:absolute;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:10px solid var(--front-color)}.synoptic-front-marker .warm:before{content:"";position:absolute;border:3px solid var(--front-color)}
+.hour-tooltip-source{display:block;margin-top:8px;padding:7px 9px;border-radius:10px;background:var(--s2);color:var(--muted);font-size:10px;line-height:1.35;overflow-wrap:anywhere}.synoptic-front-marker .cold:before{content:"";position:absolute;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:10px solid var(--front-color)}.synoptic-front-marker .warm:before{content:"";position:absolute;border:3px solid var(--front-color)}
 
 /* MID v0.9.0.2 synoptic wind direction, explicit bar legend and high-contrast isobars */
 
@@ -3399,29 +3369,8 @@ body,#root{
 
 /* MID v0.9.15.6 · sichtbare KONRAD3D-Zellfläche, Zugbahn und Unsicherheitsellipsen */
 .konrad-footprint-sample{width:13px;height:13px;border:1.5px solid #f2b134;border-radius:50%;background:rgba(242,177,52,.12);box-shadow:0 0 0 2px rgba(255,255,255,.65) inset}
-.maplibre-overlay-compat .konrad-current-footprint,.maplibre-overlay-compat .konrad-probability-corridor,.maplibre-overlay-compat .konrad-track-halo,.maplibre-overlay-compat .konrad-track,.maplibre-overlay-compat .konrad-uncertainty-ellipse,.maplibre-overlay-compat .konrad-forecast-node{vector-effect:non-scaling-stroke}
-.maplibre-overlay-compat .konrad-track-halo{filter:drop-shadow(0 1px 2px rgba(0,0,0,.42))}
-.maplibre-overlay-compat .konrad-track,.maplibre-overlay-compat .konrad-forecast-node{filter:drop-shadow(0 1px 2px rgba(0,0,0,.32))}
-.maplibre-overlay-compat .konrad-probability-corridor,.maplibre-overlay-compat .konrad-uncertainty-ellipse{mix-blend-mode:multiply}
-[data-theme="dark"] .maplibre-overlay-compat .konrad-probability-corridor,[data-theme="dark"] .maplibre-overlay-compat .konrad-uncertainty-ellipse{mix-blend-mode:screen}
-
-
-/* MID v0.9.15.9: K3D vector layers use an explicit SVG renderer in the custom nowcast pane. */
-.maplibre-mid-nowcast-objects-pane,.maplibre-mid-nowcast-objects-pane svg{overflow:visible!important}
-.maplibre-mid-nowcast-objects-pane .konrad-current-footprint,.maplibre-mid-nowcast-objects-pane .konrad-current-footprint-halo,.maplibre-mid-nowcast-objects-pane .konrad-probability-corridor,.maplibre-mid-nowcast-objects-pane .konrad-probability-corridor-halo,.maplibre-mid-nowcast-objects-pane .konrad-track-halo,.maplibre-mid-nowcast-objects-pane .konrad-track,.maplibre-mid-nowcast-objects-pane .konrad-uncertainty-ellipse,.maplibre-mid-nowcast-objects-pane .konrad-uncertainty-ellipse-halo,.maplibre-mid-nowcast-objects-pane .konrad-forecast-node{vector-effect:non-scaling-stroke}
-.maplibre-mid-nowcast-objects-pane .konrad-track-halo,.maplibre-mid-nowcast-objects-pane .konrad-probability-corridor-halo,.maplibre-mid-nowcast-objects-pane .konrad-current-footprint-halo,.maplibre-mid-nowcast-objects-pane .konrad-uncertainty-ellipse-halo{pointer-events:none}
-.maplibre-mid-nowcast-objects-pane .konrad-track,.maplibre-mid-nowcast-objects-pane .konrad-forecast-node{filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
 .mid-map-tooltip.konrad-forecast-label{padding:2px 5px;border:1px solid rgba(255,255,255,.9);border-radius:7px;background:rgba(16,35,56,.9);color:#fff;font-weight:850;box-shadow:0 2px 8px rgba(0,0,0,.28)}
 .mid-map-tooltip.konrad-forecast-label:before{display:none}
-
-
-/* MID v0.9.15.12 · K3D-Vektoren und Marker in getrennten, garantiert oberhalb des Radars liegenden Pane-Ebenen */
-.maplibre-mid-nowcast-vectors-pane,.maplibre-mid-nowcast-vectors-pane svg,.maplibre-mid-nowcast-labels-pane{overflow:visible!important}
-.maplibre-mid-nowcast-vectors-pane svg{pointer-events:none!important}
-.maplibre-mid-nowcast-vectors-pane .konrad-current-footprint,.maplibre-mid-nowcast-vectors-pane .konrad-current-footprint-halo,.maplibre-mid-nowcast-vectors-pane .konrad-probability-corridor,.maplibre-mid-nowcast-vectors-pane .konrad-probability-corridor-halo,.maplibre-mid-nowcast-vectors-pane .konrad-track-halo,.maplibre-mid-nowcast-vectors-pane .konrad-track,.maplibre-mid-nowcast-vectors-pane .konrad-uncertainty-ellipse,.maplibre-mid-nowcast-vectors-pane .konrad-uncertainty-ellipse-halo{vector-effect:non-scaling-stroke}
-.maplibre-mid-nowcast-vectors-pane .konrad-track-halo,.maplibre-mid-nowcast-vectors-pane .konrad-probability-corridor-halo,.maplibre-mid-nowcast-vectors-pane .konrad-current-footprint-halo,.maplibre-mid-nowcast-vectors-pane .konrad-uncertainty-ellipse-halo{filter:drop-shadow(0 1px 2px rgba(0,0,0,.46))}
-.maplibre-mid-nowcast-vectors-pane .konrad-track,.maplibre-mid-nowcast-vectors-pane .konrad-probability-corridor,.maplibre-mid-nowcast-vectors-pane .konrad-current-footprint,.maplibre-mid-nowcast-vectors-pane .konrad-uncertainty-ellipse{filter:drop-shadow(0 1px 2px rgba(0,0,0,.28))}
-.maplibre-mid-nowcast-vectors-pane .konrad-probability-corridor,.maplibre-mid-nowcast-vectors-pane .konrad-uncertainty-ellipse{mix-blend-mode:normal}
 .mid-konrad-node-div-icon{background:transparent!important;border:0!important;overflow:visible!important}
 .mid-konrad-node{display:flex;align-items:center;gap:5px;width:max-content;min-height:18px;pointer-events:none;transform:translateZ(0)}
 .mid-konrad-node i{display:block;width:13px;height:13px;flex:0 0 13px;border:3px solid #fff8cf;border-radius:50%;background:var(--konrad-color);box-shadow:0 1px 5px rgba(0,0,0,.65),0 0 0 1px rgba(7,23,39,.72)}
@@ -4541,7 +4490,6 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 .composite-focus-layer-switches>.composite-switch:last-child{
  grid-column:1/-1;
 }
-.composite-maplibre .leaflet-tile-pane>.leaflet-layer{transition:opacity .48s cubic-bezier(.22,.61,.36,1)}
 .navigation-bottom-tabs .composite-focus-mode>.composite-advanced{
  margin:8px 0 0;
  border-radius:14px;

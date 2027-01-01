@@ -15,8 +15,6 @@ for(const token of [
  "tone={resolvedIsoheightLineTone}"
 ])if(!radar.includes(token))failures.push(`SVG-Konturfix fehlt: ${token}`);
 for(const token of [
- '.maplibre-mid-model-lines-pane',
- '.maplibre-mid-model-lines-pane svg',
  '.radarlegend.compact.collapsed .radarlegend-toggle'
 ])if(!styles.includes(token))failures.push(`Komposit-Overlay-Styling fehlt: ${token}`);
 for(const token of [
