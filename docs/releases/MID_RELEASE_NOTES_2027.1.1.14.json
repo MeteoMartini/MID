@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.14",
+  "date": "2027-01-01",
+  "title": "Schnelle Reaktion auf Tippen, Niederschlagssummen klar lesbar",
+  "external": [
+    "Bedienung: Nach der Ortswahl reagierte die App teils sekundenlang nicht auf Tippen, weil Radardateien im Vordergrund entpackt wurden. Das läuft jetzt im Hintergrund.",
+    "Vorhersage, Tagesdetails und Menüs öffnen deutlich schneller.",
+    "Karten: Niederschlagssummen werden nicht mehr vom aktuellen Radarbild verdeckt. Der Zeitraum (1 bis 48 Stunden) lässt sich direkt unter der Karte wählen."
+  ],
+  "internal": [
+    "Radardateien (RADOLAN, HX, OPERA) werden im Worker einmal statt zweimal entpackt; im Speicher bleibt je RADOLAN-Datei nur der Ortswert.",
+    "Gleiche Datums- und Zahlenformatierer, Ortszeiten und Sonnenzeiten werden nur einmal berechnet.",
+    "Übernahme von #1664."
+  ],
+  "sourceOfTruth": [
+    "Die neue Leseroutine liefert an echten DWD- und OPERA-Dateien vom 01.01.2027 in jeder Zelle dieselben Werte wie jsfive. Fehlende Datenblöcke werden nie als 0 gelesen."
+  ]
+}
