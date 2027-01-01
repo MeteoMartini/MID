@@ -1,3 +1,7 @@
+# MID v2027.1.1.1
+
+- Flugwetterkarten: Fehlen in den Modelldaten einzelne Höhenangaben, zeigt MID dort künftig „keine Daten“ statt „keine Vereisung“ oder „keine Windscherung“. Die Kartendaten übernehmen das, sobald die getrennte Datenversorgung umgestellt ist.
+
 # MID v2026.12.31.3
 
 - Die Umfeldkarte bevorzugt aktuelle, verifizierte RUC-Wolkenoriginale, sofern verfügbar. Bei veralteten oder fehlenden Originalen verwendet MID passende bestätigte Ersatzquellen statt ungesicherter Zwischenbilder.

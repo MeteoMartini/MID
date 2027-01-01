@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.1",
+  "date": "2027-01-01",
+  "title": "Flugwetter: fehlende Höhenangaben gelten nicht mehr als Entwarnung",
+  "external": [
+    "Flugwetterkarten: Fehlen in den Modelldaten einzelne Höhenangaben, zeigt MID dort künftig „keine Daten“ statt „keine Vereisung“ oder „keine Windscherung“. Die Kartendaten übernehmen das, sobald die getrennte Datenversorgung umgestellt ist."
+  ],
+  "internal": [
+    "tools/ruc/build_flight_area_fields.py: wind_shear und icing behandeln fehlende und vertauschte Schichthöhen als Lücke, auch wenn erst die Mittelung sie verdecken würde oder eine spätere Höhe wieder unter die Auswertungsgrenze fällt. Karten einer früheren Berechnung werden über flightAlgorithm nicht weiterverwendet. Befund aus MID-Data #32 und Copilot-Review zu #1619; neue Tests zuerst rot, danach grün.",
+    "Keine Änderung an Kartenleser, Abhängigkeiten, Gewichten, Schwellen, Budgets oder Workflows. #1512 bleibt ein eigenes Paket, weil es den Bündler Rolldown von 1.5 auf 1.6 hebt.",
+    "Offen: Eine Lücke verdeckt weiterhin eine in derselben Säule schon belegte Gefahr (Anzeige „keine Daten“). Das getrennt auszuweisen braucht ein neues Feld in Daten und Leser."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Main=Stable v2026.12.31.3 839902975ef226d7889cb66f56d39ca86fd33d6b / efa8c8791fc64b72fddad02eafa5d1e1bd1b4eab.",
+    "Übernahme am Owner-Issue #446, Kommentar 8268793911; keine Überschneidung mit #1617/#1618.",
+    "MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 unverändert; neuer Science-Pin erst nach Promotion und Eigentümerfreigabe."
+  ]
+}
