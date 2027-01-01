@@ -1,3 +1,8 @@
+## MID v2027.1.1.12 · 2027-01-01 · Bergwetter ohne veraltete Messwerte, Sonnenschein am Polartag
+
+- Übernahme von #1650: Kartenregeln ohne Verwender entfernt, rund 5 KB weniger CSS-Quelltext.
+- Befunde aus #510 (Alter der Bergmesswerte) und #374 (Polartag) behoben.
+
 ## MID v2027.1.1.11 · 2027-01-01 · Eigene Wetterstation: nur frische Messwerte
 
 - Übernahme von #1656.

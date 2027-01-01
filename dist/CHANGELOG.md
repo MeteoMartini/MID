@@ -1,3 +1,8 @@
+# MID v2027.1.1.12
+
+- Bergwetter: Schneehöhe, Temperatur und Wind einer Station gelten nur noch so lange als aktuell, wie es ihre Quelle erlaubt. Danach erscheint der gekennzeichnete Modellwert.
+- Sonnenschein: Am Polartag zeigen Widgets bis zu 24 statt höchstens 12 Stunden, in der Polarnacht 0.
+
 # MID v2027.1.1.11
 
 - Eigene Netatmo-Station: Veraltete Werte einzelner Module gelten nicht mehr als aktuell, und ein Innenraumsensor wird nicht mehr als Außenwert verwendet.

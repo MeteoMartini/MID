@@ -1,3 +1,8 @@
+# MID v2027.1.1.12 · Bergwetter ohne veraltete Messwerte, Sonnenschein am Polartag
+
+- Höchstalter der Bergmesswerte je Quelle: 6 h Tirol und Bozen, 36 h GeoSphere und SLF, 60 h DWD, 72 h Skigebietsmeldung, 3 h Temperatur und Wind. Es gilt auch für zwischengespeicherte Antworten.
+- Tageslänge aus datierten Zeiten: 00:00 bis 00:00 am Folgetag sind 24 h, am selben Tag 0 h.
+
 # MID v2027.1.1.11 · Eigene Wetterstation: nur frische Messwerte
 
 - Netatmo-Werte gelten je Modul höchstens 45 Minuten und nur bei erreichbarem Modul; fehlende Werte bleiben fehlend (docs/meteorology/MID_NETATMO_FIELD_TRUTH_2027_01_01.md).
