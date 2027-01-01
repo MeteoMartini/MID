@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.23",
+  "date": "2027-01-01",
+  "title": "Niederschlagsart in beiden Karten, schnellere Prognosefusion, ruhigere Hinweise",
+  "external": [
+    "Die Niederschlagsart zeigt in Wetter- und Umfeldkarte dieselbe DWD-Messung. Das Radarbild bleibt auch bei Überlastung des DWD-Servers sichtbar.",
+    "Die Prognose wird mit weniger Rechenaufwand zusammengeführt. Das soll Abbrüche verhindern, vor allem für Orte in Österreich.",
+    "Bergorte ohne eigenes Regionalmodell erhalten Wind und Niederschlag aus vollständigen Feldbündeln, für alle Höhenstufen oder keine.",
+    "„Sichttrübung“ erscheint nur noch, wenn ein Signal vorliegt.",
+    "Der Extremwetter-Ausblick bricht auf iPad und schmalen Desktopfenstern sauber um."
+  ],
+  "internal": [
+    "Neues Lesemodell ?mode=mountain-forecast (mid.mountain-forecast.v1); Index und Snapshot je Prüfsumme einmal gelesen. Worker geändert.",
+    "DWD-Ersatzserver fragt die RV-Ebene ab; Kartenbilder laden mit CORS.",
+    "Enthält #1686, #1688, #1689 und #1690."
+  ],
+  "sourceOfTruth": [
+    "MID_MOUNTAIN_FORECAST_CONTRACT.md: Punkt, Einheiten, Gültigkeit, Herkunft und null für fehlende Werte.",
+    "CPU-Werte stammen aus einer Messung in Node, nicht aus dem Livebetrieb. Echte Geräte, Safari und VoiceOver sind nicht geprüft."
+  ]
+}
