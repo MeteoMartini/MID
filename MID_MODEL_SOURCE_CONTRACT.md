@@ -39,3 +39,13 @@ Die Free-API-Header `X-RateLimit-Limit/Remaining/Window/Reset` sind ein gewichte
 Erfolgreiche bereits gelieferte Bodies bleiben nutzbar. Quotenbeobachtung erfolgt vor Freigabe eines Transportslots; lange gültige Sperren lassen wartende Clientabrufe mit dem vorhandenen RateLimitError auf Cache/Fallback ausweichen und lösen Abort-Listener. `Retry-After` bei429 und jede längere bereits gültige Sperre bleiben erhalten. Im Worker gilt die Sperre nur für `/v1/` derselben bekannten Open-Meteo-API-Origin; andere Anbieter und reine Metadatenabrufe bleiben unabhängig. Es werden weder Quoten erhöht noch Parallelität, Budgets oder neue kostenpflichtige Ressourcen aktiviert.
 
 Required Regression: `scripts/test-openmeteo-geosphere-arome-retirement-0985410.mjs`, `scripts/test-regional-model-domain-fusion-097714.mjs`, `scripts/test-openmeteo-weighted-quota-0985431.mjs`, `scripts/test-open-meteo-multicaller-0985245.mjs`.
+
+## Versorgung der Modellfusion (01.01.2027)
+
+- Ein Regionalmodell wird nur innerhalb seines tatsächlichen Rechengebiets abgefragt. Bei projizierten Gittern schränkt `outline` die Box auf den gemessenen Umriss ein und erweitert sie nie.
+- Antwortet der Sammelabruf mit 429, wird höchstens einmal eine kurze Sperre abgewartet. Danach folgen keine Einzelabrufe je Modell; nur der Best-Match-Anker wird noch versucht. Bei 400/5xx bleibt die Einzelisolierung bestehen.
+- Fehlen Modelle nur vorübergehend (fehlender Anker oder mehr als ein Viertel), trägt die Antwort `degraded: true` und wird höchstens 60 s zwischengespeichert. Die App speichert sie nicht und zeigt einen vollständigen Stand innerhalb seiner acht Stunden bevorzugt.
+- Laufmetadaten werden für jedes liefernde Modell gelesen.
+- AROME wird in der Tagesfusion als `meteofrance_arome_seamless` abgefragt (HD, ergänzt aus 2,5 km, beides Météo-France AROME). `meteofrance_arome_france_hd_15min` liefert nur sechs Stunden ohne Tageswerte und gehört in den Kurzfristpfad. `metno_nordic_pp` ist ein Metadatenverzeichnis, keine Abrufkennung.
+
+Required Regression: `tests/unit/openmeteo-watch-integrity.test.ts`, `tests/unit/mid-data-fusion-cache-age.test.ts`.

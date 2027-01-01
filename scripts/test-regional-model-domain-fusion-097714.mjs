@@ -12,10 +12,10 @@ for(const token of [
  "id:'meteoswiss_icon_ch1'.*bbox:[3,43,18,50]",
  "id:'meteoswiss_icon_ch2'.*bbox:[3,43,18,50]",
  "id:'geosphere_arome_austria'.*bbox:[8,45,18,50]",
- "id:'chmi_aladin_cz_1km'.*bbox:[11,47,20,52]",
+ "id:'chmi_aladin_cz_1km'.*bbox:[12,48.5,18.99,51.09]",
  "id:'meteofrance_arome_france_hd'.*bbox:[-8,40,13,53]",
  "id:'meteofrance_arome_france'.*bbox:[-8,40,13,53]",
- "id:'knmi_harmonie_arome_netherlands'.*bbox:[-2,48,12,56]",
+ "id:'knmi_harmonie_arome_netherlands'.*bbox:[0,49,11.28,56]",
  "id:'ukmo_uk_deterministic_2km'.*bbox:[-12,48,4,62]",
  "id:'dmi_harmonie_arome_europe'.*resolutionKm:2.*bbox:[-44,37,41,70]"
 ]) assert.match(weatherFragment,new RegExp(token.replaceAll('[','\\[').replaceAll(']','\\]')));

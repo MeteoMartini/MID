@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.6",
+  "date": "2027-01-01",
+  "title": "Mehr passende Regionalmodelle und stabilere Vorhersage",
+  "external": [
+    "Vorhersage: MID fragt Modelle nur noch in ihrem Rechengebiet ab. Orte wie München und Wien erhalten dadurch zusätzliche passende Regionalmodelle; AROME von Météo-France fließt erstmals in die Tagesprognose ein.",
+    "Ist eine Wetterquelle kurzzeitig ausgelastet, bleibt die letzte vollständige Prognose stehen und wird nicht durch eine lückenhafte ersetzt.",
+    "Skandinavien: Der regionale Modellhintergrund für „Aktuelles Wetter“ funktioniert wieder."
+  ],
+  "internal": [
+    "#1629 d0e39b0b9a9876a98240ddb8d8151848965f8705 ohne die bereits veröffentlichten Teile aus #1624. Modellkennungen, Gebietsumrisse und Laufprüfung an der API gemessen. Gewichtskoeffizienten unverändert, Gütegewinn durch AROME nicht nachgewiesen.",
+    "Vier Regressionsskripte enthielten die falschen Kennungen oder Gebiete und prüfen jetzt die gemessenen."
+  ],
+  "sourceOfTruth": [
+    "Basis wird die promovierte Stable v2027.1.1.5; die SHA folgt nach der Promotion.",
+    "Fachübergabe an #1629; Owner-Issue #422.",
+    "MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 unverändert."
+  ]
+}
