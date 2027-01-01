@@ -1,3 +1,9 @@
+# MID v2027.1.1.4 · Schnellere Veröffentlichung bei gleichem Prüfumfang
+
+- Promovierte Main=Stable v2027.1.1.3 e2efda2a16e6695e57486291b0c83a4617d71da3.
+- Vorstufen #1395 und #1413 auf Stable seit 2027.1.1.2.
+- MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 unverändert.
+
 # MID v2027.1.1.3 · Gemessener Niederschlag am richtigen Ort und ehrlichere Modellgewichte
 
 - Promovierte Main=Stable v2027.1.1.2 d0f572a26601c3480978de4526ccc3f6b2429f1b.

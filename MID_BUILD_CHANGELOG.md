@@ -1,3 +1,9 @@
+## MID v2027.1.1.4 · 2027-01-01 · Schnellere Veröffentlichung bei gleichem Prüfumfang
+
+- #1414 7dabdfa1a349b2653200fb8f25a094b39186c475 unverändert übernommen: Der Installer rechnet Tests des grünen Source-Gates für denselben Git-Tree an, nur bei nachgewiesener Ausführung mit Exit-Code 0, gleichem Plan, gleichen Testbytes und gleichem Build-Input. Sonst laufen alle Tests.
+- Eigener Build, Audits, iOS-Prüfung, Signatur, Payloadprüfung, Budgets, Worker, Pages, Stable, Katalog und die vollständige Testrunde nach der Promotion bleiben. install-mid.yml ist bytegleich.
+- Freigabe des Projekteigentümers vom 01.01.2027 (#526), bekanntes Risiko dort beschrieben. Dieses Release läuft selbst noch vollständig.
+
 ## MID v2027.1.1.3 · 2027-01-01 · Gemessener Niederschlag am richtigen Ort und ehrlichere Modellgewichte
 
 - #1626 6ded5783e5428c422c0160e7e013102c885548dd: Rasterlage aus der Projektion der DWD-Datei, sonst Ablehnung; RW r 0,57 auf 0,94, SF 0,73 auf 0,92 gegen Stationsmessungen (je ein Zeitpunkt, Winter). Kein Nachweis besserer Prognosen.
