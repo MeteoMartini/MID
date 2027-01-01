@@ -35,3 +35,5 @@ html .unified-weather-map.unified-weather-map .composite-layer-toolbar .composit
 .map-workspace-shell .lazy-placeholder.map-workspace-loading{min-height:420px;min-height:min(420px,65svh);display:grid;place-items:center;padding:16px;overflow-wrap:anywhere;text-align:center;color:var(--text);background:var(--surface,var(--card));border-radius:var(--mid-ui-radius,12px)}
 /* The closed legend is a button; its card padding only covered the map. */
 .unified-weather-map .radarlegend.compact.collapsed{padding:0!important}
+/* Phones: same lower edge as the legend, clear of the two-line attribution. */
+@media(max-width:720px){.unified-weather-map .mid-wms-original-export{bottom:56px}}
