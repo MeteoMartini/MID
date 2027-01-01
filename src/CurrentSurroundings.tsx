@@ -1,12 +1,12 @@
 import {useDarkTheme} from './useDarkTheme';
-import {Fragment,useCallback,useEffect,useId,useMemo,useRef,useState} from 'react';
+import {Fragment,Suspense,lazy,useCallback,useEffect,useId,useMemo,useRef,useState} from 'react';
 import {compositeWmsProxy,loadCompositeTimes,loadOperaRaster,openFreeMapVectorTileProxy,openFreeMapGlyphProxy,type CompositeProductTimes,type WmsProvider} from './CompositeData';
 import {formatWeatherValue} from "./weatherValueFormat";
 import {ecmwfTemperatureColor} from "./temperatureTone";
 import {useSurroundingsCloudImage,type SurroundingsCloudImage} from "./currentSurroundingsCloudImage";
 import {heldSatelliteFrame} from './CompositeTimeline';
 import {radarOriginalForStep,sourceOriginalTimes,surroundingsRadarTarget,selectVerifiedSurroundingsRadarFrame,selectVerifiedSurroundingsOperaFrame,SURROUNDINGS_RADAR_MIN_STEP,SURROUNDINGS_RADAR_MAX_STEP} from './surroundingsRadarTimeline';
-import {useDisplayPreference,displayChoice} from './useDisplayPreference';
+import {useDisplayPreference,displayBoolean,displayChoice} from './useDisplayPreference';
 import {PRECIPITATION_TYPE_COLORS,radarDbzColor,RADAR_NO_DATA_RGBA} from './radarColorTables';
 import {loadModelMapGeography,type ModelMapGeography} from './modelMapGeography';
 import {browserExternalWeatherFallbackAllowed} from './workerClient';
@@ -22,7 +22,11 @@ import {surroundingsRasterExtent,type SurroundingsRasterExtent} from './surround
 import {useHeldMapFrame,type HeldMapFrame} from './heldMapFrame';
 import {readUnifiedMapSettings} from './unifiedMapCatalog';
 import type {MapRendererStatus} from './mapRendererReadiness';
+import type {DwdPrecipitationTypeState} from './DwdPrecipitationTypeOverlay';
 import './CurrentSurroundings.css';
+
+const LazyDwdPrecipitationTypeOverlay=lazy(()=>import('./DwdPrecipitationTypeOverlay'));
+const LazyDwdPrecipitationTypeNote=lazy(()=>import('./DwdPrecipitationTypeOverlay').then(module=>({default:module.DwdPrecipitationTypeNote})));
 
 export type SurroundingsBounds={west:number;south:number;east:number;north:number};
 
@@ -104,7 +108,8 @@ export default function CurrentSurroundings(props:Props){
  const [echoFree,setEchoFree]=useState('');
  const [imageError,setImageError]=useState('');
  const [cloudError,setCloudError]=useState('');
- const [showPhase,setShowPhase]=useState(false);
+ const [showPhase,setShowPhase]=useDisplayPreference('CurrentSurroundings.precipitationType',false,displayBoolean);
+ const [dwdPhaseState,setDwdPhaseState]=useState<DwdPrecipitationTypeState>({status:'loading',shown:[]});
  const [phaseImage,setPhaseImage]=useState<{url?:string;time:number;requestKey:string}>();
  const [phaseLoading,setPhaseLoading]=useState(false);
  const [mapCities,setMapCities]=useState<SurroundingsCityCandidate[]>([]);
@@ -227,7 +232,7 @@ export default function CurrentSurroundings(props:Props){
   img.src=radar;
   return ()=>{active=false;window.clearTimeout(deadline);img.onload=null;img.onerror=null;img.removeAttribute('src')};
  },[radar,target,mode,radarOriginal?.kind,radarRetry,extent]);
- const needsOpera=mode==='radar'&&radarAtNow&&Boolean(extent)&&Boolean(showPhase||(catalog&&!radar)||failed||(radar&&(imageError===radar||echoFree===radar)));
+ const needsOpera=mode==='radar'&&radarAtNow&&Boolean(extent)&&Boolean(showPhase&&(!dwdArea||dwdPhaseState.status==='error')||(catalog&&!radar)||failed||(radar&&(imageError===radar||echoFree===radar)));
  // biome-ignore lint/correctness/useExhaustiveDependencies: A refreshed composite catalog intentionally revalidates OPERA availability even when location/radar mode remain unchanged.
  useEffect(()=>{
   if(!needsOpera||!extent)return;
@@ -310,6 +315,8 @@ export default function CurrentSurroundings(props:Props){
  const radarLayer=useHeldMapFrame(useMemo<HeldMapFrame|undefined>(()=>mode==='radar'&&radarImage&&imageBounds&&displayedRadarSource?{
   key:radarPaintKey,url:radarImage,bounds:imageBounds,time:displayedRadarSource.time,label:displayedOpera?'EUMETNET OPERA · Beobachtung':`DWD-Radar · ${displayedRadar!.kind}`
  }:undefined,[mode,radarPaintKey,imageBounds]),radarPending);
+ // In Deutschland dieselbe DWD-Messung und dieselben Muster wie in der Wetterkarte; sonst OPERA mit Modell.
+ const dwdProxy=compositeWmsProxy('dwd'),dwdPhaseTime=showPhase&&dwdArea&&dwdProxy&&displayedRadar&&!displayedOpera&&radarLayer.frame?.key===radarPaintKey?displayedRadar.time:undefined;
  const visibleClouds=Boolean(clouds&&cloudError!==clouds);
  // The last observed picture stays below the nowcast. Only without one does the model PseudoSat step in, labelled as model.
  const pseudoNeeded=mode==='radar'&&radarStep>0&&Boolean(catalog||failed)&&!visibleClouds;
@@ -379,7 +386,7 @@ export default function CurrentSurroundings(props:Props){
    <div className="current-surroundings-controls">
     {(failed||imageError===radar&&Boolean(radar)||cloudError===clouds&&Boolean(clouds)||needsOpera&&operaFinished&&!radarImage&&!radarEchoFree)&&<button type="button" onClick={()=>setRadarRetry(value=>value+1)}>Wetterbilder erneut laden</button>}
     <button type="button" aria-pressed={radarAtNow} onClick={()=>setRadarStep(0)}>Jetzt</button>
-    <button type="button" aria-pressed={showPhase} disabled={!radarAtNow} onClick={()=>setShowPhase(value=>!value)}>Niederschlagsart</button>
+    <button type="button" aria-pressed={showPhase} disabled={!radarAtNow&&!dwdArea} onClick={()=>setShowPhase(!showPhase)}>Niederschlagsart</button>
    </div>
   </>}
   <figure ref={mapFigureRef} className="current-surroundings-map" aria-label={`Wetterbild um ${name}: MID-Kartenbasis und Temperaturen an benannten Orten`}>
@@ -398,6 +405,7 @@ export default function CurrentSurroundings(props:Props){
     {radarLayer.frame&&<ImageQuadLayer id="surroundings-radar" url={radarLayer.frame.url} bounds={radarLayer.frame.bounds} zIndex={360} frameKey={radarLayer.frame.key}
      onReady={()=>{radarLayer.acknowledge(radarLayer.frame);if(radarPaintKeyRef.current===radarPaintKey)setRadarPaint(radarPaintKey)}}
      onError={()=>{if(radarPaintKeyRef.current===radarPaintKey){setRadarPaint(undefined);setImageError(radar)}}}/>}
+    {dwdPhaseTime!==undefined&&<Suspense fallback={null}><LazyDwdPrecipitationTypeOverlay targetMs={dwdPhaseTime} wmsUrl={dwdProxy} onState={setDwdPhaseState}/></Suspense>}
     <VectorReferenceLayer url={referenceTileUrl} glyphsUrl={referenceGlyphsUrl} layers={mapReferences} zIndex={790}/>
     <MapCityInventory onChange={updateMapCities}/>
     {nearbyCities.map((place,index)=>{
@@ -412,6 +420,7 @@ export default function CurrentSurroundings(props:Props){
    </MidMapLibre>
    <figcaption className="current-surroundings-map-caption">Standort: {name}</figcaption>
   </figure>
+  {dwdPhaseTime!==undefined&&<Suspense fallback={null}><LazyDwdPrecipitationTypeNote state={dwdPhaseState} formatTime={clock}/></Suspense>}
   <div role="status" aria-live="polite" className="current-surroundings-data-status">{rendererStatus==='error'?<span>Karte nicht darstellbar. Bitte die Karte erneut starten; Wetterdaten und Darstellung werden getrennt geprüft.</span>:mode==='cloud'
    ?cloudForecast.image&&cloudPaintStatus==='ready'?<><strong>Modellprognose · {cloudForecast.image.model} · PseudoSat + SigWx</strong>
      <span>Gültig {datedClock(Date.parse(cloudForecast.image.validTime))} Uhr · INIT {datedClock(Date.parse(cloudForecast.image.run))} Uhr · keine Beobachtung</span>
@@ -445,7 +454,7 @@ export default function CurrentSurroundings(props:Props){
      :<>Originaltermin {datedClock(temperatureGrid.validTime)}</>} · {temperatureGrid.available}/{temperatureGrid.requested} Orte · einzelner Modelllauf nicht ausgewiesen</p>
    :<p>Umfeldtemperaturen · Kein zeitlich und räumlich belegtes Temperaturfeld verfügbar</p>)}
   </details>
-  {mode==='radar'&&radarAtNow&&showPhase&&(displayedPhase?.url&&radarPainted
+  {mode==='radar'&&radarAtNow&&showPhase&&dwdPhaseTime===undefined&&(displayedPhase?.url&&radarPainted
    ?<p>Radar + Modellphase · {([
     ['rain','Regen'],['mixed','Schneeregen'],['snow','Schnee'],['freezing','Gefrierend'],
     ['graupel','Graupel'],['hail','Hagel / Graupel'],['uncertain','Phase offen']

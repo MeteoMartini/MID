@@ -13,7 +13,8 @@ function rainViewerUseApproved(env){return env?.MID_RAINVIEWER_USE_APPROVED==='t
 const RADAR_RATE_LIMIT=400;
 function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
 function dwdWorkspaceEndpoint(base){return /\/geoserver\/dwd\/wms(?:$|\?)/i.test(String(base||''))}
-function dwdLayerForEndpoint(layer,base){return dwdWorkspaceEndpoint(base)?String(layer||'').replace(/^dwd:/i,''):String(layer||'')}
+// The backup host lacks the alias Niederschlagsradar. Its RV layer renders the same pixels.
+function dwdLayerForEndpoint(layer,base){const name=String(base||'').includes('://brz-maps.')&&layer===DWD_RADAR_LAYERS[1]?DWD_RADAR_LAYERS[0]:String(layer||'');return dwdWorkspaceEndpoint(base)?name.replace(/^dwd:/i,''):name}
 // DWD weather radars. Within 130 km the RV analysis has no gaps; forecasts lose coverage at the edge first.
 const DWD_RADAR_SITES=[[54.0043,10.0468],[51.1246,13.7686],[49.5407,12.4028],[53.3387,7.0237],[51.4056,6.9671],[47.8736,8.0036],[51.3112,8.802],[52.4601,9.6945],[48.1747,12.1018],[48.0421,10.2192],[50.5001,11.135],[50.1097,6.5485],[49.9847,8.7129],[52.6487,13.8582],[54.1757,12.0581],[48.5853,9.7827],[52.1601,11.1761],[47.8015,11.0092]];
 // [distance km, minutes]: longest lead with at most about 2 % of the cells without data (96 runs, 22.–24.12.2026).
