@@ -25,3 +25,14 @@ export async function waitForEnsembleChart(node:HTMLElement,active:()=>boolean,t
   await new Promise(resolve=>setTimeout(resolve,120));
  }
 }
+
+/** Automatische Exporte der Tagesansichten dürfen nicht vor der MID-Fusion als fertig gelten. */
+export function widgetAwaitsFusion(urlExport: boolean, view: string, fusion: unknown, timedOut: boolean): boolean {
+ return urlExport&&view!=='ensemble'&&fusion===null&&!timedOut;
+}
+
+/** Quellenzeile: Fusion nur nennen, wenn sie in den gezeigten Tagen wirkt (Schwelle wie applyForecastFusionDays). */
+export function widgetSourceLabel(fusion: {active?: boolean; days?: {date: string; applied?: boolean; confidence?: number}[]}|null|undefined, days: {date: string}[], base: string): string {
+ const fused=fusion?.active&&fusion.days?.some(row=>row.applied&&Number(row.confidence)>=48&&days.some(day=>day.date===row.date));
+ return fused?`MID-Fusion · ${base}`:base;
+}

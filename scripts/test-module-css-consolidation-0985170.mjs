@@ -318,12 +318,21 @@ const reviewedWidgetEnsembleExport=[
   "{widgetForecastSource} · MID v{VERSION}"
  ]
 ];
+// Reviewed export fusion: automated day views wait (bounded) for the fusion and name it in the footer.
+const reviewedWidgetExportFusion=[
+ [" const [fusionTimedOut,setFusionTimedOut]=useState(false),fusionPending=widgetAwaitsFusion(Boolean(urlExport),view,fusion,fusionTimedOut);\n useEffect(()=>{if(!fusionPending)return;const timer=window.setTimeout(()=>setFusionTimedOut(true),25000);return()=>window.clearTimeout(timer)},[fusionPending]);\n", ""],
+ [",urlExport,fusion}:{fusion?:ForecastFusionResult|null;", ",urlExport}:{"],
+ ["if(fusionPending)return;", ""],
+ [",showWind,fusionPending]);", ",showWind]);"],
+ ["widgetForecastSource=widgetSourceLabel(fusion,previewDays,previewDays.find(day=>day.weatherSourceLabel)?.weatherSourceLabel||'Open-Meteo Best Match'),", "widgetForecastSource=previewDays.find(day=>day.weatherSourceLabel)?.weatherSourceLabel||'Open-Meteo Best Match',"]
+];
 function historicalDisplaySource(name,source){
  // Reviewed export studio form: same settings, handlers and storage; only markup and wording differ. Preview and export stay bound to the golden.
  if(name==='Widget')for(const [current,historical] of JSON.parse(read('scripts/fixtures/widget-controls-reviewed.json'))){
   assert.equal(source.split(current).length-1,1,'Reviewed widget controls must occur exactly once: '+current.slice(0,60));
   source=source.replace(current,()=>historical);
  }
+ if(name==='Widget')for(const [current,historical] of reviewedWidgetExportFusion){assert.equal(source.split(current).length-1,1,'Reviewed export fusion delta must occur exactly once: '+current.slice(0,60));source=source.replace(current,()=>historical)}
  if(name==='Widget')for(const [current,historical] of reviewedWidgetEnsembleExport){assert.equal(source.split(current).length-1,1,'Reviewed ensemble export delta must occur exactly once: '+current.slice(0,60));source=source.replace(current,historical)}
  if(name==='Widget'){  const dynamicWidth="minWidth:view==='cards'?`${previewWidth/16}em`:undefined,";assert.equal(source.split(dynamicWidth).length,2,"One reviewed text-responsive width");source=source.replace(dynamicWidth,"");
 }
