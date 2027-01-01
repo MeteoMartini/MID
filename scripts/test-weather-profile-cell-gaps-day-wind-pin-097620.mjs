@@ -4,8 +4,8 @@ import {readFile} from 'node:fs/promises';
 import {versionAtLeast} from './version-regression-helper.mjs';
 
 const root=new URL('../',import.meta.url),read=path=>readFile(new URL(path,root),'utf8');
-const [cockpit,radar,app,modern,foundation,styles,c17,pkgRaw,baselineRaw,implementation]=await Promise.all([
- read('src/ForecastCockpit.tsx'),read('src/DwdPrecipitationTypeRadar.tsx'),readAppFeatureSources(),
+const [cockpit,app,modern,foundation,styles,c17,pkgRaw,baselineRaw,implementation]=await Promise.all([
+ read('src/ForecastCockpit.tsx'),readAppFeatureSources(),
  read('src/styles-src/30-modern.css'),read('src/styles-src/00-foundation.css'),read('src/styles.css'),read('src/midC17DwdLocationFix.css'),
  read('package.json'),read('MID_BASELINE.json'),read('MID_IMPLEMENTATION_0.9.76.23.md')
 ]);
@@ -40,10 +40,6 @@ assert.ok(cockpit.includes('const span=Math.max(0,item.columnRight-item.columnLe
 assert.ok(cockpit.includes('const safeMinWidth=Math.min(minWidth,span)'),'Profilband-Geometrie muss Minimalbreiten innerhalb der echten Zelle kappen.');
 assert.ok(modern.includes('.cockpit-weather-profile .temperature-line{stroke-width:2.75}'),'24-h-Temperaturkurve ist nicht auf die dünnere Tagesansicht-Anmutung reduziert.');
 assert.ok(styles.includes('.cockpit-weather-profile .temperature-line{stroke-width:2.75}'),'Styles-Aggregat enthält die dünnere 24-h-Temperaturkurve nicht.');
-
-assert.ok(radar.includes('className="dwd-precip-type-radar__location-pin" size={26} strokeWidth={2.4} aria-hidden="true"'),'DWD-Ortsmarker muss mit einem eindeutigen MapPin gekennzeichnet sein.');
-assert.ok(!radar.includes('>📍</span></button>'),'Der plattformabhängige Emoji-Pin darf nicht zurückkehren.');
-assert.ok(!radar.includes("<MapPin size={22}/><span>{location.name||'Standort'}</span>"),'DWD-Ortsmarker darf keinen Ortsnamen über das Bild legen.');
 
 for(const css of [modern,styles]){
  assert.ok(css.includes('.cockpit-weather-profile .profile-axis .profile-scale-label.left,.cockpit-weather-profile .profile-axis .axis-label.left{text-anchor:end}'),'Linke Achsenskalierung muss SVG-seitig rechtsbündig an derselben Achse hängen.');

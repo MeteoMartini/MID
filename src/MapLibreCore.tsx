@@ -10,6 +10,7 @@ import './MapAvailability.css';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type {MapRendererStatus} from './mapRendererReadiness';
 import {observeMapLifecycle} from './mapGpuLifecycle';
+import './mapControlsDark.css';
 
 // MapLibre GL JS 6 is ESM-only. Vite must emit its module worker as a
 // self-contained asset; without this boundary raster/HTML layers can mount
