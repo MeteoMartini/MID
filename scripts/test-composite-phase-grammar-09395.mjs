@@ -10,8 +10,9 @@ const sevenDay=await readFile(new URL('../src/SevenDayForecastSummary.tsx',impor
 
 function assert(condition,message){if(!condition)throw new Error(message)}
 
-// Composite precipitation type must have exactly one active implementation: observed OPERA echo + dynamically selected Rapid/Regional model phase.
-assert(!/Hymec|hymec/.test(radar),'RadarPanel darf HymecNG nicht mehr als Niederschlagsart-Option, Import oder Fallback enthalten.');
+// Je Radarquelle genau eine Flächendarstellung: DWD-Radar = gemessene Art (HymecNG) als Muster, OPERA = Echo + Regionalmodell.
+// Auftrag des Projekteigentümers vom 01.01.2027; Messung in docs/meteorology/MID_RADAR_PRECIPITATION_TYPE_2027_01_01.md.
+assert(radar.includes("activeSource==='dwd'?requestedDwdFrame:undefined")&&radar.includes("showArea={!highResolution&&activeSource==='opera'} freezingOnly={dwdPhase}"),'DWD-Muster und Modellfläche dürfen nie gleichzeitig erscheinen.');
 assert(/precipitationTypeMode:'none'\|'radar-model'/.test(radar),'Niederschlagsart muss ausschließlich none/radar-model kennen.');
 assert(/LazyRadarModelPrecipTypeOverlay/.test(radar)&&/Niederschlagsart-Symbole · Radar \+ Rapid-\/Regionalmodell/.test(legend)&&radar.includes("lazy(()=>import('./RadarPhaseLegend'))"),'Radar-/Rapidmodell-Symboloverlay und eindeutige Kennzeichnung fehlen.');
 assert(!/Hagelsignal im Modell/.test(radar),'Ein unbestätigtes Modell-Hagelsignal darf nicht als Niederschlagsart-Legendenklasse erscheinen.');
