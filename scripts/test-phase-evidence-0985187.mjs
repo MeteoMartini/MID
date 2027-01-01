@@ -12,7 +12,7 @@ assert.equal(c.precipitationParts({...wet,code:67,temperature:3,dewPoint:2.5,sur
 assert.equal(c.precipitationParts({...wet,code:67,temperature:3,wetBulbTemperature:-.5}).type,'freezingRain','Native evaporative cooling retained');
 assert.equal(c.precipitationParts({...wet,code:67,temperature:4,humidity:null,dewPoint:null}).type,'freezingRain','Missing moisture is unknown, not zero');
 assert.equal(c.precipitationParts({...wet,code:67,temperature:4,humidity:98,precipitationPhenomenonObserved:true}).type,'freezingRain','Observed FZRA never relabelled');
-assert.equal(c.reconcileForecastPrecipitation({...wet,code:69,snowfall:.3,rain:0,showers:1,cape:800}).code,84,'Mixed stratiform to shower preserves rain/snow mixture');
+assert.equal(c.reconcileForecastPrecipitation({...wet,code:69,snowfall:.3,rain:0,showers:1,cape:800}).code,83,'Mixed stratiform to shower preserves rain/snow mixture; 1 mm/h stays below 0.2 mm/10 min (light)');
 assert.equal(c.reconcileForecastPrecipitation({...wet,code:84,snowfall:.3,showers:0,rain:1,cloud:100,lowCloud:100}).code,69,'Mixed shower to stratiform preserves rain/snow mixture');
 assert.equal(c.precipitationParts({...wet,code:71,precipitation:1,rain:.5,snowfall:.35}).type,'sleet','Independent half liquid / half snow water establishes mixed phase');
 assert.equal(c.precipitationParts({...wet,code:71,precipitation:1,rain:0,snowfall:.7}).type,'snow','Total snow water is not extra rain');
