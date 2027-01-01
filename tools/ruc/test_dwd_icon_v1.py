@@ -199,8 +199,10 @@ class BuilderTests(unittest.TestCase):
         self.assertEqual(shear((500,90,20,10),(nan,3000,700,200)),20) # above the limit a gap no longer matters
         self.assertEqual(shear((500,90,20,10),(2500,3000,700,200)),20)
         self.assertTrue(np.isnan(shear((20,20,20,20),(1500,3000,700,200)))) # a later height back below the limit contradicts it
-        middles=lambda *edges:[v[0,0] for v in flight.layer_centres([cell(v) for v in edges])]
-        self.assertEqual(middles(400,300,200),[350,250]);self.assertTrue(np.isnan(middles(400,300,350,150)[1])) # the mean alone would look ordered
+        middles=lambda *edges:[v[0,0] for v in flight.layer_centres([cell(v) for v in edges],cell(710))]
+        self.assertEqual(middles(400,300,200),[350,250]);self.assertEqual(middles(2000,2100,400,200)[1:],[1250,300]);self.assertTrue(np.isnan(middles(400,300,350,150)[1])) # the mean alone would look ordered
+        centres=flight.layer_centres([cell(100+v*.3048) for v in (1000,2500,2400,700,200)],cell(710)) # the upper boundary of the top layer is back below the limit
+        self.assertTrue(np.isnan(flight.wind_shear([cell(5)]*4,[cell(0)]*4,centres,cell(100))[0,0]))
         def ice(edges,water=(0,0,0)):
             heights=[cell(v) for v in (0,500,1000,2000,3000,4000,5000,6500,9000)]
             return flight.icing([cell(v) for v in water],[cell(260)]*9,heights,[cell(v) for v in edges])[0][0,0]
