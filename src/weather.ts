@@ -14,7 +14,6 @@ import {formatWeatherValue} from './weatherValueFormat';
 import {formatDisplayDateTime} from './timeDisplay';
 import {DWD_WIND_THRESHOLDS_KMH,circularMeanDirection,isWarningDirection,formatDwdWarningDetailWithDirection,formatDwdWarningValue,summarizeDwdWarnings,warningLeadLabel,warningCurrentStartIndex,type DwdWarningKind,type DwdWarningLevel,type DwdWarningSignal} from './dwdWarnings';
 import {loadOperaRaster} from './CompositeData';
-import {analyseOperaRasterNowcast} from './OperaRasterSource';
 import {dryForecastWeatherCode,freezingPrecipitationSamples,precipitationParts,reconcileForecastPrecipitation} from './precipitation';
 import type {AirQualityStationMeta} from './airQuality';
 import {AIR_QUALITY_SOURCE_SCHEMA,airQualityObservationEvidence,type AirQualityObservationEvidence} from './airQualitySourceEvidence';
@@ -25,7 +24,6 @@ import {classifyForecastSpatialCache,forecastSpatialDistanceM,type ForecastSpati
 import {constrainTemperatureWithDirectObservations,detectStableNightThermalRegime,type StableNightThermalSample} from './hyperlocalThermal';
 import {dayPeriodHoursForDate} from './forecastPeriods';
 import {loadAndSampleRadolan} from './RadolanRasterSource';
-import {loadHxBoundaryCheck} from './HxRadarPointSource';
 import type {RadarRainStationCalibration} from './RadarNowcastCalibration';
 import {astronomicalIsDayAt,solarDaylightWindowAt} from './astronomy';
 import {boundedSunshineSeconds,canonicalSunshineDaySeconds,canonicalSunshineHourSeconds,coherentSunshineDurationSeconds,daylightSecondsFromLocalTimes,reconcileSunshineDuration,sunshineQuarterValuesForHour,type SunshineDurationDiagnostic} from './sunshineDuration';
@@ -1021,7 +1019,7 @@ function applyNativeObservation(radar:RadarNowcast,observation:Awaited<ReturnTyp
 }
 async function operaNowcast(lat:number,lon:number,signal?:AbortSignal){
  if(!operaRadarApplies(lat,lon))return null;
- try{const metadata=await loadOperaRaster(lat,lon,signal);return normaliseRadarNowcast(await analyseOperaRasterNowcast(metadata.frames??[],lat,lon,signal))}catch(error){abortError(signal);void error;return null}
+ try{const metadata=await loadOperaRaster(lat,lon,signal),{analyseOperaRasterNowcast}=await import('./OperaRasterSource');return normaliseRadarNowcast(await analyseOperaRasterNowcast(metadata.frames??[],lat,lon,signal))}catch(error){abortError(signal);void error;return null}
 }
 
 export async function radarNowcast(lat:number,lon:number,country?:string,signal?:AbortSignal,fast=false):Promise<RadarNowcast|null>{
@@ -1032,7 +1030,7 @@ export async function radarNowcast(lat:number,lon:number,country?:string,signal?
  let dwdResult=dwdSettled.status==='fulfilled'?normaliseRadarNowcast(dwdSettled.value):null;const operaResult=operaSettled.status==='fulfilled'?operaSettled.value:null,native=nativeSettled.status==='fulfilled'?nativeSettled.value:null,station=stationSettled.status==='fulfilled'?stationSettled.value:null;
  // RADOLAN, station and calibration products end at the border; abroad the point series stands alone.
  if(dwdResult?.source==='dwd'&&!dwdExpected)return operaResult?.source==='opera'?mergeDwdOperaNowcast(dwdResult,operaResult):dwdResult;
- if(dwdResult?.source==='dwd'){const{finalizeRadarNowcastCalibration,needsHxBoundaryCheck}=await import('./RadarNowcastCalibration');let calibrated=applyNativeObservation(dwdResult,native);let hx=null;if(needsHxBoundaryCheck(calibrated)){try{hx=await loadHxBoundaryCheck(lat,lon,Number(calibrated.siteEchoThreshold)||.05,signal)}catch(error){abortError(signal);void error}}calibrated=finalizeRadarNowcastCalibration(calibrated,{hx,station});return operaResult?.source==='opera'?mergeDwdOperaNowcast(calibrated,operaResult):calibrated}
+ if(dwdResult?.source==='dwd'){const{finalizeRadarNowcastCalibration,needsHxBoundaryCheck}=await import('./RadarNowcastCalibration');let calibrated=applyNativeObservation(dwdResult,native);let hx=null;if(needsHxBoundaryCheck(calibrated)){try{const{loadHxBoundaryCheck}=await import('./HxRadarPointSource');hx=await loadHxBoundaryCheck(lat,lon,Number(calibrated.siteEchoThreshold)||.05,signal)}catch(error){abortError(signal);void error}}calibrated=finalizeRadarNowcastCalibration(calibrated,{hx,station});return operaResult?.source==='opera'?mergeDwdOperaNowcast(calibrated,operaResult):calibrated}
  if(operaResult?.source==='opera')return operaResult;
  const fallback=normaliseRadarNowcast(await requestRadarStage({...params,_ts:Date.now()},'rainviewer',signal,false));return fallback?.source==='opera'?null:fallback;
 }

@@ -7,7 +7,8 @@
     "Der vorhergesagte UV-Index ist genauer: bei tiefstehender Sonne niedriger, bei hoher Sonne etwas höher als bisher."
   ],
   "internal": [
-    "UV aus GFS-DUVB mit Sonnenstandskorrektur 1,15 · sin(h)^0,92; Tagesmaximum aus denselben Stunden; UTCI rechnet unverändert mit thermalUv."
+    "UV aus GFS-DUVB mit Sonnenstandskorrektur 1,15 · sin(h)^0,92; Tagesmaximum aus denselben Stunden; UTCI rechnet unverändert mit thermalUv.",
+    "OPERA- und HX-Rückfallmodule werden erst bei Bedarf geladen; das Haupt-JS bleibt ohne Budgetänderung unter 1.500.000 B."
   ],
   "sourceOfTruth": [
     "docs/meteorology/MID_UV_SOLAR_ANGLE_2027_01_01.md: Anpassung an ungeraden Stichtagen, Prüfung an übrigen SURFRAD-Tagen und TEMIS. Keine europäische Messstation geprüft.",
