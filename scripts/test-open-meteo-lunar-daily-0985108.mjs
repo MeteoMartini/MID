@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {missingFields} from './lib/coreForecastQuery.mjs';
 
 const root=new URL('../',import.meta.url);
 const [weatherSource,weather,astronomy,workerSource,worker,pkgRaw,baselineRaw]=await Promise.all([
@@ -12,10 +13,10 @@ const [weatherSource,weather,astronomy,workerSource,worker,pkgRaw,baselineRaw]=a
  readFile(new URL('MID_BASELINE.json',root),'utf8')
 ]);
 const pkg=JSON.parse(pkgRaw),baseline=JSON.parse(baselineRaw);
-const dailyToken="'sunrise','sunset','moonrise','moonset','moon_phase','precipitation_sum'";
+const dailyFields=['sunrise','sunset','moonrise','moonset','moon_phase','precipitation_sum'];
 
 for(const [label,source] of [['kanonische Wetterquelle',weatherSource],['generiertes Wetteraggregat',weather]])
- assert.ok(source.includes(dailyToken),`${label}: Open-Meteo-Daily-Anfrage enthält moonrise/moonset/moon_phase nicht vollständig.`);
+ assert.deepEqual(missingFields(source,'daily',dailyFields),[],`${label}: Open-Meteo-Daily-Anfrage enthält moonrise/moonset/moon_phase nicht vollständig.`);
 
 for(const [label,source] of [['kanonischer Worker',workerSource],['generierter Worker',worker]]){
  assert.ok(source.includes("sunrise,sunset,moonrise,moonset,moon_phase,precipitation_sum"),`${label}: Core-Forecast reicht die neuen Mondfelder nicht durch.`);

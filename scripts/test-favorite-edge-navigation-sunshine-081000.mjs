@@ -1,4 +1,5 @@
 import {readFile} from 'node:fs/promises';
+import {missingFields} from './lib/coreForecastQuery.mjs';
 const [app,weather,styles]=await Promise.all([
   readFile(new URL('../src/App.tsx',import.meta.url),'utf8'),
   readFile(new URL('../src/weather.ts',import.meta.url),'utf8'),
@@ -14,7 +15,7 @@ need(app,'pendingViewRestore','Ansichtskontext wird beim Favoritenwechsel nicht 
 need(app,'data-mid-view="forecast-detail"','Tagesdetaildiagramm besitzt keinen stabilen Ansichtsanker.');
 need(app,'data-mid-view={hourlyDetailOnly?"forecast-hourly-detail":"forecast"}','7-Tage-Vorhersage besitzt keinen stabilen Ansichtsanker.');
 need(app,'selectedDayIndex','Ausgewählter Prognosetag wird beim Favoritenwechsel nicht beibehalten.');
-need(weather,"'weather_code','sunshine_duration'",'15-Minuten-Abruf enthält keine Sonnenscheindauer.');
+if(missingFields(weather,'minutely_15',['weather_code','sunshine_duration']).length)failures.push('15-Minuten-Abruf enthält keine Sonnenscheindauer.');
 need(weather,'export function recentSunshineDuration','Aktuelle 60-Minuten-Sonnenscheinaggregation fehlt.');
 need(weather,'selectedRows.length>=3','Sonnenscheindauer wird nicht aus mehreren 15-Minuten-Intervallen gebildet.');
 need(weather,'localCloud>=87.5&&modelCloud>=80','Hyperlokaler Bewölkungs-Plausibilitätscheck für das aktuelle Viertel fehlt.');
