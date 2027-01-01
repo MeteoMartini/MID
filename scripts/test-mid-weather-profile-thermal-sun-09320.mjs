@@ -51,7 +51,7 @@ for(const token of [
   'Eine thermische Einordnung nach UTCI-Klassen (Universal Thermal Climate Index) erfolgt nur für gültige UTCI-Werte; die Strahlung ist geschätzt.'
 ])need('24-h-Wetterprofil',cockpit,token);
 for(const token of ['shortTermCloudBaseApprox','Wolkenbasis*','cockpit-meteogram-pro__overlay calendar',' K</dd>'])reject('24-h-Wetterprofil',cockpit,token);
-need('Nebelrisiko',fogRisk,'export function shortTermFogRisk(point:ShortTermFogRiskPoint):ShortTermFogRiskResult');
+need('Nebelrisiko',fogRisk,'export function shortTermFogRisk(point:ShortTermFogRiskPoint,latitude?:number):ShortTermFogRiskResult');
 need('Sichtphänomene',fogRisk,"kind:'fog'|'mist'|'haze'|'restricted-visibility'|'fog-risk'|'none'");
 need('Nebelrisiko',fogRisk,"reason='Nebelrisiko'");
 
