@@ -87,6 +87,8 @@ SPECIALIST_HOURLY_FIELDS: tuple[FieldSpec, ...] = (
     FieldSpec('cloud_cover_high', '%', 0.1),
     FieldSpec('surface_temperature', '°C', 0.01),
     FieldSpec('snow_depth', 'm', 0.001),
+    FieldSpec('frozen_precipitation_share', '%', 0.1),
+    FieldSpec('graupel_precipitation_share', '%', 0.1),
 )
 
 PHASE_15M_FIELDS: tuple[FieldSpec, ...] = (

@@ -15,4 +15,6 @@ Ursache: Der RUC-Punktdatensatz enthält stündlich nur die Gesamtmenge. Die Art
 
 Korrektur: Liegen für eine Stunde alle vier nativen Viertelstunden mit Regen, Schnee und Graupel vor, bestimmen sie die Art. Grenzen wie bei den Karten (`tools/ruc/precipitation_sleet.py`). Die fusionierte Menge bleibt. Fehlt ein Wert, bleibt die Stunde unverändert.
 
-Grenzen: Wirkt bis +6 h ab Modelllauf. Zeigt der RUC weniger als 10 % gefrorenen Anteil, wird die bisherige Art nicht auf Regen geändert. Trefferquote gegen Beobachtungen: n/a. MID-Diagnose, keine amtliche Warnung.
+Erweiterung auf +27 h: Die Datenproduktion liest Regen, Schnee und Graupel zusätzlich stündlich und speichert den gefrorenen Anteil und den Graupelanteil in Prozent (`specialistHourly`). Unter 0,05 mm je Stunde oder ohne Graupelfeld fehlt der Wert. Bis +6 h haben die Viertelstunden Vorrang. Am Originallauf 07 UTC geprüft: 16 Uhr 13,8 %, 17 Uhr 13,9 %. Aufwand: 33 MB, rund 10 s. Wirksam, sobald MID-Data diesen Stand verwendet.
+
+Grenzen: Zeigt der RUC weniger als 10 % gefrorenen Anteil, wird die bisherige Art nicht auf Regen geändert. Trefferquote gegen Beobachtungen: n/a. MID-Diagnose, keine amtliche Warnung.

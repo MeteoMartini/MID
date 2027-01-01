@@ -5,12 +5,12 @@ import {precipitationParts,reconcileForecastPrecipitation} from '../../src/preci
 
 const source=readFileSync('worker-src/00-core-observations.js','utf8');
 const pick=(name:string)=>{const found=source.match(new RegExp('^function '+name+'\\([^\\n]*\\}$|^function '+name+'\\([^\\n]*\\{[\\s\\S]*?^\\}','m'))?.[0];if(!found)throw Error('missing '+name);return found};
-const worker=new Function([pick('number'),pick('rucNativePhaseMix'),pick('applyRucNativePhaseHours')].join('\n')+';return {rucNativePhaseMix,applyRucNativePhaseHours};')() as {rucNativePhaseMix:(...v:unknown[])=>any;applyRucNativePhaseHours:(hours:any[],rows:any[])=>any[]};
+const worker=new Function([pick('number'),pick('rucNativePhaseMix'),pick('applyRucNativePhaseHours')].join('\n')+';return {rucNativePhaseMix,applyRucNativePhaseHours};')() as {rucNativePhaseMix:(...v:unknown[])=>any;applyRucNativePhaseHours:(hours:any[],rows:any[],specialist?:any)=>any[]};
 
 const end=Date.parse('2027-01-01T15:00:00Z');
 // DWD ICON-D2-RUC 07 UTC at Niederkassel, 16 local: rain 0.83 mm, graupel 0.13 mm, 2.2 °C.
 const quarters=(rain:number,snow:number,graupel:number)=>[45,30,15,0].map(m=>({epoch:end-m*60000,rain:rain/4,snowfallWaterEquivalent:snow/4,graupelWaterEquivalent:graupel/4}));
-const hour=(extra:Record<string,unknown>={})=>({epoch:end,precipitation:.87,rain:.87,showers:0,snowfall:0,code:61,temperature:2.2,probability:90,...extra});
+const hour=(extra:Record<string,unknown>={})=>({epoch:end,precipitation:.87,rain:.87,showers:0,snowfall:0,code:61,temperature:2.2,probability:90,rucApplied:true,...extra});
 const apply=(h:any,rows:any[])=>worker.applyRucNativePhaseHours([h],rows)[0];
 
 describe('native ICON-D2-RUC precipitation phase reaches the hourly forecast',()=>{
@@ -65,5 +65,22 @@ describe('native ICON-D2-RUC precipitation phase reaches the hourly forecast',()
   const signal=reconcileForecastPrecipitation({...fused,isDay:true,leadHours:5} as any);
   expect(signal.code).toBe(69);
   expect(precipitationParts({...fused,...signal} as any).type).toBe('sleet');
+ });
+ const hourly=(frozen:unknown,graupel:unknown)=>({time:['2027-01-01T14:00','2027-01-01T15:00'],frozen_precipitation_share:[null,frozen],graupel_precipitation_share:[null,graupel]});
+ const late=(extra:any,specialist:any,rows:any[]=[])=>worker.applyRucNativePhaseHours([hour(extra)],rows,specialist)[0];
+ it('uses the hourly phase shares after the six quarter-hour hours',()=>{
+  const out=late({},hourly(13.5,13.5));
+  expect(out.code).toBe(69);
+  expect(out.precipitation).toBe(.87);
+  expect(out.snowfall).toBeCloseTo(.87*.135*.7,6);
+  expect(late({temperature:0},hourly(100,0)).code).toBe(73);
+ });
+ it('prefers the quarter hours and never invents a phase',()=>{
+  expect(late({},hourly(50,0),quarters(.83,0,.13)).snowfall).toBeCloseTo(.87*(.13/.96)*.7,6);
+  for(const specialist of [undefined,{},hourly(null,null),hourly(13.5,null),hourly(5,5),hourly(101,0),hourly(20,30)])expect(late({},specialist).code).toBe(61);
+  expect(late({temperature:3.4},hourly(13.5,13.5)).code).toBe(61);
+ });
+ it('ignores a run that no longer supports the hour',()=>{
+  expect(late({rucApplied:undefined},hourly(50,0),quarters(.83,0,.13)).code).toBe(61);
  });
 });
