@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.7",
+  "date": "2027-01-01",
+  "title": "Schneeregen und genauere Regenzeiten",
+  "external": [
+    "Schneeregen: Die Stundenprognose übernimmt jetzt die Niederschlagsart des DWD-Modells ICON-D2-RUC für die ersten Stunden nach jedem Modelllauf. Bisher kam von dort nur die Menge, Schneeregen und Graupel erschienen als Regen.",
+    "Regenradar: Beginn und Ende des Niederschlags am Ort lagen fünf Minuten zu spät und stimmen jetzt mit dem Diagramm überein.",
+    "Widgets auf dem iPhone: Regenrisiko und Sonnenschein gelten für die laufende Stunde, nicht mehr für die vergangene.",
+    "Der automatische Bildexport wartet auf die vollständige MID-Prognose und nennt deren Quelle."
+  ],
+  "internal": [
+    "Phasenregel wie tools/ruc/precipitation_sleet.py (Anteil 10 bis 90 %, 2 m -2 °C, überwiegender Graupel nur bis 3 °C). Fusionierte Menge unverändert. Reichweite: +6 h ab Modelllauf, weil nur dort native Viertelstundenphasen vorliegen. Messreihe Niederkassel: docs/science/MID_RUC_PHASE_20270101.md.",
+    "#1637 feea0fb5bfccf32d90cbde9cd4f51a05f026b027, #1638 2f211ec763ca1ddc72123b7f64467198b223351c, #1639 db2a7b9fb7d96c9799fc3607665eca0d3ee4f004, #1635 d214b518ec91d8cf906522ee474ea2ae43ef5d57 übernommen.",
+    "Nicht geprüft: echtes iPhone-Widget, Radartexte bei laufendem Regen."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Main=Stable v2027.1.1.6 e5116a0f2bc879eb1b7d756ee56a5413b101d58b.",
+    "Fachübergaben an #1635, #1637, #1638 und #1639.",
+    "MID-Data 7787cbe9d0666f629f49e2d1a50af34aafcb33c1 unverändert."
+  ]
+}
