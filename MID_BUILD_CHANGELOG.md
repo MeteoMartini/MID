@@ -1,3 +1,8 @@
+## MID v2027.1.1.17 · 2027-01-01 · Ruhigere Warnseite, ehrlicher Pollenausblick
+
+- WarningOverview in WarningCard.module.css besitzt den Seitenkopf allein und ersetzt Regeln aus mehreren CSS-Dateien.
+- Pollen-Reichweite nach Kalendertagen heute bis übermorgen; fehlende Tage innerhalb der Reichweite gelten als Lücke.
+
 ## MID v2027.1.1.16 · 2027-01-01 · Wind an kanadischen Flugplätzen
 
 - SWOB-Wind: Perioden pst10mts, pst2mts und pst1mt in dieser Reihenfolge; Richtung aus derselben Periode.
