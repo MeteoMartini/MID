@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "2026.12.31.3",
+  "date": "2026-12-31",
+  "title": "Wetter im Umfeld: aktuelle, nachvollziehbare Wolkenbilder und robuste Karten-Fallbacks",
+  "external": [
+    "Die Umfeldkarte bevorzugt aktuelle, verifizierte RUC-Wolkenoriginale, sofern verfügbar. Bei veralteten oder fehlenden Originalen verwendet MID passende bestätigte Ersatzquellen statt ungesicherter Zwischenbilder.",
+    "Wolkenbilder behalten Modell- und Laufzeitangabe; beim Wechsel und bei verzögertem Laden verhindert die Karte unklare oder überalterte Anzeige. Die bestehende Ladezeitgrenze bleibt erhalten."
+  ],
+  "internal": [
+    "Verlustfreier Transfer exakt sieben qualifizierter Fachblobs/Modes aus #1610, kein Datenreader-/Publisher-, Worker-, Fusionsgewichts-, Schwellen-, Releaseworkflow- oder Budgetwechsel. RUC höchstens 4 h, sonst qualifizierter nativer D2-Paarfallback vor geeigneten regionalen/globalen Originalen; vorhandene harte 18 s, echte Abort-Semantik und anteilige Restfrist; Provenienz und INIT des tatsächlich gehaltenen Bildes, Katalog-Teilergebnisse. Temperaturwerte bleiben eigenständige Best-Match-Verbraucher. Keine neue Modellautorität.",
+    "Fachoriginal: 35/35 SHA-validierte Rasterreplays (28/28 identische Digests), 11/11 Kontroll-Host, 6/6 Katalog, 8/8 Verhalten; native Draft 52951075725/1 SUCCESS 2477 Unit PASS/3 SKIP auf .31.1. Vollständige ursprüngliche native Frühqualifikation 52982044763/1 10/10 Regressionsshards inklusive Karten/GPU/Browser und Core-Budget, SHA, CodeQL und CI verify. Alte Evidenz ist keine Freigabe auf neuem Head; frische vollständige QA, Source, Installer, Signer, Consumer, Worker, Pages, Stable und Katalog bleiben verpflichtend.",
+    "Unabhängige echte Mobil-P95, Live-Wirkung, physische Geräte-, WidgetKit-/VoiceOver-QA und empirische Prognosegüte nicht aus kontrollierten Replays ableiten. #795 ist breites Sammelissue; nur nach belegter tatsächlicher Erledigung schließen."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Main=Stable=Tag v2026.12.31.2 b29772120b425c45d76a857bd35fd914bd802d68 / 6791e64f8a322b157b54ec1d3874b2617057e256; Katalog505493101 publiziert 14:57:57Z. Source52982947654/1 SUCCESS, Bot52984152136/1 SUCCESS, Installer52984298243/1 SUCCESS inkl. 10/10 unabhängige Regressionen, Worker/Pages2/Finalizer/Katalog. Separate .31.2-Vollrevision/Postqual und Live-Smoke zum Targetset separat zu prüfen.",
+    "#1610 ursprüngliche Fachübernahme #8248736905 / #8248872892, native Fixture-Ergänzungen #8249029100/#8249069604, Stable-Anschluss #8251861254, LC-Übernahme #8252081237, Frühqualifikation #8256984772, interaktiver Doppelclaim #8257259910. Donor a02323779d9776d9c484963d17e4ea50f11aca85 / 470fd308de1079588ed9818fe6971eb7032aaed5. Vor Target neu geprüft: 7/7 Ausgangsblobs/Modes gleich im promovierten Tree; 19 vollständige andere offene PR-Inventare, keine Überschneidungen. Donor verbleibt bis Stabletransfer.",
+    "MID-Data unabhängig 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, kein neuer Publisher und keine Autoritätsänderung. UTC-Zielvorschlag, keine Versionsreservierung/Queue/Ready; #1536 separat gesichert geparkt."
+  ]
+}

@@ -18,14 +18,14 @@ Zusätzlich liegt eine SHA-256-Datei unter:
 
 `https://github.com/MeteoMartini/MID/releases/download/widget-latest/mid-widget-export-latest.zip.sha256`
 
-Das ZIP enthält genau zwölf Standard-PNGs und zusätzlich bis zu 18 PNGs der 14-Tage-Ensembles.
+Das ZIP enthält genau zwölf Standard-PNGs und zusätzlich bis zu sechs PNGs der 14-Tage-Ensembles.
 
 Standard:
 - Malatya: 7d Kurve Light/Dark und 5d Kompakt Light/Dark
 - Kürecik: 7d Kurve Light/Dark und 5d Kompakt Light/Dark
 - Ämari: 7d Kurve Light/Dark und 5d Kompakt Light/Dark
 
-14-Tage-Ensembles je Ort: Temperatur, Niederschlag und Wind, jeweils Light/Dark, zum Beispiel `malatya-ensemble-14d-temperatur-light.png`.
+14-Tage-Ensemble je Ort in Light/Dark, ohne separate Niederschlags- und Windbilder, zum Beispiel `malatya-ensemble-14d-temperatur-light.png`.
 
 Im `manifest.json` stehen die Standardbilder unverändert unter `count` und `files`, die Ensembles getrennt unter `ensemble` (`expected`, `count`, `missing`, `files`). Fehlt ein Ensemble-Abruf, erscheint das Paket trotzdem mit den zwölf Standardbildern; das fehlende Bild steht dann unter `missing`. Ältere Kopien von `Download-MID-Widgets.ps1` laufen weiter, übernehmen aber nur die zwölf Standardbilder. Für die Ensembles die aktuelle Fassung verwenden.
 

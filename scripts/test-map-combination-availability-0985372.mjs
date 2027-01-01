@@ -24,7 +24,7 @@ function fn(name){
  assert.ok(i>=0&&e>i,'Missing real production helper: '+name);
  return data.slice(i,e+2).replace(/^export /,'');
 }
-const js=ts.transpileModule([fn('weatherMapAvailableTimes'),fn('weatherMapCatalogExcludes'),fn('weatherMapFrameReady')].join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
+const js=ts.transpileModule([fn('weatherMapAvailableTimes'),fn('weatherMapRunAt'),fn('weatherMapCatalogExcludes'),fn('weatherMapFrameReady')].join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
 const helpers=runInNewContext(js+'\n({weatherMapCatalogExcludes,weatherMapFrameReady})',{}, {timeout:1200});
 const product={id:'icon-gh',source:undefined,modelId:'icon',layer:'dwd:Icon_reg025_fd_pl_GH',timeDependent:true,forecast:true,levelKind:'pressure',levels:[500]};
 const run='2026-10-30T00:00:00.000Z',time='2026-10-30T06:00:00.000Z',metadata={layer:product.layer,times:[time],referenceTimes:[run],elevations:[500]};

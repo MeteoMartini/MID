@@ -114,7 +114,14 @@ export async function loadWeatherMapPoint(layer:string,latitude:number,longitude
 export function weatherMapAvailableTimes(product:WeatherMapProduct,metadata:WeatherMapMetadata|null){
  const times=metadata?.times??[],reference=Date.parse(metadata?.referenceTimes?.at(-1)??''),window=Number(product.id.match(/rain-(\d+)h/)?.[1]??0);
  if(!Number.isFinite(reference))return times;
- return times.filter(time=>{const epoch=Date.parse(time);return Number.isFinite(epoch)&&epoch>=reference+window*3600000});
+ return times.filter(time=>{const epoch=Date.parse(time);return Number.isFinite(epoch)&&epoch>=reference+window*3600000&&weatherMapRunAt(product,metadata,time)!==undefined});
+}
+/** Newest run that contains this term. ICON Global and AICON reach +180 h at 00/12 UTC but only +120 h in between.
+ * DWD lists one time axis for all runs and answers a term the requested run lacks with an error, not a map. */
+export function weatherMapRunAt(product:WeatherMapProduct,metadata:WeatherMapMetadata|null,time:string|undefined){
+ const runs=metadata?.referenceTimes??[],target=Date.parse(time??''),window=Number(product.id.match(/rain-(\d+)h/)?.[1]??0);
+ if(!Number.isFinite(target)||product.modelId!=='icon'&&product.modelId!=='aicon')return runs.at(-1);
+ return [...runs].reverse().find(run=>{const start=Date.parse(run),reach=[0,12].includes(new Date(start).getUTCHours())?180:120;return target>=start+window*3600000&&target<=start+reach*3600000});
 }
 export function preferredWeatherMapTimeIndex(times:string[],reference=Date.now()){if(!times.length)return 0;const parsed=times.map(value=>Date.parse(value)),firstCurrent=parsed.findIndex(value=>Number.isFinite(value)&&value>=reference-15*60000);if(firstCurrent>=0)return firstCurrent;let best=0,distance=Infinity;parsed.forEach((value,index)=>{const next=Math.abs(value-reference);if(Number.isFinite(next)&&next<distance){distance=next;best=index}});return best}
 
@@ -152,7 +159,7 @@ export function weatherMapFrameReady(product:WeatherMapProduct,metadata:WeatherM
  if(product.source||!metadata||metadata.error||metadata.layer!==product.layer)return false;
  if(!product.timeDependent)return true;
  if(!time||!Number.isFinite(Date.parse(time))||!weatherMapAvailableTimes(product,metadata).includes(time))return false;
- if(product.modelId!=='nowcastmix'&&(!referenceTime||!Number.isFinite(Date.parse(referenceTime))||!metadata.referenceTimes.includes(referenceTime)))return false;
+ if(product.modelId!=='nowcastmix'&&(!referenceTime||!Number.isFinite(Date.parse(referenceTime))||!metadata.referenceTimes.includes(referenceTime)||weatherMapRunAt(product,{...metadata,referenceTimes:[referenceTime]},time)!==referenceTime))return false;
  if(product.levelKind&&(!Number.isFinite(level)||!metadata.elevations.includes(level!)))return false;
  return product.modelId==='nowcastmix'||(referenceTime!==undefined&&Date.parse(time)>=Date.parse(referenceTime));
 }

@@ -10,6 +10,7 @@ import argparse, gzip, hashlib, io, json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import numpy as np
+from frame_pool import map_frames
 
 NODATA = np.uint32(0xffffffff)
 PARAMS = {
@@ -147,9 +148,7 @@ def inspect(source: Path, maps: Path) -> dict:
         factor = FACTORS[kind]
         if not isinstance(spec.get('scale'), (int, float)) or not np.isfinite(spec['scale']) or spec['scale'] <= 0 or not np.isfinite(spec.get('offset', 0)):
             raise ValueError('Invalid source quantization')
-        seen_hours = set()
-        rows = []
-        for ref in frames:
+        def audit_frame(ref):
             name = ref.get('file', '')
             if not isinstance(name, str) or not name.startswith(kind+'-') or '/' in name or '..' in name:
                 raise ValueError('Unexpected map object key')
@@ -175,10 +174,9 @@ def inspect(source: Path, maps: Path) -> dict:
                     utc(field.get('time')) != utc(ref.get('time')):
                 raise ValueError('Map frame identity/validity mismatch')
             hour = ref.get('hour')
-            if type(hour) is not int or hour in seen_hours or not 0 <= hour < len(times) or \
+            if type(hour) is not int or not 0 <= hour < len(times) or \
                     utc(ref.get('time')) != utc(meta['run']) + timedelta(hours=hour):
                 raise ValueError('Map forecast hour/time inconsistency')
-            seen_hours.add(hour)
             if type(ref.get('intervalHours')) is not int or ref['intervalHours'] != (1 if kind in ('gust','precipitation') else 0):
                 raise ValueError('Map frame interval mismatch')
             values = field.get('values')
@@ -207,10 +205,14 @@ def inspect(source: Path, maps: Path) -> dict:
             omitted = native & ~inside
             omitted_native_indices = np.unique(lookup[omitted]).astype(np.intp)
             known_outside = int(np.count_nonzero(packed[omitted_native_indices, hour, spec_indices[0]] != SOURCE_MISSING))
-            rows.append({'hour':hour, 'sourceValueAndMaskRoundtrip':True, 'publishedBounds':[float(xs[0]),float(ys[0]),float(xs[-1]),float(ys[-1])],
+            return {'hour':hour, 'sourceValueAndMaskRoundtrip':True, 'publishedBounds':[float(xs[0]),float(ys[0]),float(xs[-1]),float(ys[-1])],
                          'omittedNativeLookupCells':int(np.count_nonzero(omitted)),
                          'omittedUniqueNativePoints':int(len(omitted_native_indices)),
-                         'omittedKnownParameterNativePoints':known_outside})
+                         'omittedKnownParameterNativePoints':known_outside}
+        rows = map_frames(audit_frame, frames)
+        seen_hours = {row['hour'] for row in rows}
+        if len(seen_hours) != len(rows):
+            raise ValueError('Map forecast hour/time inconsistency')
         expected_hours = set(range(1 if kind in ('gust','precipitation') else 0, len(times)))
         if seen_hours != expected_hours:
             raise ValueError(f'Incomplete map forecast axis: {kind}')

@@ -39,7 +39,7 @@ for(const token of [
  'Der Wetter-/Niederschlagszustand bleibt vollständig',
  'leadHours>168',
  'Best Match geprüft',
- '% Modellvergleich'
+ '/100'
 ])need('Frontend-Fusion',fusion,token);
 for(const token of [
  'requestIdleCallback',
@@ -62,7 +62,7 @@ for(const token of [
  'ein gemeinsames Wetterbündel',
  'const weatherRepresentative=',
  'weatherCode:Number.isFinite(weather.weatherCode)',
- 'Best Match bleibt auch bei aktivem Wetterzwilling das vollständige Wetterbündel'
+ 'return{...day,max,min}'
 ])need('Verifikation',verification,token);
 const setWeather=app.indexOf('setW(fw);'),fusionEffect=app.indexOf('loadForecastFusion(');
 if(setWeather<0||fusionEffect<0||fusionEffect<setWeather)failures.push('Mehrquellen-Fusion darf die erste Best-Match-Darstellung nicht blockieren.');

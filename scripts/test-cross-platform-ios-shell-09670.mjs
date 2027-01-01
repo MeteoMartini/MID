@@ -1,5 +1,5 @@
 import {access,readFile} from 'node:fs/promises';
-import {expectedIosNextMilestone,versionAtLeast} from './version-regression-helper.mjs';
+import {iosVersion,expectedIosNextMilestone,versionAtLeast} from './version-regression-helper.mjs';
 
 const root=new URL('../',import.meta.url);
 const read=path=>readFile(new URL(path,root),'utf8');
@@ -39,7 +39,7 @@ if(!baseline.protectedFiles?.includes('MID_IOS_ROADMAP.md'))failures.push('Die i
 if(!worker.includes(`const WORKER_VERSION='${pkg.version}';`))failures.push('Worker und gemeinsamer Release sind nicht versionssynchron.');
 for(const token of ['AppIcon-Light-1024.png','AppIcon-Dark-1024.png','"appearance" : "luminosity"','"value" : "dark"'])need('iOS-AppIcon-Katalog',appIconCatalog,token);
 for(const relative of ['ios/App/App.xcodeproj/project.pbxproj','ios/App/App/Info.plist','ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-Light-1024.png','ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-Dark-1024.png','ios/App/App/Assets.xcassets/Splash.imageset/Contents.json'])try{await access(new URL(relative,root))}catch{failures.push(`Generiertes iOS-Projekt fehlt: ${relative}`)}
-const versionParts=pkg.version.split('.').map(part=>Number.parseInt(part,10)||0),marketingVersion=versionParts.slice(0,3).join('.'),buildNumber=String(Math.max(1,(versionParts[3]??0)+1));
+const {marketingVersion,buildNumber}=iosVersion(pkg.version);
 for(const token of [`MARKETING_VERSION = ${marketingVersion};`,`CURRENT_PROJECT_VERSION = ${buildNumber};`,'PRODUCT_BUNDLE_IDENTIFIER = app.midwx.weather;'])need('Xcode-Versionierung',iosProject,token);
 for(const token of ['NSLocationWhenInUseUsageDescription','NSMotionUsageDescription','lokale Wetterdaten, Warnungen und Radarhinweise'])need('iOS-Berechtigungen',infoPlist,token);
 if(failures.length){console.error(`Cross-Platform-/iOS-Shell-Prüfung fehlgeschlagen:\n- ${failures.join('\n- ')}`);process.exit(1)}

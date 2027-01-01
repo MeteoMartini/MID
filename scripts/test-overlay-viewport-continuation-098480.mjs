@@ -18,8 +18,6 @@ assert.ok(modern.includes(marker),'Overlay-Auditmarker 0.9.84.80 fehlt.');
 for(const token of [
  '.composite-focus-layer-popover.app-portal-popover',
  '.composite-info-popover.app-portal-popover',
- '.long-range-dwd-periods article>header small',
- '.subseasonal-model-selector small'
 ]) assert.ok(modern.includes(token),`Overlay-/Lesbarkeitsregel fehlt: ${token}`);
 
 

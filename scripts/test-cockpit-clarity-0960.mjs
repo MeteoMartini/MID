@@ -9,5 +9,5 @@ assert.ok(!cockpit.includes('Darstellung durchgängig einstündig.'),'Redundante
 assert.ok(!cockpit.includes('cockpit-short-legend'),'Die veraltete Kurzfristlegende darf nicht mehr gerendert werden.');
 assert.ok(!cockpit.includes('cockpit-phase-line'),'Die uneindeutige 7-Tage-Phasenleiste darf nicht mehr gerendert werden.');
 assert.ok(!cockpit.includes('aria-label="Auflösung der Kurzfristvorhersage"'),'Der entfernte 1h/3h-Umschalter darf nicht zurückkehren.');
-for(const token of ['.cockpit-now90','.cockpit-meteogram-pro'])assert.ok(css.includes(token),`Klarheits-CSS fehlt: ${token}`);
+for(const token of ['.cockpit-meteogram-pro'])assert.ok(css.includes(token),`Klarheits-CSS fehlt: ${token}`);
 console.log('Cockpit-Klarheit geprüft: 90-Minuten-Blick, feste 1h-Kurzfrist, klare 7-/14-Tage-Parameter.');

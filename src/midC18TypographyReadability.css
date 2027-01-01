@@ -14,7 +14,6 @@ html[data-mid-design='next']{
 /* Shared labels and metadata: readable, less mechanical. */
 html[data-mid-design='next'] :is(
  .mid-data-status small,
- .mid-insight small,
  .forecast-date small,
  .forecast-meta small,
  .warnings-hybrid-head small,
@@ -31,7 +30,6 @@ html[data-mid-design='next'] :is(
 
 html[data-mid-design='next'] :is(
  .mid-data-status b,
- .mid-insight footer,
  .cockpit-footer-info,
  .forecast-source-diagnostics>summary
 ){
@@ -41,7 +39,6 @@ html[data-mid-design='next'] :is(
 }
 
 html[data-mid-design='next'] :is(
- .mid-insight p,
  .precip-now-info
 ){
  font-size:var(--mid18-text-body)!important;
@@ -59,11 +56,6 @@ html[data-mid-design='next'] :is(
  letter-spacing:-.012em!important;
 }
 
-html[data-mid-design='next'] .mid-insight strong{
- font-size:.875rem!important;
- line-height:1.25!important;
- letter-spacing:-.008em!important;
-}
 
 /* Controls and chips: compact but not tiny. */
 html[data-mid-design='next'] :is(
@@ -105,9 +97,6 @@ html[data-mid-design='next'] .forecast-meta b{
 }
 
 html[data-mid-design='next'] .warning-event-main strong{
- font-size:.75rem!important;
- line-height:1.25!important;
- white-space:normal!important;
  overflow:visible!important;
  text-overflow:clip!important;
 }
@@ -117,7 +106,6 @@ html[data-mid-design='next'] .warning-event-main strong{
 /* Reduce shouty all-caps feeling while keeping semantic eyebrows. */
 html[data-mid-design='next'] :is(
  .mid-data-status small,
- .mid-insight small,
  .forecast-date small,
  .warnings-hybrid-head small,
  .warning-event-tab-head small,
@@ -174,4 +162,3 @@ html[data-mid-design='next'] .dashboard-bottom-tabs button span{font-weight:600!
 /* Ensemble axes: one size for days and values, on screen and in exported pictures.
    Pixels like the plot itself: enlarged text would push neighbouring days into each other. */
 :is(.ensemble-date-axis-tick,.ensemble-temperature-canvas .recharts-cartesian-axis-tick tspan,.ensemble-rain-chart-core .recharts-cartesian-axis-tick tspan,.ensemble-wind-chart-core .recharts-cartesian-axis-tick tspan){font-size:12px}
-@media(max-width:620px){:is(.ensemble-date-axis-tick,.ensemble-temperature-canvas .recharts-cartesian-axis-tick tspan,.ensemble-rain-chart-core .recharts-cartesian-axis-tick tspan,.ensemble-wind-chart-core .recharts-cartesian-axis-tick tspan){font-size:10px}}

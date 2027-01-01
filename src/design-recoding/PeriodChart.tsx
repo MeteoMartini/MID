@@ -1,12 +1,12 @@
 import {useId,useState,type ReactNode} from 'react';
 import {CalendarMonthAxisLabel} from './CalendarMonthAxisLabel';
-import {useSignalChartWidth} from '../HorizonSignalChart';
+import {useSignalChartWidth} from '../useSignalChartWidth';
 import s from './PeriodChart.module.css';
 
 export type PeriodValue=number|null|undefined;
 export type Period={id:string;label:string;/** Two-line axis label for week blocks; months use the shared calendar label. */axis?:readonly [string,string]};
 export type PeriodPoint={mean:PeriodValue;low?:PeriodValue;high?:PeriodValue;q25?:PeriodValue;q75?:PeriodValue;reference?:PeriodValue;color?:string;detail?:string};
-export type PeriodSeries={id:string;label:string;color:string;points:readonly PeriodPoint[];referenceLabel?:string;referenceColor?:string;format:(value:number)=>string};
+export type PeriodSeries={id:string;label:string;color:string;points:readonly PeriodPoint[];referenceLabel?:string;referenceColor?:string;format:(value:number)=>string;/** Overlapping series draw only P25–P75; the readout keeps P10–P90. */innerOnly?:boolean};
 export type PeriodSource={id:string;label:string;color:string;values:readonly PeriodValue[];dash?:string;meta?:string;title?:string;format?:(value:number)=>string;/** Thin background member without legend entry or readout. */member?:boolean};
 export type PeriodScale={low:number;high:number;ticks:readonly number[]};
 
@@ -39,16 +39,16 @@ export function PeriodChart({label,periods,series=[],sources=[],scale,tickLabel,
  const selected=periods.findIndex(period=>period.id===selectedId),toggle=(id:string)=>setSelectedId(current=>current===id?null:id);
  const hasValue=(index:number)=>series.some(row=>finite(row.points[index]?.mean))||sources.some(source=>!source.member&&finite(source.values[index]));
  const legendSources=sources.filter(source=>!source.member),has=(read:(point:PeriodPoint)=>boolean)=>series.some(row=>row.points.some(read));
- const outer=has(point=>finite(point.low)&&finite(point.high)),inner=has(point=>finite(point.q25)&&finite(point.q75)),bandColor=series[0]?.color??'currentColor';
+ const outer=series.some(row=>!row.innerOnly&&row.points.some(point=>finite(point.low)&&finite(point.high))),inner=has(point=>finite(point.q25)&&finite(point.q75)),bandColor=series[0]?.color??'currentColor';
  return <div className={`${s.chart} ${className}`} data-period-chart="">
-  <div ref={chartRef} className="long-range-chart"><svg viewBox={`0 0 ${width} ${height}`} role="group" aria-label={label}>
+  <div ref={chartRef} className={s.stage}><svg viewBox={`0 0 ${width} ${height}`} role="group" aria-label={label}>
    {scale.ticks.map((tick,index)=><g key={tick} aria-hidden="true"><line className={zeroLine&&tick===0?'zero':'grid'} x1={left} x2={width-right} y1={y(tick)} y2={y(tick)}/><text className="axis-label" x={left-8} y={y(tick)+4} textAnchor="end">{tickLabels[index]}</text></g>)}
-   <g aria-hidden="true">{periods.map((period,index)=><g key={period.id}><line className="vertical-grid" x1={x(index)} x2={x(index)} y1={top} y2={height-bottom}/>{period.axis
-    ?<text className="month-label" x={x(index)} y={height-28} textAnchor="middle"><tspan x={x(index)}>{period.axis[0]}</tspan><tspan x={x(index)} dy={16}>{period.axis[1]}</tspan></text>
+   <g aria-hidden="true">{periods.map((period,index)=><g key={period.id}><line className={s.verticalGrid} x1={x(index)} x2={x(index)} y1={top} y2={height-bottom}/>{period.axis
+    ?slot<46&&index%2?null:<text className="month-label" x={x(index)} y={height-28} textAnchor="middle"><tspan x={x(index)}>{period.axis[0]}</tspan><tspan x={x(index)} dy={16}>{period.axis[1]}</tspan></text>
     :<CalendarMonthAxisLabel date={period.id} x={x(index)} y={height-28} slotWidth={slot}/>}</g>)}</g>
    {selected>=0?<rect className={s.selected} x={x(selected)-slot/2} y={top} width={slot} height={height-top-bottom} rx={6}/>:null}
    {series.map(row=><g key={row.id} style={{color:row.color}} data-period-series={row.id}>
-    <path className={s.outer} d={periodBand(row.points.map(point=>point.low),row.points.map(point=>point.high),x,y)}/>
+    {row.innerOnly?null:<path className={s.outer} d={periodBand(row.points.map(point=>point.low),row.points.map(point=>point.high),x,y)}/>}
     <path className={s.inner} d={periodBand(row.points.map(point=>point.q25),row.points.map(point=>point.q75),x,y)}/>
    </g>)}
    {sources.map(source=><g key={source.id} style={{color:source.color}} {...(source.member?{'data-seasonal-member':source.id}:{'data-seasonal-source':source.id})}>

@@ -80,8 +80,13 @@ assert.ok(component.includes("cloudForecast.unavailable&&<small>"),'Failed model
 assert.ok(component.includes("mode==='cloud'?forecastSiteTemperature:radarAtNow&&Number.isFinite(temperature)")&&component.includes("temperatureCandidate?.validTime!==temperatureTarget")&&component.includes("cloudPaintStatus!=='ready'"),'Present observed/MID site value cannot masquerade as a future model value');
 const compiledCloud=ts.transpileModule(cloudSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
 assert.equal(compiledCloud.diagnostics?.length??0,0);
+const cloudGuardSource=await read('src/surroundingsCloudOriginalGuard.ts');
+const cloudGuardCompiled=ts.transpileModule(cloudGuardSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
+assert.equal(cloudGuardCompiled.diagnostics?.length??0,0);
+const cloudGuardExports={};
+runInNewContext(cloudGuardCompiled.outputText,{exports:cloudGuardExports,Date,Number});
 const cloudExports={};
-runInNewContext(compiledCloud.outputText,{exports:cloudExports,require:()=>({}),Date,Number,Math,Array,Object,String,JSON,Set},{timeout:1000});
+runInNewContext(compiledCloud.outputText,{exports:cloudExports,require:id=>id==='./surroundingsCloudOriginalGuard'?cloudGuardExports:{},Date,Number,Math,Array,Object,String,JSON,Set},{timeout:1000});
 const {admissibleSurroundingsCloudTime:validCloudTime,chooseSurroundingsCloudFrame:chooseCloud}=cloudExports;
 const modelNow=Date.parse('2026-11-14T20:00:00Z'),modelRun=new Date(modelNow-3600000).toISOString(),modelTime=new Date(modelNow).toISOString();
 const modelRef={hour:1,time:modelTime,file:'icon-d2-cw-001.bin',sha256:'a'.repeat(64),bytes:123,decodedBytes:321,encoding:'gzip-json'};
@@ -97,7 +102,6 @@ assert.equal(chooseCloud({},modelNow),null,'No proven model frame is unknown, ne
 const {chooseSurroundingsCloudFrames:chooseCloudFrames}=cloudExports;
 const euCatalog={...modelCatalog,'icon-eu':{...modelCatalog['icon-d2'],label:'DWD ICON-EU',cloudWeatherFrames:[{...modelRef,file:'icon-eu-cw-001.bin'}]}};
 assert.equal(chooseCloudFrames(euCatalog,modelNow).map(item=>item.modelId).join(','),'icon-d2,icon-eu','A valid second model must remain available, not be discarded by priority');
-assert.ok(cloudSource.includes('for(const selected of chooseSurroundingsCloudFrames(index.models,now,referenceNow))'),'After invalid regional coverage the loader must try the next verified model');
 const accessedModels=[];
 let attemptedNativeFallback=0;
 const mockedModule={};
@@ -106,34 +110,122 @@ const insideEu={model:'icon-eu',run:modelRun,time:modelTime,lats:[40,50],lons:[1
 runInNewContext(compiledCloud.outputText,{
  exports:mockedModule,
  require:(id)=>{
+  if(id==='./surroundingsCloudOriginalGuard')return cloudGuardExports;
   if(id==='./cloudWeatherData')return {
    loadCloudWeatherField:async(_base,modelId)=>{accessedModels.push(modelId);return modelId==='icon-d2'?outsideD2:insideEu},
    cloudWeatherRaster:()=> 'data:image/png;base64,verified-mock'
   };
   if(id==='./nativeSynopticFields')return {loadSynopticIndex:async()=>({index:{models:euCatalog},base:'https://example.invalid/'})};
-  if(id==='./nativeModelFields')return {loadNativeIndex:async()=>{attemptedNativeFallback++;throw Error('Unnecessary native fallback')}};
+  if(id==='./nativeModelFields')return {loadNativeIndex:async()=>{attemptedNativeFallback++;throw Error('Native fallback inventory unavailable')}};
   return {};
  },
- Date,Number,Math,Array,Object,String,JSON,Set,Error,Promise
+ Date,Number,Math,Array,Object,String,JSON,Set,Error,Promise,AbortController,DOMException,performance,setTimeout,clearTimeout
 },{timeout:1000});
-const euImage=await mockedModule.loadVerifiedSurroundingsCloud(45,20,modelNow,{aborted:false});
+const euImage=await mockedModule.loadVerifiedSurroundingsCloud(45,20,modelNow,new AbortController().signal);
 assert.equal(euImage.model,'DWD ICON-EU','The out-of-ICON-D2 location must use the valid EU field');
 assert.equal(accessedModels.join(','),'icon-d2,icon-eu','Only confirmed SHA-bound fields may be retried in declared priority order');
-assert.equal(attemptedNativeFallback,0,'Do not discard an available EU field in favor of a D2-only fallback');
+assert.equal(attemptedNativeFallback,1,'Attempt verified native ICON-D2 once before coarser EU; missing native inventory cannot discard a valid EU original');
 
 // A paired composite needs BOTH fields locally. True 0/0 is valid.
 for(const [cloud,weather,accepted] of [[0,0,true],[null,0,false],[0,null,false],[null,null,false]]){
  const paired={};runInNewContext(compiledCloud.outputText,{
-  exports:paired,require:id=>id==='./cloudWeatherData'?{
+  exports:paired,require:id=>id==='./surroundingsCloudOriginalGuard'?cloudGuardExports:id==='./cloudWeatherData'?{
    loadCloudWeatherField:async()=>({...insideEu,cloud:Array(4).fill(cloud),weather:Array(4).fill(weather)}),
    cloudWeatherRaster:()=> 'data:image/png;base64,verified-zero'
   }:id==='./nativeSynopticFields'?{loadSynopticIndex:async()=>({index:{models:euCatalog},base:'https://example.invalid/'})}
    :id==='./nativeModelFields'?{loadNativeIndex:async()=>{throw Error('No paired fallback')}}:{},
-  Date,Number,Math,Array,Object,String,JSON,Set,Error,Promise
+  Date,Number,Math,Array,Object,String,JSON,Set,Error,Promise,AbortController,DOMException,performance,setTimeout,clearTimeout
  });
- if(accepted)assert.equal((await paired.loadVerifiedSurroundingsCloud(45,20,modelNow,{aborted:false})).validTime,modelTime);
- else await assert.rejects(paired.loadVerifiedSurroundingsCloud(45,20,modelNow,{aborted:false}),'Incomplete local pair is NoData');
+ if(accepted)assert.equal((await paired.loadVerifiedSurroundingsCloud(45,20,modelNow,new AbortController().signal)).validTime,modelTime);
+ else await assert.rejects(paired.loadVerifiedSurroundingsCloud(45,20,modelNow,new AbortController().signal),'Incomplete local pair is NoData');
 }
+
+// The 18-second request budget must not be consumed by one stalled provider.
+// Use exact term fixtures, real AbortSignals and a deterministic transport clock.
+const rucCatalog={'icon-d2-ruc':{...modelCatalog['icon-d2'],label:'DWD ICON-D2-RUC',cloudWeatherFrames:[],frames:[{...modelRef,cloudWeather:true}]},...euCatalog};
+const boundedNative={base:'native/',index:{run:modelRun,products:{cloud:{frames:[modelRef]},sigwx:{frames:[modelRef]}}}};
+async function boundedTransport(models,native,stall,abortAt,releaseLate=false,reject=[],delay={}){
+ const reads=[],aborts=[],timers=new Map(),late=[],parent=new AbortController();
+ let tick=0,serial=0,painted=0,outcome;
+ const schedule=(fn,ms)=>{const id=++serial;timers.set(id,{fn,at:tick+ms});return id};
+ const clear=id=>timers.delete(id);
+ const frame=(id,model,ref)=>({...insideEu,model:id,run:model.run,time:ref.time});
+ const transport=(id,signal,value)=>{
+  reads.push(id);
+  if(reject.includes(id))return Promise.reject(Error('Transport error'));
+  if(stall.includes(id))return new Promise((resolve,reject)=>{
+   signal.addEventListener('abort',()=>{aborts.push(id);if(!releaseLate)reject(signal.reason)},{once:true});
+   if(releaseLate)late.push(()=>resolve(value));
+  });
+  if(delay[id])return new Promise((resolve,reject)=>{
+   const timer=schedule(()=>{signal.removeEventListener('abort',cancel);resolve(value)},delay[id]);
+   const cancel=()=>{clear(timer);aborts.push(id);reject(signal.reason)};
+   signal.addEventListener('abort',cancel,{once:true});
+  });
+  return Promise.resolve(value);
+ };
+ const mock={};
+ runInNewContext(compiledCloud.outputText,{
+  exports:mock,require:id=>id==='./surroundingsCloudOriginalGuard'?cloudGuardExports:
+   id==='./cloudWeatherData'?{
+    loadCloudWeatherField:(_base,id,model,ref,signal)=>transport(id,signal,frame(id,model,ref)),
+    nativeCloudWeatherPair:()=>frame('icon-d2',modelCatalog['icon-d2'],modelRef),
+    synopticCloudWeather:field=>field,
+    cloudWeatherRaster:()=>{painted++;return 'data:image/png;base64,verified-fixture'}
+   }:id==='./nativeSynopticFields'?{
+    loadSynopticField:(_base,id,model,ref,signal)=>transport(id,signal,frame(id,model,ref))
+   }:id==='./nativeModelFields'?{
+    loadNativeField:(index,_base,ref,kind,signal)=>transport('native-'+kind,signal,{index,ref,kind})
+   }:{},
+  Date,Number,Math,Array,Object,String,JSON,Set,Error,Promise,AbortController,DOMException,
+  performance:{now:()=>tick},setTimeout:schedule,clearTimeout:clear
+ });
+ // Match the unchanged consumer deadline, or model a true user/selection abort.
+ const reason=Error('Parent request cancelled');
+ const outer=schedule(()=>parent.abort(reason),abortAt??18000);
+ const pending=mock.loadVerifiedSurroundingsCloud(45,20,modelNow,parent.signal,{established:{index:{models},base:'fixture/'},native},modelNow)
+  .then(value=>{outcome={value}},error=>{outcome={error}});
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));
+ await flush();
+ while(!outcome&&timers.size){
+  const [id,timer]=[...timers].sort((a,b)=>a[1].at-b[1].at)[0];
+  timers.delete(id);tick=timer.at;timer.fn();await flush();
+ }
+ assert.ok(outcome,'The consumer must settle within its request deadline');
+ await pending;clear(outer);
+ for(const release of late)release();
+ await flush();
+ return {model:outcome.value?.modelId,run:outcome.value?.run,time:outcome.value?.validTime,error:outcome.error,reason,reads,aborts,painted,tick,timers:timers.size};
+}
+const twoModels={'icon-d2-ruc':rucCatalog['icon-d2-ruc'],'icon-d2':rucCatalog['icon-d2']};
+const fastRuc=await boundedTransport(twoModels,null,[]);
+assert.equal(fastRuc.model,'icon-d2-ruc');assert.deepEqual(fastRuc.reads,['icon-d2-ruc']);assert.equal(fastRuc.painted,1);
+// A ~1.6 MB original RUC composite needs ~6.4 s at an idealized 2 Mbit/s.
+ // Keep the preferred valid RUC original if possible while reserving fallback time.
+const slowRuc=await boundedTransport({...rucCatalog,icon:{...euCatalog['icon-eu'],label:'DWD ICON Global'}},boundedNative,[],undefined,false,[],{'icon-d2-ruc':6400});
+assert.equal(slowRuc.model,'icon-d2-ruc','A slow but available RUC must not be discarded prematurely solely because several fallback catalogues exist');
+assert.deepEqual(slowRuc.reads,['icon-d2-ruc']);assert.equal(slowRuc.painted,1);assert.equal(slowRuc.timers,0);
+const rucHung=await boundedTransport(twoModels,null,['icon-d2-ruc']);
+assert.equal(rucHung.model,'icon-d2','A stalled RUC raster must leave time for verified D2');
+assert.equal(rucHung.run,modelRun);assert.equal(rucHung.time,modelTime);
+assert.deepEqual(rucHung.reads,['icon-d2-ruc','icon-d2']);assert.deepEqual(rucHung.aborts,['icon-d2-ruc']);
+assert.ok(rucHung.tick>0&&rucHung.tick<18000);assert.equal(rucHung.painted,1);assert.equal(rucHung.timers,0);
+const nativeHung=await boundedTransport({'icon-eu':euCatalog['icon-eu']},boundedNative,['native-sigwx']);
+assert.equal(nativeHung.model,'icon-eu','One missing native partner must leave time for exact EU');
+assert.deepEqual(nativeHung.reads,['native-cloud','native-sigwx','icon-eu']);assert.deepEqual(nativeHung.aborts,['native-sigwx']);
+assert.equal(nativeHung.painted,1);assert.ok(nativeHung.tick<18000);assert.equal(nativeHung.timers,0);
+const failedNative=await boundedTransport({'icon-eu':euCatalog['icon-eu']},boundedNative,['native-sigwx'],undefined,false,['native-cloud']);
+assert.equal(failedNative.model,'icon-eu');assert.deepEqual(failedNative.aborts,['native-sigwx'],'Rejected native peer must cancel outstanding partner immediately');
+assert.equal(failedNative.tick,0);assert.equal(failedNative.painted,1);assert.equal(failedNative.timers,0);
+const cancelled=await boundedTransport(twoModels,null,['icon-d2-ruc'],1000,true);
+assert.equal(cancelled.error,cancelled.reason,'A real parent abort must not start a fallback');
+assert.deepEqual(cancelled.reads,['icon-d2-ruc']);assert.deepEqual(cancelled.aborts,['icon-d2-ruc']);assert.equal(cancelled.painted,0);assert.equal(cancelled.timers,0);
+const allHung=await boundedTransport(twoModels,null,['icon-d2-ruc','icon-d2']);
+assert.equal(allHung.model,undefined);assert.ok(allHung.error);assert.deepEqual(allHung.reads,['icon-d2-ruc','icon-d2']);
+assert.deepEqual(allHung.aborts,['icon-d2-ruc','icon-d2']);assert.equal(allHung.painted,0);assert.ok(allHung.tick<=18000);assert.equal(allHung.timers,0);
+const lateProvider=await boundedTransport(twoModels,null,['icon-d2-ruc'],undefined,true);
+assert.equal(lateProvider.model,'icon-d2');assert.equal(lateProvider.painted,1,'Late timed-out RUC cannot render after D2 wins');
+assert.equal(lateProvider.timers,0);
 
 // MID Karten 1.7: the 15-minute selector snaps to real UTC validity slots.
 const quarterModule={};
@@ -168,7 +260,8 @@ const makeCloudOriginalTester=(models,reads)=>{
  runInNewContext(compiledCloud.outputText,{
   exports:mock,
   require:id=>{
-   if(id==='./cloudWeatherData')return {
+   if(id==='./surroundingsCloudOriginalGuard')return cloudGuardExports;
+  if(id==='./cloudWeatherData')return {
     loadCloudWeatherField:async(_base,modelId,_model,ref)=>{
      reads.push(`${modelId}:${ref.time}`);
      return {...insideEu,model:modelId,run:modelRun,time:ref.time};
@@ -178,7 +271,7 @@ const makeCloudOriginalTester=(models,reads)=>{
    if(id==='./nativeSynopticFields')return {loadSynopticIndex:async()=>({index:{models},base:'https://example.invalid/'})};
    if(id==='./nativeModelFields')return {loadNativeIndex:async()=>{throw Error('Valid exact field must not fall back')}};
    return {};
-  },Date,Number,Math,Array,Object,String,JSON,Set,Error,Promise
+  },Date,Number,Math,Array,Object,String,JSON,Set,Error,Promise,AbortController,DOMException,performance,setTimeout,clearTimeout
  },{timeout:1000});
  return mock;
 };
@@ -186,7 +279,7 @@ const prevRef={...modelRef,time:new Date(modelNow-3600000).toISOString()};
 const nextRef={...modelRef,time:new Date(modelNow+3600000).toISOString()};
 const exactCatalog={'icon-d2':{...modelCatalog['icon-d2'],cloudWeatherFrames:[prevRef,modelRef,nextRef]}};
 const exactSource=makeCloudOriginalTester(exactCatalog,originalReads);
-const exactImage=await exactSource.loadVerifiedSurroundingsCloud(45,20,modelNow,{aborted:false});
+const exactImage=await exactSource.loadVerifiedSurroundingsCloud(45,20,modelNow,new AbortController().signal);
 assert.equal(exactImage.temporalMethod,'original');
 assert.equal(exactImage.validTime,modelTime);
 assert.equal(originalReads.join(','),`icon-d2:${modelTime}`,'Exact original reads only one frame, not its neighbors');
@@ -197,7 +290,7 @@ const secondaryCatalog={
 };
 assert.equal(chooseCloudFrames(secondaryCatalog,modelNow)[0]?.modelId,'icon-eu','Exact original in a second verified model outranks a D2 interpolation');
 const secondarySource=makeCloudOriginalTester(secondaryCatalog,secondaryReads);
-const secondaryImage=await secondarySource.loadVerifiedSurroundingsCloud(45,20,modelNow,{aborted:false});
+const secondaryImage=await secondarySource.loadVerifiedSurroundingsCloud(45,20,modelNow,new AbortController().signal);
 assert.equal(secondaryImage.model,'DWD ICON-EU');
 assert.equal(secondaryImage.temporalMethod,'original');
 assert.equal(secondaryReads.join(','),`icon-eu:${modelTime}`,'Do not download two D2 hours when exact EU exists');
@@ -223,7 +316,7 @@ for(const enabled of [false,true])for(const loading of [false,true])for(const un
 assert.ok(!cloudSource.includes('setRejected('),'Unclassified fetch failure must not start another time slot automatically');
 // Preserve the promoted distinction: a frame retry keeps its catalogue/UTC;
 // only a missing catalogue is rediscovered. Normal hour/location transitions remain independent.
-assert.ok(cloudSource.includes('JSON.stringify([catalogueKey,target,frameRetry])')&&cloudSource.includes('Math.floor(now/HOUR),catalogueRetry]')&&cloudSource.includes("if(retryScope==='catalogue')setCatalogueRetry(value=>value+1)")&&cloudSource.includes('else setFrameRetry(value=>value+1)'),'Frame retry cannot replace the selected original UTC by a newly discovered slot');
+assert.ok(cloudSource.includes('JSON.stringify([catalogueKey,target,frameRetry,rucFresh])')&&cloudSource.includes('Math.floor(now/HOUR),catalogueRetry]')&&cloudSource.includes("if(retryScope==='catalogue')setCatalogueRetry(value=>value+1)")&&cloudSource.includes('else setFrameRetry(value=>value+1)'),'Frame retry cannot replace the selected original UTC by a newly discovered slot');
 assert.ok(cloudSource.includes('useMemo(()=>createSurroundingsCloudImageCache(),[inventory,lat,lon])')&&cloudSource.includes('cached&&validPrevious(cached)'),'Prepared originals cannot cross a fresh catalogue, location or validity guard');
 assert.ok(component.includes('onClick={cloudForecast.retry??(')&&component.includes('cloudPendingText'),'Selected but unconfirmed time remains visible and explicitly retryable');
 const hour=3600000,firstHour=Math.floor(utcAt/hour)*hour;

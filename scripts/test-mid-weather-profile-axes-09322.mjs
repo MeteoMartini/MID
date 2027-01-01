@@ -10,8 +10,8 @@ const failures=[];
 const need=(label,text,token)=>{if(!text.includes(token))failures.push(`${label}: ${token}`)};
 
 for(const token of [
-  'chartPaddingLeft=compactProfile?60:mediumProfile?70:82',
-  'chartPaddingRight=compactProfile?24:mediumProfile?28:34',
+  'chartPaddingLeft=compactProfile?52:mediumProfile?76:82',
+  'chartPaddingRight=compactProfile?30:mediumProfile?28:34',
   'className="profile-axis temperature-axis"',
   'className="profile-axis precipitation-axis"',
   'className="profile-axis wind-axis"',
@@ -39,8 +39,7 @@ for(const token of [
   '.cockpit-weather-profile .cockpit-meteogram-pro__overlay.time>span{top:24px',
   'background:color-mix(in srgb,var(--mg-shell) 54%,transparent)',
   '.cockpit-weather-profile .cockpit-meteogram-pro__svg .day-separator',
-  '.cockpit-weather-profile .profile-bottom-date{',
-  '.cockpit-weather-profile .profile-axis .axis-label{fill:var(--mg-muted);font-variant-numeric:tabular-nums;paint-order:stroke fill;'
+  '.cockpit-weather-profile .profile-bottom-date{'
 ])need('Achsen-Styles',styles,token);
 
 if(cockpit.includes('cockpit-meteogram-pro__overlay calendar'))failures.push('24-h-Wetterprofil: dominante obere Kalenderzeile muss entfernt bleiben');

@@ -8,6 +8,7 @@ import argparse,gzip,hashlib,json,math,os,shutil,tempfile
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
 import numpy as np
+from frame_pool import map_frames
 
 PARAMETERS={
  'temperature':('temperature_2m','°C',1.,(-100.,70.)),
@@ -153,17 +154,18 @@ def build_candidate(source:Path,output:Path):
   expected={'temperature':'°C','pressure':'hPa','wind':'kn','gust':'kn','cloud':'%','precipitation':'mm'}[kind]
   if spec.get('unit')!=expected or not isinstance(spec.get('scale'),(int,float)) or not math.isfinite(spec['scale']) or spec['scale']<=0:
    raise ValueError('source field unit/scale')
-  refs=[]
-  for hour in range(len(times)):
-   # Initial precipitation/gust is a zero-length initialization, not a 1-h forecast.
-   if hour==0 and kind in ('precipitation','gust'):continue
+  def frame(hour):
    scale,values=decode_display_at(cube,lookup,fi,hour,spec,factor,bounds)
    payload={'schema':'mid.ruc.map-field-candidate.v1','modelId':'icon-d2-ruc','run':index['run'],'time':(run+timedelta(hours=hour)).isoformat(),'kind':kind,'unit':unit,'scale':scale,'lats':ys.round(6).tolist(),'lons':xs.round(6).tolist(),'values':values,'isobars':[],'sampling':'nearest-native-cell'}
    encoded=compact(payload);wire=gzip.compress(encoded,compresslevel=1,mtime=0)
    if len(encoded)>12_000_000:raise ValueError('map decoded budget')
-   key=f'{kind}-{hour:03d}.bin';files[key]=wire
+   key=f'{kind}-{hour:03d}.bin'
    frame_audit=audit_native_frame(cube,lookup,fi,hour,spec,factor,bounds)
-   refs.append({'hour':hour,'time':payload['time'],'file':key,'sha256':hashlib.sha256(wire).hexdigest(),'bytes':len(wire),'decodedBytes':len(encoded),'decodedSha256':hashlib.sha256(encoded).hexdigest(),'encoding':'gzip-json','intervalHours':1 if kind in ('precipitation','gust') else 0,**frame_audit})
+   return wire,{'hour':hour,'time':payload['time'],'file':key,'sha256':hashlib.sha256(wire).hexdigest(),'bytes':len(wire),'decodedBytes':len(encoded),'decodedSha256':hashlib.sha256(encoded).hexdigest(),'encoding':'gzip-json','intervalHours':1 if kind in ('precipitation','gust') else 0,**frame_audit}
+  # Initial precipitation/gust is a zero-length initialization, not a 1-h forecast.
+  refs=[]
+  for wire,ref in map_frames(frame,range(1 if kind in ('precipitation','gust') else 0,len(times))):
+   files[ref['file']]=wire;refs.append(ref)
   index['products'][kind]={'unit':unit,'frames':refs}
  index['candidateBytes']=sum(len(data) for data in files.values())
  # Per-frame limits remain 12 MB; the complete sidecar stays below a conservative

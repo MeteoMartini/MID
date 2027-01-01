@@ -17,9 +17,10 @@ export const WIDGET_URL_LOCATIONS:readonly WidgetUrlLocation[]=[
 ] as const;
 export const WIDGET_URL_DAYS:readonly WidgetUrlDays[]=[5,7] as const;
 export const WIDGET_URL_VIEWS:readonly WidgetUrlView[]=['cards','curve'] as const;
-// 14-Tage-Ensembles sind eine eigene Exportgruppe neben den zwoelf Standardprofilen.
+// 14-Tage-Ensembles sind eine eigene Exportgruppe neben den zwoelf Standardprofilen. Produktentscheidung 25.12.2026: nur das
+// Hauptdiagramm; Niederschlag und Wind bleiben im Widget-Modul waehlbar, gehoeren aber nicht ins regelmaessige Paket.
 export const WIDGET_URL_ENSEMBLE_DAYS=14;
-export const WIDGET_URL_ENSEMBLE_METRICS:readonly {metric:WidgetUrlEnsembleMetric;slug:string}[]=[{metric:'temperature',slug:'temperatur'},{metric:'precipitation',slug:'niederschlag'},{metric:'wind',slug:'wind'}] as const;
+export const WIDGET_URL_ENSEMBLE_METRICS:readonly {metric:WidgetUrlEnsembleMetric;slug:string}[]=[{metric:'temperature',slug:'temperatur'}] as const;
 export const WIDGET_URL_THEMES:readonly WidgetUrlTheme[]=['light','dark'] as const;
 
 // Kanonische SharePoint-/PNG-Profile: 7d Kurve mit Wind, Niederschlag und Sonne;
@@ -56,7 +57,7 @@ export function widgetUrlExportVariants(baseUrl:string,theme?:WidgetUrlTheme){
  return WIDGET_URL_LOCATIONS.flatMap(location=>WIDGET_URL_PROFILES.flatMap(profile=>themes.map(currentTheme=>{const url=new URL(base);url.searchParams.set('widget',location.slug);url.searchParams.set('ansicht',profile.view==='cards'?'kompakt':'kurve');url.searchParams.set('tage',String(profile.days));url.searchParams.set('design',currentTheme);url.searchParams.set('farben','ecmwf');url.searchParams.set('wind',profile.showWind?'1':'0');url.searchParams.set('regen',profile.showRain?'1':'0');url.searchParams.set('sonne',profile.showSunshine?'1':'0');url.searchParams.set('hazards',profile.showHazards?'1':'0');url.searchParams.set('skybar',profile.showSkybar?'1':'0');return{location,...profile,theme:currentTheme,temperatureColors:'ecmwf' as const,url:url.toString()}})));
 }
 
-/** Drei Orte x drei Diagramme x zwei Themes. Getrennt von den zwoelf Standardprofilen, damit bestehende Abnehmer unveraendert weiterlaufen. */
+/** Drei Orte x zwei Themes. Getrennt von den zwoelf Standardprofilen, damit bestehende Abnehmer unveraendert weiterlaufen. */
 export function widgetUrlEnsembleVariants(baseUrl:string){
  const base=new URL(baseUrl);base.hash='';base.search='';
  return WIDGET_URL_LOCATIONS.flatMap(location=>WIDGET_URL_ENSEMBLE_METRICS.flatMap(({metric,slug})=>WIDGET_URL_THEMES.map(theme=>{const url=new URL(base);url.searchParams.set('widget',location.slug);url.searchParams.set('ansicht','ensemble');url.searchParams.set('tage',String(WIDGET_URL_ENSEMBLE_DAYS));url.searchParams.set('diagramm',slug);url.searchParams.set('design',theme);url.searchParams.set('farben','ecmwf');return{location,view:'ensemble' as const,days:WIDGET_URL_ENSEMBLE_DAYS,ensembleMetric:metric,theme,temperatureColors:'ecmwf' as const,filename:`${location.slug}-ensemble-14d-${slug}-${theme}.png`,url:url.toString()}})));

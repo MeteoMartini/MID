@@ -27,7 +27,6 @@ html[data-mid-design='next'] .top.settings-header .header-favorites{
  padding-top:5px!important;
 }
 html[data-mid-design='next'] .header-favorites .favorite-bubbles{
- gap:4px!important;
  padding:0!important;
  border:0!important;
  border-radius:0!important;
@@ -35,9 +34,7 @@ html[data-mid-design='next'] .header-favorites .favorite-bubbles{
  box-shadow:none!important;
 }
 html[data-mid-design='next'] .header-favorites .favorite-bubbles>button{
- min-height:44px!important;
  border:0!important;
- border-radius:10px!important;
  background:transparent!important;
  box-shadow:none!important;
 }
@@ -51,7 +48,6 @@ html[data-mid-design='next'] .header-favorites .favorite-bubbles>button.active{
 html[data-mid-design='next'] .header-favorites .favorite-strip-manage{
  border:0!important;
  border-left:1px solid var(--mid18-shell-line)!important;
- border-radius:0!important;
  background:transparent!important;
  box-shadow:none!important;
 }

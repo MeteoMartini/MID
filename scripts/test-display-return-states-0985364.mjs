@@ -78,6 +78,7 @@ try{
   "const LAYOUT_MODE_STORAGE_KEY='layout-test';",
   "const FAVORITES_ORDER_KEY='favorites-order-test';",
   "type FavoriteOrderSnapshot={ids:string[];updatedAt:string};",
+  "const readDurableStorageValue=(key:string)=>{const mirror=(globalThis as any).__midReturnMemory as Map<string,string>;return mirror.has(key)?mirror.get(key)!:localStorage.getItem(key)};",
   app.slice(layoutStart,layoutEnd),
   app.slice(orderStart,orderEnd),
   'export {initialLayoutMode,readFavoriteOrderSnapshot};'
@@ -96,6 +97,10 @@ try{
  globalThis.localStorage={getItem(){throw Error('denied')}};
  assert.deepEqual(readOrder(savedFavoriteOrder),{ids:['b','a'],updatedAt:'2026-11-01T10:00:00Z'},'explicit snapshot must not require storage');
  assert.equal(readOrder('{invalid'),null,'malformed favorite order ignored');
+ globalThis.__midReturnMemory.set('favorites-order-test',savedFavoriteOrder);
+ assert.deepEqual(readOrder(),{ids:['b','a'],updatedAt:'2026-11-01T10:00:00Z'},'durable mirror order survives denied native storage');
+ globalThis.__midReturnMemory.delete('favorites-order-test');
+ assert.deepEqual(readOrder(JSON.stringify({ids:[],updatedAt:'2026-11-01T10:00:00Z'})),{ids:[],updatedAt:'2026-11-01T10:00:00Z'},'explicit empty order is a valid revision');
 
 
  // Audit 1.6: execute the actual production horizon selection / restore logic.

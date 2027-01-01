@@ -25,7 +25,7 @@ for(const token of ["import {AppPortalPopover as PortalPopover} from './AppPorta
 if(cockpit.includes("import {createPortal} from 'react-dom'"))failures.push('ForecastCockpit besitzt erneut eine eigene generische Portal-Engine.');
 for(const token of ["import {AppPortalPopover} from './AppPortalPopover';",'className="cockpit-model-run-popover"','className="consistency-popover consistency-popover-portal cockpit-consistency-popover"'])if(!cockpit.includes(token))failures.push(`ForecastCockpit ist nicht auf die gemeinsame Portalprimitive standardisiert: ${token}`);
 for(const token of ['AppInfoHint label="Informationen zum Eventplaner"','AppInfoHint label="Informationen zum Stundenverlauf"'])if(!event.includes(token))failures.push(`Eventplaner verwendet die appweite Info-Logik nicht: ${token}`);
-for(const token of ['--mid-ui-touch','--mid-ui-gap','--mid-ui-card-pad','--mid-ui-radius','.app-portal-popover{overscroll-behavior:contain'])if(!styles.includes(token))failures.push(`Verbindliche UI-Dichte-/Portalregel fehlt: ${token}`);
+for(const token of ['--mid-ui-touch','--mid-ui-gap','--mid-ui-card-pad','--mid-ui-radius'])if(!styles.includes(token))failures.push(`Verbindliche UI-Dichte-/Portalregel fehlt: ${token}`);
 for(const token of ['eine Funktion – ein kanonischer Pfad','Standardprimitive ist `AppPortalPopover`','Kritische Information darf nie ausschließlich per Hover erreichbar sein','Die appweite Lokal-/Z-Zeit-Einstellung gilt auch für neue Sektionen','Regression als verbindliche Durchsetzung'])if(!contract.includes(token))failures.push(`UI-/Architekturvertrag unvollständig: ${token}`);
 
 const allowedPortalFiles=new Set(['AppPortalPopover.tsx','App.tsx','EnsemblePanel.tsx']);

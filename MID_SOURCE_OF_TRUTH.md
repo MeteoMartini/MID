@@ -1,3 +1,295 @@
+# MID v2026.12.31.3 · Wetter im Umfeld: aktuelle, nachvollziehbare Wolkenbilder und robuste Karten-Fallbacks
+
+- Promovierte Main=Stable=Tag v2026.12.31.2 b29772120b425c45d76a857bd35fd914bd802d68 / 6791e64f8a322b157b54ec1d3874b2617057e256; Katalog505493101 publiziert 14:57:57Z. Source52982947654/1 SUCCESS, Bot52984152136/1 SUCCESS, Installer52984298243/1 SUCCESS inkl. 10/10 unabhängige Regressionen, Worker/Pages2/Finalizer/Katalog. Separate .31.2-Vollrevision/Postqual und Live-Smoke zum Targetset separat zu prüfen.
+- #1610 ursprüngliche Fachübernahme #8248736905 / #8248872892, native Fixture-Ergänzungen #8249029100/#8249069604, Stable-Anschluss #8251861254, LC-Übernahme #8252081237, Frühqualifikation #8256984772, interaktiver Doppelclaim #8257259910. Donor a02323779d9776d9c484963d17e4ea50f11aca85 / 470fd308de1079588ed9818fe6971eb7032aaed5. Vor Target neu geprüft: 7/7 Ausgangsblobs/Modes gleich im promovierten Tree; 19 vollständige andere offene PR-Inventare, keine Überschneidungen. Donor verbleibt bis Stabletransfer.
+- MID-Data unabhängig 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, kein neuer Publisher und keine Autoritätsänderung. UTC-Zielvorschlag, keine Versionsreservierung/Queue/Ready; #1536 separat gesichert geparkt.
+
+# MID v2026.12.31.2 · Flugwetter: aktuelle, historische und unvollständige Gefahrenlagen klar unterscheiden
+
+- Promovierte Main=Stable=Tag v2026.12.31.1 9897bb885dac02e87114c4a7e5ff14f10cbce685 / d5af70ed378c52da3bebcfb517647f780c77fb39 Katalog505112848 publiziert 08:43:07Z. Source52930223965/1, Bot52931555616/1, Installer52931719353/1 SUCCESS, natürliche Vollrevision52953194837/1 SUCCESS. Separate Postqual52933509340/1 FAILURE wegen OIDC/JWKS, keine Replay-Autorisierung.
+- #1045/8254654137 ursprüngliche Übernahme, #1045/8254545659 RED, #1045/8255198461 Coverage-RED, #1045/8255427071 Testvertrag. Donor #1611 061ec3dd0cc0db25f2fafe2aa62a2299094476b2 / 9cab6f99cfcf582a7f4cdb0c39e07aacaa6d8da3, original QA 52974205653/1 und SHA52974205676/1. LC-Claim #1611/8256169615; #1610 unverändert Prep1; #1611 Donor bleibt bis Stable-Transfer.
+- MID-Data unabhängig: 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8. UTC-Zielvorschlag, keine Reservierung oder Ready.
+- Erste vollständige Target-Revision 52979220514/1, core-3/4 164034045619 RED: Main JS 1.500.193/1.500.000 B. Keine Budgetanhebung. LC-Folgeübernahme #1612/8256494256; erneute native Vollrevision am korrigierten Head erforderlich.
+
+# MID v2026.12.31.1 · Sichtweite und Nebel: zuverlässige Angaben bei fehlenden Daten
+
+- Promovierte Main=Stable=Tag v2026.12.30.7 ada8a6d2ffa236fd305489e23138c2693997c28c / 05f37dce0c13391217fa105b93c3b2531a693f84, Katalog504765468 01:32:17Z. Source52874564447/1, Bot52875644741/1, Installer52875851870/2 nach einmaliger automatischer Selbstheilung52877440532/1, Stable-Revision52879286594/1 und Postqual52879344122/1 SUCCESS, aktueller Browser-Smoke 7-Tage-Ansicht und aufklappbare Tagesdetails v2026.12.30.7 bestätigt. Keine vollständige physische QA.
+- #422/8246856300 Scope-Übernahme; #1607/8247105040 interaktive LC-Übernahme, #1607/8247390723 Product-Review, #1607/8247564030 Scope-Nachtrag drei bestehende RUC-Tests; alle achtzehn vollständigen Fremd-PR-Inventare keine Pfadüberschneidung, #1536 separat. #1607 bleibt bis belegtem tatsächlichen Stable-Transfer Donor; #422 bleibt Sammelissue. Data main 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, unabhängig. Nur UTC-Zielvorschlag, keine Reservierung/Ready.
+- Fachoriginale #422/8237848860, #8242367224, #8243597241, #8244643626, #8245825399; unabhängige Folgearbeit #422/8247361849 bleibt separat.
+- Finaler Donor-Commit #1607 4e9938f901d40ed95128ea9ae285bfc72b0cdc3f / d7eafca917897abfb639565d66c0d645c7d79045, neuer Native Draft 52923962354/1 + SHA52923962103/1, exakter [Fortsetzungsbeleg #1607/8247678056](https://github.com/MeteoMartini/MID/pull/1607#issuecomment-8247678056).
+- Original Native gezielte Regression und vollständiger Unit-/Coverage-Pilot 52923962354/1 SUCCESS, SHA52923962103/1 SUCCESS am exakten Donor-HEAD 4e9938f901d40ed95128ea9ae285bfc72b0cdc3f. Target-Transfer-Claim #1607/8247756678; keine aktuelle Queue. Frische Datenbeobachtung: independent Fast52922759306/1 HTTP404 beim unveränderlichen Pointer-Lesen; folgender natürlicher independent Fast52923986376/1 SUCCESS, keine manuelle Wiederholung.
+
+# MID v2026.12.30.7 · Prognose-Cockpit: zuverlässige Detailansichten bei Offlinebetrieb und Updates
+
+- Promovierte Stable 2026.12.30.6 Main=mid-stable=Tag 1de5f551a4d7c741ff20040b5161f99b4f61e80c / ad97b888dc8a77ae4a27d9725e2901670b68f802, publizierter Katalog504634041 23:15:33Z; Source52854765349/1 und Bot52856003559/1 SUCCESS, Installer52856196035/1 FAIL isolierter Watchdog, einmaliger Self-Heal52857980558/1 und vollständiger Installer52856196035/2 SUCCESS, eigener Live-HTTP200 Version .6, Worker .3 unverändert und Smoke OK. Folge-Vollrevision/Postqual beim Targetset noch im Lauf.
+- Originalbefund #422/8236350444, Claim #422/8237196559, aktualisierte Neuqualifikation #422/8237736094, geprüfter Patch #422/8237483553. .6 Originalblobs b9215d5c840adbf4deac7bf345db1d66ebf8157c / 7c0d8a7d912f435f64a32a875ce98d5e3a6ef75f; Kandidatenblobs 714c2eb69ba4395a78489a6a0ec7e09b9029102f / 40f5b6a1d4a59814b4af0502932aedb81c4a1744. Alle 18 offenen PR-Headinventare unverändert, andere Prep #1536 separat.
+- Data main 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, unveränderte unabhängige Datenpipeline. Vollständige Native-, Source-, Installer-, Signer-, Consumer-, Worker-, Pages-, Stable- und Katalogpflichtgates bleiben verbindlich; physische Geräte-/VoiceOver-QA getrennt ausweisen.
+- Scope-Ergänzung am #1605/8237915542, Originalblob 25b1a9b25a0b9ba74ac1a5382ceee01f89f35883, neuer Fixtureblob 180f4b4e365727e0af631708865007c819914267; 18 vollständige Fremd-PR-Inventare inkl. Renames ohne Konflikt.
+
+# MID v2026.12.30.6 · Mobile Navigation: stabiler Abstand zum unteren Bildschirmrand
+
+- Promovierte Stable 2026.12.30.5 Main=mid-stable=Tag acef030931e2f0277ce128092bcf93a10fbcf4be / 3f82529496abe0277326d58d97f6265cd2d2f538, Katalog504552557; Source52842237382/1, Bot52843683328/1, Installer52843928093/1, Stable-Vollrevision52845678022/1, Postqual52845750700/1 SUCCESS.
+- Ursprungsbefund #422/8217605682, exklusiver LC-Claim #422/8236115394. Originalblobs 72e17ed18ebb64ade5e5e2c628d26f5d2151202c (Hook) und ef90e15c0fc0510b745c587334ba2f086783e3aa (Test). Kandidatenblobs 6e4d61bb4856924749e177b331e4ecb3b3a2a512 und a54e8ad4e2264edec3f5b609306fddd3987fbd51. Kein Pfadkonflikt mit den 18 offenen PRs; #1536 separat.
+- Data main 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, Full52847162939 SUCCESS; unabhängige Datenpipeline unverändert. Native Vollrevision und echte Produktiv-/Geräte-/VoiceOver-QA bleiben vor bzw. nach Veröffentlichung getrennt zu belegen.
+
+# MID v2026.12.30.5 · Niederschlag: konsistente Intensität in Stundenansicht und Wetterpiktogrammen
+
+- Promovierte Stable 2026.12.30.4 Main=mid-stable=Tag 6ffb5ce4d5cc83b8861e0ee13f74d2a0f10b2e0e / dc6b91cf54d6b7b9f230035bb36633eae572147a, Katalog504453610; Source52823735984/1, Bot52825110254/1, Installer52825278428/2 SUCCESS. Recovery getrennt. #1593 nach verifiziertem Transfer geschlossen.
+- Donor #1597 Head a4d68e5500185dcc3550d96bdb9d4c418e77ccf2 / 4d53fc9d43d42dc181e326958ffaa9da1c2c98ad, Basis tatsächliche .4. Fachübergaben #1597/8233895343 und #8233967904, LC-Intake #8234099282, Claim #8234508632. SHA52832353173/1 und Draft52832353186/1 SUCCESS, 2475 PASS/3 SKIP, gezielte Piktogrammregression grün. Copilot ohne Quote, keine offenen Reviewthreads.
+- Native Vor-Target-Revision #1600 52836950151/1 SUCCESS 20:57:58Z; 10/10 Pflichtshards/1101 registrierte Ausführungen, Chromium/WebKit, SHA, CodeQL und MID CI verify, Budget167 Dateien / 1936516 B gzip / 4593259 B Medien. Synthetischer Revisionscommit b02d5ade27f6073815674c20dde7929a338ee45e signiert mit exakten Eltern und Donortree. QA-only #1600 ungemergt geschlossen (#8234517129). LC-Gegenprobe: 27440 Direkt- und 27440 explizite Dauervergleiche, 658560 Slotvergleiche, 0 Mengenänderungen, 1200 Missing-/Invalid-Dauer-Fallbacks, 672 echte stark/24 WMO82 unverändert. Originales technisches Fehlerbild 0,9 mm/h Callback-Index1: alt stark, neu mäßig. 63 Warn-/Hazard-Blobs unverändert.
+- Data main 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, native/independent Full/Fast grün. #1536 disjunkter Prep separat. Ausstehend: endgültige Target-QA, Produktiv-/Geräte-/WidgetKit-/VoiceOver-/Partnerabnahme, unabhängige Beobachtungsverifikation.
+
+# MID v2026.12.30.4 · Temperatur: konsistenter Stundenverlauf bei unveränderten Tagesextrema
+
+- Promovierte Stable 2026.12.30.3: Main=mid-stable=Tag 9cc06e3ecee04dbc06d7841f2b9359161b28ddef / Tree c9f27815d20c35ee0cec225ce654b93c807548b4, Katalog504328816; Source52804968637/1, Installer52806697651/1, Stable-Vollrevision52809319847/1, Postqual52809421661/1 SUCCESS. #1589 nach verifiziertem Transfer geschlossen.
+- Donor #1593 Head 56be831f3f7aef2ca8da1cf1fe43b8a79e7ccad6 / Tree 2bc4b74403608c7658f93846ba3685feed8ff423, alleiniger Parent Stable. Fachübergaben #1593/8230826848, 8230885044, 8230938721; LC-Übernahme 8231307251, interaktiver Claim 8231608167. Intake52814291590/1, Vitest52814291739/1: 2475 PASS, 3 SKIP; 87/87 spezifische Tests. LC-Gegenprobe: 3024 Identitätsfälle, 12096 geänderte Extrema, 6048 Wind-/Böenvergleiche und zwei fehlende Eingaben unverändert korrekt. Copilot ohne Quote; Pilot-Diagnose Findings-or-failure, keine pauschale Scanner-Freigabe.
+- Originale vollständige lesende Vor-Target-Revision #1594 52817687795/1 terminal SUCCESS 19:04:26Z, 10/10 Pflichtshards, 1101 registrierte Ausführungen, Chromium/WebKit, SHA, CodeQL und MID CI verify inkl. Buildbudget (1.936.551 B gzip, 4.593.259 B Medien); signierter synthetischer Revisionscommit 0132cf97fbb89beeedca14b3b03470aa9e94c422 mit exakt Stable/Donor als Eltern und Donortree. QA-only #1594 danach ungemergt geschlossen (#8231637186). Drei separat ereignisabhängige Jobs SKIP; keine Freigabe aus der QA.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8. Physische Geräte, WidgetKit/VoiceOver, Partner-/Produktiv-/Live-Abnahme des neuen Stands noch offen.
+
+# MID v2026.12.30.3 · Niederschlag: verlässliche Mengen und eindeutige Datenverfügbarkeit
+
+- Promovierte Stable 2026.12.30.2: Main=mid-stable=Tag 3d7288a0298a850355cff207678334187685939f / Tree eed8e1915e6a754d02ca12788ebecf5f4d4fa77d, Katalog504021712; Installer52764064377/1, Stable-Vollrevision52766474089/1, Postqual52766568252/1 SUCCESS.
+- Donor #1589 Head36c6f02143f569e76ea33f3e5a40cc32e371b5fc / Tree cd6448f9162101c3b84ac1840b54b65e76a65804; Fachowner-Abschluss #1589/8226357203 und #8226416812, LC-Gegenprobe #8226087028 (7/7 unabhängige Kontrollen). Intake52781483435/1, Draft52781483407/1 (2469 Unit PASS/3 SKIP), RUC52781483676/1 SUCCESS. Lokal 51/51 Browseraufrufe dokumentiert, neun historische Zusatzdiagnosen auf Stable ebenfalls fehlgeschlagen, kein Waiver.
+- Originale vollständige lesende Revision #1590 52794679515/1 terminal SUCCESS 16:53:28Z, 10/10 Pflichtshards, 1101 registrierte Ausführungen / 1097 Basisprogramme, CodeQL, Revisions-SHA und MID CI verify einschließlich Buildbudget (1.936.444 B gzip, 4.593.259 B Medien), kein HIGH/CRITICAL-Befund verfügbarer Advisory-Pfad. RUC52794679519/1 SUCCESS; synthetischer Revisionscommit 3c4b04ae2538f6142f052efba224680b713f73c7 mit exakt Stable/Donor als Eltern und identischem Produkttree. QA-only #1590 danach nachweislich ungemergt geschlossen (#8228172940). Keine Freigabe aus der QA.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8; LC-Claim #1589/8228152113. Physische Geräte, WidgetKit/VoiceOver, Partner-/Produktiv-/Live-Abnahme noch nicht durchgeführt. Vorbestehender Widget-Tagesgangbefund #422/8228125933 separat.
+
+# MID v2026.12.30.2 · Widget-Diagramme: klare Niederschlagsphasen und Legenden
+
+- Promovierte Stable 2026.12.30.1: Main=mid-stable=Tag 1bfddfebabbfb01cf9018e4a502aad144a33f038 / Tree 4b9dac617c847a4c66651c4934d5a34491dcff08; Katalog503773539, Installer52730291526/1, Stable-Vollrevision52732330087/1, Postqual52732403342/1 SUCCESS.
+- Donor #1584 Head171fd19f97033f641cdcd77e008b8a0d18df0d8b/Tree c153415c940bd5f9a95df901740d9215b66d74bc; LC-Transfer 473d7c05df03376154ee59d46871ab9c45cd4518/06659c7b1c1d2e05485ad76763643fc00d9970a0; korrigierter Produkt-Head #1587 21c285afc8cce74948ecc954801bd13fce522a90/3530a8743831a53ab67c74d8dffb39176d419293. Native Intake52753056859/1 und Draft52753056834/1 SUCCESS; Original-Job163274574520 18 reale Keyboard-Plotprofile und 12 echte Legendenkontrollen, 5.948:1 minimaler Text-/3.395:1 minimaler Fokuskontrast.
+- Original-Vollrevision52756557116/1 terminal SUCCESS 13:18:21Z: alle 10 Pflichtshards, CodeQL, exakter Revisions-SHA und abschließendes MID CI verify einschließlich Produktionsbuild, Dependency Audit ohne HIGH/CRITICAL-Befund und Größenbudget grün. Synthetischer Revisionscommit e30fc7312a8a8c7a9a261ea7b481bb74bf7ce8b8, Eltern 1bfddfebabbfb01cf9018e4a502aad144a33f038 und 21c285afc8cce74948ecc954801bd13fce522a90, identischer Tree 3530a8743831a53ab67c74d8dffb39176d419293; gezielte QA und tatsächliche Browser-Matrix, kein Ersatz der abschließenden Finalhead- oder Live-Prüfung.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, keine Release- oder Datenpublisheränderung. LC-Claim #1587/8221877948. Live-/physische Geräte-/WidgetKit-/VoiceOver-QA noch nicht durchgeführt.
+
+# MID v2026.12.30.1 · Modellstand: klare Herkunft der Wetterprognose
+
+- Promovierte Stable 2026.12.29.10: Main=mid-stable=Tag 05d95ac9b6ad5e2ff275f09f8bc3004d73eab210 / Tree 9f62726479b718f66b0b96547607296c00a626f8; Katalog503652437, Installer52713051519/1, Stable-Vollrevision52714769150/1, Postqual52714850296/1 SUCCESS.
+- Donor #1581 Head58b0983c2f1493f2d0784be14ccc6d68c81b6b51/ae85733ecd00f0eaec088f993aa6d100348ab54c; originaler Transfer bb0562be35b1cb349875d07a755773568fe5ee67/2877ca5b857cc1909e1002b9b0bea83d2d273bad, anschließend #1585 Head0595eba2ee4fc9a1f49fd9dc4bfc63d4d19be1f7/dfcce3ec75d819d5fe12f7d07d85ecdf9b76bceb. Lokale/Remote-Blobgleichheit, RED→GREEN und Nachweis #1585/8216751550; frische Native Draft52723190168/1, Intake52723190150/1 SUCCESS. Original-Vollrevision52723192613/1 terminal SUCCESS: 10/10 Pflichtshards, CodeQL, exakter Revisions-SHA und abschließendes MID CI verify einschließlich Produktionsbuild und Größenbudget grün. Synthetischer Revisionscommit105137de2b35f0a037e310a7b8cb844d7bef8ab8, Eltern 05d95ac9b6ad5e2ff275f09f8bc3004d73eab210 und 0595eba2ee4fc9a1f49fd9dc4bfc63d4d19be1f7, identischer Tree dfcce3ec75d819d5fe12f7d07d85ecdf9b76bceb.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, keine Release- oder Datenpublisheränderung. LC-Claim #1585/8216954422.
+
+# MID v2026.12.29.10 · Verlässliche Browser-Prüfungen für Ensemble-Diagramme
+
+- Promovierte Stable 2026.12.29.9: Main=mid-stable=Tag 5281b740dc35bc0ea7d447d738735be25303d78c / Tree ea16379fac29442bf3c07f8e9316f14c95e07d6e; Katalog502992969, Source52604174120/1, Bot52605673890/1, Installer52605903873/1, Stable-Revision52608279681/1 und Postqual52608380580/1 SUCCESS. Live-Abnahme #1578/8199127812.
+- Donor #1580 Head 5ae96fe500bf959ab5cda3bba0a80c56f4d93dca / Tree a7d86cedc5fa7e5942558ad7721113e200e023f4; #1582 Vorqualifikation c421707de796c3bcd77971e8d764aee31dc175fe / 0ca8f3b0c781a9e3db5fde7fa9609c0797e7c730; Original-Draft Intake52621850347/1, Unit/Targeted52621850440/1, A/B52621850441/1 mit 20/20 Gruppen und 2202 Testausführungen SUCCESS; keine Reuse-/Releasefreigabe. Vollständige frische Qualifikation erforderlich; #1580 erst nach tatsächlichem Stabletransfer und #1560 erst nach echter Nightly-Abnahme schließen. LC-Claim #1582/8201869858.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, Worker-/Datenpublisher unverändert.
+- Original Source-Fail 52632743771/1, Job 162874930352, Step 7; Registry- und Offline-Lock-Provenienz #1582/8209070848, #8213295903. Bestehende Target-Reservierung unverändert; echte Korrektur im selben Train.
+- Originale Vor-Merge-Sicherheitskorrektur: Ready #1582 HEAD 070c0be64c68b9c0e412facd725d4acd03767392 / Tree 523560345f44f7304455454f643ec9bc8aa6f196. Source 52704551500/1, A/B 52704551474/1, Unit 52704551683/1, Intake 52704551696/1 SUCCESS, jedoch keine Veröffentlichung: Publisher 52707188795/1 Job 163120356568 HOLD_UNVERIFIED, sämtliche Schreibschritte übersprungen. Promovierter Fan-in unverändert isoliert auf dem vollständigen 16-Run-Originalinventar reproduziert: derselbe Commit war bereits QA-Head #1583 (Source 52701409391/1 SKIPPED, A/B 52701409330/1 SUCCESS); die History enthält fremde PR-/Branch-Identitäten auch nach Schließung. Der strikte Identitätsabbruch ist richtig. Die früheren QA-/Source-/A/B-Belege bleiben ausschließlich historische Evidenz und begründen keine Freigabe. LC-Originalnachweis #1582/8214629240.
+- Verbindliche Provenienzkorrektur für die bestehende Target-Reservierung: ein eigener, ausschließlich mit #1582 verbundener Fast-forward-Commit mit dieser tatsächlichen aktualisierten Originalevidenz; nicht nochmals als separater QA-PR publizieren. Vor Ref-Aktualisierung vollständiges GitHub-Run-Inventar für den neuen Commit, eindeutige PR-/Branch-/HEAD-/Base-Identität, Parent-/Tree-Readback und weiterhin Main=Stable=promovierte Ausgangsbasis prüfen. Neue native Source- und erforderliche A/B-Gates ausschließlich auf diesem Head; alle nachfolgenden ursprünglichen geschützten Gates bleiben Pflicht. Kein neuer Claim/Ready/Queue/Producer, kein manueller Retry, kein Filter fremder Run-Identitäten, keine Löschung ursprünglicher Runs und kein Wechsel des Release-Targets. #1580 bleibt bis Stable-Transfer, #1560 bis Live-/Nightly-Abnahme offen.
+
+# MID v2026.12.29.9 · Markante Niederschlagsformen in Wetterpiktogrammen zuverlässiger priorisieren
+
+- Promovierte Stable 2026.12.29.8: Main=mid-stable=Tag 1862a0b7875a596e958cab21aa5b34b3c85f891c / Tree 25cf8a8b46be847c278b94f2db6595db676970ee; Katalog502933705, Source52596003288/1, Bot52597399668/1, Installer52597584633/1 und Postqual52599818063/1 SUCCESS. Native Wakeup52599818061/1 PROMOTION_OBSERVED_BACKLOG_REFRESHED; Live-Abnahme #1575/8197939815.
+- Donor #1577 Head a759a9e77cea5ddc625351920a0931d28f6fa5d2 / Tree 5e77ee30d4866413863d414125bcd1fdaa4da097; Scope/Owner #1577/8197923798. Beide Produktbasisblobs .7/.8 gleich; Donorblobs c9d2ae516d2126bb20de9be190cd8d3d5aa062cc / 92ccc463ec8935aa7ea50c73245d603c634747bc. Native Pilot52593538810/1, Intake52593538869/1 SUCCESS. LC unabhängiger Rang-/WMO-Abgleich #1577/8197171052 und /8197213354. Donor erst nach tatsächlichem Stable-Transfer schließen; #422 bleibt übergreifend offen.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, Worker-/Datenpublisher unverändert.
+
+# MID v2026.12.29.8 · Verlässliche Erkennung veröffentlichter MID-Versionen
+
+- Promovierte Stable 2026.12.29.7: Main=mid-stable 5c891855448a28d97ba4fff316917489dd83f130 / Tree f1527c308ac84ff35ce361242adeb462ab05e59f; Katalog 502876141, Source 52587544690/1, Bot 52589090514/1, Installer 52589270883/1 SUCCESS, Postqualifikation 52591580848/1 SUCCESS. Vier Originalblobs #1569 exakt übertragen; eigene Live-Abnahme separat.
+- Donor #1574 Head 1dbefb2754f4cc34f2a97d01e3a7ba75e6241f62 / Tree 5fbcb75a824c68ecdc35f3bb9f20912926b184fb; Scope-Pin #1574/8196619590, ursprüngliche Originale #526/8195525494 und #526/8195819339. Zwei fachliche Basisblobs .6→.7 unverändert. Donor erst nach tatsächlichem Stable-Transfer schließen.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, Worker-/Datenpublisher unverändert.
+
+# MID v2026.12.29.7 · Verständliche Niederschlagsphasen in Diagrammen
+
+- Promovierte Stable 2026.12.29.6: Main=mid-stable 1085bfa07bd4fdf2eb797e053e1ffaa4547feee9 / Tree 4b5a5128710c6841f20d67e5d7477f97e498e811; Katalog 502808287, Source 52577907474/1, Installer 52579514127/1, Nachqualifikation 52581740756/1. Live-Abnahme #1570/8195322786; DWD WFS Bonn und MID stimmen überein.
+- Donor #1569 Head 0747090d98716c42d2b38b90ca0ce9c2065aee20 / Tree 587968f1dbaf5230e313ee4ae57bd9e99a4f2ae5; LC-Übernahme #1569/8195296232; vier Basisblobs unverändert von .5 auf .6, vier Zielblobs exakt übernommen. Keine Änderung src/precipitation.ts oder anderer Fachpfade; Donor erst nach Live-Transfer schließen.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8, Worker-Datenversorgung getrennt, kein Worker-/Datenpublisherwechsel.
+
+# MID v2026.12.29.6 · Kohärente Wolkenschichten in der Wetterfusion
+
+- Promovierte Stable 2026.12.29.5: Main=mid-stable d7b3989f4e14820f4b611c0e88366858bcf1f507 / Tree 4f9d321b5fd7d4a2c25651fced9b282f10392216; Katalog 502664750; Installer 52559738838/1. TLS-Recovery #526/8193451153 mit erfolgreicher öffentlicher Web-/Worker-/Update-Prüfung.
+- Original #1568 (Issue #1045): cdebc8f5498766741568296fb8f63ad6dd589db3 / Tree 8cacd40114765540ec80ae589072dcbc5de71c74; ursprünglicher kanonischer Transfer 0c2fe17bf538a15b514c2ba7dc2ecef5137cfa45 / d5b81eec1493a68f7f6269263844405ec6c5d019 exakt 3 Originalblobs. Unabhängiger Review-Fix nur src/forecastFusion.ts und bestehender Unit-Test; ursprünglicher Interaktionsregressionsblob bytegleich. Native Draft-Vollrevision 52565923575/1 und Draft/Unit 52565926098/1 historischer Donorbeleg, frische kanonische Qualifikation erforderlich.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8; keine Änderung amtlicher Warnquellen, Worker oder Datenpublikation. #1569 separates Folgepaket.
+
+# MID v2026.12.29.5 · Evidenzgebundene Temperaturkorrektur und robustere Windrichtung
+
+- Promovierte Stable 2026.12.29.4: Main=mid-stable c1d724d00926e5bd98a973d5bc3ecc2aa349df16 / Tree 146f88ea766620c4131e5d831bee574e4b9cb195; Katalog 502598176; Installer 52550111925/1.
+- Original #1558: bb8cf1ca9da4aef4e2dfa31ca02f8cf19a7d892e / Tree 855566a39a30d3c3449847282a9e8c0fbd96bb03; 27 exakt übertragene Blobs; alle Ausgangspfade auf .4 unverändert. Draft-QA 52541417144/1 und 52541416962/1 nur historische Donor-Qualifikation, neue vollständige QA erforderlich.
+- MID-Data unverändert 511508ab45f71b8f2a400ff753170bdb38a05808 / 94858e46260ae173925f06979b9f386aee8acef8; wissenschaftliche Kontrollserien 6–9 rein lesend. Keine operative Aktivierung neuer Modellgewichte; #509 bleibt für weitere Modellqualifikation offen.
+
+# MID v2026.12.29.4 · Robustere Worker-Veröffentlichung und konsistente Modelldaten
+
+- Stable 2026.12.29.2: 9d448182ca9955185a61f81fc93667bdb1fba93e / Tree 196785772f86d4b415c4e168ae6d5cfd35cddc2a. Installiertes, nicht promoviertes Main 2026.12.29.3: 676821ff6e99d68fda9bf629757ab59150d72c30 / Tree f0cfe4f5e272329c96368314b061068dcbd171cb.
+- Installer 52486456776/1, Originalmerge a7395af2bd90bdead69d4a61738a989dd235423a. Self-Heal 52488416342/1 ohne Retry. Keine Übertragung früherer Freigaben.
+- MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 / Tree 94858e46260ae173925f06979b9f386aee8acef8 unverändert. Donoren erst nach Stable-Transfer schließen.
+
+# MID v2026.12.29.3 · DMI DINI: regionaler Modellbezug und eindeutige HARMONIE-Quellen
+
+- Promovierte Stable 2026.12.29.2: Main=mid-stable 9d448182ca9955185a61f81fc93667bdb1fba93e / Tree 196785772f86d4b415c4e168ae6d5cfd35cddc2a; Katalog 502030398.
+- Donor #1554 Head d638cae1fecbd1f2807cacfd5dc1e990e75027a7 / Tree 7707bc32a150995313b400be821b876c2801e5a9. Revision 52478695552/1 und Draft 52478694896/1 historische Donorbelege; kanonischer Kandidat benötigt frische vollständige Qualifikation.
+- MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 / Tree 94858e46260ae173925f06979b9f386aee8acef8 unverändert. Donor erst nach Stable-Transfer schließen.
+
+# MID v2026.12.29.2 · Belastbare Ensemble-Bandbreiten aus Modellmitgliedern
+
+- Promovierte Stable 2026.12.29.1: Main=mid-stable b1981c983f7803afaf34524bf33e25c52b0dd21b / Tree c50102fd8710978e5538c5a180b514cb317e8277; Katalog 501678246.
+- Donor #1549 Head 6f4366708d3a4eaaea33aa6b1ba22de6a8031b39 / Tree 7f16ec7f58da5da5bc8fbaf72db0ab0ff652665e. Revision 52416341113/1 und Draft 52416338898/1 sind historische Donorbelege; kanonischer Kandidat benötigt frische vollständige Qualifikation.
+- MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 / Tree 94858e46260ae173925f06979b9f386aee8acef8 unverändert. Donor erst nach Stable-Transfer schließen. Keine neue empirische Prognosegütebehauptung.
+
+# MID v2026.12.29.1 · Aktualisierte technische Prüfungen der Wetterdaten
+
+- Tatsächliche Stable 2026.12.28.6: Main=mid-stable 51e125869a5d935702189c6b6dbe7abdd2888275 / Tree c929ddadb2e8554ceaf57dc4e92e756c22d5ee8d; Katalog 501597837.
+- Donor #1545: 0c4f7ef9c73b5f6ad902eaf601db2aa03628feaa / Tree 1c5d685fa1a63aec96062e769745149eac1721e5. Vollrevision 52410795259/1 und vier lesende RUC-Originale sind Donorbelege; kanonischer Head benötigt frische vollständige Qualifikation. MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 unverändert.
+- Donor erst nach Stable-Transfer schließen. Keine neue empirische Prognosegütebehauptung.
+
+# MID v2026.12.28.6 · Konsistente Wetterfusion für den gewählten Standort
+
+- Tatsächlich promovierte Basis2026.12.28.5: Main=mid-stable39dfd4abfe9a5a527f7e5de316c2861e82f08ffe /Tree3fd89667028f4ae3e737b47a3367b8e8d60f4aca; Katalog501534546.
+- Fachdonor#1537:e1dc0a0ecab319d653a3ecc8bc49f1097d65b371 /Tree da2fbdc4dc1a8696686c8969ebc0666e7b32a2f7;28Fachblobs exakt erhalten. MID-Data511508ab45f71b8f2a400ff753170bdb38a05808 unverändert.
+- Alte.4-QA ersetzt keine neue Integrationsabnahme; Donor erst nach Stabletransfer schließen. Geräte-/WidgetKit-/VoiceOver-QA und globale empirische Gewichtsfreigabe separat offen.
+
+# MID v2026.12.28.5 · Nächtliche Prüfung des veröffentlichten Stands
+
+- Stable 57bc54abe0d80b55c4af5c1caf6a80b52061a14a / d34da5b1c11bed19ce1648fa60fae03523939b1f, 2026.12.28.4.
+- Original-Nachtlauf 52287223859/1, Resolverjob 161701628848, fehlgeschlagener Corejob 161701720491.
+- docs/evidence/MID_REVISION_STABLE_IDENTITY_2026_12_28.md
+
+# MID v2026.12.28.4 · Amtliche Warnungen passend zum Standort
+
+- Donor #1531 f03040e909bd31bbe89350d121b49503d5fb9d19 / ca8e176bb70c1573dc4f6e97659c0c5b4e13a1b1.
+- Stable97f75f52c855e833ca694771b7b1aa199287234d / 38cfa7cae85b02648a1e191c3f35b7b4d32ad98b, Installer52360382371/1.
+
+# MID v2026.12.28.3 · Wetterfusion und höhengerechtes Lernen
+
+- Fachdonor #1488 d47158378eed5077d3b9f844acfd1e4f551e911e / Tree307e90c3b152344cfee87113b99c2250d9b79870.
+- Promovierte Stable 693b7eee89a480dcb2fab1c07802363c8fa408dc / c011725ac121b2fee5113848659f037251d4bde0; Installer52351769564/1, Katalog501267060. Fachblob forecastFusion entspricht verifiziertem Dreiwegemerge.
+
+# MID v2026.12.28.2 · Verlässlicher Release-Abschluss und Pages-Provenienz
+
+- #1513 und #1511: heutige Basis8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385; ursprünglicher Merge1312e2ab79352195700b28b01fcc636b00f60f2b; Publisherbasis ee4f96f7bc670527192136fffd8174615533ed6d.
+- Originale rote Läufe bleiben erhalten; genaue kombinierte Qualifikation am finalen Recoveryhead erforderlich.
+- #1517: fehlgeschlagenes Main ee8209f4f20d2f431ba4f0dc1e77dc2504a55540, veröffentlichte Stable8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385; verbrauchter Rootpublisher52263692366/1 bleibt historische Evidenz.
+- #1523: Main e043507bd23d406e434c60f9132b6800a0d70e0a nach drei vor Build/Deploy fehlgeschlagenen Versuchen des Installers52292225980; vorheriger Main ee8209f4f20d2f431ba4f0dc1e77dc2504a55540 und Stable8eb5b614beaa4e46a5260aaa1e663b7e8dc1f385 bleiben eigenständige Identitäten.
+- #1526: Main a9a198a92b26805a2a0a9db2a6ba6a344ee03097 nach terminalem Installer52316322000/1–3; Root52314472699/1 und beide verbrauchten signierten Claims bleiben Originalbelege. Drei exakte Main-Abstammungen und alle45 Originaljobs werden gebunden, neuer Owner-Rootpin/neue native Freigabe erforderlich.
+
+# MID v2026.12.28.1 · Verlässliche MOSMIX-Winddaten
+
+- #1510 und #1511: Produkthead 60ea100347a55b32272b97c9c8b62b5ba98b3d1a / Tree 94783e2aabe4a7678f1b36c234a9d9c8d1aaa990; Stable ee4f96f7bc670527192136fffd8174615533ed6d / bc634d7488708ad2e9c05ad7cc574b565948c5c4.
+- Unit/Draft 52219781148/1, Ingress 52219781085/1 und unveränderliche RUC-Kompatibilität 52219781099/1 SUCCESS; nur vorqualifizierter identischer Produktbaum.
+
+# MID v2026.12.27.8 · Verlässliche Winddaten für Wetter-Widgets
+
+- Donor #1503 eace232d05c03e49c8a324c4a0755c2cb32efd04 / 6f4e1207c2b6dd77ba15b4cd91d62d1a935e5d39; promovierte Stable f9019ad3bf98915ca41552cd6953d05facd3468c / 8f8f86dae71e12a5a64c2d714a64ea1216dd4969.
+- Native portableSwift-Originale 52188717104/1 Job161383199298; späterer enger Fusion-Fix verändert Swiftblobs nicht. Keine alte Gate-Abnahme auf neuen Head übertragen.
+
+# MID v2026.12.27.7 · Verlässliche Sonnenscheindauer
+
+- Donor #1493 f0abc49b190ece157a86665c9eb0f7865dea2405 / cf79506a3bb4fc92c6c0f19dc5885937524b845b; Stable ef6782f1feb5109717614118e90eb0002c027821 / 8b87d60b68d95025f3c81b4b01ef166946c20885.
+- Vorqualifikation: Ingress 52174494489/1, Draft 52174494492/1, native Vollrevision 52174560907/1 auf QA-only #1499. Kanonischer Head benötigt eigene vollständige Qualifikation.
+
+# MID v2026.12.27.6 · Ortsfavoriten zuverlässig speichern
+
+- Promovierte 2026.12.27.5: Main=mid-stable=Tag=Katalog b8e659425cc330a57db8a230f9f09fecc660deb4 / Tree 1df32b1cb549745d23ecf9f6966161895a9657d4.
+- P0 #422/#1495; übergebener Head 33fed6a59983edf9fff26ae018a476a5263910c4 / Tree 1353b5a4bc57580e67dbb06c1b358d69ab4096d3; Ingress 52160086044/1, Draft 52160085943/1 und Vollrevision 52160087182/1 SUCCESS. QA-only #1496 ungemergt geschlossen. Neue vollständige Qualifikation auf kanonischem Zielhead erforderlich.
+
+# MID v2026.12.27.5 · Amtliche Warnungen im Ortsvergleich zur richtigen Zeit
+
+- Promovierte 2026.12.27.4: Main=mid-stable=Tag=Katalog d15016ebf39ff2409c912d689b2488e4c6f62213 / Tree bb133da82f2f5b3ae04be9771732b89930831843; Installer 52097938088/1 SUCCESS.
+- LC P0 #422 und #1489: ae6f8df9b9395d72f2f431e5ec217bed2d89af73 / Tree 9a165afe5a238c97f757467f43f603d910842b2b, native vollständige Revision 52139942241/1 SUCCESS; Original #1490 ungemergt geschlossen.
+
+# MID v2026.12.27.4 · Verlässliche Sonnenscheindauer in der Prognose
+
+- Promovierte 2026.12.27.3: Main=mid-stable=Tag=Katalog c14df23e5a3957700dea6b6191db423d0f38e9b2 / Tree d13a4515291dca7992d4869d507ad51e61b5a2e5, Installer 52092401940/1 SUCCESS.
+- P0-A #374: https://github.com/MeteoMartini/MID/issues/374#issuecomment-8117749798; Vorbereitungscommit 8e4736ace704f5b1f4731f3337e393456da36824 / Tree 32e0368e25a149ee3cb2094f4d5ded18926c2742.
+
+# MID v2026.12.27.3 · Verlässliche Warnlage für alle Favoriten
+
+- Promovierte 2026.12.27.2: Main=mid-stable=Tag=Katalog 2ffd212bd0f7fcd0be9282d8684e8ec88cbb0288 / Tree ae655e6705985e346c09769991d63a0537d0c5ca.
+- Audit #422 / https://github.com/MeteoMartini/MID/issues/422#issuecomment-8116527673; Folge zu #1482, keine parallele Claude-Rx-Arbeit.
+
+# MID v2026.12.27.2 · Verlässlicher amtlicher Warnstatus
+
+- Promovierte 2026.12.27.1: Main=mid-stable=Tag=Katalog 9bc84b52fcf14c887acbfff36433288c208f3476 / Tree 74cb74190652f9c81dbef4ea00ce1a54213f4ab1.
+- Audit #1481 Head 36fe3a58627286de555dca1973d8a926cefae4c2; SHA-gebundener Folgebeitrag ec326ae288f65318cf07bcc9941d318b17f1fb75 / 832b9802393f8811ed1511c29fd832347568ef48.
+
+# MID v2026.12.27.1 · Bergwetter passend zum gewählten Skigebiet
+
+- Promovierte 2026.12.26.7: Main = mid-stable = Tag 342c96cff23610a8efcf8b2a5f2f8d440ec23085.
+- Donor #1474: d93beece6a51d182f04661a97843325f743fd793, Tree 5c794cdc44155ac289504576e317f0e418a74288.
+
+# MID v2026.12.26.7 · App-Bauumgebung: Node-24-Sicherheitsstand
+
+- Promovierte 2026.12.26.6: Main = mid-stable = Tag c1b080ef4e29c970b8f2c5ad367f7c4f52c87412.
+- Donor #1475, exakter Head ecaf2ad4b01a732d19543ab1b874494bde77ad86; Transfer ausschließlich der abgegrenzten 44 Blobs.
+
+# MID v2026.12.26.6 · Kompaktere Wetterphasen im 14-Tage-Trend
+
+- Promovierte 2026.12.26.5: Main = mid-stable = Tag bf6dd943e1f3fda1dfc04aa11f459aa7a7bb6062.
+- CSS-Originalblob c57d8ffba988f69287bf12590033313e4607d962 aus Claude-Head ecaf2ad4b01a732d19543ab1b874494bde77ad86.
+
+# MID v2026.12.26.5 · Flugwetter mit Gefahren auf einen Blick
+
+- Promovierte 2026.12.26.4: Main = mid-stable = Tag 41ed3145e625a8ab2da8ad2f3dd0f5c10baa52bd.
+
+# MID v2026.12.26.4 · Klima und Langfristtrend klarer aufgebaut
+
+- Promovierte 2026.12.26.3: Main = mid-stable = Tag 976a3f363aac718a439cdad448ce3ffab943de8f.
+
+# MID v2026.12.26.3 · Niederschlagsarten klar unterscheidbar, Fluggefahren in Stufen
+
+- Promovierte 2026.12.26.2: Main = mid-stable = Tag 3b609ffc2f24f98d3946dd479653c239e5e93ae1.
+
+# MID v2026.12.26.2 · Technische Korrektur für künftige Updates
+
+- Promovierte 2026.12.26.1: Main = mid-stable = Tag 249721c13c113e63e9e0df0f763f9e76e4237536.
+
+# MID v2026.12.26.1 · Niederschlagsart auch am Rand des Modellgebiets
+
+- Promovierte v0.9.85.703: Main = mid-stable = Tag 2caf6384c117e0c7d56b25fc647b16a1fc7c0411.
+
+# MID v0.9.85.703 · Vorbereitung auf Versionsnummern nach Datum
+
+- Promovierte v0.9.85.702: Main = mid-stable = Tag e7987773991458f4dc187adf2c5be564ac2b705e.
+
+# MID v0.9.85.702 · Glatteis bleibt erhalten, Extremwetter-Ausblick sofort
+
+- Promovierte v0.9.85.701: Main = mid-stable = Tag faf0123ec3c976a9b6e639dca70664e00c800212.
+
+# MID v0.9.85.701 · Jetzt am Berg: gemessene Werte je Höhenstufe
+
+- Promovierte v0.9.85.700: Main = mid-stable = Tag 5a3325b650a976b4b28e74a76196dca6ea522a0a.
+
+# MID v0.9.85.700 · Fluggebietskarten vorbereitet
+
+- Promovierte v0.9.85.699: Main = mid-stable = Tag 5be33ab199d67cf7b550981e3a9f475ec1a1c2da.
+
+# MID v0.9.85.699 · Exportstudio und Klima klarer geordnet
+
+- Promovierte v0.9.85.698: Main = mid-stable = Tag ddb5038f2dddcf4e033bba7487d0faaed617cc00.
+
+# MID v0.9.85.698 · Ruhigere Ansicht „Aktuell“ und einheitliche Info-Knöpfe
+
+- Promovierte v0.9.85.697: Main = mid-stable = Tag 9c56fadd966697164d1f99bb9f513a3865b63ced.
+
+# MID v0.9.85.697 · Vorhersage kompakter und klarer lesbar
+
+- Promovierte v0.9.85.696: Main = mid-stable = Tag 552721c1bdaf23abac5ea3242be9a45fd3c45d42.
+
+# MID v0.9.85.696 · Gemessene Schneehöhen je Höhenstufe, 14-Tage-Diagramm in voller Breite
+
+- Promovierte v0.9.85.695: Main = mid-stable = Tag a5ea310d15638eb6159fe3cb029a7b3f80292c13.
+
+# MID v0.9.85.695 · Amtliche Warnungen für jeden Ort, klare Kartenlegende
+
+- Promovierte v0.9.85.694: Main = mid-stable = Tag 61a7907cf595a896f6f498c29fba7eea042530a9.
+
+# MID v0.9.85.694 · Pollenflug für ganz Deutschland, Extremwetter-Ausblick antwortet sofort
+
+- Promovierte v0.9.85.693: Main = mid-stable = cc04f95f2e7d88a5f8e767547bb0b1a2ec5259e0. Tag und Katalog der .693 fehlen (Installer 51839804932, PAGES_DEPLOYMENT_NOT_GREEN); kein Nachholen.
+
+# MID v0.9.85.693 · Heute: 90 Minuten ohne Scrollen, lesbares 24-h-Profil
+
+- Promovierte v0.9.85.692: Main = mid-stable = Tag 024d6b16ba498398f7d40cefea0d640e5d269694.
+
+# MID v0.9.85.692 · Aktueller Niederschlag, Klimahäufigkeiten und Flugdiagnosen fachlich korrigiert
+
+- Promovierte v0.9.85.691: Main = mid-stable = Tag 9be206fee2b6ba7f3e8f6df21f111766ec42e653.
+
+# MID v0.9.85.691 · ICON-Karten bis +180 h, Ausblick nach DWD-Schwellen
+
+- Promovierte v0.9.85.690: Main = mid-stable = Tag 5cd9eadf2fd430540338b88e164ebdad06fba83c.
+
+# MID v0.9.85.690 · Extremwetter-Ausblick repariert, Warnmengen und Schneemengen richtig
+
+- Promovierte v0.9.85.689: Main = mid-stable = Tag 592cf2adf0098e73aeba51522f9b1eef438f4698.
+
 # MID v0.9.85.689 · Lesbare 7-Tage-Kurve, 14-Tage-Ensembles im Widget-Export
 
 - Promovierte v0.9.85.688: Main = mid-stable = Tag 6f94d41b96e6d1bc0b4b4734bad3bfc3b68298bb.

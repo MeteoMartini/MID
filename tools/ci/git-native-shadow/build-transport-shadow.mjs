@@ -43,7 +43,7 @@ export function compareTransportBuilds(legacy,direct,historical) {
     assert.equal(m.schema,'mid.build-parity.v1');assert.equal(m.releaseAuthorized,false);
     assert.equal(m.inputs.sourceSha,event);assert.equal(m.inputs.treeSha,tree);
     assert.equal(m.identity.sourceGitSha,event);assert.equal(m.identity.version,version);
-    assert.equal(m.inputs.preparedVersion,version);assert.equal(m.inputs.node,'v22.23.5');
+    assert.equal(m.inputs.preparedVersion,version);assert.equal(m.inputs.node,'v24.24.0');
     assert.match(m.inputs.preparedLockSha,digest);assert.match(m.inputs.preparedTreeSha256,digest);
     assert.match(record.prepared.sourceInventorySha256,digest);
     assert.match(record.prepared.exactSha256,digest);
@@ -132,12 +132,12 @@ if(phase==='prepare'){
 // Reuse the unchanged observation algorithm for a genuinely promoted version.
 // The historical two-build probe retains its fixed version and empty profile.
 export function productionBuildObserver(version) {
-  assert.match(version,/^0(?:\.\d+){3}$/);
+  assert.match(version,/^(?:0|20\d\d)(?:\.\d+){3}$/);
   return observe.replace("const expectedVersion='0.9.85.598';",'const expectedVersion='+JSON.stringify(version)+';');
 }
 
 export function runBuildShadow({repoDir,direct,work,historical,run,imageVersion,afterBuilds}) {
-  assert.equal(process.version,'v22.23.5');
+  assert.equal(process.version,'v24.24.0');
   assert.equal(process.platform,'linux');assert.equal(process.arch,'x64');
   assert.match(imageVersion,/^[A-Za-z0-9._-]{1,100}$/);
   for(const ref of [historical.merge,historical.package])for(const [file,blob] of Object.entries(pinned))

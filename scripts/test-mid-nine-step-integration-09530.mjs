@@ -86,8 +86,8 @@ for(const token of [
  "if(model.id==='icon_d2_ruc'){try{const adapted=await fetchDwdRucPointAdapter",
  "provider:'DWD ICON-D2-RUC · Punktadapter'"
 ])assert.ok(worker.includes(token),`ICON-D2-RUC Punktpfad fehlt: ${token}`);
-assert.ok(cockpit.includes('Zustandskern 1 h bis +14 h · Niederschlag 5 min bis +6 h · Konvektion/Reflektivität 15 min bis +6 h'),'Produktiver parameterabhängiger RUC-Zeit-/Datenpfad wird im Modellstand nicht transparent erklärt.');
-assert.ok(cockpit.includes('Wahrscheinlichkeitskalibrierung 1 h bis +14 h'),'RUC-EPS-Kurzfristpfad wird im Modellstand nicht transparent erklärt.');
+assert.ok(cockpit.includes('Zustandskern 1 h · eigene geprüfte Laufabdeckung · Niederschlag 5 min bis +6 h · Konvektion/Reflektivität 15 min bis +6 h'),'Produktiver parameterabhängiger RUC-Zeit-/Datenpfad wird im Modellstand nicht transparent erklärt.');
+assert.ok(cockpit.includes('Native stündliche Ensemble-PoP · eigene geprüfte Laufabdeckung'),'RUC-EPS-Kurzfristpfad wird im Modellstand nicht transparent erklärt.');
 assert.ok(env.includes('MID_DWD_RUC_POINT_ENDPOINT'),'RUC-Adapter ist in .env.example nicht dokumentiert.');
 
 // VII – CLMS LCM10 direkt über CDSE Statistical API.

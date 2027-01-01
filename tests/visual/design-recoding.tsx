@@ -13,10 +13,20 @@ import foundationText from '../../src/styles-src/00-foundation.css?raw';
 
 // Read only the canonical parameter tokens as data. Do not load any historical
 // layout selectors and do not define a competing meteorological palette.
+const foundationSheet = new CSSStyleSheet();
+foundationSheet.replaceSync(foundationText);
 function parameterTokens(theme: 'light' | 'dark'): CSSProperties {
-  const expression = theme === 'light' ? /:root\[data-theme=light\]\s*\{([^}]+)\}/ : /:root\s*\{([^}]+)\}/;
-  const block = expression.exec(foundationText)?.[1] ?? '';
-  return Object.fromEntries([...block.matchAll(/(--param-[\w-]+)\s*:\s*([^;}]+)/g)].map(match => [match[1], match[2]])) as CSSProperties;
+  const tokens: Record<string, string> = {};
+  for (const selector of theme === 'light' ? [':root', ':root[data-theme=light]'] : [':root']) {
+    for (const rule of foundationSheet.cssRules) {
+      if (!(rule instanceof CSSStyleRule) || !rule.selectorText.split(',').map(value => value.trim().replace(/\[data-theme=(['"])light\1\]/g, '[data-theme=light]')).includes(selector)) continue;
+      for (let index = 0; index < rule.style.length; index++) {
+        const property = rule.style.item(index);
+        if (property.startsWith('--param-')) tokens[property] = rule.style.getPropertyValue(property).trim();
+      }
+    }
+  }
+  return tokens as CSSProperties;
 }
 
 const values = [8, 7, 5, 6, 9, 10, 8, 6, 4, 3, 5, 6, 7, 8];

@@ -1,0 +1,224 @@
+{
+  "cells": [
+    {
+      "columnIndex": 442,
+      "grid": {
+        "latitude": 46.97100000000015,
+        "longitude": 10.998700000000031
+      },
+      "gridElevationM": 1609.8775634765625,
+      "id": "soelden-valley",
+      "requestedPoint": {
+        "elevation": 1360,
+        "latitude": 46.97,
+        "longitude": 11.0
+      },
+      "rowIndex": 441
+    },
+    {
+      "columnIndex": 439,
+      "grid": {
+        "latitude": 46.94400000000015,
+        "longitude": 10.95820000000003
+      },
+      "gridElevationM": 2681.996826171875,
+      "id": "soelden-middle",
+      "requestedPoint": {
+        "elevation": 2100,
+        "latitude": 46.945,
+        "longitude": 10.96
+      },
+      "rowIndex": 438
+    },
+    {
+      "columnIndex": 436,
+      "grid": {
+        "latitude": 46.91700000000015,
+        "longitude": 10.917700000000028
+      },
+      "gridElevationM": 3031.99951171875,
+      "id": "soelden-summit",
+      "requestedPoint": {
+        "elevation": 2900,
+        "latitude": 46.92,
+        "longitude": 10.92
+      },
+      "rowIndex": 435
+    },
+    {
+      "columnIndex": 471,
+      "grid": {
+        "latitude": 47.259000000000164,
+        "longitude": 11.390200000000046
+      },
+      "gridElevationM": 608.2240600585938,
+      "id": "station-39",
+      "requestedPoint": {
+        "elevation": 578.0,
+        "latitude": 47.25986,
+        "longitude": 11.38425
+      },
+      "rowIndex": 473
+    },
+    {
+      "columnIndex": 444,
+      "grid": {
+        "latitude": 46.86300000000015,
+        "longitude": 11.025700000000032
+      },
+      "gridElevationM": 2114.838134765625,
+      "id": "station-66",
+      "requestedPoint": {
+        "elevation": 1941.0,
+        "latitude": 46.86694,
+        "longitude": 11.02444
+      },
+      "rowIndex": 429
+    },
+    {
+      "columnIndex": 587,
+      "grid": {
+        "latitude": 47.052000000000156,
+        "longitude": 12.956200000000106
+      },
+      "gridElevationM": 2794.096923828125,
+      "id": "station-213",
+      "requestedPoint": {
+        "elevation": 3109.0,
+        "latitude": 47.05417,
+        "longitude": 12.9575
+      },
+      "rowIndex": 450
+    },
+    {
+      "columnIndex": 576,
+      "grid": {
+        "latitude": 46.82700000000015,
+        "longitude": 12.8077000000001
+      },
+      "gridElevationM": 655.3944091796875,
+      "id": "station-17901",
+      "requestedPoint": {
+        "elevation": 661.0,
+        "latitude": 46.82555,
+        "longitude": 12.80639
+      },
+      "rowIndex": 425
+    },
+    {
+      "columnIndex": 476,
+      "grid": {
+        "latitude": 47.20500000000016,
+        "longitude": 11.457700000000049
+      },
+      "gridElevationM": 1875.7493896484375,
+      "id": "station-14812",
+      "requestedPoint": {
+        "elevation": 2251.0,
+        "latitude": 47.20889,
+        "longitude": 11.46222
+      },
+      "rowIndex": 467
+    },
+    {
+      "columnIndex": 432,
+      "grid": {
+        "latitude": 46.91700000000015,
+        "longitude": 10.863700000000026
+      },
+      "gridElevationM": 3176.385009765625,
+      "id": "station-17320",
+      "requestedPoint": {
+        "elevation": 3437.0,
+        "latitude": 46.91278,
+        "longitude": 10.86167
+      },
+      "rowIndex": 435
+    }
+  ],
+  "grid": {
+    "crs": "EPSG:4326",
+    "east": 22.5682,
+    "heightUnits": "m",
+    "heightVariable": "orog",
+    "latitudeCount": 945,
+    "latitudeStep": 0.009,
+    "longitudeCount": 1300,
+    "longitudeStep": 0.0135,
+    "north": 51.498,
+    "south": 43.002,
+    "verticalDatum": null,
+    "west": 5.0317
+  },
+  "kind": "native-claef-orography-excerpt-v1",
+  "source": {
+    "etag": "dcb173ff5494fa68293207d6e2901b24",
+    "lastModified": "Thu, 09 Jul 2026 07:50:06 GMT",
+    "sha256": "ea8111c4219fc078d04405443910a26cea913f7e7d9d4493d01afe2ca0593878",
+    "sizeBytes": 4941005,
+    "url": "https://public.hub.geosphere.at/public/resources/misc/nwp_oro-v2-1km.nc",
+    "versionId": "AAAAAAAAAAPZ4i0gJLymZwDSAAACKMJtAAAAAAAAAAEA0gAAAfl1DQAQAAAAAAABAAAAAAAAABgAZnJlc291cmNlcy9taXNjL253cF9vcm8tdjItMWttLm5j"
+  },
+  "stationSource": {
+    "qc0": "ungeprüfte Daten",
+    "qc10": "automatisch geprüft",
+    "sha256": "7f3ccb9bec6fa9e906f8d937d9b2ecc06fdc6539c84f750ed9ccea237af0f8f4",
+    "url": "https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1h/metadata"
+  },
+  "stations": [
+    {
+      "altitude": 578.0,
+      "id": 39,
+      "lat": 47.25986,
+      "lon": 11.38425,
+      "name": "Innsbruck Universität",
+      "valid_from": "1877-01-01T00:00:00+00:00",
+      "valid_to": "2100-12-31T00:00:00+00:00"
+    },
+    {
+      "altitude": 1941.0,
+      "id": 66,
+      "lat": 46.86694,
+      "lon": 11.02444,
+      "name": "Obergurgl",
+      "valid_from": "1953-01-01T00:00:00+00:00",
+      "valid_to": "2100-12-31T00:00:00+00:00"
+    },
+    {
+      "altitude": 3109.0,
+      "id": 213,
+      "lat": 47.05417,
+      "lon": 12.9575,
+      "name": "Sonnblick",
+      "valid_from": "1886-10-01T00:00:00+00:00",
+      "valid_to": "2100-12-31T00:00:00+00:00"
+    },
+    {
+      "altitude": 661.0,
+      "id": 17901,
+      "lat": 46.82555,
+      "lon": 12.80639,
+      "name": "Lienz",
+      "valid_from": "1985-12-01T00:00:00+00:00",
+      "valid_to": "2100-12-31T00:00:00+00:00"
+    },
+    {
+      "altitude": 2251.0,
+      "id": 14812,
+      "lat": 47.20889,
+      "lon": 11.46222,
+      "name": "Patscherkofel",
+      "valid_from": "1993-08-18T13:00:00+00:00",
+      "valid_to": "2100-12-31T00:00:00+00:00"
+    },
+    {
+      "altitude": 3437.0,
+      "id": 17320,
+      "lat": 46.91278,
+      "lon": 10.86167,
+      "name": "Brunnenkogel",
+      "valid_from": "2003-07-01T01:00:00+00:00",
+      "valid_to": "2100-12-31T00:00:00+00:00"
+    }
+  ]
+}

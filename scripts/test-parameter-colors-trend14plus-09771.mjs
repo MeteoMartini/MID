@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+const trendCss=(await import('node:fs')).readFileSync(new URL('../src/design-recoding/Trend.module.css',import.meta.url),'utf8');
 const css=fs.readFileSync(path.join(process.cwd(),'src','styles.css'),'utf8');
 const source=fs.readFileSync(path.join(process.cwd(),'src','SubseasonalTrendPanel.tsx'),'utf8');
 
@@ -13,11 +14,11 @@ const checks=[
   ['central cloud colour exists',css.includes('--param-cloud:#')],
   ['central climate Tmax colour exists',css.includes('--param-temperature-max-climate:var(--param-temperature-max)')],
   ['central climate Tmin colour exists',css.includes('--param-temperature-min-climate:#')],
-  ['trend temperature palette wired',css.includes('.subseasonal-trend.metric-temperature{--trend-color:var(--param-temperature-max)}')],
-  ['trend precipitation palette wired',css.includes('.subseasonal-trend.metric-precipitation{--trend-color:var(--param-precipitation)}')],
-  ['trend pressure palette wired',css.includes('.subseasonal-trend.metric-pressure{--trend-color:var(--param-pressure)}')],
-  ['trend cloud palette wired',css.includes('.subseasonal-trend.metric-cloud{--trend-color:var(--param-cloud)}')],
-  ['trend wind palette wired',css.includes('.subseasonal-trend.metric-wind{--trend-color:var(--param-wind)}')],
+  ['trend temperature palette wired',trendCss.includes('.panel[data-metric=temperature]{--trend-color:var(--param-temperature-max)}')],
+  ['trend precipitation palette wired',trendCss.includes('.panel[data-metric=precipitation]{--trend-color:var(--param-precipitation)}')],
+  ['trend pressure palette wired',trendCss.includes('.panel[data-metric=pressure]{--trend-color:var(--param-pressure)}')],
+  ['trend cloud palette wired',trendCss.includes('.panel[data-metric=cloud]{--trend-color:var(--param-cloud)}')],
+  ['trend wind palette wired',trendCss.includes('.panel[data-metric=wind]{--trend-color:var(--param-wind)}')],
   ['no subseasonal gust selector remains',!source.includes('wind_gusts_10m_mean')&&!source.includes('Böen')],
 ];
 const failed=checks.filter(([,ok])=>!ok);

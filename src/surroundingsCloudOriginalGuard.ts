@@ -16,3 +16,9 @@ export function matchesSurroundingsCloudRequest(
   Number.isFinite(Date.parse(image.validTime))&&Date.parse(image.validTime)===targetUtcMs&&
   image.requestLatitude===latitude&&image.requestLongitude===longitude;
 }
+
+/** Run age is measured against wall-clock time, never the chosen forecast lead. */
+export function isSurroundingsCloudRunFresh(modelId:string|undefined,run:string,now:number):boolean{
+ const init=Date.parse(run),hour=3600000;
+ return Number.isFinite(init)&&Number.isFinite(now)&&init<=now+hour&&init>=now-(modelId==='icon-d2-ruc'?4:24)*hour;
+}

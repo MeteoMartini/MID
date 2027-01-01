@@ -11,7 +11,7 @@ try{
  const out=join(temp,'visibility.cjs');
  await build({entryPoints:['src/visibilityPhenomena.ts'],bundle:true,platform:'node',format:'cjs',outfile:out,logLevel:'silent'});
  const {classifyVisibilityPhenomenon:classify,effectiveVisibilityHumidity:humidity}=createRequire(import.meta.url)(out);
- const invalid=[null,undefined,'',' ',false,true,{},[],Number.NaN,Number.POSITIVE_INFINITY,Number.NEGATIVE_INFINITY];
+ const invalid=[-1,'-1',null,undefined,'',' ',false,true,{},[],Number.NaN,Number.POSITIVE_INFINITY,Number.NEGATIVE_INFINITY];
  for(const visibility of invalid){
   const row=classify({visibility,humidity:91,weatherCode:3});
   assert.equal(row.kind,'none',`No visibility means no verified fog: ${String(visibility)}`);

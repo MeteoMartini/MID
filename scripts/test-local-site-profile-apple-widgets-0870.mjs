@@ -1,4 +1,9 @@
 import {readFile} from 'node:fs/promises';
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {separateSwiftHost} from './lib/native-widget-swift-runtime.mjs';
 const [panel,app,nativeClient,widgetSettings,worker,styles,swift,readme]=await Promise.all([
  readFile(new URL('../src/ForecastVerificationPanel.tsx',import.meta.url),'utf8'),
  readFile(new URL('../src/App.tsx',import.meta.url),'utf8'),
@@ -10,6 +15,20 @@ const [panel,app,nativeClient,widgetSettings,worker,styles,swift,readme]=await P
  readFile(new URL('../native/apple/README.md',import.meta.url),'utf8')
 ]);
 const failures=[];
+// Test the runtime boundary here so every complete widget regression keeps
+// these negative controls; no additional shard, workflow or test registration.
+const abSwiftHost={GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:'MeteoMartini/MID',GITHUB_EVENT_NAME:'pull_request',GITHUB_JOB:'ab_regression',GITHUB_WORKFLOW_REF:'MeteoMartini/MID/.github/workflows/build-parity-qualification.yml@refs/pull/1513/merge',MID_BUILD_CONTAINER_IMAGE:'ghcr.io/meteomartini/mid-ab-system@sha256:1a95f0b6386920ce7704484cfc7e4cebd311cd05856091821f51208bf2127fe3',MID_REGRESSION_SHARD:'core-4/4',MID_AB_ARM:'a'};
+for(const arm of ['a','b'])if(separateSwiftHost({...abSwiftHost,MID_AB_ARM:arm})!=='immutable-ab')failures.push('Exact A/B runtime lost its mandatory separate Swift host: '+arm);
+for(const [key,value]of [
+ ['GITHUB_ACTIONS','false'],['GITHUB_REPOSITORY','other/MID'],['GITHUB_EVENT_NAME','workflow_dispatch'],['GITHUB_JOB','verify_core_shards'],
+ ['GITHUB_WORKFLOW_REF','MeteoMartini/MID/.github/workflows/other.yml@refs/pull/1513/merge'],
+ ['GITHUB_WORKFLOW_REF','MeteoMartini/MID/.github/workflows/build-parity-qualification.yml@refs/heads/main'],
+ ['GITHUB_WORKFLOW_REF',abSwiftHost.GITHUB_WORKFLOW_REF+'\n'],['GITHUB_WORKFLOW_REF',abSwiftHost.GITHUB_WORKFLOW_REF.replace('/1513/','/0/')],
+ ['MID_BUILD_CONTAINER_IMAGE',abSwiftHost.MID_BUILD_CONTAINER_IMAGE.replace(/.$/,'0')],['MID_BUILD_CONTAINER_IMAGE','ghcr.io/meteomartini/mid-ab-system:latest'],
+ ['MID_AB_ARM','c'],['MID_REGRESSION_SHARD','core-3/4'],['MID_REGRESSION_SHARD','heavy-browser-state']
+])if(separateSwiftHost({...abSwiftHost,[key]:value})!==null)failures.push('Unknown A/B context can defer Swift: '+key);
+for(const key of Object.keys(abSwiftHost)){const env={...abSwiftHost};delete env[key];if(separateSwiftHost(env)!==null)failures.push('Missing A/B binding can defer Swift: '+key);}
+if(separateSwiftHost({})!==null)failures.push('Unidentified runtime can defer Swift.');
 // Contract regression: required numeric PoP matches Swift Hour decoding;
 // optional availability preserves legacy v1 compatibility. Static layout
 // checks are structural, not a physical WidgetKit rendering claim.
@@ -41,8 +60,64 @@ need(styles,'.weather-twin-site-summary-values','CSS für die Profilzusammenfass
 for(const family of ['.systemSmall','.systemMedium','.systemLarge','.accessoryInline','.accessoryCircular','.accessoryRectangular','.accessoryCorner'])need(swift,family,`Swift-Widgetfamilie ${family} fehlt.`);
 need(readme,'App Group','Native App-Group-Vorbereitung fehlt in der Dokumentation.');
 
+if(!swift.includes('snapshot.current.windGustLabel')||swift.includes('Int(snapshot.current.windGust.rounded())'))failures.push('Native current gust must use the availability-aware overflow-safe label.');
+const helperSource=worker.slice(worker.indexOf('function nativeWidgetTemperatureValue('),worker.indexOf('function widgetWindUnit('));
+const helpers=new Function(helperSource+';return {value:nativeWidgetWindValue,direction:nativeWidgetWindDirection,fields:nativeWidgetWindFields};')();
+for(const invalid of [null,undefined,false,true,'',' ',[],[0],{},-1,NaN,Infinity,-Infinity,'0x10']){
+ if(helpers.value(invalid)!==null||helpers.fields(invalid,invalid,invalid).windGustAvailable!==false)failures.push('Malformed wind accepted: '+String(invalid));
+}
+for(const [input,expected]of [[0,0],['0',0],[' 12.5 ',12.5],['1e2',100]])if(helpers.value(input)!==expected)failures.push('Valid numeric wind rejected');
+if(helpers.direction(361,90)!==90||helpers.direction(-1,180)!==180||helpers.direction(360)!==0||helpers.value(null,8)!==8)failures.push('Qualified raw fallback or north direction lost');
+
+// Execute the actual producer parser before the actual Widget adapter.
+const producer=await import('data:text/javascript;base64,'+Buffer.from(worker+'\nexport{parseForecastFusionModelPayload,fetchForecastFusionModel,nativeWidgetWindFields,forecastFusionResponse};').toString('base64'));
+for(const [input,available] of [[0,true],[12,true],[null,false],[false,false],[-1,false],['',false],[' ',false],[[],false],[{},false]]){
+ const payload={timezone:'UTC',utc_offset_seconds:0,hourly:{time:['2026-07-28T10:00'],temperature_2m:[15],precipitation:[0],precipitation_probability:[0],rain:[0],showers:[0],snowfall:[0],weather_code:[1],cloud_cover:[20],is_day:[1],wind_speed_10m:[input],wind_gusts_10m:[input],wind_direction_10m:[input]},daily:{time:['2026-07-28'],temperature_2m_max:[15],temperature_2m_min:[5],weather_code:[1],precipitation_sum:[0],precipitation_probability_max:[0],rain_sum:[0],showers_sum:[0],snowfall_sum:[0],wind_speed_10m_max:[input],wind_gusts_10m_max:[input],wind_direction_10m_dominant:[input]}};
+ const parsed=producer.parseForecastFusionModelPayload(payload,{id:'fixture'},'best_match');
+ for(const row of [parsed.hours[0],parsed.days[0]]){
+  if(!row)throw Error('Valid parser fixture unexpectedly rejected');
+  const wire=producer.nativeWidgetWindFields(row.wind,row.gust,row.direction);
+  if(wire.windSpeedAvailable!==available||wire.windGustAvailable!==available||wire.windDirectionAvailable!==available)failures.push('Actual parser->widget incorrectly confirms invalid wind: '+JSON.stringify(input));
+  const cached=JSON.parse(JSON.stringify(row));
+  if(producer.nativeWidgetWindFields(cached.wind,cached.gust,cached.direction).windGustAvailable!==available)failures.push('Parser JSON roundtrip loses wind availability');
+ }
+}
+const snapshot=await readFile(new URL('../ios/App/MIDWidgets/MIDWidgetSnapshot.swift',import.meta.url),'utf8');
+if(!snapshot.includes('available == true,')||snapshot.includes('available == true || value > 0'))failures.push('Maskless positive legacy gust can still be displayed as observed');
+if(!swift.includes('snapshot.units.windLabel')||!snapshot.includes('case "kn": return "kt"')||!snapshot.includes('case "kmh": return "km/h"')||!snapshot.includes('case "ms": return "m/s"'))failures.push('Widget wind unit must be formatted for users, not API spellings');
+
+
+const swiftTool=spawnSync('swift',['--version'],{encoding:'utf8',timeout:15000});
+if(swiftTool.error?.code==='ENOENT'){
+ // The mandatory native Source/Installer Core4 host compiles Swift; both
+ // immutable container lanes retain every JS/wire assertion. Draft is only
+ // prequalification: exact-head host RED/GREEN evidence is required for Ready.
+ const separateHost=separateSwiftHost(process.env);
+ if(separateHost)console.log('MID_SWIFT_WIND_CODABLE_SEPARATE: '+separateHost+'; mandatory native host owns Swift compilation; this is not native acceptance.');
+ else if(process.env.GITHUB_ACTIONS==='true'||/^\d+$/.test(process.env.GITHUB_RUN_ID||''))failures.push('Native Swift Codable qualification requires the existing runner Swift compiler.');
+ else console.log('MID_SWIFT_WIND_CODABLE_PENDING: local Swift compiler absent; no native acceptance.');
+}else if(swiftTool.status!==0)failures.push('Swift toolchain failed: '+(swiftTool.stderr||swiftTool.error?.message||swiftTool.status));
+else{
+ const swiftDir=mkdtempSync(join(tmpdir(),'mid-widget-swift-'));
+ const driver="\nimport Foundation\nfunc run() throws {\nvar checks = 0\nvar failures = 0\nfunc check(_ value: Bool, _ label: String) {\n    checks += 1\n    if !value { failures += 1; print(\"FAILED: \\(label)\") }\n}\nstruct LegacyWindDecoder: Decodable { let windGust: Double }\nlet flags: [Bool?] = [nil, false, true]\nlet values: [(Double, String)] = [(0, \"0\"), (12, \"12\"), (12.5, \"13\")]\nfor (value, label) in values {\n    for flag in flags {\n        var wire: [String: Any] = [\n            \"time\": \"2026-07-28T10:00\", \"temperature\": 0.0,\n            \"apparentTemperature\": 0.0, \"precipitation\": 0.0,\n            \"weatherCode\": 1, \"condition\": \"Klar\", \"symbolName\": \"sun.max.fill\",\n            \"windSpeed\": 12.0, \"windGust\": value, \"windDirection\": 0.0, \"isDay\": true\n        ]\n        if let flag { wire[\"windGustAvailable\"] = flag }\n        let data = try JSONSerialization.data(withJSONObject: wire)\n        let current = try JSONDecoder().decode(MIDWidgetSnapshot.Current.self, from: data)\n        check(current.windGustAvailable == flag, \"optional availability decode\")\n        check(current.windGustLabel == (flag == true ? label : \"–\"), \"known and legacy gust label\")\n        let encoded = try JSONEncoder().encode(current)\n        let roundtrip = try JSONDecoder().decode(MIDWidgetSnapshot.Current.self, from: encoded)\n        check(roundtrip.windGustAvailable == flag && roundtrip.windGustLabel == current.windGustLabel, \"Codable roundtrip\")\n        check(try JSONDecoder().decode(LegacyWindDecoder.self, from: encoded).windGust == value, \"legacy numeric decoder unchanged\")\n        wire[\"windGustAvailable\"] = NSNull()\n        let nullData = try JSONSerialization.data(withJSONObject: wire)\n        let unknown = try JSONDecoder().decode(MIDWidgetSnapshot.Current.self, from: nullData)\n        check(unknown.windGustAvailable == nil && unknown.windGustLabel == \"–\", \"explicit null marker remains unknown\")\n    }\n}\nfor value in [-1.0, Double.nan, Double.infinity, -Double.infinity, Double.greatestFiniteMagnitude] {\n    check(MIDWidgetSnapshot.windLabel(value, available: true) == \"–\", \"invalid/overflow cannot crash or display\")\n}\nfor (wire, label) in [(\"kn\", \"kt\"), (\"kmh\", \"km/h\"), (\"ms\", \"m/s\"), (\"mph\", \"mph\"), (\"unknown\", \"–\")] {\n    let units = MIDWidgetSnapshot.Units(temperature: \"°C\", precipitation: \"mm\", wind: wire, sunshineDuration: \"s\")\n    check(units.windLabel == label, \"display wind unit\")\n    let decoded = try JSONDecoder().decode(MIDWidgetSnapshot.Units.self, from: JSONEncoder().encode(units))\n    check(decoded.wind == wire && decoded.windLabel == label, \"transport unit unchanged\")\n}\nprint(failures == 0 ? \"MID_SWIFT_WIND_CODABLE_PASS checks=\\(checks)\" : \"MID_SWIFT_WIND_CODABLE_FAIL checks=\\(checks) failures=\\(failures)\")\nif failures > 0 { exit(1) }\n\n}\ntry run()\n";
+ try{
+  console.log(swiftTool.stdout.trim());
+  const currentPath=join(swiftDir,'Current.swift'),legacyPath=join(swiftDir,'Legacy.swift');
+  const currentSource=snapshot+'\n'+driver;
+  const legacySource=snapshot.replace('guard value.isFinite, value >= 0, available == true,','guard value.isFinite, value >= 0, available != false, available == true || value > 0,')+'\n'+driver;
+  if(legacySource===currentSource)throw Error('Legacy negative control preimage drift');
+  writeFileSync(legacyPath,legacySource);
+  const red=spawnSync('swift',[legacyPath],{encoding:'utf8',timeout:120000,maxBuffer:1024*1024});
+  if(red.status!==1||!red.stdout.includes('MID_SWIFT_WIND_CODABLE_FAIL'))failures.push('Swift legacy negative control must fail on assertions, not compiler/setup: '+red.stdout+red.stderr);
+  writeFileSync(currentPath,currentSource);
+  const green=spawnSync('swift',[currentPath],{encoding:'utf8',timeout:120000,maxBuffer:1024*1024});
+  if(green.status!==0||!green.stdout.includes('MID_SWIFT_WIND_CODABLE_PASS'))failures.push('Actual Swift Codable/formatter checks failed: '+green.stdout+green.stderr);
+  else console.log('MID Swift legacy RED -> current GREEN: '+green.stdout.trim());
+ }finally{rmSync(swiftDir,{recursive:true,force:true})}
+}
+
 const originalFetch=globalThis.fetch;
-let temperatureFixture=0;
+let temperatureFixture=0,windFixture=null;
 globalThis.fetch=async input=>{
  const url=new URL(typeof input==='string'?input:input.url);
  if(url.hostname==='api.open-meteo.com'&&String(url.searchParams.get('models')||'').includes(','))return new Response(JSON.stringify({error:true,reason:'fusion fixture unavailable'}),{status:500,headers:{'content-type':'application/json'}});
@@ -61,6 +136,11 @@ globalThis.fetch=async input=>{
    payload.current.temperature_2m=0;payload.current.apparent_temperature=-3.5;
   }else if(temperatureFixture===3){
    payload.current.temperature_2m=2;payload.current.apparent_temperature=0;
+  }
+  if(windFixture!==null){
+   payload.current.wind_speed_10m=windFixture.speed;payload.current.wind_gusts_10m=windFixture.gust;payload.current.wind_direction_10m=windFixture.direction;
+   payload.hourly.wind_speed_10m=Array(4).fill(windFixture.speed);payload.hourly.wind_gusts_10m=Array(4).fill(windFixture.gust);payload.hourly.wind_direction_10m=Array(4).fill(windFixture.direction);
+   payload.daily.wind_speed_10m_max=[windFixture.speed];payload.daily.wind_gusts_10m_max=[windFixture.gust];payload.daily.wind_direction_10m_dominant=[windFixture.direction];
   }
   return new Response(JSON.stringify(payload),{status:200,headers:{'content-type':'application/json'}});
  }
@@ -87,6 +167,35 @@ try{
  temperatureFixture=3;
  const apparentZeroResponse=await module.default.fetch(new Request('https://mid.test/?mode=native-widget-feed&lat=50.83&lon=7.0&name=Niederkassel&unit=kn'),{}),apparentZeroData=await apparentZeroResponse.json();
  if(!apparentZeroResponse.ok||apparentZeroData.current?.temperature!==2||apparentZeroData.current?.temperatureAvailable!==true||apparentZeroData.current?.apparentTemperature!==0||apparentZeroData.current?.apparentTemperatureAvailable!==true)failures.push('Known zero apparent temperature lost: '+JSON.stringify(apparentZeroData.current));
+
+ for(const input of [
+  {speed:null,gust:null,direction:null,available:[false,false,false],expected:[0,0,0]},
+  {speed:0,gust:0,direction:0,available:[true,true,true],expected:[0,0,0]},
+  {speed:8,gust:null,direction:null,available:[true,false,false],expected:[8,0,0]},
+  {speed:null,gust:12,direction:360,available:[false,true,true],expected:[0,12,0]},
+  ...[false,true,' ',[],{},-1,Infinity].map(value=>({speed:value,gust:value,direction:value,available:[false,false,false],expected:[0,0,0]}))
+ ]){
+  windFixture=input;
+  const response=await module.default.fetch(new Request('https://mid.test/?mode=native-widget-feed&lat=51.1&lon=7&unit=kn'),{}),wire=await response.json();
+  if(!response.ok)failures.push('Wind fixture request failed');
+  for(const row of [wire.current,...wire.hourly]){
+   if(JSON.stringify([row.windSpeedAvailable,row.windGustAvailable,row.windDirectionAvailable])!==JSON.stringify(input.available))failures.push('Independent wind availability lost: '+JSON.stringify(input));
+   if(JSON.stringify([row.windSpeed,row.windGust,row.windDirection])!==JSON.stringify(input.expected))failures.push('Wind values or missing placeholders differ: '+JSON.stringify(input));
+  }
+  const single=await producer.fetchForecastFusionModel({id:'fixture',apiIds:['best_match'],maxDays:1},51.1,7,60,{});
+  if(!single.days[0])throw Error('Single-model fixture unexpectedly rejected');
+  const singleFields=producer.nativeWidgetWindFields(single.days[0].wind,single.days[0].gust,single.days[0].direction);
+  if(singleFields.windGustAvailable!==input.available[1]||singleFields.windDirectionAvailable!==input.available[2])failures.push('Single-model daily parser invents known wind');
+  if(wire.daily[0].windGustMaxAvailable!==input.available[1]||wire.daily[0].windGustMax!==input.expected[1])failures.push('Daily independent gust missing/zero lost');
+ }
+
+ for(const [speed,gust,expectedWind,expectedGust]of [[-1,12,null,12],[null,12,null,12],[false,12,null,12],[null,0,null,0],[-1,0,null,0],[8,null,8,null],[0,0,0,0],[8,12,8,12],[12,0,12,12]]){
+  windFixture={speed,gust,direction:0};
+  const fusedResponse=await producer.forecastFusionResponse(new URL('https://mid.test/?lat=0&lon=0&country=BR'),{}),fusedWire=await fusedResponse.json();
+  if(!fusedResponse.ok||!fusedWire.days?.[0])throw Error('Actual fusion fixture missing anchor');
+  if(fusedWire.days[0].confidence<65||!fusedWire.days[0].applied)throw Error('Actual fusion fixture must exercise applied weighted consensus');
+  for(const row of [fusedWire.modelDays[0],fusedWire.days[0]])if(row.wind!==expectedWind||row.gust!==expectedGust)failures.push('Actual weighted fusion loses independent gust: '+JSON.stringify({speed,gust,actualWind:row.wind,actualGust:row.gust,expectedWind,expectedGust}));
+ }
 }finally{globalThis.fetch=originalFetch}
 
 if(failures.length){console.error('Standortprofil-/Apple-Widget-Prüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}

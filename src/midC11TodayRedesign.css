@@ -114,8 +114,6 @@ html[data-mid-design='next'] .short-term-strip{
  gap:0!important;
  margin:0!important;
  padding:0!important;
- overflow-x:auto!important;
- overflow-y:hidden!important;
  scroll-snap-type:x proximity!important;
  scrollbar-width:thin!important;
  background:var(--c8-paper)!important;

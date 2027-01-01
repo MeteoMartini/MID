@@ -21,7 +21,19 @@ function inferredIdentity(id:string):StableModelIdentity{
 export function stableModelIdentity(input:{id:string;family?:string;independenceGroup?:string}):StableModelIdentity{
  const descriptor=clean([input.independenceGroup,input.family,input.id].filter(Boolean).join('-')),inferred=inferredIdentity(descriptor||input.id);
  let family=clean(input.family||inferred.family)||inferred.family,independenceGroup=clean(input.independenceGroup||inferred.independenceGroup)||inferred.independenceGroup;
- if(/ecmwf/.test(descriptor)){independenceGroup='ecmwf';family=/aifs/.test(descriptor)?'ecmwf-aifs':'ecmwf-ifs'}
+ // Share a group cap without transferring learned errors between grids.
+ const [first,second,extra]=String(input.id||'').split('::');
+ const source=clean(second??first);
+ let group='';
+ if(/^geosphere-(claef(-austria)?|seamless)$/.test(source))group='geosphere-claef-alpeadria';
+ else if(/^chmi-aladin-(cz(-1km)?|central-europe-2km|seamless)$/.test(source))group='chmi-aladin';
+ else if(/^meteofrance-arome-(france(-hd)?(-15min)?|seamless)$/.test(source))group='meteofrance';
+ // Accept exact legacy source::source IDs emitted before the shared groups.
+ if(group&&extra===undefined&&(second===undefined||first===group||first===source)){
+  independenceGroup=group;
+  family=source==='geosphere-claef-austria'?'geosphere-claef':source;
+ }
+ else if(/ecmwf/.test(descriptor)){independenceGroup='ecmwf';family=/aifs/.test(descriptor)?'ecmwf-aifs':'ecmwf-ifs'}
  else if(/meteoswiss|icon-ch|ch1|ch2/.test(descriptor)){independenceGroup='meteoswiss';family='meteoswiss-icon'}
  else if(/dwd|icon-d2|icon-eu|icon-global|icon-eps/.test(descriptor)){independenceGroup='dwd';family='dwd-icon'}
  else if(/aigefs|aigfs/.test(descriptor)){independenceGroup='noaa';family='noaa-ai'}

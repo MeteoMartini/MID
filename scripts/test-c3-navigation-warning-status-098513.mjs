@@ -13,7 +13,12 @@ assert.ok(!app.includes("{id:'warnings',label:'Warnungen',icon:<AlertTriangle si
 assert.match(app,/\{id:'current',label:'Aktuell',[\s\S]*?candidates:\['current','warnings','extreme-outlook','ventilation'\]\}/,'Warnungen und aktuelle Gefahren müssen im Hauptkontext Aktuell bleiben, statt die Bottom-Bar auf Mehr umzuschalten.');
 assert.match(app,/className=\{`place-warning-status \$\{placeStyles\.warning\}`\} data-tone=\{warningStatus\.tone\}/,'Der Warnlage-Status fehlt im Ortskopf.');
 assert.match(app,/onClick=\{\(\)=>navigateToDashboardSection\('warnings'\)\}/,'Der Warnlage-Status führt nicht direkt in die Warnübersicht.');
-assert.match(app,/officialError[\s\S]*Amtliche Quelle derzeit nicht erreichbar/,'Eine amtliche Quellenstörung wird im Ortskopf nicht explizit gezeigt.');
+const headerStatus=app.match(/const warningStatus=useMemo\(\(\)=>\{[^\n]+/)?.[0]??'';
+const failureBranch=headerStatus.slice(headerStatus.indexOf('if(officialError)'),headerStatus.indexOf('if(officialLoading)'));
+assert.match(failureBranch,/if\(officialError\)return\{tone:'unavailable',label:'Warnstatus nicht bestimmbar',detail:relevantOfficial.length\?/,'Eine Quellenstörung bleibt im Ortskopf ausdrücklich nicht bestimmbar, auch bei zuletzt gemeldeten Warnungen.');
+assert.match(failureBranch,/zuletzt gemeldet/,'Positive letzte Meldungen werden im Fehlerzustand nicht verschwiegen.');
+assert.match(failureBranch,/'Amtliche Quelle nicht aktuell bestätigt'/,'Fehlende aktuelle Bestätigung bleibt auch ohne letzte Warnungen sichtbar.');
+assert.doesNotMatch(failureBranch,/tone:'clear'|Keine Warnlage/,'Quellenstörung darf nie Entwarnung sein.');
 assert.match(styles,/MID-C3 · Schritt 1/,'Der C3-Navigationsvertrag fehlt im modernen Stylesheet.');
 assert.match(await read('src/midC18BottomFavorites.css'),/grid-template-columns:repeat\(5,auto\)!important/,'Die Bottom-Bar ist nicht auf fünf Ziele begrenzt.');
 assert.match(contract,/Aktuell · Heute · Vorhersage · Karten · Mehr/,'Der Navigationsvertrag benennt nicht die fünf C3-Ziele.');

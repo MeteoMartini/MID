@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "2026.12.27.2",
+  "date": "2026-12-27",
+  "title": "Verlässlicher amtlicher Warnstatus",
+  "external": [
+    "Bei unterbrochener oder veralteter amtlicher Warnquelle zeigt MID keine Entwarnung mehr. Die Warnlage wird als nicht aktuell bestätigt gekennzeichnet.",
+    "Zuletzt gemeldete relevante amtliche Warnungen bleiben mit dem unveränderten Originaltext, Handlungsempfehlungen und Empfangszeit sichtbar; MID-Hinweise bleiben von amtlichen Warnungen getrennt."
+  ],
+  "internal": [
+    "#1481 + ec326ae288f65318cf07bcc9941d318b17f1fb75: Transport-Receipt bis App und Refresh; Ablauf sechs Minuten, Wiederabruf fünf Minuten ab Empfang; bestehender Drei-Minuten-Cache und Retry-Kadenz bleiben.",
+    "Acht fachliche Pfade plus Erweiterung der vorhandenen Browserprüfung und Anpassung der veralteten Ortskopf-Textassertion sowie des Favoriten-VM-Scopes an die verifizierte Receipt-Semantik. App-Warnhunks auf .1 übertragen, Bergwetter und C-LAEF-Scope unverändert. Kein Eingriff in amtliche Warnschwellen, neue Datenautoritäten oder API-Last."
+  ],
+  "sourceOfTruth": [
+    "Promovierte 2026.12.27.1: Main=mid-stable=Tag=Katalog 9bc84b52fcf14c887acbfff36433288c208f3476 / Tree 74cb74190652f9c81dbef4ea00ce1a54213f4ab1.",
+    "Audit #1481 Head 36fe3a58627286de555dca1973d8a926cefae4c2; SHA-gebundener Folgebeitrag ec326ae288f65318cf07bcc9941d318b17f1fb75 / 832b9802393f8811ed1511c29fd832347568ef48."
+  ]
+}

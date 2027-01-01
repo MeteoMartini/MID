@@ -12,7 +12,7 @@ import {collectProductionReference} from './production-reference-collector.mjs';
 const repo='MeteoMartini/MID',sha=/^[a-f0-9]{40}$/;
 const deny={diagnosticOnly:true,releaseAuthorized:false,reuseAuthorized:false,writeAuthorized:false,productionChainVerified:false};
 export function productionReferenceGet(path,invoke=execFileSync){
- assert.ok(/^(?:branches\/(?:main|mid-stable)|releases\/latest|git\/ref\/tags\/v0(?:\.\d+){3}|(?:git\/commits|commits|git\/blobs)\/[a-f0-9]{40}|git\/trees\/[a-f0-9]{40}\?recursive=1|actions\/runs\?head_sha=[a-f0-9]{40}&per_page=100|actions\/runs\/[1-9]\d*(?:\/attempts\/[1-9]\d*(?:\/jobs\?per_page=100)?|\/artifacts\?per_page=100)?)$/.test(path));
+ assert.ok(/^(?:branches\/(?:main|mid-stable)|releases\/latest|git\/ref\/tags\/v(?:0|20\d\d)(?:\.\d+){3}|(?:git\/commits|commits|git\/blobs)\/[a-f0-9]{40}|git\/trees\/[a-f0-9]{40}\?recursive=1|actions\/runs\?head_sha=[a-f0-9]{40}&per_page=100|actions\/runs\/[1-9]\d*(?:\/attempts\/[1-9]\d*(?:\/jobs\?per_page=100)?|\/artifacts\?per_page=100)?)$/.test(path));
  try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(invoke('gh',['api','--hostname','github.com','--method','GET','repos/'+repo+'/'+path],{timeout:20000,maxBuffer:8388608,stdio:['ignore','pipe','pipe']})));}
  catch{throw Error('MID_PRODUCTION_REFERENCE_GET_UNVERIFIED');}
 }

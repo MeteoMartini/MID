@@ -45,15 +45,20 @@ type ReportedVisibilityPhenomenon={
  geometryException:boolean;
 };
 
-function finite(value:unknown){
+function finite(value:unknown,minimum=-Infinity){
  // Provider JSON null, empty strings, booleans and malformed values are missing,
  // never a measured 0 m visibility or 0 % RH. Genuine numeric zero stays valid.
- if(typeof value==='number')return Number.isFinite(value)?value:undefined;
+ if(typeof value==='number')return Number.isFinite(value)&&value>=minimum?value:undefined;
  if(typeof value==='string'&&value.trim()){
   const parsed=Number(value);
-  return Number.isFinite(parsed)?parsed:undefined;
+  return Number.isFinite(parsed)&&parsed>=minimum?parsed:undefined;
  }
  return undefined;
+}
+/** Shared scalar admission for the visibility risk consumer; zero stays valid. */
+export {finite as finiteVisibilityScalar};
+export function admittedVisibility(value:unknown){
+ return finite(value,0);
 }
 function clamp(value:number,min:number,max:number){return Math.min(max,Math.max(min,value))}
 function derivedHumidity(temperature:unknown,dewPoint:unknown){
@@ -105,7 +110,7 @@ function reportFitsVisibility(report:ReportedVisibilityPhenomenon,visibility:num
 }
 
 export function classifyVisibilityPhenomenon(input:VisibilityPhenomenonInput):VisibilityPhenomenonResult{
- const visibility=finite(input.visibility),humidity=effectiveVisibilityHumidity(input),code=Math.round(finite(input.weatherCode)??-1),modelFog=code>=42&&code<=49,modelFreezingFog=code===48||code===49;
+ const visibility=finite(input.visibility,0),humidity=effectiveVisibilityHumidity(input),code=Math.round(finite(input.weatherCode)??-1),modelFog=code>=42&&code<=49,modelFreezingFog=code===48||code===49;
  const report=input.trustPresentWeather?parseReportedVisibilityPhenomenon(input.presentWeather):undefined;
  let visibilityConflict=false;
  if(report){

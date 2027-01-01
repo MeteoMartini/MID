@@ -2,6 +2,7 @@
 // Ready requests the original full Source gate; it is never test/merge approval.
 import {execFileSync,execFile} from 'node:child_process';
 import {validateReleaseTarget} from './build-parity.mjs';
+import {isNextMidVersion} from './mid-release-version-proposal.mjs';
 import {readSuccessorJobLog} from './successor-job-log.mjs';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -22,8 +23,6 @@ const noRelease={mergeAuthorized:false,releaseAuthorized:false,reuseAuthorized:f
 // Discovery never enrolls, refreshes or executes a Draft. A next-version target
 // is evidence of pending preparation, not permission to request Ready.
 export async function inspectUnenrolledSuccessors({rows,version,get}){
- const next=version.split('.').map(Number);next[3]++;
- if(!Number.isSafeInteger(next[3]))fail('INPUT');
  const candidates=[];
  const eligible=rows.filter(p=>p.draft&&own(p.head?.repo)&&own(p.base?.repo)&&p.base.ref==='main'&&/^(chatgpt|codex|claude)\//.test(p.head.ref));
  // Immutable target reads can overlap. A failed batch still drains all
@@ -36,11 +35,12 @@ export async function inspectUnenrolledSuccessors({rows,version,get}){
    const target=successorJson(file,'MID_RELEASE_TARGET.json');
    if(target?.fromVersion!==version)return null;
    let targetVersion=null;try{targetVersion=validateReleaseTarget(target,{version})}catch{/* Incomplete targets remain explicit preparation, never Ready. */}
-   const canonical=new RegExp('^(chatgpt|codex|claude)/v'+next.join('.').replaceAll('.','\\.')+'-[A-Za-z0-9._-]+$').test(p.head.ref);
+   const next=isNextMidVersion(version,targetVersion);
+   const canonical=next&&new RegExp('^(chatgpt|codex|claude)/v'+targetVersion.replaceAll('.','\\.')+'-[A-Za-z0-9._-]+$').test(p.head.ref);
    return {pr:p.number,headSha:p.head.sha,baseSha:p.base.sha,
-    targetVersion:typeof target.toVersion==='string'&&/^0(?:\.\d+){3}$/.test(target.toVersion)?target.toVersion:null,
+    targetVersion:typeof target.toVersion==='string'&&/^(?:0|20\d\d)(?:\.\d+){3}$/.test(target.toVersion)?target.toVersion:null,
     blockers:['QUEUE_ENROLLMENT_REQUIRED',...(!canonical?['CANONICAL_BRANCH_REQUIRED']:[]),
-     ...(targetVersion!==next.join('.')?['RELEASE_TARGET_REQUIRED']:[])]};
+     ...(!next?['RELEASE_TARGET_REQUIRED']:[])]};
   }));
   for(const result of results){
    if(result.status==='rejected')throw result.reason;
@@ -138,7 +138,7 @@ export async function planSuccessorRecheck({stableSha,version,qualificationRunId
   expectedAttempt:1,candidate:selected,claimRef:claim.ref,recheckAuthorized:false,...noRelease};
 }
 export async function inspectReleaseSuccessor({stableSha,version,get}={}){
- if(!SHA.test(stableSha??'')||!/^0(?:\.(?:0|[1-9]\d*)){3}$/.test(version??'')||!version.split('.').every(p=>Number.isSafeInteger(Number(p)))||typeof get!=='function')fail('INPUT');
+ if(!SHA.test(stableSha??'')||!/^(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}$/.test(version??'')||!version.split('.').every(p=>Number.isSafeInteger(Number(p)))||typeof get!=='function')fail('INPUT');
  const refs=async()=>{
   const rows=await Promise.all(['main','mid-stable'].map(b=>get('branches/'+b)));
   if(rows.some((r,i)=>r?.name!==['main','mid-stable'][i]||r.protected!==true||r.commit?.sha!==stableSha))fail('REF_DRIFT');
@@ -166,8 +166,7 @@ export async function inspectReleaseSuccessor({stableSha,version,get}={}){
  if(!same(identity(selected).slice(0,12),identity(p).slice(0,12))||p.state!=='open'||p.draft!==true||p.merged!==false||!own(p.head?.repo)||!own(p.base?.repo)||p.base.ref!=='main'||p.base.sha!==stableSha||!SHA.test(head??'')||head===stableSha||typeof p.node_id!=='string'||!/^PR_[A-Za-z0-9_-]{1,200}$/.test(p.node_id)||!positive(p.commits)||p.commits>=100||!positive(p.changed_files)||p.changed_files>=300)fail('CANDIDATE_IDENTITY');
  const target=successorJson(await get('contents/MID_RELEASE_TARGET.json?ref='+head),'MID_RELEASE_TARGET.json');
  let targetVersion;try{targetVersion=validateReleaseTarget(target,{version})}catch{fail('TARGET_UNVERIFIED')}
- const next=version.split('.').map(Number);next[3]++;
- if(!Number.isSafeInteger(next[3])||targetVersion!==next.join('.')||!new RegExp('^(chatgpt|codex|claude)/v'+target.toVersion.replaceAll('.','\\.')+'-[A-Za-z0-9._-]+$').test(p.head.ref))fail('TARGET_UNVERIFIED');
+ if(!isNextMidVersion(version,targetVersion)||!new RegExp('^(chatgpt|codex|claude)/v'+target.toVersion.replaceAll('.','\\.')+'-[A-Za-z0-9._-]+$').test(p.head.ref))fail('TARGET_UNVERIFIED');
  const comparison=await get('compare/'+stableSha+'...'+head+'?per_page=100&page=1');
  if(comparison?.status!=='ahead'||comparison.base_commit?.sha!==stableSha||comparison.merge_base_commit?.sha!==stableSha||comparison.behind_by!==0||comparison.ahead_by!==p.commits||comparison.total_commits!==p.commits||!Array.isArray(comparison.commits)||comparison.commits.length!==p.commits||comparison.commits.at(-1)?.sha!==head||comparison.commits.some(c=>!SHA.test(c?.sha??''))||new Set(comparison.commits.map(c=>c.sha)).size!==p.commits||!Array.isArray(comparison.files)||comparison.files.length!==p.changed_files)fail('ANCESTRY_UNVERIFIED');
  const final=await get('pulls/'+p.number),last=await list();await refs();

@@ -29,7 +29,7 @@ jobs:
       - name: Node.js 22 einrichten
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           cache: npm
           cache-dependency-path: package-lock.json
 
@@ -123,7 +123,7 @@ jobs:
       - name: Node.js 22 für den unveränderten MID-Build
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Reproduzierbare Abhängigkeiten installieren
@@ -274,7 +274,7 @@ jobs:
       - name: Node 22 für unveränderte Vite-/Chromium-Fixtures
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           package-manager-cache: false
       - name: Nur vertraglich festgeschriebene Pakete installieren
         shell: bash
@@ -325,7 +325,7 @@ jobs:
       - name: Node 22.16 einrichten
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           package-manager-cache: false
       - name: Lockfile-Abhängigkeiten installieren
         timeout-minutes: 8
@@ -431,7 +431,7 @@ jobs:
       - name: Node.js 22 einrichten
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22.23.5
+          node-version: 24.24.0
           cache: npm
           cache-dependency-path: package-lock.json
 

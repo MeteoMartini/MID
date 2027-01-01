@@ -54,8 +54,3 @@ export async function markMidNativeRuntimeReady(){
  const{SplashScreen}=await import('@capacitor/splash-screen');
  await SplashScreen.hide().catch(()=>undefined);
 }
-
-export async function stopMidNativeRuntimeBridge(){
- await Promise.all(listenerHandles.splice(0).map(handle=>handle.remove().catch(()=>undefined)));
- bridgeStarted=false;
-}

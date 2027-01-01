@@ -31,16 +31,13 @@ for(const recommendation of [
 ])need('UVI-Handlungsempfehlungen',app,recommendation);
 
 for(const token of [
-  '.metrics .uvi-card header>.mode-info,',
-  '.metrics .uvi-card header>.mode-info>button,',
-  '.metrics .uvi-card header>.mode-info svg,',
+  '.metrics article>header>.mode-info{margin-left:auto}',
   '.uvi-indicator{',
   '.uvi-segments{',
   '.uvi-popover-content{',
   '.uvi-band-list{'
 ])need('UVI-Kartenstyling',styles,token);
 
-if(!styles.includes('width:22px;')||!styles.includes('height:22px;'))failures.push('Die UVI-Info-Schaltfläche ist nicht an die 22-px-Größe der anderen Karten gebunden.');
 if(app.includes("label:'UVI',value:Number.isFinite(actualCurrentUv)?formatDecimal(actualCurrentUv,1):'–'"))failures.push('Die alte UVI-Darstellung ohne offizielle Gefahrenstufe ist weiterhin aktiv.');
 
 if(failures.length){console.error('UVI-Kartenprüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}

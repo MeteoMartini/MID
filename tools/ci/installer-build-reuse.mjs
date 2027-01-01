@@ -12,7 +12,7 @@ const REPO='MeteoMartini/MID',RID=1305110795;
 const ARTIFACT_LIMITS=Object.freeze({inputs:262144,build:2097152,payload:41943040,snapshot:INSTALLER_SNAPSHOT_MAX});
 export const INSTALLER_REUSE_WORKFLOW=INSTALLER_SIGNATURE_WORKFLOW;
 export const INSTALLER_REUSE_JOB='Installer-Build unabhängig prüfen und signieren';
-const SHA=/^[a-f0-9]{40}$/,HASH=/^[a-f0-9]{64}$/,VERSION=/^0(?:\.(?:0|[1-9]\d*)){3}$/;
+const SHA=/^[a-f0-9]{40}$/,HASH=/^[a-f0-9]{64}$/,VERSION=/^(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}$/;
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const fail=s=>{throw Error('MID_INSTALLER_REUSE_'+s)};
 const pos=n=>Number.isSafeInteger(n)&&n>0;

@@ -12,7 +12,7 @@ const requireToken=(label,text,token)=>{if(!text.includes(token))failures.push(`
 
 for(const token of [
  'const PROFILE_SEARCH_RADIUS_M=18000;',
- 'const PROFILE_CLUSTER_LINK_M=2600;',
+ 'const PROFILE_CLUSTER_LINK_M=2000;',
  'const PROFILE_MAX_SPAN_M=18000;',
  'elevation>=Math.max(-100,anchorElevation-550)',
  'elevation>=anchorElevation-500&&elevation<=anchorElevation+450&&candidate.distanceM<=9000',

@@ -3,7 +3,7 @@ import {validateNativeRecoveryShape} from '../native-recovery-authority.mjs';
 import {isDeepStrictEqual} from 'node:util';
 
 const REPO='MeteoMartini/MID', RID=1305110795;
-const sha=/^[a-f0-9]{40}$/, digest=/^[a-f0-9]{64}$/, version=/^0(?:\.(?:0|[1-9]\d*)){3}$/;
+const sha=/^[a-f0-9]{40}$/, digest=/^[a-f0-9]{64}$/, version=/^(?:0|20\d\d)(?:\.(?:0|[1-9]\d*)){3}$/;
 export const validReleaseVersion=v=>typeof v==='string'&&version.test(v)&&v.split('.').every(p=>Number.isSafeInteger(Number(p)));
 const positive=v=>Number.isSafeInteger(v)&&v>0;
 const exact=(v,ks)=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype&&Object.keys(v).sort().join(',')===ks.split(',').sort().join(',');

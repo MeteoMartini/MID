@@ -1,15 +1,17 @@
 import {useEffect,useMemo,useState} from 'react';
 import {MID_MAP_CACHE_MAX_BYTES} from './verifiedMapFrameCache';
 import {deferSurroundingsCloudRead} from './surroundingsCloudScheduler';
-import {matchesSurroundingsCloudRequest} from './surroundingsCloudOriginalGuard';
+import {matchesSurroundingsCloudRequest,isSurroundingsCloudRunFresh} from './surroundingsCloudOriginalGuard';
 import {cloudWeatherRaster,nativeCloudWeatherPair,synopticCloudWeather,loadCloudWeatherField,type CloudWeatherData} from './cloudWeatherData';
-import {loadSynopticIndex,loadSynopticField,type SynopticFrame,type SynopticModel} from './nativeSynopticFields';
+import {loadEstablishedSynopticIndex,loadSynopticIndex,loadSynopticField,type SynopticFrame,type SynopticModel} from './nativeSynopticFields';
+import {loadRucSynopticIndex} from './rucSynopticFields';
 import {loadNativeIndex,loadNativeField,type NativeIndex} from './nativeModelFields';
 
 export type SurroundingsCloudImage={
  url:string;
  bounds:[[number,number],[number,number]];
  model:string;
+ modelId:string;
  run:string;
  validTime:string;
  temporalMethod:'original'|'cloud-linear';
@@ -36,15 +38,15 @@ export function createSurroundingsCloudImageCache(){
 // qualified native paired inventory; do not infer it from temperature or radar.
 export const SURROUNDINGS_CLOUD_HORIZON_HOURS=6;
 type CloudInventory={established:Awaited<ReturnType<typeof loadSynopticIndex>>|null;native:Awaited<ReturnType<typeof loadNativeIndex>>|null};
-const HOUR=3600000,MAX_OFFSET=3*HOUR,MAX_RUN_AGE=24*HOUR;
-const MODEL_PRIORITY=['icon-d2','icon-d2-ruc','icon-eu','icon'] as const;
+const HOUR=3600000,MAX_OFFSET=3*HOUR;
+const MODEL_PRIORITY=['icon-d2-ruc','icon-d2','icon-eu','icon'] as const;
 
 /** Only a verified matching cloud/weather field within a meaningful current-weather window. */
-export function admissibleSurroundingsCloudTime(validTime:string,run:string,now:number,referenceNow=now):boolean{
+export function admissibleSurroundingsCloudTime(validTime:string,run:string,now:number,referenceNow=now,modelId?:string):boolean{
  const time=Date.parse(validTime),init=Date.parse(run);
  return Number.isFinite(time)&&Number.isFinite(init)&&Number.isFinite(now)&&Number.isFinite(referenceNow)&&
   time>=now-MAX_OFFSET&&time<=now+MAX_OFFSET&&
-  init<=referenceNow+HOUR&&init>=referenceNow-MAX_RUN_AGE&&time>=init;
+  isSurroundingsCloudRunFresh(modelId,run,referenceNow)&&time>=init;
 }
 export function chooseSurroundingsCloudFrames(
  models:Record<string,SynopticModel>,now:number,referenceNow=now
@@ -56,7 +58,7 @@ export function chooseSurroundingsCloudFrames(
   const records=[
    ...(model.cloudWeatherFrames??[]).map(ref=>({ref,independent:true})),
    ...model.frames.filter(ref=>ref.cloudWeather===true).map(ref=>({ref,independent:false}))
-  ].filter(item=>admissibleSurroundingsCloudTime(item.ref.time,model.run,now,referenceNow))
+  ].filter(item=>admissibleSurroundingsCloudTime(item.ref.time,model.run,now,referenceNow,modelId))
    .sort((a,b)=>Math.abs(Date.parse(a.ref.time)-now)-Math.abs(Date.parse(b.ref.time)-now));
   for(const record of records.filter(item=>Date.parse(item.ref.time)===now))candidates.push({modelId,model,...record});
   if(records[0]&&!records.some(item=>Date.parse(item.ref.time)===now))candidates.push({modelId,model,...records[0]});
@@ -102,51 +104,104 @@ export function interpolateVerifiedSurroundingsCloud(earlier:CloudWeatherData,la
 }
 
 function displayCloudFrame(data:CloudWeatherData,label:string,lat:number,lon:number,now:number,referenceNow:number,cloudsOnly=false):SurroundingsCloudImage{
- if(Date.parse(data.time)!==now||!admissibleSurroundingsCloudTime(data.time,data.run,now,referenceNow)||!usableAtSite(data,lat,lon))
+ if(Date.parse(data.time)!==now||!admissibleSurroundingsCloudTime(data.time,data.run,now,referenceNow,data.model)||!usableAtSite(data,lat,lon))
   throw new Error('Für den gewählten Ort und Zeitpunkt kein verifiziertes Modellfeld verfügbar.');
  // Below a radar nowcast only the cloud cover is wanted: model weather colours
  // must not read as a second, competing precipitation source.
  if(cloudsOnly)data={...data,weather:data.weather.map(()=>null)};
  const url=cloudWeatherRaster(data,'pseudo');
  if(!url.startsWith('data:image/png'))throw new Error('Modellbild nicht bereit.');
- return {url,bounds:[[data.lats[0],data.lons[0]],[data.lats.at(-1)!,data.lons.at(-1)!]],model:label,run:data.run,validTime:data.time,temporalMethod:'original'};
+ return {url,bounds:[[data.lats[0],data.lons[0]],[data.lats.at(-1)!,data.lons.at(-1)!]],model:label,modelId:data.model,run:data.run,validTime:data.time,temporalMethod:'original'};
 }
+const SURROUNDINGS_CLOUD_READ_TIMEOUT_MS=18000;
+
 export async function loadVerifiedSurroundingsCloud(lat:number,lon:number,now:number,signal:AbortSignal,inventory?:CloudInventory,referenceNow=now,cloudsOnly=false):Promise<SurroundingsCloudImage>{
+ if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
+ const deadline=performance.now()+SURROUNDINGS_CLOUD_READ_TIMEOUT_MS;
+ const nativePairAt=(native:CloudInventory['native'])=>{
+  if(!native)return null;
+  const {index,base}=native;
+  const cloudRefs=index.products.cloud?.frames??[],weatherRefs=index.products.sigwx?.frames??[];
+  const ref=cloudRefs.find(ref=>Date.parse(ref.time)===now&&weatherRefs.some(other=>other.time===ref.time)&&admissibleSurroundingsCloudTime(ref.time,index.run,now,referenceNow));
+  const weather=ref&&weatherRefs.find(other=>other.time===ref.time);
+  return ref&&weather?{index,base,ref,weather}:null;
+ };
+ const knownNative=inventory?nativePairAt(inventory.native):null;
+ let remainingAttempts=inventory?Number(Boolean(knownNative)):1;
+ // Reserve time for each remaining exact, admitted alternative inside the
+ // existing shared deadline. No overlapping provider downloads; abort only
+ // this attempt on expiry. A real request abort must cancel the whole chain.
+ const attempt=async<T>(work:(childSignal:AbortSignal)=>Promise<T>,preferredRuc=false):Promise<T>=>{
+  if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
+  const slots=Math.max(1,remainingAttempts--),remaining=deadline-performance.now();
+  // RUC composites are substantially larger than standalone cloud/SigWx
+  // records. When alternatives exist, reserve half for the fallback chain
+  // and give the preferred RUC at least half, rather than starving it as
+  // more (smaller) alternatives become available.
+  const budget=remaining*(preferredRuc?Math.max(.5,1/slots):1/slots);
+  if(budget<=0)throw Error('Modellfeld-Abruffrist überschritten.');
+  const controller=new AbortController(),child=controller.signal;
+  const abort=()=>controller.abort(signal.reason);
+  const timeout=setTimeout(()=>controller.abort(new DOMException('Modellfeld-Abruffrist überschritten.','TimeoutError')),budget);
+  signal.addEventListener('abort',abort,{once:true});
+  try{
+   if(signal.aborted)abort();
+   if(child.aborted)throw child.reason;
+   const stopped=new Promise<never>((_,reject)=>child.addEventListener('abort',()=>reject(child.reason),{once:true}));
+   const value=await Promise.race([stopped,work(child)]);
+   if(child.aborted)throw child.reason;
+   return value;
+  }finally{
+   clearTimeout(timeout);signal.removeEventListener('abort',abort);
+   // Also cancel a still-pending native partner after its peer rejects.
+   controller.abort();
+  }
+ };
+ let nativeTried=false;
+ const nativeFallback=async()=>{
+  nativeTried=true;
+  if(inventory&&!knownNative)throw Error('Kein originales Wolken- und SigWx-Feld für genau diesen Termin vorhanden.');
+  return attempt(async signal=>{
+   const paired=inventory?knownNative:nativePairAt(await loadNativeIndex(signal));
+   if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
+   if(!paired)throw Error('Kein originales Wolken- und SigWx-Feld für genau diesen Termin vorhanden.');
+   const {index,base,ref,weather}=paired;
+   const [cloudField,weatherField]=await Promise.all([
+    loadNativeField(index,base,ref,'cloud',signal),loadNativeField(index,base,weather,'sigwx',signal)
+   ]);
+   if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
+   return displayCloudFrame(nativeCloudWeatherPair(cloudField,weatherField),'DWD ICON-D2',lat,lon,now,referenceNow,cloudsOnly);
+  });
+ };
  try{
   const established=inventory?inventory.established:await loadSynopticIndex(signal);
   if(!established)throw Error('Kein verifizierter Synoptik-Katalog.');
   const {index,base}=established;
+  const candidates=chooseSurroundingsCloudFrames(index.models,now,referenceNow);
+  remainingAttempts+=candidates.filter(selected=>Date.parse(selected.ref.time)===now).length;
   // A time-valid ICON-D2 field may be geographically invalid at the user's site.
-  // Try the next SHA-verified model instead of falling back directly to native D2.
-  for(const selected of chooseSurroundingsCloudFrames(index.models,now,referenceNow)){
+  for(const selected of candidates){
    const {modelId,model,ref,independent}=selected;
+   // A 15-minute selector is not a native 15-minute dataset.
+   // Render only exact SHA-bound source frames.
+   if(Date.parse(ref.time)!==now)continue;
+   // Exact native ICON-D2 precedes the coarser regional/global alternatives.
+   if(!nativeTried&&(modelId==='icon-eu'||modelId==='icon')){
+    try{return await nativeFallback()}catch(error){if(signal.aborted)throw error}
+   }
    try{
-    // A 15-minute selector is not a native 15-minute dataset.
-    // Render only exact SHA-bound source frames. Missing slots remain NoData:
-    // never create temporal cloud animation or borrow a WMO SigWx category.
-    if(Date.parse(ref.time)!==now)continue;
-    const exact=independent
-     ?await loadCloudWeatherField(base,modelId,model,ref,signal)
-     :synopticCloudWeather(await loadSynopticField(base,modelId,model,ref,signal));
-    if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
-    return displayCloudFrame(exact,model.label,lat,lon,now,referenceNow,cloudsOnly);
+    return await attempt(async signal=>{
+     const exact=independent
+      ?await loadCloudWeatherField(base,modelId,model,ref,signal)
+      :synopticCloudWeather(await loadSynopticField(base,modelId,model,ref,signal));
+     if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
+     return displayCloudFrame(exact,model.label,lat,lon,now,referenceNow,cloudsOnly);
+    },modelId==='icon-d2-ruc');
    }catch(error){if(signal.aborted)throw error}
   }
  }catch(error){if(signal.aborted)throw error}
- // Retain the established SHA-validated ICON-D2 paired original fields as a fallback.
- const native=inventory?inventory.native:await loadNativeIndex(signal);
- if(!native)throw Error('Kein verifizierter nativer Kartenindex.');
- const {index,base}=native;
- const cloudRefs=index.products.cloud?.frames??[],weatherRefs=index.products.sigwx?.frames??[];
- const paired=cloudRefs.filter(ref=>Date.parse(ref.time)===now&&weatherRefs.some(other=>other.time===ref.time)&&admissibleSurroundingsCloudTime(ref.time,index.run,now,referenceNow))
-  .sort((a,b)=>Math.abs(Date.parse(a.time)-now)-Math.abs(Date.parse(b.time)-now));
- const ref=paired[0],weather=ref&&weatherRefs.find(other=>other.time===ref.time);
- if(!ref||!weather)throw new Error('Kein originales Wolken- und SigWx-Feld für genau diesen Termin vorhanden.');
- const [cloudField,weatherField]=await Promise.all([
-  loadNativeField(index,base,ref,'cloud',signal),loadNativeField(index,base,weather,'sigwx',signal)
- ]);
- if(signal.aborted)throw signal.reason??Error('Abruf abgebrochen.');
- return displayCloudFrame(nativeCloudWeatherPair(cloudField,weatherField),'DWD ICON-D2',lat,lon,now,referenceNow,cloudsOnly);
+ if(!nativeTried)return nativeFallback();
+ throw Error('Kein verifiziertes Wolken- und SigWx-Original für Ort und Termin vorhanden.');
 }
 /** Hourly original candidates, inclusive current UTC hour through +06.
  * Current verified catalogue schemas do not admit subhourly paired fields.
@@ -157,15 +212,15 @@ export function chooseSurroundingsCloudTimeline(
  if(!Number.isFinite(now))return [];
  const start=Math.floor(now/HOUR)*HOUR,end=start+SURROUNDINGS_CLOUD_HORIZON_HOURS*HOUR;
  const advertised=new Set<number>(),blocked=new Set(rejected);
- const add=(time:string,run:string)=>{
+ const add=(time:string,run:string,modelId?:string)=>{
   const epoch=Date.parse(time);
-  if(epoch>=start&&epoch<=end&&epoch%HOUR===0&&admissibleSurroundingsCloudTime(time,run,epoch,now)&&!blocked.has(epoch))advertised.add(epoch);
+  if(epoch>=start&&epoch<=end&&epoch%HOUR===0&&admissibleSurroundingsCloudTime(time,run,epoch,now,modelId)&&!blocked.has(epoch))advertised.add(epoch);
  };
  for(const id of MODEL_PRIORITY){
   const model=models[id];
   if(!model)continue;
-  for(const ref of model.cloudWeatherFrames??[])add(ref.time,model.run);
-  for(const ref of model.frames)if(ref.cloudWeather===true)add(ref.time,model.run);
+  for(const ref of model.cloudWeatherFrames??[])add(ref.time,model.run,id);
+  for(const ref of model.frames)if(ref.cloudWeather===true)add(ref.time,model.run,id);
  }
  if(native){
   const weatherTimes=new Set((native.products.sigwx?.frames??[]).map(ref=>ref.time));
@@ -209,26 +264,32 @@ export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,
   const controller=new AbortController();
   // Each inventory can complete independently; a stalled fallback must not
   // erase an already validated established catalogue on the shared deadline.
-  let established:CloudInventory['established']=null,native:CloudInventory['native']=null;
+  let established:Awaited<ReturnType<typeof loadEstablishedSynopticIndex>>|null=null;
+  let ruc:SynopticModel|null=null,native:CloudInventory['native']=null;
   const finish=()=>{
-   if(!controller.signal.aborted)setCatalogue({key:catalogueKey,inventory:established||native?{established,native}:null});
+   if(controller.signal.aborted)return;
+   const synoptic=established||ruc?{index:{schema:'mid.synoptic.fields.v1' as const,models:{...established?.index.models,...(ruc?{'icon-d2-ruc':ruc}:{})}},base:established?.base??''}:null;
+   setCatalogue({key:catalogueKey,inventory:synoptic||native?{established:synoptic,native}:null});
   };
   const timeout=window.setTimeout(()=>{finish();controller.abort()},18000);
-  const a=loadSynopticIndex(controller.signal).then(value=>{if(!controller.signal.aborted)established=value});
+  const a=loadEstablishedSynopticIndex(controller.signal).then(value=>{if(!controller.signal.aborted)established=value});
+  const r=loadRucSynopticIndex(controller.signal).then(value=>{if(!controller.signal.aborted)ruc=value});
   const b=loadNativeIndex(controller.signal).then(value=>{if(!controller.signal.aborted)native=value});
-  void Promise.allSettled([a,b]).then(finish).finally(()=>window.clearTimeout(timeout));
+  void Promise.allSettled([a,b,r]).then(finish).finally(()=>window.clearTimeout(timeout));
   return()=>{window.clearTimeout(timeout);controller.abort()};
  },[catalogueKey]);
  const inventory=catalogueKey&&catalogue&&catalogue.key===catalogueKey?catalogue.inventory:undefined;
  const prepared=useMemo(()=>createSurroundingsCloudImageCache(),[inventory,lat,lon]);
  const times=inventory?chooseSurroundingsCloudTimeline(inventory.established?.index.models??{},inventory.native?.index??null,now):[];
  const target=cloudsOnly?nearestSurroundingsCloudTime(times,requestedTime):selectSurroundingsCloudTime(times,requestedTime);
- const requestKey=target!==undefined&&inventory?JSON.stringify([catalogueKey,target,frameRetry]):'';
+ const rucRun=inventory?.established?.index.models['icon-d2-ruc']?.run;
+ const rucFresh=Boolean(rucRun&&isSurroundingsCloudRunFresh('icon-d2-ruc',rucRun,now));
+ const requestKey=target!==undefined&&inventory?JSON.stringify([catalogueKey,target,frameRetry,rucFresh]):'';
  useEffect(()=>{
   if(!requestKey||!inventory||target===undefined)return;
   const controller=new AbortController();
   const referenceNow=Date.now(); // Run age follows the actual wall clock, not the selected future validity.
-  const validPrevious=(image:SurroundingsCloudImage)=>matchesSurroundingsCloudRequest(image,lat,lon,target)&&admissibleSurroundingsCloudTime(image.validTime,image.run,target,referenceNow);
+  const validPrevious=(image:SurroundingsCloudImage)=>matchesSurroundingsCloudRequest(image,lat,lon,target)&&admissibleSurroundingsCloudTime(image.validTime,image.run,target,referenceNow,image.modelId);
   const cached=prepared.get(target);
   if(cached&&validPrevious(cached)){
    prepared.remember(cached);
@@ -245,7 +306,7 @@ export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,
    if(controller.signal.aborted)return;
    requestTimeout=window.setTimeout(()=>{
     if(!controller.signal.aborted){fail();controller.abort()}
-   },18000);
+   },SURROUNDINGS_CLOUD_READ_TIMEOUT_MS);
    void loadVerifiedSurroundingsCloud(lat,lon,target,controller.signal,inventory,referenceNow,cloudsOnly).then(image=>{
     if(controller.signal.aborted)return;
     const next={...image,requestLatitude:lat,requestLongitude:lon};
@@ -254,7 +315,7 @@ export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,
      // Identical bytes and provenance reuse the image identity. A successful
      // refresh must not wait for a new GPU acknowledgement if MapLibre's
      // unchanged image dependencies intentionally skip a second upload.
-     const old=previous.image,same=old&&validPrevious(old)&&old.model===next.model&&old.run===next.run&&old.validTime===next.validTime&&
+     const old=previous.image,same=old&&validPrevious(old)&&old.model===next.model&&old.modelId===next.modelId&&old.run===next.run&&old.validTime===next.validTime&&
       old.temporalMethod===next.temporalMethod&&old.url===next.url&&
       old.bounds[0][0]===next.bounds[0][0]&&old.bounds[0][1]===next.bounds[0][1]&&old.bounds[1][0]===next.bounds[1][0]&&old.bounds[1][1]===next.bounds[1][1];
      return {key:requestKey,image:same?old:next,loading:false,unavailable:false};
@@ -272,7 +333,7 @@ export function useSurroundingsCloudImage(enabled:boolean,lat:number,lon:number,
  // Transport/coverage failures are not proof that an advertised original is absent.
  // Keep the selected UTC slot; only a user action can retry or choose another slot.
  const active=result.key===requestKey&&Boolean(requestKey);
- const image=enabled&&active&&target!==undefined&&result.image&&matchesSurroundingsCloudRequest(result.image,lat,lon,target)&&admissibleSurroundingsCloudTime(result.image.validTime,result.image.run,target,now)?result.image:null;
+ const image=enabled&&active&&target!==undefined&&result.image&&matchesSurroundingsCloudRequest(result.image,lat,lon,target)&&admissibleSurroundingsCloudTime(result.image.validTime,result.image.run,target,now,result.image.modelId)?result.image:null;
  const loading=enabled&&(inventory===undefined||target!==undefined&&(!active||result.loading));
  const unavailable=enabled&&(inventory===null||Boolean(inventory&&!times.length)||active&&result.unavailable);
  const retryScope=surroundingsCloudRetryScope(enabled,loading,unavailable,Boolean(image),target);

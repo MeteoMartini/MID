@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "2026.12.29.2",
+  "date": "2026-12-29",
+  "title": "Belastbare Ensemble-Bandbreiten aus Modellmitgliedern",
+  "external": [
+    "Tagesbandbreiten, Szenarien und abgeleitete Ereigniswahrscheinlichkeiten verwenden echte Ensemble-Mitglieder statt künstlich zusammengesetzter Verläufe.",
+    "Falls Mitgliederdaten fehlen, zeigt MID verfügbare stündliche Modellstatistiken separat an und lässt unbelegte Tageswerte aus. Veraltete ACCESS-Livequellen werden nicht mehr angeboten."
+  ],
+  "internal": [
+    "Fachpaket #1549: Entfernung der synthetischen Mean/Spread-Tagesverteilung, echte Mitglieder im Schnellstart; separate zeitgebundene Diagnose ohne Tagesstimme.",
+    "Unabhängiger LC-Review: nach diagnostischem oder fehlgeschlagenem Start regulärer Mitgliederabruf auch bei leerem Cache; Stundenanzeige mit Gültigkeitsdatum, Ortszeitoffset und nicht belegtem Modelllauf. Bestehende Regression reproduziert beide Fehler und schützt die Korrekturen.",
+    "Alte Cache-Semantik getrennt; Szenarien, akkumulierte Niederschlagsfenster, Modellfamilien und Herkunft erhalten. BOM ACCESS-GE entfällt; Saisonprodukte bleiben.",
+    "Keine neue Modellgewichtung, Datenautorität oder Science-Pin; weitere regionale Modelle separat qualifizieren."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Stable 2026.12.29.1: Main=mid-stable b1981c983f7803afaf34524bf33e25c52b0dd21b / Tree c50102fd8710978e5538c5a180b514cb317e8277; Katalog 501678246.",
+    "Donor #1549 Head 6f4366708d3a4eaaea33aa6b1ba22de6a8031b39 / Tree 7f16ec7f58da5da5bc8fbaf72db0ab0ff652665e. Revision 52416341113/1 und Draft 52416338898/1 sind historische Donorbelege; kanonischer Kandidat benötigt frische vollständige Qualifikation.",
+    "MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 / Tree 94858e46260ae173925f06979b9f386aee8acef8 unverändert. Donor erst nach Stable-Transfer schließen. Keine neue empirische Prognosegütebehauptung."
+  ]
+}

@@ -36,7 +36,6 @@ for(const token of [
 ])assert.ok(cockpit.includes(token),`24-h-Wolkenband fehlt: ${token}`);
 
 for(const token of [
- '--profile-cloud:#6f7d88',
  '.cockpit-weather-profile .cloud-opacity-band{',
  'repeating-linear-gradient(180deg',
  'var(--profile-cloud)'

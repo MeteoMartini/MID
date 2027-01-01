@@ -79,6 +79,7 @@ export const WMO_PRECIP_TYPE:Partial<Record<number,PrecipType>>={
 };
 
 export type ForecastPrecipitationConsistencyInput={
+ precipitationComponentsAvailable?:Partial<Record<'rain'|'showers'|'snowfall',boolean>>;
  precipitation:number;
  rain?:number;
  showers?:number;
@@ -209,8 +210,13 @@ function warmLiquidEquivalentCode(code:number,total:number,showery:boolean,inter
  * erzwingen. Bewölkung, Feuchte und Sonnenscheindauer stützen großräumigen
  * stratiformen Niederschlag beziehungsweise eine tiefe Stratuslage.
  */
-export function classifyPrecipitationCharacter(input:Pick<ForecastPrecipitationConsistencyInput,'rain'|'showers'|'code'|'cloud'|'lowCloud'|'humidity'|'cape'|'liftedIndex'|'convectiveInhibition'|'sunshineDuration'|'isDay'>):PrecipitationCharacterEvidence{
- const rain=Math.max(0,finiteNumber(input.rain)||0),showers=Math.max(0,finiteNumber(input.showers)||0),liquid=rain+showers,directPartition=liquid>=.03,convectiveFraction=directPartition?showers/liquid:0,code=Math.round(finiteNumber(input.code)||0),cloud=finiteNumber(input.cloud),lowCloud=finiteNumber(input.lowCloud),humidity=finiteNumber(input.humidity),cape=Math.max(0,finiteNumber(input.cape)||0),liftedIndex=finiteNumber(input.liftedIndex),cin=inhibitionMagnitude(input.convectiveInhibition),sunshine=finiteNumber(input.sunshineDuration),daylight=input.isDay!==false;
+function liquidComponentsKnown(input:Pick<ForecastPrecipitationConsistencyInput,'rain'|'showers'|'precipitationComponentsAvailable'>){
+ return input.precipitationComponentsAvailable?.rain!==false&&input.precipitationComponentsAvailable?.showers!==false&&
+  typeof input.rain==='number'&&Number.isFinite(input.rain)&&input.rain>=0&&
+  typeof input.showers==='number'&&Number.isFinite(input.showers)&&input.showers>=0;
+}
+export function classifyPrecipitationCharacter(input:Pick<ForecastPrecipitationConsistencyInput,'precipitationComponentsAvailable'|'rain'|'showers'|'code'|'cloud'|'lowCloud'|'humidity'|'cape'|'liftedIndex'|'convectiveInhibition'|'sunshineDuration'|'isDay'>):PrecipitationCharacterEvidence{
+ const rain=Math.max(0,finiteNumber(input.rain)||0),showers=Math.max(0,finiteNumber(input.showers)||0),liquid=rain+showers,directPartition=liquid>=.03&&liquidComponentsKnown(input),convectiveFraction=directPartition?showers/liquid:0,code=Math.round(finiteNumber(input.code)||0),cloud=finiteNumber(input.cloud),lowCloud=finiteNumber(input.lowCloud),humidity=finiteNumber(input.humidity),cape=Math.max(0,finiteNumber(input.cape)||0),liftedIndex=finiteNumber(input.liftedIndex),cin=inhibitionMagnitude(input.convectiveInhibition),sunshine=finiteNumber(input.sunshineDuration),daylight=input.isDay!==false;
  let convectiveScore=0,stratiformScore=0;
  if(directPartition){
   if(showers>=.05&&convectiveFraction>=.65)convectiveScore+=6;
@@ -269,7 +275,7 @@ export function reconcileForecastPrecipitation(input:ForecastPrecipitationConsis
   phaseAdjusted=true;
  }
  const mixedCode=mixedForecastPrecipitationCode(precipitation,rain,showers,snowfall,code,Boolean(input.observed),input.intervalSeconds);if(mixedCode!==code){code=mixedCode;phaseAdjusted=true}
- const evidence=classifyPrecipitationCharacter({...input,rain,showers,code}),cloud=Number(input.cloud),lowCloud=Number(input.lowCloud),humidity=Number(input.humidity),rawSunshine=Number(input.sunshineDuration),sunshine=Number.isFinite(rawSunshine)?Math.max(0,rawSunshine):Number.NaN,daylight=input.isDay!==false;
+ const evidence=classifyPrecipitationCharacter({...input,code}),cloud=Number(input.cloud),lowCloud=Number(input.lowCloud),humidity=Number(input.humidity),rawSunshine=Number(input.sunshineDuration),sunshine=Number.isFinite(rawSunshine)?Math.max(0,rawSunshine):Number.NaN,daylight=input.isDay!==false;
  const stratiformSupport=evidence.character==='stratiform'||(Number.isFinite(cloud)&&cloud>=82)||(Number.isFinite(lowCloud)&&lowCloud>=65)||(Number.isFinite(humidity)&&humidity>=92)||(daylight&&Number.isFinite(sunshine)&&sunshine<=600);
  const convectiveSupport=evidence.character==='convective';
  if(!input.observed&&stratiformCode(code)&&convectiveSupport&&![56,57,66,67].includes(code)){
@@ -318,20 +324,21 @@ const PRECIP_LABEL:Record<Exclude<PrecipType,'none'>,string>={
  */
 function finiteOrNaN(value:unknown){if(value==null||value==='')return Number.NaN;const number=Number(value);return Number.isFinite(number)?number:Number.NaN}
 
-function estimatedCloudBaseHft(h:PrecipSample){
+function estimatedCloudBaseFt(h:PrecipSample){
+ // Messwerte stehen in Hundert Fuß (hft), Näherung und Schwelle in Fuß.
  const observed=[finiteOrNaN(h.ceilingHft),finiteOrNaN(h.cloudBaseHft)].filter(Number.isFinite);
- if(observed.length)return Math.min(...observed);
+ if(observed.length)return Math.min(...observed)*100;
  const temperature=finiteOrNaN(h.temperature),dewPoint=finiteOrNaN(h.dewPoint);
  // Näherung für die konvektive Kondensationshöhe: ca. 400 ft je Kelvin T−Td.
  return Number.isFinite(temperature)&&Number.isFinite(dewPoint)?Math.max(0,(temperature-dewPoint)*400):Number.NaN;
 }
 
 function lowStratusSignal(h:PrecipSample,{humidityMinimum,lowCloudMinimum}:{humidityMinimum:number;lowCloudMinimum:number}){
- const humidity=finiteOrNaN(h.humidity),lowCloud=finiteOrNaN(h.lowCloud),cloud=finiteOrNaN(h.cloud),baseHft=estimatedCloudBaseHft(h);
+ const humidity=finiteOrNaN(h.humidity),lowCloud=finiteOrNaN(h.lowCloud),cloud=finiteOrNaN(h.cloud),baseFt=estimatedCloudBaseFt(h);
  const humidEnough=Number.isFinite(humidity)&&humidity>=humidityMinimum;
  const lowCloudEnough=Number.isFinite(lowCloud)?lowCloud>=lowCloudMinimum:Number.isFinite(cloud)&&cloud>=92;
  const lowCloudDominant=Number.isFinite(lowCloud)&&Number.isFinite(cloud)?lowCloud>=Math.max(lowCloudMinimum,cloud*.72):lowCloudEnough;
- const sufficientlyLow=Number.isFinite(baseHft)?baseHft<=3000:humidEnough&&humidity>=97&&lowCloudEnough;
+ const sufficientlyLow=Number.isFinite(baseFt)?baseFt<=3000:humidEnough&&humidity>=97&&lowCloudEnough;
  return humidEnough&&lowCloudEnough&&lowCloudDominant&&sufficientlyLow;
 }
 
@@ -479,10 +486,11 @@ function representativePrecipitationCode(type:PrecipType,intensity:Precipitation
  * Stratuslage, eine sehr niedrige Wolkenbasis und eine schwache nicht-konvektive
  * Rate, wird innerhalb derselben Phase zu Regen bzw. Schnee verallgemeinert.
  */
-export function precipitationParts(h:PrecipSample,verifiedIntervalSeconds?:number):PrecipitationParts{
+export function precipitationParts(h:PrecipSample,options?:{verifiedIntervalSeconds:number}):PrecipitationParts{
  // Optional verified visual slot duration avoids inconsistent 60m fallback
  // in the Skybar when the provider supplied only one original epoch edge.
- // All other consumers continue using their existing source interval contract.
+ // A named override prevents Array.map indices from being read as seconds.
+ const verifiedIntervalSeconds=options?.verifiedIntervalSeconds;
  const intervalSeconds=Number.isFinite(verifiedIntervalSeconds)&&Number(verifiedIntervalSeconds)>0
   ?Math.min(6*3600,Math.max(60,Number(verifiedIntervalSeconds)))
   :precipitationSampleIntervalSeconds(h);
@@ -494,12 +502,14 @@ export function precipitationParts(h:PrecipSample,verifiedIntervalSeconds?:numbe
  const rawCodedType=WMO_PRECIP_TYPE[code],frozenSignal=['freezingDrizzle','freezingRain','sleet','sleetShowers','snow','snowGrains','snowStars','iceCrystals','icePellets','snowShowers'].includes(String(rawCodedType))||rawSnowCm>=.05,warmPhaseProtected=[76,77,78,79,87,88,89,90,93,94,96,99].includes(code),warmPhaseAdjusted=!h.precipitationPhenomenonObserved&&frozenSignal&&!warmPhaseProtected&&warmSurfaceRejectsPrecipitationPhase(h,code),showeryWarmPhase=['sleetShowers','snowShowers'].includes(String(rawCodedType))||showerValue>Math.max(.02,rainValue),effectiveCode=warmPhaseAdjusted?warmLiquidEquivalentCode(code,total,showeryWarmPhase,intervalSeconds):mixedForecastPrecipitationCode(total,rainValue,showerValue,rawSnowCm,code,Boolean(h.precipitationPhenomenonObserved),intervalSeconds),snowCm=warmPhaseAdjusted?0:rawSnowCm;
  const codedType=WMO_PRECIP_TYPE[effectiveCode],observedCharacter=Boolean(h.precipitationPhenomenonObserved);
  const hasRain=rainValue>=.05;
- const hasShowers=showerValue>=.05;
+ const hasShowerAmount=showerValue>=.05;
  const hasSnow=snowCm>=.05;
  let type:PrecipType;
 
  const character=classifyPrecipitationCharacter(h);
- const convectiveLean=character.character==='convective'||hasShowers||Math.max(0,Number(h.showers)||0)>=.02||((Number(h.cape)||0)>=200&&(Number(h.lowCloud)||0)<75&&total>=.1);
+ // A partial liquid split can describe a reported amount without overriding a rain code.
+ const hasShowers=showerValue>=.02&&liquidComponentsKnown(h);
+ const convectiveLean=character.character==='convective'||hasShowers||((Number(h.cape)||0)>=200&&(Number(h.lowCloud)||0)<75&&total>=.1);
  if(codedType==='drizzle'){
   type=observedCharacter?'drizzle':drizzlePlausible(h,total)?'drizzle':convectiveLean?'showers':'rain';
  }else if(codedType==='freezingDrizzle'){
@@ -516,10 +526,10 @@ export function precipitationParts(h:PrecipSample,verifiedIntervalSeconds?:numbe
   // Flüssig, gefrierend, gemischt oder fest bleibt phasentreu. Lediglich der
   // objektiv gestützte Charakter Schauer versus großräumig wird korrigiert.
   type=codedType;
- }else if(hasSnow&&hasShowers)type='sleetShowers';
+ }else if(hasSnow&&hasShowerAmount)type='sleetShowers';
  else if(hasSnow&&hasRain)type='sleet';
  else if(hasSnow)type='snow';
- else if(hasShowers)type='showers';
+ else if(hasShowerAmount)type='showers';
  else if(hasRain||total>=.01)type='rain';
  else type='none';
 

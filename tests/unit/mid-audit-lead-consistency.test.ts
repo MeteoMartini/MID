@@ -1,3 +1,4 @@
+import {weatherTwinLocationKey} from '../../src/weatherTwinLocationIdentity';
 import {afterEach,describe,expect,it,vi} from 'vitest';
 import {isArchivedDailyForecastLeadCoherent} from '../../src/forecastLeadTimeEvidence';
 import {buildForecastVerificationReport} from '../../src/forecastVerification';
@@ -42,7 +43,7 @@ describe('MID Audit 1.0 · archived issue-vs-lead consistency (local noon)',()=>
    key:(i:number)=>[...stored.keys()][i]??null,
    get length(){return stored.size;},
   });
-  const key='mid-audit-lead-consistency',location={id:21,name:'Synthetische Vorlaufstation',latitude:50.82,longitude:7.14,timezone:'Europe/Berlin'};
+  const location={id:21,name:'Synthetische Vorlaufstation',latitude:50.82,longitude:7.14,timezone:'Europe/Berlin'};const key=weatherTwinLocationKey(location);
   const leadValues:[unknown,boolean][]=[[25,true],[48,false],[25.3,false],[0,false],[25.002,true],['25',false],[null,false]];
   const references=leadValues.map((_,i)=>{
    const date='2024-01-'+String(i+1).padStart(2,'0'),source={id:'qa-station',label:'Synthetische unabhängige Station',kind:'measured',quality:.95};
@@ -50,7 +51,7 @@ describe('MID Audit 1.0 · archived issue-vs-lead consistency (local noon)',()=>
   });
   const captures=leadValues.map(([leadHours],i)=>{
    const date=references[i].date,issuedAt=new Date(Date.parse(date+'T11:00:00Z')-25*3600000).toISOString();
-   return{id:'qa-'+i,targetDate:date,issuedAt,leadHours,timezone:'Europe/Berlin',predictedRegime:'wechselhaft',
+   return{siteKey:key,id:'qa-'+i,targetDate:date,issuedAt,leadHours,timezone:'Europe/Berlin',predictedRegime:'wechselhaft',
     predictions:[{id:'best_match',label:'Best Match',max:10,min:2,precipitation:0,probability:0,probabilityKind:'daily-wet-native'}]};
   });
   const archive=JSON.stringify({version:3,updatedAt:'2024-01-10T00:00:00Z',captures,references,observations:[]});

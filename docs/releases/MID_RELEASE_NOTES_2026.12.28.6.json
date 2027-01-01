@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "version": "2026.12.28.6",
+  "date": "2026-12-28",
+  "title": "Konsistente Wetterfusion für den gewählten Standort",
+  "external": [
+    "Temperatur, Luftfeuchte und Taupunkt bleiben nach lokalen Anpassungen konsistent.",
+    "Die Prognose verwendet bei Orts-, Höhen- und Länderwechseln den passenden Fusionscache.",
+    "Gefühlt-Werte werden auch nach einem Wechsel des Wetterbündels neu berechnet. Unzureichend belegte Fusionspakete ersetzen die Basisprognose nicht.",
+    "Hinweise unterscheiden Modellvergleich, lokale Fehlerstatistik und tatsächliche Laufabdeckung verständlicher."
+  ],
+  "internal": [
+    "Exakte Übernahme der28 Fachblobs aus#1537,e1dc0a0ecab319d653a3ecc8bc49f1097d65b371,Tree da2fbdc4dc1a8696686c8969ebc0666e7b32a2f7; neue vollständige Qualifikation auf Stable.5.",
+    "Gemeinsamer Feuchtezustand mit vorhandenen DWD-Helfern; fehlender Taupunkt bleibt fehlend, Referenz und Ziel werden gleich qualifiziert.",
+    "Cachev11 bindet Standort/Höhe/Land; explizite Stundenpaketaktivität, endliche Tageskonfidenz48–100 und kanonische finale UTCI-Berechnung.",
+    "Keine neue Formel, Gewichtungsfreigabe, Datenautorität, Testdatei, Workflow- oder Budgetänderung; keine empirische Prognosegütebehauptung."
+  ],
+  "sourceOfTruth": [
+    "Tatsächlich promovierte Basis2026.12.28.5: Main=mid-stable39dfd4abfe9a5a527f7e5de316c2861e82f08ffe /Tree3fd89667028f4ae3e737b47a3367b8e8d60f4aca; Katalog501534546.",
+    "Fachdonor#1537:e1dc0a0ecab319d653a3ecc8bc49f1097d65b371 /Tree da2fbdc4dc1a8696686c8969ebc0666e7b32a2f7;28Fachblobs exakt erhalten. MID-Data511508ab45f71b8f2a400ff753170bdb38a05808 unverändert.",
+    "Alte.4-QA ersetzt keine neue Integrationsabnahme; Donor erst nach Stabletransfer schließen. Geräte-/WidgetKit-/VoiceOver-QA und globale empirische Gewichtsfreigabe separat offen."
+  ]
+}

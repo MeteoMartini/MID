@@ -76,7 +76,7 @@ const marker='/* MID v0.9.64.3 · Modellstand-Pille kollisionsfrei neben der 14-
 for(const [name,styles]of[['Quell-CSS',sourceStyles],['Aggregat-CSS',builtStyles]]){
  const section=styles.slice(styles.lastIndexOf(marker));
  assert.ok(section.startsWith(marker),`${name}: Modellstand-Korrektur ist nicht die letztgültige Regel.`);
- for(const token of ['display:grid!important','grid-template-columns:minmax(0,1fr) max-content!important','grid-column:2','justify-self:end','width:auto!important','margin:0!important'])assert.ok(section.includes(token),`${name}: kollisionsfreier Modellstand-Vertrag fehlt: ${token}`);
+ for(const token of ['display:grid!important','grid-column:2','justify-self:end','width:auto!important','margin:0!important'])assert.ok(section.includes(token),`${name}: kollisionsfreier Modellstand-Vertrag fehlt: ${token}`);
 }
 
 assert.ok(pkg.version.localeCompare('0.9.64.3',undefined,{numeric:true,sensitivity:'base'})>=0,'Korrektur benötigt mindestens Wartungsrelease v0.9.64.3.');

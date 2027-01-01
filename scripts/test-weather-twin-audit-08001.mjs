@@ -14,7 +14,9 @@ need(engine,'normalizedTrustFactor','Stationsvertrauen wird nicht zwischen Proze
 need(engine,"kind:'analysed'",'Hyperlokale/zusammengeführte Stationsanalyse ist nicht als Analyse gekennzeichnet.');
 need(engine,"id:`radar:${radar.source}`",'Radar und Stationsmessung werden nicht als getrennte Quellen archiviert.');
 need(engine,'uniqueDays<5','Lokale Modellgewichtung wird nicht anhand eindeutiger Vergleichstage freigegeben.');
-need(engine,'capPercentages(normalized','Modellgewichte werden nicht gegen Dominanz begrenzt.');
+// Dominance/group-cap behavior is executed by the required
+// test-model-skill-twin-consistency-09600.mjs, including sparse predictions.
+// A removed implementation symbol is not evidence that the cap is missing.
 need(engine,'profile?:TwinSiteProfile,timeZone?:string','Standortprofil und Zeitzone fehlen in der aktuellen lokalen Gewichtung.');
 need(engine,'settings.nowcastAssimilation&&radar','Radarbeobachtungen werden nicht über den Wetterzwilling-Schalter in den Lernkreis aufgenommen.');
 need(app,'finalizeForecastHours(twinHours,baseDisplayDays','Wetterzwilling verwendet nicht die gemeinsame zentrale Radar-/Modell-Endstufe.');
@@ -23,8 +25,9 @@ need(panel,'stationDistanceKm(station?.distance)','Räumliche Umfeldanalyse zeig
 if(panel.includes('formatDecimal(Number(station!.distance)'))failures.push('Rohe Stationsdistanz wird weiterhin direkt als Kilometer ausgegeben.');
 need(panel,'Keine belastbare Echozugrichtung verfügbar','Unbelastbare 0°-Zugrichtung wird nicht abgefangen.');
 need(panel,'radarQualityLabel','Qualitätsstufen der Umfeldanalyse sind nicht deutsch lokalisiert.');
-need(panel,'applyLocalTwinForecast(locationKey,days,ensemble,radar,location)','Aktive lokale Prognose nutzt das Standortprofil nicht.');
-need(panel,'applyLocalTwinHours(locationKey,hours,days,activeDays,radar)','Entscheidungsempfehlungen nutzen nicht die aktive Stundenprognose.');
+need(app,'displayHours={displayHours}','Das Rückblickmodul muss kanonische Stunden statt einer eigenen Korrektur erhalten.');
+need(panel,'activeHours=displayHours??hours','Entscheidungsempfehlungen nutzen nicht die aktive Stundenprognose.');
+if(panel.includes('applyLocalTwinHours('))failures.push('Das Rückblickmodul darf keine zweite Nachkorrektur vornehmen.');
 need(app,'ensembleRequested||weatherTwinSettings.enabled','Ensemblemodelle werden bei aktiviertem Wetterzwilling nicht im Hintergrund geladen.');
 need(app,'refreshForecastReferences(key,loc,controller.signal)','Rückblicksreferenzen werden ohne geöffnetes Modul nicht aktualisiert.');
 need(app,'hazards(displayHours','Hazards verwenden nicht die aktiv angepasste Stundenprognose.');

@@ -51,7 +51,7 @@ assert.equal(pollenHasMissing('2026-11-10',[],map),true,'Missing pollen inventor
 assert.ok(pollen.includes("todayHasMissing?'DWD-Angaben unvollständig':'keine Belastung'"));
 assert.ok(pollen.includes("forecastHasMissing?'Pollenangaben teilweise nicht verfügbar.'"));
 assert.ok(pollen.includes('pollenForecastDetailStatus(relevantTypes.length,detailTypes.length,forecastHasMissing)'),'The visible 3-day header must retain the independent missing-data status');
-const detailStart=pollen.indexOf('function pollenForecastDetailStatus('),detailEnd=pollen.indexOf('function pointInPolygon(',detailStart);
+const detailStart=pollen.indexOf('function pollenForecastDetailStatus('),detailEnd=pollen.indexOf('export function PollenForecast(',detailStart);
 assert.ok(detailStart>=0&&detailEnd>detailStart,'DWD detail status helper is missing');
 const detailSource=pollen.slice(detailStart,detailEnd)
  .replace('function pollenForecastDetailStatus(relevantCount:number,displayedCount:number,hasMissing:boolean):string',

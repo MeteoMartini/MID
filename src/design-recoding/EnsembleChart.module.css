@@ -1,0 +1,28 @@
+/* Ensemble charts on phones: the plot owns the full width of its card. Exports keep their fixed desktop canvas.
+   !important only where the shared ensemble layer (20-ensemble-composite.css) still forces its three-column grid. */
+@media(max-width:620px){
+ .root :global(.ensemble-chart-export:not(.ensemble-exporting)){
+  margin-block:.75rem 0;padding:0;border:0;border-radius:0;background:none;
+
+  & :global(.charthead){display:flex;align-items:center;gap:.5rem;margin:0 0 .5rem;padding-inline:1rem;& > h3{flex:1;min-width:0;margin:0;font-size:1rem;font-weight:650;line-height:1.3}}
+  & :global(:is(.ensemble-temp-plot,.ensemble-rain-plot,.ensemble-wind-plot)){grid-template-columns:minmax(0,1fr)!important;gap:0}
+  & :global(:is(.ensemble-temp-chart-core,.ensemble-rain-chart-core,.ensemble-wind-chart-core)){grid-column:1;grid-template-rows:auto!important}
+  /* Chart first, key below it; the mode switches stay above the chart. */
+  & :global(:is(.trend-chart-toolbar,.rain-chart-toolbar,.wind-trend-toolbar)){display:contents}
+  & :global(:is(.trend-combined,.chart.rain,.chart.wind-trend)){display:flex;flex-direction:column;align-items:stretch;gap:.25rem;height:auto;padding:0;& > *{flex:none}}
+  & :global(:is(.rain-cumulative-toggle,.wind-mode-switch)){order:-1;align-self:flex-start;margin-inline:1rem}
+  & :global(:is(.trend-legend,.rain-legend,.wind-legend)){order:1;display:flex;flex-flow:row wrap!important;align-items:center;justify-content:flex-start;gap:.125rem 1rem!important;width:auto;margin:.5rem 0 0;padding:0 1rem!important;overflow:visible}
+  & :global(:is(.trend-legend,.rain-legend,.wind-legend)) > :is(span,button){display:inline-flex;align-items:center;gap:.375rem;min-height:1.5rem;margin:0;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:.75rem;font-weight:400;line-height:1.35;white-space:nowrap}
+  & :global(:is(.trend-legend,.rain-legend,.wind-legend)) > button{min-height:44px;color:var(--text);cursor:pointer;touch-action:manipulation}
+  & :global(:is(.trend-legend,.rain-legend,.wind-legend)) small{color:var(--muted);font-size:.75rem;font-weight:400}
+  & :global(.sunshine-scale-legend){order:2;padding-inline:1rem;justify-content:flex-start;min-height:1.5rem;font-size:.75rem;& > i{flex:0 1 12rem;width:auto;min-width:0;height:1.125rem;padding:0 .5rem}& :is(b,em){font-size:.75rem;font-weight:600}}
+  & :global(.rain-cumulative-toggle){min-height:44px;padding:0 .75rem;font-size:.875rem;& b{font-size:.875rem;font-weight:600}}
+  & :global(:is(.ensemble-major-grid-line.vertical,.ensemble-temperature-grid-overlay)){display:none}
+  & :global(.ensemble-major-grid-line.horizontal:not(.freezing-point-grid)) line{stroke:var(--border);stroke-dasharray:none;stroke-opacity:1}
+  & :global(.wind-mode-switch) button{min-width:4rem;min-height:44px;padding:0 .75rem;font-size:.875rem;font-weight:600}
+ }
+ /* The cockpit card pads its content by 1rem; the chart runs from edge to edge. */
+ .root:global(.ensemble-presentation-cockpit) :global(.ensemble-chart-export:not(.ensemble-exporting)){width:auto!important;max-width:none!important;margin-inline:-1rem}
+}
+.unit{display:block;padding-inline:.5rem;color:var(--muted);font-size:.75rem;line-height:1.35}
+.root :global(.ensemble-day-tick) text{fill:var(--muted);font-weight:400;font-variant-numeric:tabular-nums;&:global(.weekend){fill:var(--text);font-weight:650}&:global(.day){fill:var(--text);font-weight:600}}

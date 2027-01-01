@@ -10,6 +10,10 @@ updates:
     open-pull-requests-limit: 4
     versioning-strategy: increase-if-necessary
     groups:
+      # Core, iOS, CLI und Plugins passen nur gemeinsam zusammen, auch bei Major-Updates.
+      capacitor:
+        patterns:
+          - "@capacitor/*"
       npm-safe-updates:
         update-types:
           - minor
