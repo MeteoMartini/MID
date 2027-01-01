@@ -1,3 +1,13 @@
+# MID v2027.1.1.19
+
+- Der vorhergesagte UV-Index ist genauer: bei tiefstehender Sonne niedriger, bei hoher Sonne etwas höher als bisher.
+
+# MID v2027.1.1.18
+
+- Fehlt eine Kartenkachel, lädt MID nur diese nach statt die ganze Ebene.
+- Auf dem Telefon sind Hinweise wie „Radar lückenhaft“ vollständig lesbar.
+- Springt MID auf das DWD-Radarbild zurück, liest es die Farben jetzt richtig. Die Grenze der Radarabdeckung gilt nicht mehr als Starkregen.
+
 # MID v2027.1.1.17
 
 - Die Warnseite ist ruhiger: ein Kopfbereich, kein doppelter Rahmen um die Warnkarten.

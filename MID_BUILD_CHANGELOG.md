@@ -1,3 +1,14 @@
+## MID v2027.1.1.19 · 2027-01-01 · Genauerer UV-Index
+
+- UV aus GFS-DUVB mit Sonnenstandskorrektur 1,15 · sin(h)^0,92; Tagesmaximum aus denselben Stunden; UTCI rechnet unverändert mit thermalUv.
+- OPERA- und HX-Rückfallmodule werden erst bei Bedarf geladen; das Haupt-JS bleibt ohne Budgetänderung unter 1.500.000 B.
+
+## MID v2027.1.1.18 · 2027-01-01 · Verlässlichere Karten und Radarwerte
+
+- Worker: 15 Originalfarben der DWD-RV-Ebene mit Klassenmitte in mm/h; halbdurchsichtige und fremde Farben sind kein Echo.
+- Kartenkacheln: höchstens zwei Einzelwiederholungen bei 429, 502, 503, 504 oder Netzfehler; nach sechs Fehlern in Folge keine Einzelwiederholung.
+- Radartext des Workers nennt die Intensität nach DWD-Wetterlexikon (2,5 / 10 / 50 mm/h).
+
 ## MID v2027.1.1.17 · 2027-01-01 · Ruhigere Warnseite, ehrlicher Pollenausblick
 
 - WarningOverview in WarningCard.module.css besitzt den Seitenkopf allein und ersetzt Regeln aus mehreren CSS-Dateien.

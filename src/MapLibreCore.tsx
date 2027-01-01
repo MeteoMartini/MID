@@ -1,5 +1,6 @@
 import {Fragment,createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {rasterTileRetryDelayMs} from './mapLayerRecovery';
+import {loadMidTile,midTileUrl,MID_TILE_PROTOCOL} from './mapTileLoader';
 import {createMapLayerOrderScheduler} from './mapLayerOrderScheduler';
 import {abandonMissingQuadFade} from './mapQuadFadeLiveness';
 import {createMapCanvasRedrawScheduler,mapCanvasCrossfadeBackingSize,shouldCrossfadeMapCanvas,withCanvasFadeRollback,restoreCanvasFromSnapshot} from './mapCanvasCrossfadePolicy';
@@ -16,6 +17,7 @@ import './mapControlsDark.css';
 // self-contained asset; without this boundary raster/HTML layers can mount
 // while worker-backed GeoJSON polygons silently remain empty in production.
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
+maplibregl.addProtocol(MID_TILE_PROTOCOL,loadMidTile);
 
 export type MidMap=maplibregl.Map;
 type MapContextValue={map:MidMap|null;loaded:boolean};
@@ -156,7 +158,7 @@ export function RasterTileLayer({id,url,opacity=1,minZoom=0,maxZoom=22,tileSize=
    if(map.getSource(sourceId))map.removeSource(sourceId);
    // Retry only changes the HTTP cache key, never a meteorological validity time.
    const retryUrl=retryRevision&&retryState.current.attempts?url+(url.includes('?')?'&':'?')+'_mid_tile_attempt='+retryRevision:url;
-   map.addSource(sourceId,{type:'raster',tiles:[retryUrl],tileSize,minzoom:minZoom,maxzoom:maxZoom,attribution});
+   map.addSource(sourceId,{type:'raster',tiles:[midTileUrl(retryUrl)],tileSize,minzoom:minZoom,maxzoom:maxZoom,attribution});
    map.addLayer({id:layerId,type:'raster',source:sourceId,paint:{'raster-opacity':Math.max(0,Math.min(1,opacity)),'raster-fade-duration':0,'raster-opacity-transition':{duration:350,delay:0},'raster-resampling':resampling,...(tone?.saturation!==undefined?{'raster-saturation':clampRasterTone(tone.saturation,-1,1)}:{}),...(tone?.contrast!==undefined?{'raster-contrast':clampRasterTone(tone.contrast,-1,1)}:{}),...(tone?.brightnessMin!==undefined?{'raster-brightness-min':clampRasterTone(tone.brightnessMin,0,1)}:{}),...(tone?.brightnessMax!==undefined?{'raster-brightness-max':clampRasterTone(tone.brightnessMax,0,1)}:{}),...(tone?.hueRotate!==undefined?{'raster-hue-rotate':clampRasterTone(tone.hueRotate,0,360)}:{})}});
    registerMapLayerOrder(map,layerId,zIndex);
    map.on('error',errorHandler);map.on('idle',idleHandler);map.on('sourcedata',idleHandler);
