@@ -120,3 +120,9 @@ export function summarizeShortTermFogRisk<T extends FogSlotPoint>(slots:readonly
  // be named explicitly. An internal gap, overlap or invalid state cannot.
  return{peak,complete:complete&&cursor===to,completeThrough:complete&&cursor>from?cursor:undefined};
 }
+
+/** Echte Datenlücke im 24-h-Fenster. Die Reihe endet mit der letzten vollen Stunde; der angebrochene Rest von unter einer Stunde ist keine Lücke. */
+export function shortTermFogGap(window:{complete:boolean;completeThrough?:number},from:number):'rest'|'all'|undefined{
+ if(window.complete||(window.completeThrough??0)>from+23*3600000)return undefined;
+ return window.completeThrough?'rest':'all';
+}
