@@ -160,17 +160,6 @@ def phase_interval_fields(rain_rows,snow_rows,graupel_rows,targets):
     graupel=accumulation_intervals(graupel_rows,targets) if graupel_rows else np.full_like(rain,np.nan)
     return {'rain':rain,'snowfall_water_equivalent':snow,'graupel_water_equivalent':graupel}
 
-def hourly_phase_share_fields(rain_rows,snow_rows,graupel_rows,targets):
-    """Frozen and graupel share of the native hourly precipitation in percent.
-
-    All three native components are required. Below 0.05 mm per hour (limit of the
-    sleet rule in precipitation_sleet.py) the share is missing, never rain or dry.
-    """
-    if not (rain_rows and snow_rows and graupel_rows):return {}
-    phase=phase_interval_fields(rain_rows,snow_rows,graupel_rows,targets);graupel=phase['graupel_water_equivalent'];frozen=phase['snowfall_water_equivalent']+graupel;total=phase['rain']+frozen
-    share=lambda part:np.divide(100.*part,total,out=np.full(total.shape,np.nan,dtype=np.float64),where=total>=.05)
-    return {'frozen_precipitation_share':share(frozen),'graupel_precipitation_share':share(graupel)}
-
 def _max_rolling_sum(cube,window_steps,start_index=1):
     arr=np.asarray(cube,dtype=np.float64)
     if arr.ndim!=2 or arr.shape[0]<=start_index:return np.full(arr.shape[1] if arr.ndim==2 else 0,np.nan,dtype=np.float64)
@@ -566,9 +555,6 @@ def main():
   solar_path=a.output/'rapid-solar-15m.bin';solar_path.write_bytes(pack_cell_major(solar_fields,solar_specs))
  del solar_fields
  specialist_fields,specialist_specs=collect_optional_fields(a.staging/'specialist-hourly',SPECIALIST_PARAM_MAP,det_times,point_count,SPECIALIST_HOURLY_FIELDS)
- hourly_phase_rows=[collect_optional_parameter(sorted((a.staging/'specialist-hourly'/param).glob('**/*.grib2*')),name,det_times,point_count) for param,name in (('RAIN_GSP','rain_acc'),('SNOW_GSP','snow_acc'),('GRAU_GSP','graupel_acc'))]
- hourly_phase=hourly_phase_share_fields(*hourly_phase_rows,det_times);del hourly_phase_rows
- specialist_fields.update(hourly_phase);specialist_specs+=tuple(spec for spec in SPECIALIST_HOURLY_FIELDS if spec.name in hourly_phase)
  specialist_path=None
  if specialist_specs:
   specialist_path=a.output/'specialist-hourly.bin';specialist_path.write_bytes(pack_cell_major(specialist_fields,specialist_specs))

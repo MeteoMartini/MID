@@ -11,26 +11,6 @@ from meteo_integrity import MeteoIntegrityError, validate_grib_origin, validate_
 
 
 class MeteoIntegrityTests(unittest.TestCase):
-    def test_hourly_phase_shares_keep_missing_and_dry_apart(self):
-        from build_ruc_bundle import hourly_phase_share_fields
-        from ruc_pack import pack_cell_major, SPECIALIST_HOURLY_FIELDS, NODATA_I16
-        from datetime import timedelta
-        run=datetime(2027,1,1,7,tzinfo=timezone.utc);times=[run+timedelta(hours=i) for i in range(3)]
-        rows=lambda *steps:{t:np.array(v,dtype=np.float32) for t,v in zip(times,steps)}
-        # Cells: Niederkassel (0.83 mm rain, 0.13 mm graupel), dry, snow with rain.
-        rain=rows([0,0,0],[.83,0,1],[.83,0,1.5]);snow=rows([0,0,0],[0,0,0],[0,0,.5]);graupel=rows([0,0,0],[.13,0,0],[.13,0,0])
-        fields=hourly_phase_share_fields(rain,snow,graupel,times)
-        self.assertAlmostEqual(float(fields['frozen_precipitation_share'][1,0]),13.54,places=1)
-        self.assertAlmostEqual(float(fields['graupel_precipitation_share'][1,0]),13.54,places=1)
-        self.assertAlmostEqual(float(fields['frozen_precipitation_share'][2,2]),50.,places=3)
-        self.assertEqual(float(fields['graupel_precipitation_share'][2,2]),0.)
-        for values in fields.values():
-            self.assertTrue(np.isnan(values[0]).all());self.assertTrue(np.isnan(values[:,1]).all());self.assertTrue(np.isnan(values[2,0]))
-        self.assertEqual(hourly_phase_share_fields(rain,snow,None,times),{})
-        specs=tuple(x for x in SPECIALIST_HOURLY_FIELDS if x.name in fields)
-        packed=np.frombuffer(pack_cell_major(fields,specs),dtype='<i2').reshape(3,3,2)
-        self.assertEqual(packed[0,1].tolist(),[135,135]);self.assertTrue((packed[1]==NODATA_I16).all())
-
     def test_absent_graupel_stays_missing_through_phase_packing_and_extreme_wire(self):
         from build_ruc_bundle import phase_interval_fields, build_rapid_extreme_summary
         from ruc_pack import pack_cell_major, PHASE_15M_FIELDS, NODATA_I16

@@ -242,7 +242,6 @@ class FetchResilience(unittest.TestCase):
             with patch.object(fetch, 'RAPID_OPTIONAL_15', ('BAD', 'GOOD')), \
                  patch.object(fetch, 'RAPID_STATE_OPTIONAL_15', ()), \
                  patch.object(fetch, 'SPECIALIST_HOURLY_OPTIONAL', ()), \
-                 patch.object(fetch, 'PHASE_HOURLY_OPTIONAL', ()), \
                  patch.object(fetch, 'session', side_effect=lambda: IndependentSession()), \
                  patch.object(fetch, 'stage_tree', side_effect=fake_stage), \
                  patch.dict(os.environ, {'MID_RUC_DOWNLOAD_WORKERS':'8'}):

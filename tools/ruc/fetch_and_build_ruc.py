@@ -44,7 +44,6 @@ for _parameter in RAPID_STATE_OPTIONAL_15:
 for _parameter in ('CAPE_MU','CIN_MU','T_2M','U_10M','V_10M','VMAX_10M','CLCT','CLCL'):
     if not is_native_at(_parameter,3600): raise RuntimeError(f'{_parameter}: RUC cadence contract is not hourly')
 SPECIALIST_HOURLY_OPTIONAL=('CAPE_MU','CIN_MU','VIS','CEILING','HZEROCL','SNOWLMT','CLCM','CLCH','T_G','H_SNOW')
-PHASE_HOURLY_OPTIONAL=('RAIN_GSP','SNOW_GSP','GRAU_GSP')
 REQUIRED=FORECAST_REQUIRED+GRID_REQUIRED
 RUN_RE=re.compile(r'^20\d\d-\d\d-\d\dT\d\d:\d\d/$')
 GRIB_RE=re.compile(r'\.(?:grib2|grb2)(?:\.bz2)?$',re.I)
@@ -294,8 +293,7 @@ def stage_optional_parameters(run,stage,hours):
  per_field_limit=max(1,global_limit//fields_in_flight)
  specs=([(param,'rapid-optional','rapid15','optional') for param in RAPID_OPTIONAL_15]
        +[(param,'rapid-state','rapid15','rapid-state') for param in RAPID_STATE_OPTIONAL_15]
-       +[(param,'specialist-hourly','hourly','specialist') for param in SPECIALIST_HOURLY_OPTIONAL]
-       +[(param,'specialist-hourly','hourly','specialist') for param in PHASE_HOURLY_OPTIONAL])
+       +[(param,'specialist-hourly','hourly','specialist') for param in SPECIALIST_HOURLY_OPTIONAL])
  def task(spec):
   param,subdir,mode,label=spec
   # Requests sessions are not shared across concurrent directory crawls.
