@@ -17,6 +17,6 @@ assert.match(modules,/{id:'travel-planner',label:'Reiseplaner'/,'Reiseplaner feh
 assert.match(settings,/checked=\{settings\.enabled\[id\]\}/,'Module sind in den Einstellungen nicht separat schaltbar.');
 assert.match(planner,/<PlanChoices label="Rahmen" value=\{environment\} options=\{ENVIRONMENT_OPTIONS\}/,'Rahmen-Auswahl fehlt.');
 assert.match(planner,/<PlanChoices label="Aktivität" value=\{activity\} options=\{ACTIVITY_CHOICES\}/,'Aktivitäts-Auswahl fehlt.');
-assert.match(await readFile(new URL('../src/design-recoding/Planner.module.css',import.meta.url),'utf8'),/\.choices\{\s*display:flex;\s*flex-wrap:wrap/,'Rahmen/Aktivität sind nicht als platzsparende Auswahl gestaltet.');
+assert.match(await readFile(new URL('../src/design-recoding/Selection.module.css',import.meta.url),'utf8'),/\.chips\{[^}]*?display:flex;flex-wrap:wrap/,'Rahmen/Aktivität sind nicht als platzsparende Auswahl gestaltet.');
 assert.match(await readFile(new URL('../src/design-recoding/Planner.tsx',import.meta.url),'utf8'),/aria-pressed=\{option\.id===value\}/,'Auswahlzustand ist für Hilfstechnik nicht erkennbar.');
 console.log('Planen & Profile: sichtbare Planer-Sektion mit separat schaltbarem Event-/Reiseplaner und kompakter Rahmen-/Aktivitätsauswahl geprüft.');

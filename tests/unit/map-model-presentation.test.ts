@@ -199,17 +199,11 @@ describe('MID map model identity: flag, family and fine-to-coarse ordering',()=>
   });
   expect(output).toContain('MID230 maps: model family + fine-to-coarse grids');
  },95_000);
- it('preserves model IDs for both existing selector surfaces and retains verified-only catalog eligibility',()=>{
+ it('preserves model IDs for the map selector and retains verified-only catalog eligibility',()=>{
   const map=readFileSync(fileURLToPath(new URL('../../src/UnifiedWeatherMap.tsx',import.meta.url)),'utf8');
-  const panel=readFileSync(fileURLToPath(new URL('../../src/WeatherMapsPanel.tsx',import.meta.url)),'utf8');
   expect(map).toContain('groupedMapModelOptions(');
-  expect(panel).toContain('groupedMapModelOptions(modelOptions)');
-  expect(panel).toContain("mapModelDisplayLabel({...model,sourceGrid:'mixed'})"); // unavailable option has no verified grid
   expect(map).toContain('value={c.id}>{c.displayLabel}');
-  expect(panel).toContain('value={item.id}>{item.displayLabel}');
   expect(map).toContain('unifiedSources(');
-  expect(panel).toContain('weatherMapCatalogExcludes(');
   expect(map).toContain('Katalog wird geprüft / nicht verfügbar');
-  expect(panel).toContain('derzeit nicht verfügbar');
  });
 });

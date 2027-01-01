@@ -38,6 +38,6 @@ assert.equal(m.weatherMapRunAt(product('icon-eu'),meta,at(r00,180)),r06,'Models 
 assert.match(m.longerRunNote(r06,r06,r00,at(r00,180)),/Danach bis \+180 h aus dem früheren Lauf 00 UTC/);
 assert.match(m.longerRunNote(r00,r06,r00,at(r00,180)),/Aus dem Lauf 00 UTC; der neuere Lauf 06 UTC endet früher/);
 assert.equal(m.longerRunNote(r00,r00,r00,at(r00,180)),'');
-const map=readFileSync('src/UnifiedWeatherMap.tsx','utf8'),panel=readFileSync('src/WeatherMapsPanel.tsx','utf8');
-assert.ok(map.includes('weatherMapRunAt(wmsProduct,metadata,wmsTime)')&&panel.includes('weatherMapRunAt(product,metadata,selectedTime)'),'Both map views request the run that contains the term');
+const map=readFileSync('src/UnifiedWeatherMap.tsx','utf8');
+assert.ok(map.includes('weatherMapRunAt(wmsProduct,metadata,wmsTime)'),'The map requests the run that contains the term');
 console.log('ICON long horizon: kept runs, damaged additions, run choice of the DWD map service and run labels passed.');

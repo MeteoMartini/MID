@@ -30,6 +30,6 @@ try{
  const [,select]=useDisplayPreference('case','field',choice);select('absolute');assert.equal(readDisplayPreference('case','field',choice),'absolute');
  const contracts=await readFile('src/storageContracts.ts','utf8');assert.ok(!contracts.includes("'mid:display-preference:"),'user preferences must not be classified as transient');
  const bridge=await readFile('src/persistence.ts','utf8');assert.ok(bridge.includes("window.addEventListener('mid:display-preference-changed',schedulePersist)"));
- for(const file of ['EnsemblePanel','NativeModelMap','UnifiedWeatherMap','PrecipitationTotalsMap','SubseasonalTrendPanel','PollenForecast','ExtremeWeatherOutlookPanel','ClimatePanel'])assert.ok((await readFile(`src/${file}.tsx`,'utf8')).includes('useDisplayPreference(')||(await readFile(`src/${file}.tsx`,'utf8')).includes('useDisplayPreference<'));
+ for(const file of ['EnsemblePanel','UnifiedWeatherMap','SubseasonalTrendPanel','PollenForecast','ExtremeWeatherOutlookPanel','ClimatePanel'])assert.ok((await readFile(`src/${file}.tsx`,'utf8')).includes('useDisplayPreference(')||(await readFile(`src/${file}.tsx`,'utf8')).includes('useDisplayPreference<'));
  console.log('PASS durable display preferences: invalid values, false, enums, synchronous writes, rapid toggles, remount and backup bridge');
 }finally{delete globalThis.__midPreferenceMemory;await rm(dir,{recursive:true,force:true})}

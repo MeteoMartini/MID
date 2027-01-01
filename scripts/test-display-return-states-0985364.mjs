@@ -54,8 +54,8 @@ try{
  assert.ok(!comparison.includes("localStorage.setItem('mid:long-range:comparison-metric'"),'model comparison must not wait for a mount effect');
  assert.ok(comparison.includes("aria-pressed={metric==='temperature'}")&&comparison.includes("aria-pressed={metric==='precipitation'}"),'screen reader metric state');
  assert.ok(route.includes('className="route-mode-toggle" role="group"'),'pressed route-map mode buttons are not unimplemented tabs');
- const totals=await readFile('src/PrecipitationTotalsMap.tsx','utf8'),extreme=await readFile('src/ExtremeWeatherOutlookPanel.tsx','utf8');assert.ok(totals.includes('data?.frames.find(item=>item.hours===requestedHours)??data?.frames[0]'));assert.ok(!totals.includes('setHours(current=>result.frames'));assert.ok(!extreme.includes('if(!result.periods.some(period=>period.id===periodId))setPeriodId'));
- for(const file of ['App','ClimatePanel','ExtremeWeatherOutlookPanel','LongRangeModelComparison','LongRangePanel','PrecipitationTotalsMap','RouteWeatherPanel','UnifiedWeatherMap','WaterSportsPanel'])assert.ok((await readFile(`src/${file}.tsx`,'utf8')).includes('useDisplayPreference'));
+ const extreme=await readFile('src/ExtremeWeatherOutlookPanel.tsx','utf8');assert.ok(!extreme.includes('if(!result.periods.some(period=>period.id===periodId))setPeriodId'));
+ for(const file of ['App','ClimatePanel','ExtremeWeatherOutlookPanel','LongRangeModelComparison','LongRangePanel','RouteWeatherPanel','UnifiedWeatherMap','WaterSportsPanel'])assert.ok((await readFile(`src/${file}.tsx`,'utf8')).includes('useDisplayPreference'));
 
  const storageSource=await readFile('src/forecastDetailStorage.ts','utf8');
  await build({stdin:{contents:storageSource,loader:'ts'},outfile:join(dir,'forecast-storage.mjs'),format:'esm',platform:'node'});
