@@ -1,3 +1,9 @@
+## MID v2027.1.1.14 · 2027-01-01 · Schnelle Reaktion auf Tippen, Niederschlagssummen klar lesbar
+
+- Radardateien (RADOLAN, HX, OPERA) werden im Worker einmal statt zweimal entpackt; im Speicher bleibt je RADOLAN-Datei nur der Ortswert.
+- Gleiche Datums- und Zahlenformatierer, Ortszeiten und Sonnenzeiten werden nur einmal berechnet.
+- Übernahme von #1664.
+
 ## MID v2027.1.1.13 · 2027-01-01 · Richtige Stationsmessungen in den USA, Kanada und Schweden
 
 - Übernahme von #1661, #1662 und dem Restumfang von #1650 (doppelte Dunkelmodus-Regeln).

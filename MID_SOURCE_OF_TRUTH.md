@@ -1,3 +1,7 @@
+# MID v2027.1.1.14 · Schnelle Reaktion auf Tippen, Niederschlagssummen klar lesbar
+
+- Die neue Leseroutine liefert an echten DWD- und OPERA-Dateien vom 01.01.2027 in jeder Zelle dieselben Werte wie jsfive. Fehlende Datenblöcke werden nie als 0 gelesen.
+
 # MID v2027.1.1.13 · Richtige Stationsmessungen in den USA, Kanada und Schweden
 
 - Messwerte werden nur nach der von der Quelle angegebenen Einheit umgerechnet; unbekannte Einheit oder fehlende Messzeit ergibt keinen Wert.

@@ -1,3 +1,9 @@
+# MID v2027.1.1.14
+
+- Bedienung: Nach der Ortswahl reagierte die App teils sekundenlang nicht auf Tippen, weil Radardateien im Vordergrund entpackt wurden. Das läuft jetzt im Hintergrund.
+- Vorhersage, Tagesdetails und Menüs öffnen deutlich schneller.
+- Karten: Niederschlagssummen werden nicht mehr vom aktuellen Radarbild verdeckt. Der Zeitraum (1 bis 48 Stunden) lässt sich direkt unter der Karte wählen.
+
 # MID v2027.1.1.13
 
 - USA: Wind und Böen der amtlichen Stationen wurden 3,6-fach zu hoch angezeigt, Niederschlag 1000-fach. Beides ist korrigiert.
