@@ -55,30 +55,25 @@ function normalizeGeneric(payload:any,label:string):Station{const timestamp=fiel
 
 export function validateConnectedStation(station:Station,location:Location,background?:Station|null,weather?:Weather|null):ConnectedStationObservation{const issues:string[]=[],accepted:string[]=[],rejected:string[]=[],now=Date.now(),stamp=Date.parse(String(station.timestamp||'')),ageMinutes=Number.isFinite(stamp)?Math.max(0,(now-stamp)/60000):999,distance=Number.isFinite(station.latitude)&&Number.isFinite(station.longitude)?distanceKm(location.latitude,location.longitude,Number(station.latitude),Number(station.longitude)):undefined;let quality=1;if(ageMinutes>45)throw new Error('Stationsmessung ist älter als 45 Minuten.');if(ageMinutes>20){quality-=.18;issues.push(`Messung ${Math.round(ageMinutes)} Minuten alt`)}if(distance!==undefined&&distance>readConnectedStationConfig().maxDistanceKm)throw new Error(`Station liegt ${distance.toFixed(1)} km vom aktiven Standort entfernt.`);if(distance!==undefined&&distance>5){quality-=.12;issues.push(`Stationsdistanz ${distance.toFixed(1)} km`)}const current=weather?.current as any,referenceTemp=finite(background?.temperature??current?.temperature_2m),referencePressure=finite(background?.pressure??current?.pressure_msl),clean:{[key:string]:any}={...station,distance:distance===undefined?undefined:distance*1000,trustFactor:Math.round(quality*100),sourceType:'private'};const check=(key:keyof Station,min:number,max:number,reference?:number,tolerance?:number)=>{const value=finite(station[key]);if(value===undefined)return;if(value<min||value>max||reference!==undefined&&tolerance!==undefined&&Math.abs(value-reference)>tolerance){delete clean[key];rejected.push(String(key));issues.push(`${String(key)} unplausibel`)}else accepted.push(String(key))};check('temperature',-55,60,referenceTemp,12);check('humidity',0,100);check('pressure',850,1100,referencePressure,35);check('windSpeed',0,100);check('windGust',0,150);check('windDirection',0,360);check('precipitation',0,100);check('cloudCover',0,100);if(finite(clean.windSpeed)!==undefined&&finite(clean.windGust)!==undefined&&Number(clean.windGust)<Number(clean.windSpeed)){clean.windGust=clean.windSpeed;issues.push('Böe punktweise an Windniveau angeglichen')}if(!accepted.length)throw new Error('Keine plausiblen Messwerte verfügbar.');quality=Math.max(.35,quality-rejected.length*.08);clean.trustFactor=Math.round(quality*100);clean.uncertainty=Number((1.15-quality).toFixed(2));return{station:clean as Station,quality,issues,accepted,rejected}}
 
-const OWN_STATION_FIELDS=['temperature','humidity','dewPoint','pressure','windSpeed','windDirection','windGust','visibility','cloudCover','ceilingHft','cloudBaseHft','precipitation'] as const;
 /** Eigene Messwerte über die amtliche Analyse legen, ohne Zeit, Quelle,
  * Intervall oder Einheit eines anderen Messgeräts mitzunehmen. */
 export function mergeConnectedStation(background:Station|null|undefined,own:Station):Station{
  if(!background)return own;
- const mine:Record<string,any>=Object.fromEntries(Object.entries(own).filter(([,value])=>value!==undefined)),base:Record<string,any>={...background};
- const referenced=(value:unknown)=>value==='QFF'||value==='MSL';
- if(mine.pressure!==undefined&&base.pressure!==undefined&&referenced(base.pressureReference)&&!referenced(mine.pressureReference)){delete mine.pressure;delete mine.pressureReference}
- const dropped=new Set<string>();
- if(mine.temperature!==undefined||mine.humidity!==undefined)dropped.add('dewPoint');
- if(['windSpeed','windGust','windDirection'].some(field=>mine[field]!==undefined))['windSpeed','windGust','windDirection'].forEach(field=>dropped.add(field));else if(base.windSpeed!==undefined||base.windGust!==undefined)delete mine.windUnit;
+ const mine:any=Object.fromEntries(Object.entries(own).filter(([,v])=>v!==undefined)),base:any={...background},src:any={...base.fieldSources},at:any={},res:any={},msl=/^(QFF|MSL)$/;
+ if(base.pressure!==undefined&&msl.test(base.pressureReference)&&!msl.test(mine.pressureReference))delete mine.pressure,delete mine.pressureReference;
+ if(mine.temperature!==undefined||mine.humidity!==undefined)delete base.dewPoint;
+ const wind=['windSpeed','windGust','windDirection'];
+ if(wind.some(f=>mine[f]!==undefined))wind.forEach(f=>delete base[f]);else delete mine.windUnit;
  if(mine.precipitation!==undefined)delete base.precipitationMinutes;
- dropped.forEach(field=>delete base[field]);
- const observedAt:Record<string,string>={...(base.fieldObservedAt??{})},resolution:Record<string,number>={...(base.fieldTemporalResolutionMinutes??{})},sources:Record<string,unknown>={...(base.fieldSources??{})};
- for(const field of OWN_STATION_FIELDS){
-  const supplied=mine[field]!==undefined;
-  if(supplied||dropped.has(field)){delete observedAt[field];delete resolution[field];delete sources[field];const time=mine.fieldObservedAt?.[field]??mine.timestamp;if(supplied&&time)observedAt[field]=time;continue}
-  if(base[field]===undefined)continue;
-  const time=observedAt[field]??base.timestamp,minutes=resolution[field]??base.temporalResolutionMinutes;
-  if(time)observedAt[field]=time;
-  if(minutes!==undefined)resolution[field]=minutes;
+ for(const f of 'temperature humidity dewPoint pressure windSpeed windDirection windGust visibility cloudCover ceilingHft cloudBaseHft precipitation'.split(' ')){
+  const from:any=mine[f]!==undefined?mine:base;
+  if(from===mine||from[f]===undefined)delete src[f];
+  if(from[f]===undefined)continue;
+  at[f]=from.fieldObservedAt?.[f]??from.timestamp;
+  res[f]=from.fieldTemporalResolutionMinutes?.[f]??from.temporalResolutionMinutes;
  }
  delete base.temporalResolutionMinutes;
- return{...base,...mine,fieldObservedAt:observedAt,fieldTemporalResolutionMinutes:resolution,fieldSources:sources,sourceProviders:[...new Set([...(background.sourceProviders??[]),...(own.sourceProviders??[])])]} as Station;
+ return{...base,...mine,fieldObservedAt:at,fieldTemporalResolutionMinutes:res,fieldSources:src,sourceProviders:[...new Set([...(background.sourceProviders??[]),...(own.sourceProviders??[])])]};
 }
 
 export async function testGenericStation(config=readConnectedStationConfig(),signal?:AbortSignal){const url=new URL(config.genericUrl);if(url.protocol!=='https:'&&!['localhost','127.0.0.1'].includes(url.hostname))throw new Error('Standard-JSON benötigt HTTPS.');const headers:Record<string,string>={Accept:'application/json','Cache-Control':'no-cache'};if(config.genericBearerToken)headers.Authorization=`Bearer ${config.genericBearerToken}`;const controller=new AbortController(),abort=()=>controller.abort(signal?.reason),timer=globalThis.setTimeout(()=>controller.abort(new DOMException('Stations-JSON-Zeitlimit überschritten.','TimeoutError')),9000);if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});try{const response=await fetch(url.toString(),{signal:controller.signal,cache:'no-store',headers});if(!response.ok)throw new Error(`Stations-JSON HTTP ${response.status}`);return normalizeGeneric(await response.json(),config.genericLabel)}finally{globalThis.clearTimeout(timer);signal?.removeEventListener('abort',abort)}}
