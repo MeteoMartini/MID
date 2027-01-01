@@ -40,7 +40,7 @@ function createRuntime(){
   queueMicrotask:(callback:()=>void)=>microtasks.push(callback),
   window:{setTimeout:(callback:()=>void,delay:number)=>{const id=++timerId;timers.set(id,{callback,delay});return id},clearTimeout:(id:number)=>timers.delete(id),addEventListener:(name:string,handler:()=>void)=>add(windowEvents,name,handler),removeEventListener:(name:string,handler:()=>void)=>windowEvents.get(name)?.delete(handler)},
   document:{visibilityState:'visible',addEventListener:(name:string,handler:()=>void)=>add(documentEvents,name,handler),removeEventListener:(name:string,handler:()=>void)=>documentEvents.get(name)?.delete(handler)},
-  useMidMap:()=>map,safeId:(value:string)=>value.replace(/[^a-zA-Z0-9_-]/g,'_'),registerMapLayerOrder:()=>{},unregisterMapLayerOrder:()=>{},
+  midTileUrl:(url:string)=>url,useMidMap:()=>map,safeId:(value:string)=>value.replace(/[^a-zA-Z0-9_-]/g,'_'),registerMapLayerOrder:()=>{},unregisterMapLayerOrder:()=>{},
  };
  const context=vm.createContext(boundaries);
  const load=(code:string)=>{const exports={};return vm.runInContext('(function(exports,module){'+code+';return module.exports;})',context)(exports,{exports}) as Record<string,any>};
