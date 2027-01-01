@@ -1,3 +1,8 @@
+# MID v2027.1.1.23 · Niederschlagsart in beiden Karten, schnellere Prognosefusion, ruhigere Hinweise
+
+- MID_MOUNTAIN_FORECAST_CONTRACT.md: Punkt, Einheiten, Gültigkeit, Herkunft und null für fehlende Werte.
+- CPU-Werte stammen aus einer Messung in Node, nicht aus dem Livebetrieb. Echte Geräte, Safari und VoiceOver sind nicht geprüft.
+
 # MID v2027.1.1.22 · Sichtweite, gefühlte Temperatur in der Sonne, lesbare Klimadiagramme
 
 - docs/meteorology/MID_FORECAST_VISIBILITY_2027_01_01.md und docs/meteorology/MID_UTCI_SUNSHINE_2027_01_01.md: Methode, Prüfdaten und Grenzen.

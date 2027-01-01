@@ -1,3 +1,11 @@
+# MID v2027.1.1.23
+
+- Die Niederschlagsart zeigt in Wetter- und Umfeldkarte dieselbe DWD-Messung. Das Radarbild bleibt auch bei Überlastung des DWD-Servers sichtbar.
+- Die Prognose wird mit weniger Rechenaufwand zusammengeführt. Das soll Abbrüche verhindern, vor allem für Orte in Österreich.
+- Bergorte ohne eigenes Regionalmodell erhalten Wind und Niederschlag aus vollständigen Feldbündeln, für alle Höhenstufen oder keine.
+- „Sichttrübung“ erscheint nur noch, wenn ein Signal vorliegt.
+- Der Extremwetter-Ausblick bricht auf iPad und schmalen Desktopfenstern sauber um.
+
 # MID v2027.1.1.22
 
 - Die vorhergesagte Sichtweite folgt jetzt Feuchte und Niederschlag derselben Stunde und erscheint als Bereich, zum Beispiel 4–10 km. Gemessene Werte bleiben Zahlen.

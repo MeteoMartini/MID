@@ -1,3 +1,9 @@
+## MID v2027.1.1.23 · 2027-01-01 · Niederschlagsart in beiden Karten, schnellere Prognosefusion, ruhigere Hinweise
+
+- Neues Lesemodell ?mode=mountain-forecast (mid.mountain-forecast.v1); Index und Snapshot je Prüfsumme einmal gelesen. Worker geändert.
+- DWD-Ersatzserver fragt die RV-Ebene ab; Kartenbilder laden mit CORS.
+- Enthält #1686, #1688, #1689 und #1690.
+
 ## MID v2027.1.1.22 · 2027-01-01 · Sichtweite, gefühlte Temperatur in der Sonne, lesbare Klimadiagramme
 
 - forecastVisibility() ersetzt die unveränderte Modellsicht; Stationskorrektur im Verhältnis.

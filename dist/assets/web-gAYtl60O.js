@@ -1,0 +1,1 @@
+import{bo as e}from"./index-BVOOVPV7.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};

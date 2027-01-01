@@ -1,4 +1,4 @@
-const CACHE='mid-shell-v2027.1.1.22';
+const CACHE='mid-shell-v2027.1.1.23';
 const VERSION=CACHE.replace('mid-shell-v','');
 const CACHE_PREFIX='mid-shell-v';
 const META_CACHE='mid-system-meta-v1';
