@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
+await import('./test-meteoalarm-empty-tile-1119.mjs');
 const originalFetch=globalThis.fetch;
 const target={lat:41.3874,lon:2.1699},mainFeature='179df5b9-c7ca-4b59-8018-91fd007edc02',adjacentFeature='55b72172-0907-4503-8d1e-6a59fe90df6e';
 const visAreas=[

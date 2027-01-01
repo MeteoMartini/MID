@@ -1838,19 +1838,26 @@ function meteoalarmMvtAreas(bytes){
   }
  }if(!areas?.length)throw new Error('MVT areas layer missing or empty');return areas;
 }
-function meteoalarmTilePoint(lat,lon){
- if(Math.abs(lat)>85.05112878)throw new Error('MeteoAlarm point outside map projection');const z=10,n=2**z,px=(lon+180)/360*n,py=(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n,x=Math.max(0,Math.min(n-1,Math.floor(px))),y=Math.max(0,Math.min(n-1,Math.floor(py)));return{z,x,y,px:px-x,py:py-y};
+function meteoalarmTilePoint(lat,lon,z=10){
+ if(Math.abs(lat)>85.05112878)throw new Error('MeteoAlarm point outside map projection');const n=2**z,px=(lon+180)/360*n,py=(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n,x=Math.max(0,Math.min(n-1,Math.floor(px))),y=Math.max(0,Math.min(n-1,Math.floor(py)));return{z,x,y,px:px-x,py:py-y};
 }
 function meteoalarmTileContains(area,point){
  const x=point.px*area.extent,y=point.py*area.extent;let inside=false;
  for(const ring of area.rings){for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[j],b=ring[i],dx=b[0]-a[0],dy=b[1]-a[1],length=dx*dx+dy*dy,t=length?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/length)):0;if(Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)<=1)return true}if(pointInRing(y,x,ring))inside=!inside}
  return inside;
 }
-async function meteoalarmPointGeometry(code,lat,lon,referenceDate){
- const point=meteoalarmTilePoint(lat,lon),url=new URL(`https://visservice.meteoalarm.org/stream-buffers/live/tiles/${point.z}/${point.x}/${point.y}.mvt`);url.searchParams.set('preset','timeline');url.searchParams.set('referenceDate',`${referenceDate.slice(0,10)}T00:00:00.000Z`);
+async function meteoalarmPointGeometry(code,lat,lon,referenceDate,zoom=10){
+ const point=meteoalarmTilePoint(lat,lon,zoom),url=new URL(`https://visservice.meteoalarm.org/stream-buffers/live/tiles/${point.z}/${point.x}/${point.y}.mvt`);url.searchParams.set('preset','timeline');url.searchParams.set('referenceDate',`${referenceDate.slice(0,10)}T00:00:00.000Z`);
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort('MeteoAlarm geometry timeout'),15000);try{const response=await fetch(url.toString(),{signal:controller.signal,headers:{Accept:'*/*'},cf:{cacheTtl:300,cacheEverything:true}});if(!response.ok)throw new Error(`MeteoAlarm geometry HTTP ${response.status}`);
  const reader=response.body?.getReader();if(!reader)throw new Error('MeteoAlarm geometry missing body');const chunks=[];let length=0;try{for(;;){const{done,value}=await reader.read();if(done)break;length+=value.byteLength;if(length>2097152)throw new Error('MeteoAlarm geometry size budget');chunks.push(value)}}finally{await reader.cancel().catch(()=>{})}
- const bytes=new Uint8Array(length);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}const areas=meteoalarmMvtAreas(bytes),matches=areas.filter(area=>area.country===code&&meteoalarmTileContains(area,point));return{featureIds:new Set(matches.map(area=>area.featureId)),endpoint:url.toString()};}finally{clearTimeout(timer)}
+ const bytes=new Uint8Array(length);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}// A tile without any warning area is delivered with an empty body (a valid, empty MVT).
+ const areas=bytes.length?meteoalarmMvtAreas(bytes).filter(area=>area.country===code):[],matches=areas.filter(area=>meteoalarmTileContains(area,point));return{featureIds:new Set(matches.map(area=>area.featureId)),regionFeatureIds:new Set(areas.map(area=>area.featureId)),empty:!bytes.length,endpoint:url.toString()};}finally{clearTimeout(timer)}
+}
+async function meteoalarmGeometryServes(code,candidates,referenceDate){
+ const tiles=new Map();for(const area of candidates){const[[west,south],[east,north]]=area.bb,lat=(Number(south)+Number(north))/2,lon=(Number(west)+Number(east))/2,tile=meteoalarmTilePoint(lat,lon,6);tiles.set(`${tile.x}/${tile.y}`,{lat,lon})}
+ if(tiles.size>4)return false;
+ const served=await Promise.all([...tiles.values()].map(({lat,lon})=>meteoalarmPointGeometry(code,lat,lon,referenceDate,6).then(region=>[...region.regionFeatureIds],()=>[]))),known=new Set(served.flat());
+ return candidates.every(area=>known.has(String(area.featureId)));
 }
 function meteoalarmBoxContains(bb,lat,lon){const west=number(bb?.[0]?.[0]),south=number(bb?.[0]?.[1]),east=number(bb?.[1]?.[0]),north=number(bb?.[1]?.[1]);return[west,south,east,north].every(Number.isFinite)&&lon>=west&&lon<=east&&lat>=south&&lat<=north}
 function meteoalarmBoxArea(bb){const west=number(bb?.[0]?.[0]),south=number(bb?.[0]?.[1]),east=number(bb?.[1]?.[0]),north=number(bb?.[1]?.[1]);return[west,south,east,north].every(Number.isFinite)?Math.max(0,east-west)*Math.max(0,north-south):Number.POSITIVE_INFINITY}
@@ -1861,7 +1868,12 @@ async function meteoalarmPointContext(countryCode,lat,lon,name='',region='',dist
  const geometryRequest=meteoalarmPointGeometry(code,lat,lon,referenceDate).then(geometry=>({geometry}),error=>({geometryError:'Wetterquelle vorübergehend nicht verfügbar.'}));
  const payload=await fetchJson(url.toString());if(!Array.isArray(payload?.areas)||!Array.isArray(payload?.hazards))throw new Error('MeteoAlarm-Gebietsliste unvollständig');const allAreas=payload.areas,allHazards=payload.hazards,hazardFeatures=new Set(allHazards.map(item=>String(item?.featureId||'')).filter(Boolean)),byFeature=new Map();
  for(const area of allAreas){const featureId=String(area?.featureId||'');if(!featureId||!hazardFeatures.has(featureId)||!meteoalarmBoxContains(area?.bb,lat,lon))continue;const current=byFeature.get(featureId);if(!current||meteoalarmBoxArea(area?.bb)<meteoalarmBoxArea(current?.bb))byFeature.set(featureId,area)}
- const pointAreas=[...byFeature.values()],{geometry,geometryError}=await geometryRequest;if(geometry)for(const featureId of byFeature.keys())if(!geometry.featureIds.has(featureId))byFeature.delete(featureId);const hazardGroups=new Map();for(const item of allHazards){const featureId=String(item?.featureId||''),typeId=number(item?.typeId),levelId=number(item?.levelId);if(!byFeature.has(featureId)||typeId===undefined||levelId===undefined)continue;const key=`${typeId}:${levelId}`,group=hazardGroups.get(key)||[];if(!group.some(row=>String(row.featureId)===featureId))group.push({featureId,typeId,levelId,area:byFeature.get(featureId)});hazardGroups.set(key,group)}
+ const pointAreas=[...byFeature.values()];let{geometry,geometryError}=await geometryRequest;
+ // An empty point tile only excludes candidates whose geometry the same layer demonstrably serves
+ // (coarser tile at each candidate's own box centre; the box around the point may lie in another tile).
+ // Otherwise the geometry stays unverified and the name fallback applies.
+ if(geometry?.empty&&byFeature.size&&!await meteoalarmGeometryServes(code,[...byFeature.values()],referenceDate)){geometry=undefined;geometryError='Wetterquelle vorübergehend nicht verfügbar.'}
+ if(geometry)for(const featureId of byFeature.keys())if(!geometry.featureIds.has(featureId))byFeature.delete(featureId);const hazardGroups=new Map();for(const item of allHazards){const featureId=String(item?.featureId||''),typeId=number(item?.typeId),levelId=number(item?.levelId);if(!byFeature.has(featureId)||typeId===undefined||levelId===undefined)continue;const key=`${typeId}:${levelId}`,group=hazardGroups.get(key)||[];if(!group.some(row=>String(row.featureId)===featureId))group.push({featureId,typeId,levelId,area:byFeature.get(featureId)});hazardGroups.set(key,group)}
  const selected=[],seenFeatures=new Set();for(const group of hazardGroups.values()){if(geometry){for(const row of group){selected.push(row);seenFeatures.add(row.featureId)}continue}const bestArea=meteoalarmBestAreaForHazard(group.map(row=>row.area),name,region,district);if(!bestArea)continue;const featureId=String(bestArea.featureId),row=group.find(item=>String(item.featureId)===featureId);if(row)selected.push({featureId,row,typeId:row.typeId,levelId:row.levelId,area:bestArea});seenFeatures.add(featureId)}
  const areas=[...seenFeatures].map(featureId=>byFeature.get(featureId)).filter(Boolean).sort((a,b)=>{const scoreDiff=meteoalarmAreaNameScore(b,name,region,district)-meteoalarmAreaNameScore(a,name,region,district);return scoreDiff||meteoalarmBoxArea(a?.bb)-meteoalarmBoxArea(b?.bb)}),hazards=[],seen=new Set();for(const item of selected){const key=`${item.featureId}:${item.typeId}:${item.levelId}`;if(seen.has(key))continue;seen.add(key);hazards.push({featureId:item.featureId,typeId:item.typeId,levelId:item.levelId})}
  const textualMatches=areas.filter(area=>meteoalarmAreaNameScore(area,name,region,district)>0).length;return{code,referenceDate,endpoint:url.toString(),resolved:Boolean(geometry)||areas.length>0,areas,hazards:hazards.slice(0,12),candidateAreas:pointAreas.length,geometryEndpoint:geometry?.endpoint,geometryError,selection:geometry?'official-map-polygon':textualMatches?'local-name-plus-bbox':'smallest-bbox-per-hazard-fallback'};
