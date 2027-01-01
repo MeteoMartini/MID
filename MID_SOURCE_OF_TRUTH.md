@@ -1,3 +1,9 @@
+# MID v2027.1.1.3 · Gemessener Niederschlag am richtigen Ort und ehrlichere Modellgewichte
+
+- Promovierte Main=Stable v2027.1.1.2 d0f572a26601c3480978de4526ccc3f6b2429f1b.
+- Fachübergaben an den PRs #1620, #1623, #1624, #1626; Owner-Issues #1045 und #422.
+- MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 unverändert.
+
 # MID v2027.1.1.2 · Aktuelle Build-Werkzeuge und strengere Höhenprüfung im Flugwetter
 
 - Promovierte Main=Stable v2027.1.1.1 69faa36b0f7cdbef89fb6b293418cca89255b501.

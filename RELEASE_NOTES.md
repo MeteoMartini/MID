@@ -1,3 +1,10 @@
+# MID v2027.1.1.3
+
+- Gemessene Regenmengen in Deutschland stimmen jetzt mit dem Ort überein. Bisher las MID die DWD-Radarmengen rund 14 km zu weit nördlich; betroffen waren „letzte 1 h / 24 h“ und der Starkregenhinweis.
+- Vorhersage: Jedes Modell zählt nur noch bei den Größen, die es wirklich liefert. „Quellen & Gewichtung“ zeigt alle Modelle, und MOSMIX nennt die tatsächlich angewandten Anteile.
+- Flugwetter: Fehlende Stunden und Höhen erscheinen als „keine Daten“ oder als Mindeststufe, nicht mehr als unauffällig. Das gilt für Fluggebietskarten, Meteogramm und Streckenbriefing.
+- Ortsvergleich: Regen und Regenwahrscheinlichkeit gehören jetzt zur richtigen Stunde. Trockene Zeitfenster enden damit nicht mehr eine Stunde zu spät.
+
 # MID v2027.1.1.2
 
 - Flugwetterkarten: Die Windscherung prüft jetzt auch die Schichtgrenzen der Modelldaten. Widersprüchliche Höhen erscheinen als „keine Daten“, nicht als ruhige Luft.

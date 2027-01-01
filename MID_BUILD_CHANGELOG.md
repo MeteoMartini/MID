@@ -1,3 +1,10 @@
+## MID v2027.1.1.3 · 2027-01-01 · Gemessener Niederschlag am richtigen Ort und ehrlichere Modellgewichte
+
+- #1626 6ded5783e5428c422c0160e7e013102c885548dd: Rasterlage aus der Projektion der DWD-Datei, sonst Ablehnung; RW r 0,57 auf 0,94, SF 0,73 auf 0,92 gegen Stationsmessungen (je ein Zeitpunkt, Winter). Kein Nachweis besserer Prognosen.
+- #1624 3b5a0fb7288707b16d565d6966ab814bf5f52ebd: Gruppenbudget je Feld, Feldherkunft der MOSMIX-Ersatzwerte. Böenfehler gegen Messungen unverändert 3,66 kt (661 Stationstage).
+- #1620 b19af7e562e8a09b69058d88465649d67bb594bb und #1623 188a63caf22602648f2666a8a79fa6d262aa41db unverändert übernommen. Worker-Aggregate neu erzeugt.
+- Keine neuen Schwellen, Quellen, Abrufe, Budgets oder Workflows.
+
 ## MID v2027.1.1.2 · 2027-01-01 · Aktuelle Build-Werkzeuge und strengere Höhenprüfung im Flugwetter
 
 - #1395: feste, gemessene Plätze für 23 langsame Core-Tests, übrige nach Namenshash. Testbestand unverändert.
