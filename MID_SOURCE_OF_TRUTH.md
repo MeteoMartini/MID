@@ -1,3 +1,8 @@
+# MID v2027.1.1.18 · Verlässlichere Karten und Radarwerte
+
+- Der Rückfall greift nur, wenn die native DWD-Punktreihe fehlt oder unvollständig ist.
+- Eine fehlende Kachel gilt nie als trocken.
+
 # MID v2027.1.1.17 · Ruhigere Warnseite, ehrlicher Pollenausblick
 
 - Warnstufen, Kriterien, Auswahl und Reihenfolge der amtlichen Warnungen sind unverändert.
