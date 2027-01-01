@@ -33,8 +33,7 @@ for(const token of [
 for(const token of [
  "const FIVE_MINUTES=5*60000",
  "Radar-Nowcast mit 5-Minuten-Balken",
- "5-Minuten-Menge",
- "formatWeatherAmount(selected.amount,'precipitation')",
+ "<em>mm/h</em>",
  "<PortalPopover anchorRef={anchorRef}",
  "<small>{amountCoverage.complete?'2-h-Summe':'Teilsumme'}</small><strong><ForecastAmountValue value={forecastAmount}/></strong>"
 ])if(!app.includes(token))failures.push(`Nowcast-Auflösung fehlt: ${token}`);
