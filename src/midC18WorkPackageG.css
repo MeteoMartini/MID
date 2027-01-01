@@ -1,7 +1,7 @@
 /* MID 18.2.5 · Arbeitspaket G · Ensemble / Klima / Widgets
    Reine Darstellungs-/Interaktionsschicht. Meteorologische Daten- und Fachlogik bleiben unangetastet. */
 
-.climate-panel,.climate-controls {
+.climate-panel {
   min-width: 0;
 }
 
@@ -61,17 +61,12 @@
 }
 
 /* Klima: bestehende Produktionsinstrumente ruhiger und responsiv staffeln. */
-.climate-controls {
-  min-width: 0;
-  gap: 10px;
-  flex-wrap: wrap;
-}
 
-.climate-controls > *,.climate-panel footer {
+.climate-panel footer {
   min-width: 0;
 }
 
-.climate-state,.climate-panel footer,.climate-favorite-name span {
+.climate-state,.climate-panel footer {
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -83,14 +78,7 @@
 
 
 
-.climate-month-picker,.climate-presets {
-  min-width: 0;
-  flex-wrap: wrap;
-}
 
-.climate-month-picker button,.climate-presets button {
-  min-height: 44px;
-}
 
 
 /* Widgets: Einstellungen/Status/Feed als klar getrennte, nicht überlaufende Arbeitsfläche. */
@@ -116,14 +104,7 @@
   }
 
 
-  .climate-controls {
-    align-items: flex-start;
-  }
 
-  .climate-month-picker,
-  .climate-presets {
-    width: 100%;
-  }
 }
 
 @media (max-width: 430px) {

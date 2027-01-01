@@ -61,9 +61,7 @@ html[data-mid-design='next'] :is(
 html[data-mid-design='next'] :is(
  .composite-presets button,
  .warnings-extreme-entry,
- .dashboard-bottom-tabs button span,
- .module-inline-segmented button,
- .detail-resolution-switch button
+ .dashboard-bottom-tabs button span
 ){
  font-size:var(--mid18-text-control)!important;
  line-height:1.2!important;

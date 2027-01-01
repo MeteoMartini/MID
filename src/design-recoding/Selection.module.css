@@ -1,0 +1,22 @@
+/* Sole owner of app-wide choices. One of a few views: track. One of many parameters: chips. Selected always carries the accent ring. */
+.switch{display:flex;box-sizing:border-box;gap:.25rem;min-width:0;max-width:100%;padding:.25rem;border:1px solid var(--border);border-radius:.875rem;background:var(--s2);
+ & button{display:flex;flex:1 1 0;align-items:center;justify-content:center;gap:.375rem;box-sizing:border-box;min-width:44px;min-height:44px;margin:0;padding:.25rem .5rem;border:0;border-radius:.625rem;background:transparent;box-shadow:none;color:var(--muted);font:inherit;font-size:.875rem;font-weight:600;line-height:1.25;text-align:center;overflow-wrap:anywhere;cursor:pointer}
+ & button:hover{color:var(--text)}
+ & button[aria-pressed=true]{background:var(--surface);box-shadow:inset 0 0 0 1px var(--accent);color:var(--text)}
+ & svg{flex:none}
+}
+.inline{display:inline-flex;flex:none;& button{flex:0 1 auto;min-width:4rem;padding-inline:.75rem}}
+.chips{--choice:var(--choice-color,var(--accent));display:flex;flex-wrap:wrap;gap:.5rem;min-width:0;
+ & button{display:flex;align-items:center;gap:.5rem;box-sizing:border-box;min-height:44px;margin:0;padding:.25rem .875rem;border:1px solid var(--border);border-radius:999px;background:var(--surface);box-shadow:none;color:var(--muted);font:inherit;font-size:.875rem;font-weight:600;line-height:1.25;cursor:pointer}
+ & button:hover{color:var(--text)}
+ & button[aria-pressed=true]{border-color:var(--choice);background:color-mix(in srgb,var(--choice) 12%,var(--surface));box-shadow:inset 0 0 0 1px var(--choice);color:var(--text);& svg{color:var(--choice)}}
+ & svg{flex:none}
+}
+/* Long rows stay on one line and scroll; two-line entries become cards. */
+.rail{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.25rem;overscroll-behavior-inline:contain;scrollbar-width:thin;scroll-snap-type:x proximity;scroll-padding-inline:.25rem;& button{flex:none;scroll-snap-align:start;white-space:nowrap}}
+.cards button{display:grid;gap:.125rem;min-width:9rem;max-width:13rem;padding:.5rem .75rem;border-radius:.875rem;text-align:left;white-space:normal;& b{font-size:.875rem;font-weight:600}& small{color:var(--muted);font-size:.75rem;font-weight:400;line-height:1.35}}
+/* Short equal entries such as months: whole rows of 44 px targets at every width. */
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.375rem;& button{justify-content:center;padding:0;border-radius:.625rem}
+ @media(min-width:360px){grid-template-columns:repeat(6,minmax(0,1fr))}
+ @media(min-width:720px){grid-template-columns:repeat(12,minmax(0,1fr))}
+}

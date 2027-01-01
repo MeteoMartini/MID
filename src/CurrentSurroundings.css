@@ -1,5 +1,5 @@
 .current-surroundings{min-width:0;--panel:var(--surface);--surroundings-border:color-mix(in srgb,var(--muted,#65778b) 28%,transparent);--surroundings-surface:color-mix(in srgb,var(--accent,#007aa8) 6%,var(--panel,Canvas))}
-.current-surroundings header,.current-surroundings-controls,.current-surroundings-display-modes{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-block-end:.55rem}
+.current-surroundings header,.current-surroundings-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-block-end:.55rem}
 .current-surroundings header{justify-content:space-between}
 .current-surroundings h2{font-size:clamp(1.05rem,3.6vw,1.35rem);line-height:1.25;margin:0}
 .current-surroundings p{margin:.35rem 0 0;font-size:.82rem;overflow-wrap:anywhere}
@@ -8,8 +8,6 @@
 .current-surroundings button[aria-pressed="true"]{border-color:var(--accent,#007aa8);color:var(--accent,#007aa8);background:color-mix(in srgb,var(--accent,#007aa8) 12%,var(--panel,Canvas))}
 .current-surroundings :is(button,select):disabled{opacity:.65}
 .current-surroundings-controls{gap:.35rem}
-.current-surroundings-display-modes{gap:6px}
-.current-surroundings-display-modes>button{flex:1 1 145px;min-width:0;text-align:center}
 .current-surroundings-controls label{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.35rem;font-size:.78rem;color:var(--muted,#65778b)}
 .current-surroundings-map{position:relative;margin:0;min-height:220px;height:clamp(220px,36vw,285px);overflow:hidden;border:1px solid var(--surroundings-border);border-radius:.85rem;background:var(--panel,Canvas)}
 .current-surroundings-maplibre{position:absolute;inset:0;width:100%;height:100%;background:var(--panel,Canvas)}

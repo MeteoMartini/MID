@@ -1,5 +1,4 @@
 /* Shared presentation primitives. Detail preferences never select a visual theme. */
-.segmented {display:flex;align-items:center;gap:.375rem;flex-wrap:wrap;}
 .action {min-height:44px;padding:.625rem 1rem;border:1px solid var(--border);border-radius:.75rem;background:var(--surface);color:var(--text);}
 .source,.eyebrow,.note,.temperatures small,.rain small,.wind small {color:var(--muted);}
 .eyebrow {font-size:.8125rem;font-weight:600;margin-bottom:.375rem;letter-spacing:.03em;}
@@ -8,9 +7,6 @@
 .metrics dt {color:var(--muted);font-size:.875rem;overflow-wrap:anywhere;}
 .metrics dd {margin:.25rem 0 0;font-weight:600;overflow-wrap:anywhere;}
 .workspaceHead {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;}
-.segmented {border:1px solid var(--border);background:var(--s2);padding:.25rem;border-radius:.875rem;}
-.segmented button {min-height:44px;border:0;padding:.625rem 1rem;color:var(--muted);border-radius:.625rem;background:transparent;}
-.segmented button[aria-pressed='true'] {background:var(--surface);color:var(--text);}
 .day {display:grid;align-items:center;width:100%;border:0;background:transparent;color:var(--text);text-align:left;}
 .day:hover,.day[aria-expanded='true'] {background:var(--s2);}
 .day span {min-width:0;}
@@ -51,9 +47,6 @@
 .workspaceHead { padding: 1.5rem var(--mid-ui-card-pad) 1rem; color: #fff; background: linear-gradient(115deg,#102b50,#123f63); gap: 1.25rem; }
 .workspaceHead h2 { font-size: clamp(1.625rem,3vw,2.25rem); font-weight: 650; letter-spacing: -.035em; line-height: 1.2; }
 .workspaceHead .eyebrow { color: #b7d8ee; letter-spacing: .12em; font-size: .75rem; font-weight: 700; text-transform: uppercase; margin-bottom: .5rem; }
-.workspaceHead .segmented { background: #ffffff12; border-color: #ffffff30; }
-.workspaceHead .segmented button { color: #d3e6f4; }
-.workspaceHead .segmented button[aria-pressed='true'] { background: #fff; color: #102b50; }
 .lead { padding: 0 var(--mid-ui-card-pad) 1.5rem; margin: 0; max-width: none; color: #d3e6f4; background: linear-gradient(115deg,#102b50,#123f63); font-size: .9375rem; line-height: 1.6; }
 .listHeading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem 1rem; }
 .listHeading h3 { font-size: 1rem; font-weight: 650; letter-spacing: -.015em; }

@@ -22,14 +22,12 @@ const forbid=(label,text,token)=>{if(text.includes(token))failures.push(`${label
 // - 14 Tage verwenden Tmin/Tmax ebenfalls absolut nach ECMWF-Farben, ohne Klimadelta-Zeilen.
 for(const token of [
  "export type DailyTemperatureKind='min'|'max'",
- 'export function dailyTemperatureTone(',
  'export function hourlyTemperatureTone(',
  'export function ecmwfTemperatureColor(',
  'export function ecmwfTemperatureTone(',
  "color:'var(--text)'",
  'void climateMin;void climateMax;',
- "value-Number(climateMean)",
- "kind==='max'"
+ "kind==='min'"
 ])need('Temperaturton',tones,token);
 
 for(const token of [

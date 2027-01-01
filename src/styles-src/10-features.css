@@ -554,9 +554,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .ensemble-chart-collapse:hover{border-color:color-mix(in srgb,var(--primary) 42%,var(--border));background:color-mix(in srgb,var(--primary) 8%,var(--s2))}
 .chart.wind-trend{display:flex;flex-direction:column;gap:8px;min-width:0}
 .wind-trend-toolbar{display:grid;justify-items:center;gap:7px}
-.wind-mode-switch{display:inline-flex;align-items:center;padding:2px;border:1px solid var(--border);border-radius:10px;background:var(--s2)}
-.wind-mode-switch button{min-height:29px;padding:5px 10px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:10px;font-weight:800}
-.wind-mode-switch button.active{background:var(--surface);color:var(--text);box-shadow:0 1px 5px rgba(19,45,72,.12)}
 .wind-legend{display:flex;align-items:center;justify-content:center;width:100%;color:var(--muted);font-size:10px;text-align:center}
 .wind-legend span{display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
 .wind-legend i{display:inline-block;flex:0 0 auto}

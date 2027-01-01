@@ -14,7 +14,7 @@ assert.ok(overlay.includes('EXTREME_HAZARDS'),'Gefahrenbezeichnungen müssen aus
 assert.ok(overlay.includes('hazardLabel(area.signal.hazard)'),'Popup muss die tatsächlich repräsentierte Gefahr der Fläche ausgeben.');
 assert.ok(!overlay.includes('Modellierte Gefahrenfläche'),'Generische Popup-Bezeichnung darf nicht mehr erscheinen.');
 
-assert.ok(tone.includes("const token=kind==='max'?'var(--param-temperature-max)':'var(--param-temperature-min)'"),'Tmin/Tmax müssen in den kanonischen Blau-/Rotfamilien bleiben.');
+assert.ok(tone.includes("const color=kind==='min'?'var(--param-temperature-min)':'var(--param-temperature-max)'"),'Tmin/Tmax müssen in den kanonischen Blau-/Rotfamilien bleiben.');
 assert.ok(tone.includes('Math.sqrt(Math.abs(signed))')&&tone.includes("const directional=kind==='min'?-response:response"),'Tmin und Tmax müssen die signierte Klimaabweichung empfindlich und gegenläufig innerhalb ihrer Farbfamilie abbilden.');
 assert.ok(tone.includes('background:`color-mix(in srgb,${token}')&&tone.includes('border:`color-mix(in srgb,${token}'),'Tmin/Tmax müssen wieder kleine farbige Blau-/Rot-Kästchen mit klimaabhängiger Intensität verwenden.');
 assert.ok(tone.includes("color:'var(--text)'"),'Aktuelle/stündliche Temperaturwerte müssen neutral in der Theme-Textfarbe erscheinen.');

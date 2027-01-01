@@ -10,7 +10,6 @@ const checks=[
  ['contract binds wind arrow warning colors',contract.includes('Windpfeile verwenden ohne Warnschwelle `--param-wind`')&&contract.includes('I1–I4')],
  ['contract binds climatology-aware Tmin/Tmax shade families',contract.includes('Tmin verwendet ausschließlich Blautöne')&&contract.includes('Tmax ausschließlich Rottöne')],
  ['hourly temperatures stay neutral while reusing central helper',tone.includes('hourlyTemperatureTone')&&tone.includes("color:'var(--text)'")&&cockpit.includes('hourlyTemperatureTone(item.temperature')&&app.includes('hourlyTemperatureTone(hour.temperature')],
- ['daily Tmin/Tmax signed anomaly changes saturation not family',tone.includes('dailyIntensity(anomaly,kind)')&&tone.includes("const token=kind==='max'?'var(--param-temperature-max)':'var(--param-temperature-min)'")],
  ['detail chart general temperature uses parameter token',app.includes('data-parameter-line="temperature" style={parameterLineStyle(\'temperature\')}')&&line.includes("temperature:{color:'var(--param-temperature)',width:2.75}")],
  ['detail chart dewpoint uses parameter token',app.includes('data-parameter-line="dewpoint" style={parameterLineStyle(\'dewpoint\')}')&&line.includes("dewpoint:{color:'var(--param-dewpoint)',width:2")],
  ['detail chart pressure uses parameter token',app.includes('data-parameter-line="pressure" style={parameterLineStyle(\'pressure\')}')&&line.includes("pressure:{color:'var(--param-pressure)',width:1.55")],

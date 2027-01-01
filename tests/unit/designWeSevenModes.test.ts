@@ -27,7 +27,7 @@ const ensemble:EnsembleDay[]=[{
  windMean:9,windLow:7,windHigh:12,windQ25:8,windQ75:11,
  gustMean:17,gustLow:12,gustHigh:22,gustQ25:15,gustQ75:19,modelCount:3,memberCount:15
 }];
-const props={days,ensemble,hours:[],unit:'kmh' as const,horizon:7 as const,onHorizonChange:()=>{},onSelectDay:()=>{}};
+const props={days,ensemble,hours:[],unit:'kmh' as const,horizon:7 as const,onSelectDay:()=>{}};
 describe('canonical seven-day workspace replaces dormant A/B/C',()=>{
  it('parses actual production TSX and responsive CSS',()=>{
   const file=ts.createSourceFile('ForecastWorkspace.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);

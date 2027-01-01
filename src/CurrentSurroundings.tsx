@@ -1,3 +1,4 @@
+import selection from './design-recoding/Selection.module.css'
 import {Fragment,useCallback,useEffect,useId,useMemo,useRef,useState} from 'react';
 import {compositeWmsProxy,loadCompositeTimes,loadOperaRaster,openFreeMapVectorTileProxy,openFreeMapGlyphProxy,type CompositeProductTimes,type WmsProvider} from './CompositeData';
 import {formatWeatherValue} from "./weatherValueFormat";
@@ -356,7 +357,7 @@ export default function CurrentSurroundings(props:Props){
  const displaySiteTemperature=mode==='cloud'?forecastSiteTemperature:radarAtNow&&Number.isFinite(temperature)?temperature:undefined;
  return <section className="card current-surroundings" aria-labelledby={heading}>
   <header><h2 id={heading}>Wetter im Umfeld</h2><button type="button" onClick={()=>onOpen(mode==='cloud'?cloudDisplayTime:mode==='radar'?displayTime:undefined,{west,south,east,north})}>Karte öffnen</button></header>
-  <div className="current-surroundings-display-modes" role="group" aria-label="Kartendarstellung wählen">
+  <div className={selection.switch} role="group" aria-label="Kartendarstellung wählen">
    <button type="button" aria-pressed={mode==='cloud'} onClick={()=>setMode('cloud')}>Wolken + Wetter</button>
    <button type="button" aria-pressed={mode==='radar'} onClick={()=>setMode('radar')}>Radar / Satellit</button>
   </div>

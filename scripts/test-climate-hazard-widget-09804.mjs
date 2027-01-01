@@ -36,7 +36,7 @@ need('Widget Böenfarbe folgt Warnstufe',app,'widgetmeta-wind warning-${dwdWindW
 need('Widget zeigt Hinweise nur bei warnwürdigen Ereignissen',app,'showHazards&&d.hz.length?<div className="widgethazards"');
 need('Widget behandelt leeren Hinweiszustand layoutseitig wie ohne Hazards',app,'hasWidgetHazards=showHazards&&previewDays.some(day=>day.hz.length>0)');
 assert.ok(!app.includes('keine MID-Hinweise'),'Widget enthält weiterhin eine Entwarnungs-Pille ohne warnwürdiges Ereignis.');
-need('Winter Dezember bis Februar',climate,'Winter Dez–Feb');
+need('Winter Dezember bis Februar',climate,"['Winter',12,2]");
 need('Bedeckung 0/8 separat',climate,"label:'Wolkenlos · 0/8',max:6.25");
 need('Bedeckung 1–3/8 DWD-konform',climate,"label:'Leicht bewölkt · 1–3/8',max:43.75");
 need('Bedeckung 4–6/8 DWD-konform',climate,"label:'Wolkig · 4–6/8',max:81.25");

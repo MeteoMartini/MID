@@ -30,11 +30,11 @@ for(const token of [
   'fetchTravelClimatology',
   'climate-panel',
   'Modellierte Klimareferenz · 1991–2020',
-  'climate-controls',
+  'styles.controls',
   'climate-summary',
   'data-climate-windrose'
 ]) assert.ok(climate.includes(token),`Klima-Vertrag fehlt: ${token}`);
-assert.ok(climate.includes('Winter Dez–Feb')&&climate.includes('Sommer Jun–Aug')&&climate.includes('Ganzes Jahr'),'Klima-Saisonwahl muss erhalten bleiben.');
+assert.ok(climate.includes("['Winter',12,2],['Sommer',6,8],['Ganzes Jahr',1,12]"),'Klima-Saisonwahl muss erhalten bleiben.');
 
 // Widgets: bestehende native Einstellungen und Exportpfade bleiben unverändert verfügbar.
 for(const token of ['apple-widget-settings','apple-widget-readiness-grid','apple-widget-feed-card','apple-widget-note'])

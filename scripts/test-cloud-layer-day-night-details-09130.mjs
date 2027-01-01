@@ -51,7 +51,7 @@ for(const token of [
  "probability:maximum('probability')",
  "setDetailsOpen(current=>isActive?!current:true)",
  "className={`forecast-inline-detail-row ${selectedHour===index?'active':''}`}",
- 'className="detail-resolution-switch"',
+ 'className={`detail-resolution-switch ${selection.switch} ${selection.inline}`}',
  'className="forecast-inline-detail"',
  'Mehr anzeigen',
  '>3 h</button>',
@@ -74,7 +74,6 @@ for(const token of [
 for(const token of [
  '.weather-period-icons{',
  '.weather-period-night{',
- '.detail-resolution-switch{',
  '.forecast-inline-detail{',
  '.forecast-inline-detail-row{',
  '@media(max-width:480px)'

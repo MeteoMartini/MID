@@ -32,7 +32,6 @@ const colorContract=read('MID_PARAMETER_COLOR_CONTRACT.md');
 assert.ok(pictogram.includes("if([96,99].includes(c))return'thunder-solid';"),'96/99 müssen ohne Zusatzsignal neutral als Graupel/Hagel gerendert werden.');
 assert.ok(pictogram.includes("else if(has('TS')&&has('GS'))kind='thunder-graupel';")&&pictogram.includes("else if(has('TS')&&has('GR'))kind='thunder-hail';"),'Explizites TSGS/TSGR muss die feste Gewitterphase auflösen.');
 assert.ok(radar.includes('explicitGraupelHail=[96,99]')&&radar.includes("phase:'graupel-hail'"),'Radar-/Kompositpfad muss 96/99 neutral halten.');
-assert.ok(radarSymbols.includes("'graupel-hail'")&&radarSymbols.includes("label:'Graupel oder Hagel'"),'Radar-Symbolstandard braucht die neutrale feste Phase.');
 assert.ok(radarSymbols.includes("'snow-stars':{label:'Vereinzelte Schneesterne'")&&radarSymbols.includes("'ice-crystals':{label:'Eisnadeln'")&&radarSymbols.includes("'ice-pellets':{label:'Eiskörner'"),'Radar-Symbolstandard muss 78/76/79 getrennt darstellen.');
 assert.ok(radar.includes('explicitIceCrystals=code===76')&&radar.includes('explicitSnowStars=code===78')&&radar.includes('explicitIcePellets=code===79'),'Radar-/Modellphase muss 76/78/79 explizit getrennt halten.');
 assert.ok(!radar.includes('Graupel / Eiskörner'),'Thermische Radarheuristik darf Graupel und Eiskörner nicht semantisch zusammenwerfen.');

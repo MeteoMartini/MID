@@ -10,7 +10,7 @@ const [tone,cockpit,contract,pkgText,baselineText]=await Promise.all([
 ]);
 const pkg=JSON.parse(pkgText),baseline=JSON.parse(baselineText),test='scripts/test-tmin-tmax-number-tone-097717.mjs';
 
-assert.ok(tone.includes("const token=kind==='max'?'var(--param-temperature-max)':'var(--param-temperature-min)'"),'Tmin/Tmax müssen ihre kanonische Blau-/Rotfamilie behalten.');
+assert.ok(tone.includes("const color=kind==='min'?'var(--param-temperature-min)':'var(--param-temperature-max)'"),'Tmin/Tmax müssen ihre kanonische Blau-/Rotfamilie behalten.');
 assert.ok(tone.includes('Math.sqrt(Math.abs(signed))'),'Kleine Klimaabweichungen müssen durch eine empfindliche nichtlineare Kennlinie sichtbar werden.');
 assert.ok(tone.includes('backgroundShare=Math.round(5+bounded*11)')&&tone.includes('borderShare=Math.round(20+bounded*26)'),'14-Tage-Kästchenhintergrund und Rahmen müssen abgeschwächt, aber weiterhin klimaabweichungsabhängig reagieren.');
 assert.ok(tone.includes('background:`color-mix(in srgb,${token} ${backgroundShare}%,transparent)`'),'Tmin/Tmax benötigen wieder kleine farbige Kästchen.');

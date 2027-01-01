@@ -1235,9 +1235,6 @@ button,input,select,textarea{font:inherit}
 .weatherwidget.modern.compact.widget-view-ensemble :is(.trend-legend,.rain-legend,.wind-legend)>:is(span,button){display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;white-space:normal;line-height:1.35}
 .weatherwidget.modern.compact.widget-view-ensemble :is(.trend-legend,.rain-legend,.wind-legend) i{flex:none}
 .weatherwidget.modern.compact.widget-view-ensemble .sunshine-scale-legend{order:2;justify-content:flex-start}
-.climate-favorite-name{display:flex!important;align-items:center;gap:8px;min-width:min(100%,240px);padding:7px 10px!important;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
-.climate-favorite-name input{width:16px;height:16px;margin:0;accent-color:var(--primary)}
-.climate-favorite-name span{font-size:.75rem;font-weight:650}
 @media(max-width:520px){.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-wind b{font-size:9px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-wind small{font-size:7px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-hazards i{font-size:7px}}
 
 /* Feste Live-Widget-URLs: nur die aktuelle Exportflaeche ohne App-Chrom. */

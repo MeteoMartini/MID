@@ -110,7 +110,7 @@ html[data-mid-design='next'] .header-favorites .favorite-bubbles>button{
  color:var(--text)!important;
  scroll-snap-align:start!important;
 }
-html[data-mid-design='next'] .header-favorites .favorite-bubbles>button>span:not(.favorite-quick-grip){
+html[data-mid-design='next'] .header-favorites .favorite-bubbles>button>span:not(:empty){
  grid-column:3!important;
  overflow:hidden!important;
  text-overflow:ellipsis!important;
