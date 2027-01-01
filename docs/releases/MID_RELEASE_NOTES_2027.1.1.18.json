@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.18",
+  "date": "2027-01-01",
+  "title": "Verlässlichere Karten und Radarwerte",
+  "external": [
+    "Fehlt eine Kartenkachel, lädt MID nur diese nach statt die ganze Ebene.",
+    "Auf dem Telefon sind Hinweise wie „Radar lückenhaft“ vollständig lesbar.",
+    "Springt MID auf das DWD-Radarbild zurück, liest es die Farben jetzt richtig. Die Grenze der Radarabdeckung gilt nicht mehr als Starkregen."
+  ],
+  "internal": [
+    "Worker: 15 Originalfarben der DWD-RV-Ebene mit Klassenmitte in mm/h; halbdurchsichtige und fremde Farben sind kein Echo.",
+    "Kartenkacheln: höchstens zwei Einzelwiederholungen bei 429, 502, 503, 504 oder Netzfehler; nach sechs Fehlern in Folge keine Einzelwiederholung.",
+    "Radartext des Workers nennt die Intensität nach DWD-Wetterlexikon (2,5 / 10 / 50 mm/h)."
+  ],
+  "sourceOfTruth": [
+    "Der Rückfall greift nur, wenn die native DWD-Punktreihe fehlt oder unvollständig ist.",
+    "Eine fehlende Kachel gilt nie als trocken."
+  ]
+}

@@ -75,4 +75,6 @@ export const UNIFIED_PARAMETER_GROUPS=[
  {label:'Wolken & Wetter',ids:['cloud','sigwx']},
  {label:'Ensemble & Wahrscheinlichkeiten',ids:['ensemble-pressure','ensemble-geopotential','temperature-anomaly','ensemble-rain-24h','ensemble-wind','ensemble-upper-wind','gust-probability']}
 ];
+/** Sums over several hours. The one-hour field stays with the radar: it continues the nowcast. */
+export const MULTI_HOUR_SUMS:ReadonlySet<string>=new Set(['rain-3h','rain-6h','rain-12h','rain-24h','total-precip','total-solid-precip','ensemble-rain-24h']);
 export function groupedUnifiedParameters(parameters:typeof UNIFIED_MAP_PARAMETERS){return UNIFIED_PARAMETER_GROUPS.map(group=>({label:group.label,parameters:alphabeticalMapOptions(group.ids.flatMap(id=>parameters.filter(p=>p.id===id)))})).filter(group=>group.parameters.length)}
