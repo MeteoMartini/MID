@@ -50,5 +50,5 @@ describe('Niederschlagsart aus DWD HymecNG',()=>{
   expect([...zoneMask(echo,3,1,{south:54.9,north:55.1,west:2.8,east:3.2,width:3,height:1},zones)]).toEqual([0,0,ZONE.snow]);
  });
  it('bildet den DWD-Dateinamen in UTC',()=>expect(hymecFileName(Date.UTC(2027,0,1,12,50))).toBe('composite_HymecNG_20270101_1250_000-hd5'));
- it('nennt in der Anzeige die Grenze beim gefrierenden Regen',()=>expect(readFileSync('src/DwdPrecipitationTypeOverlay.tsx','utf8')).toContain('Gefrierender Regen wird dabei meist nicht erkannt'));
+ it('nennt in der Anzeige die Grenze beim gefrierenden Regen',()=>expect(readFileSync('src/DwdPrecipitationTypeOverlay.tsx','utf8')).toContain('Gefrierender Regen wird meist nicht erkannt: amtliche Glatteiswarnungen beachten.'));
 });

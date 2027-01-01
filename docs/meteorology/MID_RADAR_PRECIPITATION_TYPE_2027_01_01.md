@@ -50,3 +50,16 @@ ICON-D2 mit Wettercode für gefrierenden Regen und Frost erschien in der Modellp
 Quellen: https://opendata.dwd.de/weather/radar/composite/hymecng/ · https://journals.ametsoc.org/view/journals/wefo/36/5/WAF-D-20-0232.1.xml · https://doi.org/10.1002/qj.4121
 
 Entpacken und Mitteln laufen im Radar-Thread, damit Tippen nicht darauf wartet.
+
+## Nachprüfung in beiden Karten (01.01.2027, 21–22 Uhr MEZ, Stable 2027.1.1.20)
+Echter Worker und echte DWD-/EUMETSAT-/OPERA-Daten im Browser, Regen-Schnee-Lage mit Kaltfront; Open-Meteo war dabei nicht angebunden.
+
+| Befund | Ursache | Lösung |
+|---|---|---|
+| Radarbild der Wetterkarte blieb leer, damit fehlte auch die Art | `maps.dwd.de` brauchte 3–27 s, der Worker wartet 7 s. Der Ersatzserver `brz-maps.dwd.de` (0,7–3,8 s) kennt den Alias `dwd:Niederschlagsradar` nicht | Dort wird `dwd:Radar_rv_product_1x1km_ger` abgefragt: in 5 Ausschnitten (je 65.536 Bildpunkte) kein einziger abweichender Bildpunkt |
+| Umfeldkarte zeigte DWD-Radar und Satellit nicht, wenn der Datendienst eine andere Adresse hat als die App (native Apps) | `ImageQuadLayer` lud ohne CORS-Anforderung, WebGL verwirft solche Bilder | `crossOrigin='anonymous'` für http(s)-Bilder |
+| Umfeldkarte nutzte für die Art auch in Deutschland OPERA und Modell, ersetzte dafür das DWD-Radar und galt nur für „Jetzt“ | eigener älterer Weg | In Deutschland dieselbe DWD-Messung und dieselben Muster wie in der Wetterkarte, von −45 bis +120 min. OPERA mit Modell bleibt außerhalb Deutschlands und als Ersatz, wenn die DWD-Messung fehlt |
+| Muster und Text flackerten bei jedem Bild der Wiedergabe (rund 0,5 s je Termin) | Laden erst nach dem Terminwechsel | Nächster Termin wird bei laufender Wiedergabe vorgeladen, fertige Muster werden wiederverwendet |
+| Erklärung stand weit unter der Karte, Deckkraft war nicht regelbar | nur für OPERA vorgesehen | Legende direkt unter der Karte mit fester Reihenfolge, Regler auch für DWD |
+
+Die Muster liegen jetzt weiter auseinander, damit die Radarfarbe lesbar bleibt. Die Zuordnung der Art selbst ist unverändert.

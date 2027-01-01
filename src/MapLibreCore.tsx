@@ -436,6 +436,8 @@ export function ImageQuadLayer({id,url,bounds,opacity=1,zIndex=0,resampling='lin
   // Bound the network/decode phase as well as GPU staging. A late image
   // after timeout must never acknowledge a frame that was already rejected.
   image.onload=()=>{window.clearTimeout(imageWatchdog);if(active&&!failed)install()};
+  // Native Apps laden Radar und Satellit von einer fremden Adresse. Ohne CORS-Anforderung lehnt WebGL das Bild ab.
+  if(/^https?:/i.test(url))image.crossOrigin='anonymous';
   image.onerror=fail;imageWatchdog=window.setTimeout(fail,15000);image.src=url;
   return()=>{active=false;window.clearTimeout(timer);window.clearTimeout(imageWatchdog);image.onload=null;image.onerror=null;releaseStaging();if(!frames.current.some(frame=>frame.source===`${safeId(id)}-source-${generation}`))image.removeAttribute('src')};
  },[map,id,url,frameKey,south,west,north,east,zIndex,resampling]);
