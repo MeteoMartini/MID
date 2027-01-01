@@ -59,7 +59,7 @@ function assertImmutableCurrentBindings(statements,source,bindings){
  }
  // Omitted statements may only read these bindings. Unknown receivers, aliases
  // and direct argument escapes fail closed rather than assuming a call is pure.
- const scalarReaders=new Set(['Number.isFinite','Math.min','Math.max','Math.round','currentUtciFieldEpochs']);
+ const scalarReaders=new Set(['Number.isFinite','Math.min','Math.max','Math.round','currentUtciFieldEpochs','solarElevationCosine']);
  function inspect(node){
   if(ts.isBinaryExpression(node)&&node.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&node.operatorToken.kind<=ts.SyntaxKind.LastAssignment){
    rejectTarget(node.left);rejectReference(node.right,'assignment alias');
@@ -126,6 +126,7 @@ const bundled=await build({
  stdin:{contents:`
 import {renderToStaticMarkup} from 'react-dom/server';
 import {currentUtciFieldEpochs,currentUtciProviderTimeValid,utciFromCurrentState as realUtciFromCurrentState} from './src/currentUtci';
+import {solarElevationCosine} from './src/utci';
 import {reconcileCurrentMoisture} from './src/currentMoistureConsistency';
 import {explicitIsoInstant} from './src/explicitIsoInstant';
 import {CurrentUtciHighlight} from './src/CurrentUtciHighlight';
@@ -148,7 +149,7 @@ const {evaluate}=module.exports;
 
 const epoch=Date.parse('2026-06-21T10:15:00Z');
 function fixture({current:currentPatch={},weather:weatherPatch={},st=null,fresh=[]}={}){
- return {w:{elevation:53,timezone:'Europe/Berlin',utc_offset_seconds:7200,
+ return {w:{latitude:50.8,longitude:7.1,elevation:53,timezone:'Europe/Berlin',utc_offset_seconds:7200,
   hourly:{time:['2026-06-21T12:00','2026-06-21T13:00'],uv_index:[8.1,9.2]},...weatherPatch,
   current:{time:'2026-06-21T12:15',temperature_2m:23,relative_humidity_2m:55,dew_point_2m:13.5,
    wind_speed_10m:7,cloud_cover:25,uv_index:3.7,is_day:1,...currentPatch}},st,fresh,
@@ -175,11 +176,12 @@ check('complete model Current uses exact inputs and provider time',()=>{
  baseline=run(fixture());valid(baseline);
  assert.equal(baseline.temp,23);assert.equal(baseline.hum,55);assert.equal(baseline.modelMoistureEpoch,epoch);
  assert.deepEqual(baseline.input,{temperatureC:23,humidityPercent:55,windSpeed:7,windUnit:'kt',cloudPercent:25,
-  cloudIsObserved:false,uvIndex:3.7,isDay:1,elevationM:53,currentEpochMs:epoch,fieldEpochsMs:[epoch,epoch,epoch,epoch]});
+  cloudIsObserved:false,solarSine:baseline.input.solarSine,elevationM:53,currentEpochMs:epoch,fieldEpochsMs:[epoch,epoch,epoch,epoch]});
  assert.equal(baseline.utciResult.windFloorApplied,false);
+ assert.ok(Math.abs(baseline.input.solarSine-.84)<.03,'21 June, 10:15 UTC at 50.8 °N');
 });
 
-const rawFields=[['wind_speed_10m','windSpeed'],['cloud_cover','cloudPercent'],['uv_index','uvIndex']];
+const rawFields=[['wind_speed_10m','windSpeed'],['cloud_cover','cloudPercent']];
 const invalidRaw=[null,undefined,'','0','4',false,true,Number.NaN,Infinity,-1];
 for(const [field,inputField]of rawFields){
  for(const raw of invalidRaw)check(`${field}: raw ${String(raw)} is not coerced`,()=>{
@@ -202,7 +204,6 @@ for(const field of ['temperature_2m','relative_humidity_2m'])for(const raw of [n
  assert.ok(Number.isNaN(field==='temperature_2m'?result.temp:result.hum));
 });
 for(const [name,patch]of [
- ['unknown day/night',{current:{is_day:null}}],['string day/night',{current:{is_day:'1'}}],
  ['unknown elevation',{weather:{elevation:null}}],['string elevation',{weather:{elevation:'53'}}],
  ['unknown current time',{current:{time:null}}],['invalid current time',{current:{time:'invalid'}}]
 ])check(name,()=>missing(run(fixture(patch))));
@@ -294,12 +295,11 @@ check('real UTCI has precedence over a finite provider value',()=>{
  const result=run(fixture({current:{apparent_temperature:80}}));valid(result);
  assert.deepEqual(result.utciResult,baseline.utciResult);assert.doesNotMatch(result.html,/<em>Modellwert<\/em>/);
 });
-check('original Current UVI is independent from nearest hour and AQ',()=>{
- const frame=fixture({current:{uv_index:0}}),first=run(frame);valid(first);assert.equal(first.input.uvIndex,0);
+check('Current UTCI follows the sun height at provider time and ignores every UVI',()=>{
+ const frame=fixture({current:{uv_index:0}}),first=run(frame);valid(first);assert.deepEqual(first.utciResult,baseline.utciResult);
  frame.w.hourly.uv_index=[91,92];frame.hours[0].uv=93;frame.currentForecastHour.uv=94;frame.air.current.uv_index=95;
- const second=run(frame);assert.deepEqual(second.utciResult,first.utciResult);assert.equal(second.input.uvIndex,0);
- assert.notEqual(first.utciResult.tmrt,baseline.utciResult.tmrt);
- delete frame.w.current.uv_index;missing(run(frame));
+ delete frame.w.current.uv_index;frame.w.current.is_day=null;assert.deepEqual(run(frame).utciResult,first.utciResult);
+ frame.w.longitude+=180;const night=run(frame);valid(night);assert.ok(night.input.solarSine<0&&night.utciResult.tmrt<first.utciResult.tmrt);
 });
 
 const freshTime='2026-06-21T10:10:00Z',olderTime='2026-06-21T09:44:59Z';
@@ -327,9 +327,9 @@ check('missing source time cannot fall through to generic station time',()=>{
 });
 check('successive old-cache frames recover valid → missing → provider → valid',()=>{
  const frame=fixture(),first=run(frame);valid(first);
- delete frame.w.current.uv_index;missing(run(frame));
+ delete frame.w.current.cloud_cover;missing(run(frame));
  frame.w.current.apparent_temperature=0;const fallback=run(frame);kind(fallback,'provider-fallback');assert.equal(fallback.utciResult,null);
  assert.match(fallback.html,/<strong>0<small>/);
- frame.w.current.uv_index=3.7;const recovered=run(frame);valid(recovered);assert.deepEqual(recovered.utciResult,first.utciResult);
+ frame.w.current.cloud_cover=25;const recovered=run(frame);valid(recovered);assert.deepEqual(recovered.utciResult,first.utciResult);
 });
-console.log(`Current UTCI caller admission: ${cases}/${cases} cases passed across ${invocations} actual caller/helper/React SSR invocations; zero network calls. Raw admission, strict provider fallback, station units, original current UVI, source-time order and successive-frame recovery verified. fieldFresh alone is simulated; React cache/effect scheduling is outside this test.`);
+console.log(`Current UTCI caller admission: ${cases}/${cases} cases passed across ${invocations} actual caller/helper/React SSR invocations; zero network calls. Raw admission, strict provider fallback, station units, sun height, source-time order and successive-frame recovery verified. fieldFresh alone is simulated; React cache/effect scheduling is outside this test.`);

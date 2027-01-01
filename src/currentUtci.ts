@@ -4,7 +4,7 @@ import {stationCalendarDateValid} from './stationFieldEvidence';
 import {utciFromHour,vaporPressureKpa} from './utci';
 import type {Station} from './weather';
 
-/** Raw selected Current fields. Never pass Number(raw) for wind, cloud or UVI. */
+/** Raw selected Current fields. Never pass Number(raw) for wind or cloud. */
 export type CurrentUtciInput={
  temperatureC:unknown;
  humidityPercent:unknown;
@@ -12,8 +12,8 @@ export type CurrentUtciInput={
  windUnit:unknown;
  cloudPercent:unknown;
  cloudIsObserved:boolean;
- uvIndex:unknown;
- isDay:unknown;
+ /** Sine of the solar elevation at currentEpochMs. */
+ solarSine:unknown;
  elevationM:unknown;
  currentEpochMs:unknown;
  /** At least one exposed validity time for each of temperature, RH, wind and cloud. */
@@ -59,7 +59,7 @@ export function currentUtciFieldEpochs(station:Station|null,selected:Record<Curr
  * Current-only admission around the unchanged UTCI implementation. The 30-minute
  * field-coherence policy follows Current moisture reconciliation; it is a MID
  * admission policy, not a UTCI standard or permission to interpolate inputs.
- * UVI and day/night belong to currentEpochMs in the same provider response.
+ * The sun height belongs to currentEpochMs.
  * Known calm uses the existing 0.5 m/s reference floor; unknown wind never does.
  * Elevation bounds follow MID's supported surface-weather location domain.
  */
@@ -67,7 +67,7 @@ export function utciFromCurrentState(input:CurrentUtciInput){
  if(!within(input.temperatureC,-50,50)||!within(input.humidityPercent,0,100)||
     !within(input.windSpeed,0,Infinity)||(input.windUnit!=='kt'&&input.windUnit!=='kmh')||
     !within(input.cloudPercent,0,100)||typeof input.cloudIsObserved!=='boolean'||
-    !within(input.uvIndex,0,Infinity)||(input.isDay!==0&&input.isDay!==1)||
+    !within(input.solarSine,-1,1)||
     !within(input.elevationM,-500,9000))return null;
  if(!Array.isArray(input.fieldEpochsMs)||input.fieldEpochsMs.length<4)return null;
  const epochs=[input.currentEpochMs,...input.fieldEpochsMs];
@@ -76,7 +76,7 @@ export function utciFromCurrentState(input:CurrentUtciInput){
  if(actualWindMs>17||vaporPressureKpa(input.temperatureC,input.humidityPercent)>5)return null;
  const cloudOktas=input.cloudIsObserved?analysedCloudOktas(input.cloudPercent):Math.round(input.cloudPercent/12.5);
  const result=utciFromHour(input.temperatureC,Math.max(.5,actualWindMs),input.humidityPercent,
-   cloudOktas,input.uvIndex,input.isDay===1,input.elevationM);
+   cloudOktas,input.solarSine);
  if(!result||result.tmrt-input.temperatureC< -30||result.tmrt-input.temperatureC>70)return null;
  return{...result,method:'estimated-radiation' as const,windFloorApplied:actualWindMs<.5};
 }

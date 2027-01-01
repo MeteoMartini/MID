@@ -40,7 +40,8 @@ assert.ok(precipitation.includes("warmPhaseProtected=[76,77,78,79,87,88,89,90,93
 assert.ok(phaseColor.includes("type==='snow'||type==='snowShowers'||type==='snowGrains'||type==='snowStars'||type==='iceCrystals'||type==='icePellets'||type==='graupelShowers'")&&phaseColor.includes("type==='hailShowers'||type==='thunderstorm'||type==='thunderstormHail'")&&phaseColor.includes("type==='freezingRain'||type==='freezingDrizzle')return'freezing'")&&phaseColor.includes("type==='sleet'||type==='sleetShowers'||type==='wintryAfterThunder'"),'Neue festen/gemischten Phasen müssen mit getrennten Schnee/Graupel-, Misch-/Gefrier- und Gewitter/Hagel-Farbfamilien in der appweiten Niederschlagsfarbe enthalten sein.');
 
 // Perioden-/Detail-Piktogramme dürfen Graupel, Hagel oder WMO 93/94 nicht wegen alter Whitelists verlieren.
-for(const [name,source] of [['App',app],['Cockpit',cockpit],['Periodenaggregator',periodVisual]]){
+for(const [name,source] of [['App',app],['Cockpit',cockpit]])assert.ok(source.includes('weatherPictogramImpact(code)'),`${name}: gemeinsame Rangfolge der Wetterzeichen fehlt.`);
+for(const [name,source] of [['Gemeinsame Rangfolge',pictogram.match(/function weatherPictogramImpact[^\n]+/)[0]],['Periodenaggregator',periodVisual]]){
  assert.ok(source.includes('graupel-showers')&&source.includes('hail-showers'),`${name}: Graupel-/Hagelschauer fehlen im Repräsentanzpfad.`);
  assert.ok(source.includes('wintry-after-thunder'),`${name}: WMO 93/94 fehlen im Repräsentanzpfad.`);
 }

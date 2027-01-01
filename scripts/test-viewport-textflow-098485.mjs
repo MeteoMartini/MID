@@ -18,6 +18,6 @@ const dataBlock=cockpit.slice(dataStart,dataEnd);
 assert.ok(dataStart>=0&&dataEnd>dataStart,'Einzeldatenblock nicht gefunden.');
 assert.ok(!dataBlock.includes('Δ gefühlt'),'Redundante Deltatemperatur wird in den Einzeldaten noch angezeigt.');
 // Sichtbarer Fachbegriff und zugängliches Label müssen die belegte Apparent-Methode nennen.
-for(const token of ['Temperatur / ${shortTermApparentLabel(selectedPoint)} / Taupunkt','aria-label={`Temperatur / ${shortTermApparentLabel(selectedPoint)} / Taupunkt`}','Thermisches Empfinden','Sichtweite + Sichttrübung','Wolken gesamt / hoch / mittel / tief + UVI'])assert.ok(cockpit.includes(token),`Fachbegriff fehlt weiterhin: ${token}`);
+for(const token of ['Temperatur / ${shortTermApparentLabel(selectedPoint)} / Taupunkt','aria-label={`Temperatur / ${shortTermApparentLabel(selectedPoint)} / Taupunkt`}','Thermisches Empfinden','aria-label="Sichtweite"','Wolken gesamt / hoch / mittel / tief + UVI'])assert.ok(cockpit.includes(token),`Fachbegriff fehlt weiterhin: ${token}`);
 assert.match(confidence,/Robuste meteorologische Ensembleübereinstimmung/,'Fachliche Konfidenzaussage wurde bei der Verdichtung entfernt.');
 console.log(`MID v${pkg.version} Viewport-/Textflussvertrag: Header, Bottom-Navigation, Prognose-Kompass, 24-h-Einzeldaten und Pegelzugang geschützt.`);

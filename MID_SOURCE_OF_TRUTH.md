@@ -1,3 +1,8 @@
+# MID v2027.1.1.22 · Sichtweite, gefühlte Temperatur in der Sonne, lesbare Klimadiagramme
+
+- docs/meteorology/MID_FORECAST_VISIBILITY_2027_01_01.md und docs/meteorology/MID_UTCI_SUNSHINE_2027_01_01.md: Methode, Prüfdaten und Grenzen.
+- Bei der Nebelerkennung bringt die neue Sicht keinen Gewinn. Geprüft ist die UTCI-Strahlungsrechnung, nicht die Vorhersage der App. Echte Geräte und Livewirkung sind nicht geprüft.
+
 # MID v2027.1.1.21 · Radar-Nowcast in Radarfarben, DWD-Intensitätsstufen
 
 - docs/meteorology/MID_PRECIPITATION_INTENSITY_2027_01_01.md: Quelle DWD-Wetterlexikon, Tabelle alt/neu und Grenzen der Anwendung.

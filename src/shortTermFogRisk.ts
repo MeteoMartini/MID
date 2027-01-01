@@ -70,7 +70,8 @@ export function shortTermFogRisk(point:ShortTermFogRiskPoint,latitude?:number):S
  let score=visibilityScore(phenomenon.kind,visibility),reason=phenomenon.label,kind:ShortTermFogRiskResult['kind']=visibilityPhenomenonIsFog(phenomenon.kind)?'fog':phenomenon.kind==='mist'?'mist':phenomenon.kind==='haze'?'haze':phenomenon.kind==='restricted-visibility'?'restricted-visibility':'none';
  const calm=windKt<=5,veryCalm=windKt<=3,nearSaturated=humidity>=97&&spread<=.8,saturated=humidity>=95&&spread<=1.2,borderline=humidity>=92&&spread<=2;
  let saturationScore=0;
- if(kind==='none'&&saturationComplete){
+ // Forecast visibility follows humidity, so mist accompanies the near saturation that fog needs.
+ if((kind==='none'||kind==='mist')&&saturationComplete){
   if(!point.isDay){
    if(nearSaturated&&veryCalm)saturationScore=warmSeason?64:72;
    else if(saturated&&calm)saturationScore=warmSeason?48:58;
@@ -83,9 +84,15 @@ export function shortTermFogRisk(point:ShortTermFogRiskPoint,latitude?:number):S
   if(saturationScore>score){score=saturationScore;reason='Nebelrisiko';kind='fog-risk'}
  }
  score=Math.round(clamp(score,0,100));
- if(score<20&&!assessmentComplete)reason='Sichttrübungsrisiko nicht vollständig beurteilbar';
- else if(score<20&&kind==='none')reason='Keine signifikante Sichttrübung';
  return{score,label:score>=60?'hoch':score>=38?'erhöht':score>=20?'gering':assessmentComplete?'kein signifikantes':'nicht beurteilbar',reason,kind,assessmentComplete};
+}
+
+/** Short cause beside the visibility class; silent without a finding. Falling snow or rain is itself the cause, mist and haze belong to dry hours. */
+export function shortTermFogNote(risk:ShortTermFogRiskResult|undefined,point?:{code:number;precipitation?:number}):string{
+ if(!risk||risk.score<20)return'';
+ const code=Math.round(Number(point?.code));
+ if(risk.kind==='mist'&&Number(point?.precipitation)>=.1)return(code>=71&&code<=77)||code===85||code===86?'durch Schneefall':'durch Niederschlag';
+ return{fog:'Nebel',mist:'feuchter Dunst',haze:'trockener Dunst','restricted-visibility':'stark eingeschränkt','fog-risk':`Nebelrisiko ${risk.label}`,none:''}[risk.kind];
 }
 
 type FogSlotPoint=ShortTermFogRiskPoint&{precipitationIntervalStartEpoch?:number;precipitationIntervalEndEpoch?:number};

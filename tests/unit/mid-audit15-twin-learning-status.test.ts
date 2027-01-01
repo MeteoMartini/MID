@@ -26,7 +26,7 @@ describe('Audit 1.5: independent archive evidence is not forecast skill',()=>{
 
 describe('Twin thermal adjustment preserves one coherent forecast state (#509)',()=>{
  const now=Date.UTC(2026,11,28),epoch=now+36*3600000,date='2026-12-29';
- const hour=(extra:Partial<Hour>={})=>({time:date+'T12:00',epoch,timezone:'UTC',temperature:6,dewPoint:5.5,humidity:95,apparent:4,apparentKind:'utci',wind:5,gust:8,cloud:50,uvIndex:1,isDay:true,elevation:0,code:2,precipitation:0,rain:0,showers:0,snowfall:0,probability:20,...extra} as Hour);
+ const hour=(extra:Partial<Hour>={})=>({time:date+'T12:00',epoch,timezone:'UTC',temperature:6,dewPoint:5.5,humidity:95,apparent:4,apparentKind:'utci',wind:5,gust:8,cloud:50,uvIndex:1,solarSine:.3,isDay:true,elevation:0,code:2,precipitation:0,rain:0,showers:0,snowfall:0,probability:20,...extra} as Hour);
  const raw=[{date,max:10,min:5,gust:8,wind:5} as Day];
  const fullDay=(h:Hour)=>Array.from({length:24},(_,i)=>i===12?h:hour({epoch:now+(24+i)*3600000,time:date+'T'+String(i).padStart(2,'0')+':00',temperature:h.temperature+(i===0?-1:4)}));
  const adjust=(h:Hour,shift=-2,gust=8)=>applyLocalTwinHours('test',fullDay(h),raw,[{...raw[0],max:h.temperature+4+shift,min:h.temperature-1+shift,gust}])[12];
@@ -39,7 +39,7 @@ describe('Twin thermal adjustment preserves one coherent forecast state (#509)',
   expect(h).toEqual(before);
  });
  it('carries vapor pressure when warming and recomputes apparent temperature from the final state',()=>{
-  const out=adjust(hour(),2),expected=utciFromOutdoorState({temperatureC:8,humidityPercent:dwdHumidityFromDewPoint(8,5.5)!,windKnots:5,cloudPercent:50,uvIndex:1,isDay:true,elevationM:0});
+  const out=adjust(hour(),2),expected=utciFromOutdoorState({temperatureC:8,humidityPercent:dwdHumidityFromDewPoint(8,5.5)!,windKnots:5,cloudPercent:50,solarSine:.3,elevationM:0});
   expect(out.temperature).toBe(8);expect(out.dewPoint).toBe(5.5);expect(out.humidity).toBeCloseTo(dwdHumidityFromDewPoint(8,5.5)!,10);
   expect(expected).not.toBeNull();expect(out.apparent).toBeCloseTo(expected!.utci,10);expect(out.apparentKind).toBe('utci');
  });
