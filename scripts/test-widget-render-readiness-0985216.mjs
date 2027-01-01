@@ -39,5 +39,18 @@ try{
  const canonical=await readFile('ci/github/workflows/widget-export.yml','utf8');
  assert.equal(canonical,await readFile('.github/workflows/widget-export.yml','utf8'));
  assert.match(canonical,/if: always\(\) && \(steps\.render_matrix\.outcome == 'success' \|\| steps\.render_matrix\.outcome == 'failure'\)/,'Failed render must retain its diagnostic artifact');
+ const {widgetAwaitsFusion,widgetSourceLabel}=await import(pathToFileURL(join(temp,'ready.mjs')));
+ // Exportbilder warten auf die Fusion; ohne Warten zeigt das PNG andere Werte als die App.
+ assert.equal(widgetAwaitsFusion(true,'cards',null,false),true);
+ assert.equal(widgetAwaitsFusion(true,'curve',null,false),true);
+ assert.equal(widgetAwaitsFusion(true,'ensemble',null,false),false,'Ensemble view draws no fused days');
+ assert.equal(widgetAwaitsFusion(false,'cards',null,false),false,'Only automated exports wait');
+ assert.equal(widgetAwaitsFusion(true,'cards',null,true),false,'Bounded wait: publish honestly labelled instead of failing');
+ assert.equal(widgetAwaitsFusion(true,'cards',{active:false},false),false);
+ const days=[{date:'2027-01-01'}],row={date:'2027-01-01',applied:true,confidence:84},base='Open-Meteo Best Match';
+ assert.equal(widgetSourceLabel({active:true,days:[row]},days,base),`MID-Fusion · ${base}`);
+ for(const fusion of[null,undefined,{active:false,days:[row]},{active:true},{active:true,days:[{...row,applied:false}]},{active:true,days:[{...row,confidence:47}]},{active:true,days:[{...row,date:'2027-01-09'}]}])assert.equal(widgetSourceLabel(fusion,days,base),base,'No fusion label without applied values in the shown days');
+ const app=await readFile('src/App.tsx','utf8');
+ assert.equal(app.match(/<Widget [^\n]*?fusion=\{forecastFusion\}/g)?.length,2,'Both widget instances receive the fusion state');
  console.log('MID216: delayed fonts/images, broken images/fonts, detached/zero-size widgets and first-failure retention passed.');
 }finally{await rm(temp,{recursive:true,force:true})}
