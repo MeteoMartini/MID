@@ -85,10 +85,12 @@ const ventilation=load('worker-src/30-push-events.js',['ventilationWeatherSafe']
 assert.equal(ventilation.ventilationWeatherSafe({}),false);
 assert.equal(ventilation.ventilationWeatherSafe({weatherCode:0,precipitationProbability:0,precipitation:0,gustKmh:5}),true);
 assert.equal(ventilation.ventilationWeatherSafe({weatherCode:95,precipitationProbability:0,precipitation:0,gustKmh:5}),false);
-const advice=load('worker-src/30-push-events.js',['ventilationClockMinutes','ventilationAllowedAt','ventilationAbsoluteHumidity','ventilationEndLabel','ventilationWeatherSafe','ventilationRoomAdvice'],{number,clamp:(v,a,b)=>Math.max(a,Math.min(b,v))});
+const advice=load('worker-src/30-push-events.js',['ventilationClockMinutes','ventilationAllowedAt','ventilationAbsoluteHumidity','ventilationShiftTime','ventilationEndLabel','ventilationWeatherSafe','ventilationRoomAdvice'],{number,clamp:(v,a,b)=>Math.max(a,Math.min(b,v))});
 const room={timestamp:new Date().toISOString(),temperature:26,humidity:55,co2:1800},rule={roomId:'test',earliest:'00:00',latest:'23:59',minMinutes:5,maxMinutes:30};
 const safeRow={weatherCode:0,precipitationProbability:0,precipitation:0,gustKmh:5,humidity:50};
-const rows=[{...safeRow,time:'2026-09-05T12:00',leadHours:0,temperature:25},{...safeRow,time:'2026-09-05T18:00',leadHours:6,temperature:15}];
+// Each window needs the row that ends its hour (hourly amounts belong to the preceding hour).
+const hourStart=Math.floor(Date.now()/3600000)*3600000,at=(h,temperature)=>({...safeRow,time:new Date(hourStart+h*3600000).toISOString().slice(0,16),epoch:hourStart+h*3600000,leadHours:(hourStart+h*3600000-Date.now())/3600000,temperature});
+const rows=[at(0,25),at(1,25),at(2,25),at(6,15),at(7,15)];
 assert.equal(advice.ventilationRoomAdvice(room,rule,{rows}).leadHours,0,'Elevated CO2 must not wait for cooler evening');
 assert.equal(advice.ventilationRoomAdvice({...room,co2:undefined},rule,{rows}).status,'wait');
 assert.equal(advice.ventilationRoomAdvice(room,rule,{rows:[{}]}).status,'wait');
