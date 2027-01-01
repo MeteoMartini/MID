@@ -163,6 +163,8 @@ class BuilderTests(unittest.TestCase):
             rough=read('icon-d2-ft-003.bin');self.assertEqual([set(grid(rough,key)[rows>50.2].ravel()) for key in ('turbulence','turbulenceBase','turbulenceTop')],[{21},{26},{74}])
             self.assertTrue(np.isnan(grid(rough,'turbulenceBase')[rows<49.8]).all());self.assertEqual((set(rough['cat'])-{None},set(rough['shear'])-{None}),({0},{0}))
             count=len(self.requests);flight.build({'icon-d2':product},out);self.assertEqual(len(self.requests),count) # complete cycle
+            product['flightAlgorithm']='earlier';flight.build({'icon-d2':product},out);asked={field for _,field,*_ in self.requests[count:]} # maps of an earlier calculation are built again
+            self.assertTrue({'qc','tke'}<=asked);self.assertNotIn('ceiling',asked);self.assertEqual(product['flightAlgorithm'],flight.ALGORITHM)
             self.values=lambda model,field,hour,level:values(model,field,hour,level)*(1000 if field=='qc' else 1) # one broken field: only its map is missing
             broken={'run':STAMP.isoformat()};flight.build({'icon-d2':broken},out);self.assertEqual((len(broken['flightFrames']),broken['flightIcingFrames']),(2,[]))
             self.values=lambda model,field,hour,level:values(model,field,hour,level)*(1e4 if field in ('tke','echotop') else 1)
@@ -196,12 +198,16 @@ class BuilderTests(unittest.TestCase):
             self.assertTrue(np.isnan(shear((90,20,10),heights)),heights)
         self.assertEqual(shear((500,90,20,10),(nan,3000,700,200)),20) # above the limit a gap no longer matters
         self.assertEqual(shear((500,90,20,10),(2500,3000,700,200)),20)
+        self.assertTrue(np.isnan(shear((20,20,20,20),(1500,3000,700,200)))) # a later height back below the limit contradicts it
+        middles=lambda *edges:[v[0,0] for v in flight.layer_centres([cell(v) for v in edges])]
+        self.assertEqual(middles(400,300,200),[350,250]);self.assertTrue(np.isnan(middles(400,300,350,150)[1])) # the mean alone would look ordered
         def ice(edges,water=(0,0,0)):
             heights=[cell(v) for v in (0,500,1000,2000,3000,4000,5000,6500,9000)]
             return flight.icing([cell(v) for v in water],[cell(260)]*9,heights,[cell(v) for v in edges])[0][0,0]
         self.assertEqual(ice((3000,2000,1000,100)),0)
         for edges in ((nan,2000,1000,100),(3000,nan,1000,100),(3000,2000,nan,100),(3000,2000,1000,nan),(3000,1000,2000,100)):
             self.assertTrue(np.isnan(ice(edges)),edges)
+        self.assertTrue(np.isnan(ice((7000,6000,8000,1000,100),(1e-3,0,0,0))))
         self.assertEqual(ice((nan,8000,1000,100)),0) # everything above 24,500 ft is out of scope
 
     def test_missing_cells_are_never_free_of_icing(self):
