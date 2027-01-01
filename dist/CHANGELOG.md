@@ -1,3 +1,7 @@
+# MID v2027.1.1.4
+
+- Korrekturen und neue Funktionen erreichen die App schneller. An Anzeige, Bedienung und Wetterdaten ändert sich nichts.
+
 # MID v2027.1.1.3
 
 - Gemessene Regenmengen in Deutschland stimmen jetzt mit dem Ort überein. Bisher las MID die DWD-Radarmengen rund 14 km zu weit nördlich; betroffen waren „letzte 1 h / 24 h“ und der Starkregenhinweis.

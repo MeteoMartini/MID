@@ -15,7 +15,7 @@
     "Worker-, Wetter- und CSS-Aggregate neu erzeugt. Keine neuen Schwellen, Budgets oder Workflows."
   ],
   "sourceOfTruth": [
-    "Basis wird die promovierte Stable v2027.1.1.4; die SHA folgt nach der Promotion.",
+    "Promovierte Main=Stable v2027.1.1.4 d7c0808e19ac59c985f3b447941ca62d8b3f8aad.",
     "MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 unverändert."
   ]
 }
