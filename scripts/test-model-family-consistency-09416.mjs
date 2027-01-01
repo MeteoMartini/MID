@@ -27,7 +27,7 @@ assert.ok(!weather.includes("id:'bom_access_global'"),'Veraltetes BOM ACCESS Glo
 for(const token of ['kma_ldps','kma_gdps'])assert.ok(!worker.includes(`id:'${token}'`),`Suspendiertes KMA-Modell darf nicht aktiv im Worker-Katalog bleiben: ${token}`);
 for(const token of ['kma_ldps','kma_gdps'])assert.ok(!weather.includes(`id:'${token}'`),`Suspendiertes KMA-Modell darf nicht aktiv im Frontend-Katalog bleiben: ${token}`);
 assert.ok(weather.includes("country==='KR'?['jma_msm','jma_seamless']"),'Südkorea muss während der KMA-KIM-Migration auf dokumentierte JMA-Modelle plus Best-Match zurückfallen.');
-assert.ok(worker.includes("apiIds:['meteofrance_arome_france_hd_15min','meteofrance_arome_france_hd'"),'AROME France HD 15-min muss als aktiver Primärpfad erhalten bleiben; Open-Meteo rekonstruiert seit 2026-09-11 fehlende 15-min Niederschlags-/Schneeschritte aus rollierenden Stundensummen.');
+assert.ok(worker.includes("apiIds:['meteofrance_arome_seamless','meteofrance_arome_france'"),'Die Tagesfusion braucht AROME mit Tageswerten: HD 15-min liefert nur sechs Stunden und gehört allein in den Kurzfristpfad.');
 assert.ok(worker.includes("return chosen.slice(0,20)"),'Multi-Modell-Auswahl muss genug Platz für unabhängige Familien plus Fallbackvarianten lassen.');
 assert.ok(worker.includes('fusionDailyPrecipitation'),'Teilweise verfügbare Globalmodelle dürfen fehlenden Niederschlag nicht als 0 mm vortäuschen.');
 assert.ok(worker.includes('weatherBundleReady:hours.length>=12'),'Tageskonsens und Wetterbündel-Reparatur müssen getrennte Verfügbarkeitskriterien haben.');

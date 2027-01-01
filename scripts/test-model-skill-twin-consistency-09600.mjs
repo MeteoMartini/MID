@@ -32,7 +32,7 @@ assert.ok(twin.includes('validation.days<6'),'Adaptive Gewichte müssen nach ein
 assert.ok(weatherSrc.includes("return{id:model.id,label:model.label,kind:'ensemble',metaIds:[model.metaId]"),'Run-Metadaten müssen dem konkreten Modell statt nur der Meta-ID zugeordnet werden.');
 for(const token of ['effectiveModelFreshness','representativeResultsForDate',"parameter:EnsembleWeightParameter='general'",'variantSelectionScore','groupDivisor=Math.max(1,groupCounts.get(r.model.independenceGroup)'])assert.ok(weather.includes(token),`Ensemblegewichtung fehlt: ${token}`);
 assert.ok(weather.includes("const ENSEMBLE_CACHE_PREFIX='mid:ensemble:v20:'")&&weather.includes("const EVENT_ENSEMBLE_CACHE_PREFIX='mid:event-ensemble:v6:'"),'Ensemble-Caches wurden nach Gewichtsänderung nicht invalidiert.');
-for(const token of ['forecastFusionFreshness','runFreshness','freshnessTargets=successful.slice(0,12)','const families=new Map()','budget=Math.max(...representatives.map(row=>row.weight))'])assert.ok(worker.includes(token),`Deterministische Fusions-Frische/Familienbudget fehlt: ${token}`);
+for(const token of ['forecastFusionFreshness','runFreshness','freshnessRows=await mapConcurrent(successful,6,','const families=new Map()','budget=Math.max(...representatives.map(row=>row.weight))'])assert.ok(worker.includes(token),`Deterministische Fusions-Frische/Familienbudget fehlt: ${token}`);
 assert.ok(fusion.includes("const CACHE_PREFIX='mid:forecast-fusion:v11:'"),'Forecast-Fusion-Cache wurde nicht invalidiert.');
 
 // MeteoSwiss horizonrichtig.

@@ -207,6 +207,8 @@ export type ForecastFusionResult={
  weatherHours?:ForecastWeatherBundleHour[];
  rapidMinutes15?:ForecastFusionRapidMinute15[];
  mosmix?:ForecastFusionMosmix;
+ /** More than a quarter of the models is missing for transient reasons (quota, timeout). */
+ degraded?:boolean;
  diagnostics?:{bestMatchPreferred?:boolean;repairedHours?:number;rucAppliedHours?:number;rucEpsAppliedHours?:number;rucEpsMemberCount?:number;mosmixPrecipitationAppliedHours?:number;repairSources?:string[];multiModelSuffixes?:boolean;modelSuffixes?:Record<string,string[]>;forceRefreshed?:boolean;weightingByDate?:ForecastFusionWeighting[];independenceBudget?:string;localSkillStage?:string};
  error?:string;
  cached?:boolean;
@@ -754,6 +756,8 @@ export async function loadForecastFusion(lat:number,lon:number,country:string|un
   if(signal?.aborted)throw signal.reason instanceof Error?signal.reason:new DOMException('Vorgang abgebrochen.','AbortError');
   if(value.schema!=='mid.forecast-fusion.v1'||!Array.isArray(value.days)||Number(value.version)<1)throw new Error('Ungültige Mehrquellen-Prognose.');
   const time=fusionGenerationTime(value,STALE_MS);if(time===null)throw new Error('Zeitbezug der Mehrquellen-Prognose ist ungültig oder abgelaufen.');
+  // Zu viele Modelle fehlen nur vorübergehend: ein vollständiger Stand innerhalb seiner Gültigkeit bleibt maßgeblich.
+  if(value.degraded)return readCache(lat,lon,elevation,STALE_MS,country)??value;
   writeCache(lat,lon,elevation,value,time,country);return value;
  }catch(error){
   if(signal?.aborted)throw error;
