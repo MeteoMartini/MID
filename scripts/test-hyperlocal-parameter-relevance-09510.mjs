@@ -63,10 +63,11 @@ assert.ok(shortTerm.includes("forecastLocalAnchorFromCurrent as buildForecastLoc
 assert.ok(!shortTerm.includes('STATION_FRESHNESS_MS=150*60000'),'Alter pauschaler 150-Minuten-Vertrag ist noch aktiv.');
 for(const field of ['temperature','precipitation','windGust','cloudCover'])assert.ok(twin.includes(`stationFieldObservationUsable(station,'${field}'`),`Wetterzwilling archiviert ${field} noch ohne feldbezogene Frischeprüfung.`);
 
-// Echtzeit-/hochfrequente Quellen: DWD/GeoSphere 10 min, SMHI minutennahe Parameter.
+// Echtzeit-/hochfrequente Quellen: DWD/GeoSphere 10 min. SMHI: nur die Stundenparameter bieten den
+// Sammelabruf; die Minutenparameter antworten dort mit 404 (Verhalten in test-official-observation-ensemble).
 for(const token of [
  "fieldTemporalResolutionMinutes:{temperature:10,dewPoint:10,humidity:10,pressure:10,windSpeed:10,windDirection:10",
- "const SMHI_PARAMETERS=[['45','temp','temperature',1],['43','relativeHumidity','humidity',1],['44','pressureMsl','pressure',1],['47','windSpeed','windSpeed',1],['48','windDirection','windDirection',1],['51','visibility_m','visibility',1],['50','cloudCover','cloudCover',5]",
+ "const SMHI_PARAMETERS=[['1','temp','temperature',60],['6','relativeHumidity','humidity',60],['9','pressureMsl','pressure',60],['4','windSpeed','windSpeed',60]",
  "fieldObservedAt:{}",
  "cf:{cacheTtl:60,cacheEverything:true}"
 ])assert.ok(worker.includes(token),`Hochfrequenter Beobachtungsvertrag fehlt: ${token}`);
