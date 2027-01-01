@@ -383,6 +383,7 @@ function pointAdapterHarness({fullRun,fastRun,trustRun=fastRun,fastValid=true,fu
  const payload=(utc,maxHours)=>utc?{mid_ruc:{run:utc},maxHours}:null;
  const adapters={
   dwdRucR2PointPayload:async()=>{calls.r2++;return fullFromStatic?null:payload(fullRun,27)},
+  dwdRucStaticLatest:async()=>fullFromStatic&&fullRun?{meta:{run:fullRun}}:null,
   dwdRucStaticPointPayload:async()=>{calls.static++;return fullFromStatic?payload(fullRun,27):null},
   dwdRucTrustedFastManifestSha:async()=>{calls.trust++;return trustRun===undefined?null:{sha:'a'.repeat(64),run:trustRun}},
   dwdRucNativeFastPagesPointPayload:async()=>{calls.fast++;return fastValid?payload(fastRun,6):null},
@@ -425,6 +426,29 @@ test('newer Fast corruption falls back to existing full RUC and independent Fast
  const independent=pointAdapterHarness({fastRun:run});
  assert.equal((await independent.adapter({},48,8,0,{})).adapter,'MID_DWD_RUC_FAST_PAGES');
  assert.equal(independent.calls.fast,1);
+});
+test('a proven newer Fast run is read before the static point, which stays the fallback',async()=>{
+ const fullRun=new Date(start-3600000).toISOString().slice(0,16);
+ const newer=pointAdapterHarness({fullRun,fastRun:run,fullFromStatic:true});
+ assert.equal((await newer.adapter({},48,8,0,{})).adapter,'MID_DWD_RUC_FAST_PAGES');
+ assert.equal(newer.calls.static,0,'superseded static products must not be decoded');
+ const broken=pointAdapterHarness({fullRun,fastRun:run,fastValid:false,fullFromStatic:true});
+ assert.equal((await broken.adapter({},48,8,0,{})).adapter,'MID_DWD_RUC_STATIC_BASE_URL');
+ assert.deepEqual([broken.calls.fast,broken.calls.static],[1,1]);
+ const same=pointAdapterHarness({fullRun:run,fastRun:run,fullFromStatic:true});
+ assert.equal((await same.adapter({},48,8,0,{})).maxHours,27);
+ assert.equal(same.calls.fast,0);
+});
+test('the admitted Fast manifest is parsed once per SHA, but its bytes are checked on every call',async()=>{
+ const f=await fixture(),m=mockPages(f),parse=JSON.parse;let large=0;
+ JSON.parse=(text,...rest)=>{if(String(text).length>100000)large++;return parse(text,...rest)};
+ try{
+  const first=await dwdRucNativeFastPagesPointPayload(48,8,env(f.sha)),parsed=large;
+  assert.ok(first);assert.ok(parsed<=1);
+  assert.deepEqual(await dwdRucNativeFastPagesPointPayload(48,8,env(f.sha)),first);assert.equal(large,parsed);
+  m.restore();const altered=f.raw.slice();altered[altered.length-2]^=1;const bad=mockPages(f,{manifest:altered});
+  try{assert.equal(await dwdRucNativeFastPagesPointPayload(48,8,env(f.sha)),null);assert.equal(large,parsed)}finally{bad.restore()}
+ }finally{JSON.parse=parse;m.restore()}
 });
 test('explicit digest override rechecks native UTC before superseding full RUC',async()=>{
  const fullRun=run,oldRun=new Date(start-3600000).toISOString().slice(0,16);

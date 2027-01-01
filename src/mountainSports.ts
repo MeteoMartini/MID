@@ -4,6 +4,7 @@ import {fetchWorkerJson} from './workerClient';
 import {validatedMountainObservations,currentMountainObservations,hasMountainObservations,type MountainObservationSet,type AlpineSnowObservation,type AlpineWeatherObservation,type ValidatedMountainSnowObservation} from './mountainSnowObservation';
 import {guardedOpenMeteoFetch,guardedOpenMeteoJson} from './openMeteoGuard';
 import {utciFromOutdoorState} from './utci';
+import {MOUNTAIN_FORECAST_PLAN,fetchMountainForecastProduct,mountainForecastProductApplies} from './mountainForecastProduct';
 
 export type MountainSeason='auto'|'summer'|'winter';
 export type MountainLevelRole='valley'|'middle'|'summit';
@@ -103,6 +104,8 @@ const MOUNTAIN_REGIONAL_MODELS:MountainRegionalModelPlan[]=[
 ];
 function mountainCountryCode(loc:Location){const value=String(loc.country_code||loc.country||'').trim().toUpperCase();if(value==='GERMANY'||value==='DEUTSCHLAND')return'DE';if(value==='AUSTRIA'||value==='ÖSTERREICH'||value==='OSTERREICH')return'AT';if(value==='SWITZERLAND'||value==='SCHWEIZ')return'CH';if(value==='FRANCE'||value==='FRANKREICH')return'FR';if(value==='ITALY'||value==='ITALIEN'||value==='ITALIA')return'IT';if(value==='CZECHIA'||value==='TSCHECHIEN')return'CZ';if(value==='NETHERLANDS'||value==='NIEDERLANDE')return'NL';if(value==='BELGIUM'||value==='BELGIEN')return'BE';if(value==='LUXEMBOURG'||value==='LUXEMBURG')return'LU';if(value==='ICELAND'||value==='ISLAND')return'IS';if(value==='DENMARK'||value==='DÄNEMARK'||value==='DANEMARK')return'DK';if(value==='NORWAY'||value==='NORWEGEN')return'NO';if(value==='SWEDEN'||value==='SCHWEDEN')return'SE';if(value==='FINLAND'||value==='FINNLAND')return'FI';if(value==='UNITED KINGDOM'||value==='GROSSBRITANNIEN'||value==='UK')return'GB';if(value==='IRELAND'||value==='IRLAND')return'IE';return/^[A-Z]{2}$/.test(value)?value:''}
 function mountainRegionalModel(loc:Location,points:{latitude:number;longitude:number}[]){const country=mountainCountryCode(loc);return MOUNTAIN_REGIONAL_MODELS.find(model=>!model.retired&&model.countries.includes(country)&&[loc,...points].every(point=>Number.isFinite(point.latitude)&&Number.isFinite(point.longitude)&&(model.id==='dmi_harmonie_arome_europe'?inDiniGrid(point.latitude,point.longitude):!model.bbox||(point.longitude>=model.bbox[0]&&point.latitude>=model.bbox[1]&&point.longitude<=model.bbox[2]&&point.latitude<=model.bbox[3]))))}
+/** Ohne eigenes Regionalmodell, etwa in Österreich, ergänzt das gemeinsame MID-Produkt dieselben Werte, die auch angebundene Apps zeigen. */
+function mountainSharedPlan(points:{latitude:number;longitude:number}[]):MountainRegionalModelPlan|undefined{return mountainForecastProductApplies(points)?{...MOUNTAIN_FORECAST_PLAN,countries:[]}:undefined}
 function mountainProfileHorizontalSpanKm(points:{latitude:number;longitude:number}[]){let max=0;for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++)max=Math.max(max,distanceMeters(points[i].latitude,points[i].longitude,points[j].latitude,points[j].longitude)/1000);return Number(max.toFixed(1))}
 
 const clamp=(value:number,min:number,max:number)=>Math.min(max,Math.max(min,value));
@@ -400,7 +403,8 @@ async function mountainObservations(point:{latitude:number;longitude:number;elev
 const MOUNTAIN_SURFACE_VARIABLES=['temperature_2m','apparent_temperature','relative_humidity_2m','dew_point_2m','precipitation_probability','precipitation','rain','showers','snowfall','snowfall_height','snow_depth','weather_code','cloud_cover','cloud_cover_low','visibility','freezing_level_height','wet_bulb_temperature_2m','wind_speed_10m','wind_gusts_10m','wind_direction_10m','uv_index','sunshine_duration','is_day'] as const;
 const MOUNTAIN_REGIONAL_PRIMARY_VARIABLES=['temperature_2m','apparent_temperature','relative_humidity_2m','dew_point_2m','precipitation','rain','showers','snowfall','snow_depth','weather_code','cloud_cover','cloud_cover_low','wet_bulb_temperature_2m','wind_speed_10m','wind_gusts_10m','wind_direction_10m','sunshine_duration','is_day'] as const;
 const MOUNTAIN_REGIONAL_ESSENTIAL_VARIABLES=['temperature_2m','relative_humidity_2m','dew_point_2m','precipitation','snowfall','weather_code','cloud_cover','wind_speed_10m','wind_gusts_10m','wind_direction_10m','is_day'] as const;
-async function fetchMountainRegionalForecast(points:MountainProfileLevel[],plan:MountainRegionalModelPlan,signal?:AbortSignal):Promise<MountainPointWeather[]>{
+async function fetchMountainRegionalForecast(points:MountainProfileLevel[],plan:MountainRegionalModelPlan,signal?:AbortSignal,country=''):Promise<MountainPointWeather[]>{
+ if(plan.id===MOUNTAIN_FORECAST_PLAN.id)return fetchMountainForecastProduct(points,country,signal);
  const request=async(variables:readonly string[])=>{
   const params=new URLSearchParams({latitude:points.map(point=>point.latitude).join(','),longitude:points.map(point=>point.longitude).join(','),elevation:points.map(point=>point.elevation).join(','),cell_selection:'nearest',timezone:'auto',forecast_hours:String(plan.horizonHours),models:plan.id,wind_speed_unit:'kn',current:variables.filter(key=>key!=='sunshine_duration').join(','),hourly:variables.join(',')});
   const response=await guardedOpenMeteoFetch(`${FORECAST_ENDPOINT}?${params}`,{signal,cache:'no-store'},{priority:'normal'});
@@ -433,7 +437,7 @@ function mergeMountainRegionalForecast(base:MountainPointWeather,regional:Mounta
  ];
  const valid=(key:string,value:unknown)=>typeof value==='number'&&Number.isFinite(value)&&(
   key==='temperature_2m'||key==='dew_point_2m'||key==='wet_bulb_temperature_2m'||
-  (key==='weather_code'&&Number.isInteger(value)&&[0,1,2,3,45,48,51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,99].includes(value))||
+  (key==='weather_code'&&Number.isInteger(value)&&[0,1,2,3,45,48,51,53,55,56,57,61,63,65,66,67,68,69,71,73,75,77,80,81,82,83,84,85,86,95,96,97,99].includes(value))||
   (key!=='weather_code'&&value>=0&&(!['relative_humidity_2m','cloud_cover','cloud_cover_low'].includes(key)||value<=100)&&(key!=='wind_direction_10m'||value<=360)&&(key!=='sunshine_duration'||value<=3600)&&(key!=='snow_depth'||value<=20)));
  const complete=(keys:string[],read:(key:string)=>unknown)=>{
   if(!keys.every(key=>valid(key,read(key))))return false;
@@ -552,7 +556,7 @@ async function fetchMountainCoreRows(points:MountainProfileLevel[],params:URLSea
 export async function mountainSportsForecast(loc:Location,config:MountainConfig,signal?:AbortSignal,onUpdate?:(update:MountainForecastUpdate)=>void):Promise<MountainSportsForecast>{
  // Cache the original forecast by meteorological identity, not by a purely presentational season.
  // A season toggle must not discard valid, height-specific original data or initiate a duplicate core GET.
- const points=configuredPoints(loc,config),regionalPlan=mountainRegionalModel(loc,points),cacheKey=JSON.stringify([loc.latitude,loc.longitude,mountainCountryCode(loc),points.map(({role,name,latitude,longitude,elevation})=>[role,name,latitude,longitude,elevation])]),now=Date.now();
+ const points=configuredPoints(loc,config),regionalPlan=mountainRegionalModel(loc,points)??mountainSharedPlan(points),cacheKey=JSON.stringify([loc.latitude,loc.longitude,mountainCountryCode(loc),points.map(({role,name,latitude,longitude,elevation})=>[role,name,latitude,longitude,elevation])]),now=Date.now();
  const stationSet=(level:MountainLevelForecast):MountainObservationSet=>({snow:level.snowMeasurement,nearbySnow:level.nearbySnowMeasurement,weather:level.weatherMeasurement});
  const freshLevels=(forecast:MountainSportsForecast,at=Date.now())=>{
   let levels=forecast.levels;
@@ -599,7 +603,7 @@ export async function mountainSportsForecast(loc:Location,config:MountainConfig,
    target.snowLineEnsembleResolved=true;
    onUpdate?.({type:'enrichment',enrichment:'snow-line-ensemble',status:snowLineEnsemble?'ready':'unavailable',forecast:forSeason(target.forecast)});
   }).catch(()=>{if(!signal?.aborted)onUpdate?.({type:'enrichment',enrichment:'snow-line-ensemble',status:'unavailable'})});
-  if(regionalPlan&&entry.regionalStatus==='loading')void fetchMountainRegionalForecast(points,regionalPlan,signal).then(regionalRows=>{
+  if(regionalPlan&&entry.regionalStatus==='loading')void fetchMountainRegionalForecast(points,regionalPlan,signal,mountainCountryCode(loc)).then(regionalRows=>{
    if(signal?.aborted)return;
    const current=mountainForecastCache.get(cacheKey);if(current&&current!==entry)return;
    const target=current??entry;
