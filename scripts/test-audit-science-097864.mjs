@@ -72,7 +72,7 @@ assert.equal(radar.resolveEchoApproachTrack(site,analysis,epoch+60*60000),null);
 const near=radar.destinationPoint(site,270,30),nearAnalysis={...analysis,motionAnchors:[{lat:near[0],lon:near[1],rate:1}]};
 assert.equal(radar.resolveEchoApproachTrack(site,{...nearAnalysis,motionConfidence:undefined},epoch),null);
 const track=radar.resolveEchoApproachTrack(site,nearAnalysis,epoch);assert.ok(track);assert.ok(track.arrivalEpochMs<=epoch+120*60000);
-const flight=load('src/flightRouteBriefing.ts',['finite','hft','mixDirection','levelRows','interpolateLevel','flightPressureHpa','flightTargetHeightHft','flightProfileValue']);
+const flight=load('src/flightRouteBriefing.ts',['finite','hft','mixDirection','levelRows','interpolateLevel','flightPressureHpa','profileLevels','flightTargetHeightHft','flightProfileValue']);
 const point={elevation:1000,levels:[{pressure:900,height:1000,temperature:10},{pressure:800,height:2000,temperature:0}]};
 assert.ok(Math.abs(flight.flightProfileValue(point,20,'temperature')-3.904)<.001,'2000 ft AGL must add terrain');
 assert.ok(Math.abs(flight.flightProfileValue(point,5,'temperature')-8.476)<.001,'AGL interpolation');

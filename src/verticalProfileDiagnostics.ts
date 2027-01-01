@@ -6,14 +6,20 @@ function windVector(speed:number,direction:number){const angle=direction*Math.PI
 /** Druckflächen unter dem Gelände sind extrapoliert und keine Atmosphäre. */
 export function aboveGround<T extends {height:number|null}>(levels:T[],elevation:number){return levels.filter(level=>level.height!==null&&level.height>=elevation)}
 
-/** Ri = (g/θ)(∂θ/∂z)/|∂V/∂z|² mit potentieller Temperatur θ. Fehlende Werte ergeben keine Aussage. */
+/** Ri = (g/θ)(∂θ/∂z)/|∂V/∂z|² mit potentieller Temperatur θ. Fehlende Werte und Schichten, die nicht nach oben aufeinanderfolgen, ergeben keine Aussage. */
 export function layerTurbulence(lower:ProfileLevel,level:ProfileLevel,upper:ProfileLevel):{risk:0|1|2;clearAir:boolean;richardson:number;shear:number}|null{
- const {height:h1,windSpeed:s1,windDirection:d1,temperature:t1}=lower,{height:h2,windSpeed:s2,windDirection:d2,temperature:t2}=upper,t=level.temperature;
- if(h1===null||h2===null||s1===null||s2===null||d1===null||d2===null||t1===null||t2===null||t===null)return null;
- const dz=Math.max(100,Math.abs(h2-h1)),[u1,v1]=windVector(s1,d1),[u2,v2]=windVector(s2,d2),shear=Math.hypot(u2-u1,v2-v1)/dz;
+ const {height:h1,windSpeed:s1,windDirection:d1,temperature:t1}=lower,{height:h2,windSpeed:s2,windDirection:d2,temperature:t2}=upper,t=level.temperature,h=level.height;
+ if(h1===null||h2===null||h===null||h<=h1||h2<=h||s1===null||s2===null||d1===null||d2===null||t1===null||t2===null||t===null)return null;
+ const dz=Math.max(100,h2-h1),[u1,v1]=windVector(s1,d1),[u2,v2]=windVector(s2,d2),shear=Math.hypot(u2-u1,v2-v1)/dz;
  const richardson=9.81/potential(t,level.pressure)*(potential(t2,upper.pressure)-potential(t1,lower.pressure))/dz/Math.max(1e-7,shear*shear);
  const risk=shear>=.02||richardson<=0?2:shear>=.011||richardson<.25?1:0;
  return{risk,clearAir:risk>0&&level.pressure<=700&&(level.humidity??100)<70,richardson,shear};
+}
+
+/** Vereisung auf einer Druckfläche: 0 keine, 1 mäßig, 2 stark; null = nicht beurteilbar. */
+export function profileIcing(temperature:number|null,humidity:number|null,cloud:number|null):0|1|2|null{
+ if(temperature===null)return null;if(temperature>0||temperature<-22)return 0;if(humidity===null)return null;
+ const moist=Math.max(humidity,cloud??0);return temperature<=-2&&temperature>=-15&&moist>=92?2:moist>=80?1:0;
 }
 
 /** WMO: tiefste Fläche mit höchstens 2 K/km Abnahme, auch im Mittel zu jeder Höhe der nächsten 2 km. */

@@ -24,7 +24,7 @@ const complete=cal.applyRadarNowcastEnsemble(radar);assert.equal(complete.foreca
 assert.equal(cal.radarForecastCoverage({...radar,nowcastSeries:[...frames,frames[0]]}).partialAmountMm,2.4,'Duplicate timestamps must not be added twice');
 const sparse={...radar,nowcastSeries:frames.map((f,i)=>i%3?{...f,dataAvailable:false,hitClass:'missing',amountMm:999}:f)};
 const partial=cal.applyRadarNowcastEnsemble(sparse);assert.equal(partial.amountCoverage.availableMinutes,40);assert.equal(partial.amountCoverage.partialAmountMm,.8);assert.equal(partial.forecastAmount120,undefined);assert.equal(partial.ensemble,undefined);
-const rs=cal.applyRsAmountCalibration(sparse,{available:true,anchors:[{leadMinutes:60,amountMm:10},{leadMinutes:120,amountMm:10}]});assert.equal(rs.diagnostics.rsCalibration.used,false,'RS must not distribute a full hour over sparse point frames');
+const grown=cal.applyGrowthDecayAmounts(sparse);assert.equal(grown.forecastAmount60,undefined,'Sparse point frames must not become an hourly amount');assert.equal(grown.forecastAmount120,undefined);
 const fusion=read('src/forecastFusion.ts');assert.ok(fusion.includes('radarIntervalEvidence(radar,targetEpoch,intervalMinutes)'),'Fusion must use canonical native evidence');
 assert.equal(cal.radarIntervalEvidence(radar,base+900000,15).frames.length,3);assert.equal(cal.radarIntervalEvidence(radar,base+1800000,15).frames.length,3);assert.equal(cal.radarIntervalEvidence(radar,base+3600000,60).frames.length,12);
 const memory=new Map([['mid:map-workspace-view:v1','totals'],['mid:weather-maps:v2',JSON.stringify({opacity:63,basemap:'dark'})]]);globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value)};

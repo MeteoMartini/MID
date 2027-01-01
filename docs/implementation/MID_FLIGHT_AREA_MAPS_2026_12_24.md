@@ -81,3 +81,23 @@ Beides ist optional: Ohne die neuen Felder nennt die App die Lücke, die übrige
   kein Vergleich mit Pilotenmeldungen. Gebirgswellen und Modellglättung können Turbulenz und Scherung unterschätzen lassen.
 - **Bedeckung der Cb:** Anteil der Gewitterzellen an den betroffenen 45-km-Blöcken in der ungünstigsten Stunde. Die Wolke reicht höher als das Echo.
 - **Betrieb:** Bauzeit des ganzen Pakets 132 s im Test (Grenze 300 s), rund 11 MB je Lauf, davon 3,8 MB neu.
+
+## Lücken im Zeitraum (01.01.2027)
+Anlass: Originalprüfung vom 31.12.2026 in #1045 (Kommentar 8256034324).
+
+- **Zelle:** Fehlt in einer Stunde ein Wert, gilt „keine“ nicht mehr. Ohne Fund ist die Zelle schraffiert, ein Fund bleibt als Mindeststufe stehen.
+  Dasselbe gilt für BLU; eine bekannte Einschränkung bleibt sichtbar.
+- **Ort:** Die Kachel sagt „keine gefunden, Daten lückenhaft“. Ganz fehlende Stunden zählen je Quelle mit. Ein 3-h-Termin gilt für Stunden mit höchstens 1 h Abstand.
+  Der Hinweis unter der Karte nennt die Zahl der Stunden, die Tabelle zeigt fehlende Stunden als Zeile.
+- **Laden:** Eine fehlende oder ungültige Datei verwirft nicht mehr die übrigen. Prüfsumme, Lauf, Zeit und Achsen werden unverändert geprüft.
+- **Cb-Bedeckung:** ISOL, OCNL oder FRQ steht nur da, wenn fehlende Zellen die Klasse nicht ändern können.
+- **WMO-Code 98** (Gewitter mit Staub- oder Sandsturm) zählt als Gewitter. ICON erzeugt ihn nicht.
+
+### Meteogramm und Streckenbriefing (gleiches Paket, #1045 Kommentare 8256315960 und 8256545643)
+- **Meteogramm:** Vereisung, Turbulenz und Niederschlag ohne Daten sind grau („nicht beurteilbar“) statt leer. Die oberste Fläche hat keine Nachbarfläche darüber und bleibt bei Turbulenz grau.
+- **Gemeinsame Scherungsrechnung:** nur bei Höhen, die von unten nach oben zunehmen; sonst keine Aussage. Gilt auch für den Eventplaner.
+- **Gelände unter dem Meeresspiegel** wird nicht mehr auf 0 m gesetzt.
+- **Streckenbriefing:** Scherung nur aus Flächen über Grund. Widersprüchliche Druckhöhen machen das Profil unvollständig. „Keine markante vertikale Schicht“ verlangt alle Flächen über Grund.
+  Höhenbänder mit Lücken heißen „nicht durchgehend“, unbekannte Wolkenmengen stehen nicht als 0 %. Mittelwerte zählen nur bekannte Punkte.
+- **Flugniveau Boden (SFC):** Der Datendienst macht aus 0 FL100 (`worker-src/30-push-events.js`, `Number(…)||100`). Die App setzt das angefragte Niveau selbst ein.
+  Offen im Worker: dieser Ersatzwert und die Zeitauswahl ohne Höchstabstand. Schwellen sind überall unverändert.

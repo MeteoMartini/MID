@@ -56,6 +56,8 @@ export type ForecastFusionHour={
  direction?:number;
  precipitation?:number;
  precipitationProbability?:number;
+ /** Only for values taken from a substitute point; otherwise the point quality applies. */
+ fieldQuality?:Partial<Record<'temperature'|'dewPoint'|'humidity'|'pressure'|'wind'|'gust'|'direction'|'precipitation'|'precipitationProbability',number>>;
 };
 export type ForecastWeatherBundleHour={
  time:string;
@@ -126,6 +128,7 @@ export type ForecastFusionMosmix={
  distanceKm?:number;
  stationElevation?:number;
  elevationDifferenceM?:number;
+ fieldFallbacks?:{field:string;stationName:string;stationElevation?:number;distanceKm:number;quality:number;hours:number}[];
  coverageHours:number;
  coverageDays:number;
  precipitationConsensusAvailable?:boolean;
@@ -158,8 +161,8 @@ export type ForecastFusionDay={
  mosmixApplied?:boolean;
 };
 export type ForecastFusionWeightFactors={tierFactor:number;horizonFactor:number;regionalFactor:number;regimeFactor:number;rapidFactor:number;latencyFactor:number;freshnessFactor:number};
-export type ForecastFusionWeightContributor={id:string;label:string;independenceGroup:string;normalizedWeight:number;rawWeight:number;groupBudget:number;rapidUpdate:boolean;tier:ForecastFusionTier;resolutionKm?:number;factors:ForecastFusionWeightFactors};
-export type ForecastFusionWeighting={date:string;horizonDays:number;regime:string;independentFamilies:number;contributors:ForecastFusionWeightContributor[]};
+export type ForecastFusionWeightContributor={id:string;label:string;independenceGroup:string;normalizedWeight:number;windWeight?:number;gustWeight?:number;rawWeight:number;groupBudget:number;rapidUpdate:boolean;tier:ForecastFusionTier;resolutionKm?:number;factors:ForecastFusionWeightFactors};
+export type ForecastFusionWeighting={date:string;horizonDays:number;regime:string;independentFamilies:number;changed?:('temperature'|'wind'|'gust')[];contributors:ForecastFusionWeightContributor[]};
 
 export type ForecastLocalAnchorField='temperature'|'apparent'|'humidity'|'dewPoint'|'pressure'|'wind'|'gust'|'direction'|'cloud'|'lowCloud'|'visibility'|'precipitation'|'code';
 export type ForecastLocalAnchor={
@@ -214,10 +217,22 @@ const FRESH_MS=35*60*1000;
 const STALE_MS=8*60*60*1000;
 
 function clamp(value:number,min:number,max:number){return Math.max(min,Math.min(max,value))}
-export type ForecastFusionMosmixContributionRanges={temperature:[number,number];dewPoint:[number,number];pressure:[number,number];wind:[number,number];dailyTemperature:[number,number];precipitation0to6:number;precipitation6to14:number};
 function smoothLeadTransition(leadHours:number,startHours:number,endHours:number,startWeight:number,endWeight:number){const span=Math.max(.001,endHours-startHours),t=clamp((leadHours-startHours)/span,0,1),smooth=t*t*(3-2*t);return startWeight+(endWeight-startWeight)*smooth}
 export function mosmixHourlyLeadStrength(leadHours:number){const lead=Math.max(0,Number(leadHours)||0);if(lead<=3)return .18;if(lead<12)return smoothLeadTransition(lead,3,12,.18,.38);if(lead<=42)return .38;if(lead<60)return smoothLeadTransition(lead,42,60,.38,.3);if(lead<=108)return .3;if(lead<132)return smoothLeadTransition(lead,108,132,.3,.16);return .16}
-export function forecastFusionMosmixContributionRanges(quality:number,scope:'short'|'seven'):ForecastFusionMosmixContributionRanges{const q=clamp(Number(quality)||0,0,1),leads=(scope==='short'?[.18,.38]:[.16,.18,.3,.38]).map(value=>value*q),range=(values:number[]):[number,number]=>[Math.min(...values),Math.max(...values)],temperature=range(leads),dewPoint=range(leads.map(value=>value*.7)),pressure=range(leads.map(value=>value*.35)),wind=range(leads.map(value=>value*.58)),dailyTemperature:[number,number]=scope==='short'?[.52*q,.52*q]:[.42*q,.52*q];return{temperature,dewPoint,pressure,wind,dailyTemperature,precipitation0to6:.28*q,precipitation6to14:.20*q}}
+// Share of the hourly MOSMIX strength per parameter; used by the correction and by its disclosure.
+const MOSMIX_SHARE={temperature:1,dewPoint:.7,pressure:.35,wind:.58,gust:.58} as const;
+export type MosmixContributionField=keyof typeof MOSMIX_SHARE;
+export type MosmixContribution={hours:number;min:number;max:number};
+function mosmixFieldQuality(hour:ForecastFusionHour|undefined,field:keyof NonNullable<ForecastFusionHour['fieldQuality']>,pointQuality:number){return clamp(Number(hour?.fieldQuality?.[field]??pointQuality)||0,0,1)}
+function mosmixFusionUsable(fusion?:ForecastFusionResult|null){return Boolean(fusion?.active&&fusion.mosmix?.available&&fusion.mosmix.applied&&fusion.hours?.length&&clamp(Number(fusion.mosmix.quality)||0,0,1)>=.42)}
+/** Actually applied hourly blend shares before the value caps; absent fields are not part of the result. */
+export function mosmixContributions(fusion:ForecastFusionResult|null|undefined,maxLeadHours:number,now=Date.now()){
+ const result:Partial<Record<MosmixContributionField|'precipitation',MosmixContribution>>={},add=(field:MosmixContributionField|'precipitation',share:number)=>{const row=result[field];if(row){row.hours++;row.min=Math.min(row.min,share);row.max=Math.max(row.max,share)}else result[field]={hours:1,min:share,max:share}};
+ const inside=(epoch:number)=>epoch>=now-1800000&&epoch<=now+maxLeadHours*3600000,quality=clamp(Number(fusion?.mosmix?.quality)||0,0,1);
+ if(mosmixFusionUsable(fusion))for(const hour of fusion?.hours??[])if(inside(hour.epoch))for(const field of Object.keys(MOSMIX_SHARE) as MosmixContributionField[])if(mosmixValueAvailable(hour[field],field==='wind'||field==='gust'))add(field,mosmixHourlyLeadStrength((hour.epoch-now)/3600000)*MOSMIX_SHARE[field]*mosmixFieldQuality(hour,field,quality));
+ for(const hour of fusion?.active?fusion.weatherHours??[]:[])if(inside(hour.epoch)&&Number(hour.mosmixPrecipitationWeight)>0)add('precipitation',Number(hour.mosmixPrecipitationWeight));
+ return result;
+}
 
 type HourlyDayFusionAdjustment={temperatureScale:number;temperatureOffset:number;windScale:number;gustScale:number};
 function dayFusionAdjustment(base:Day|undefined,fused:Pick<Day,'max'|'min'|'wind'|'gust'>|undefined):HourlyDayFusionAdjustment|undefined{if(!base||!fused||base===fused)return undefined;const baseCenter=(base.max+base.min)/2,fusedCenter=(fused.max+fused.min)/2,baseRange=Math.max(2,base.max-base.min),temperatureScale=fused.max===base.max&&fused.min===base.min?1:clamp((fused.max-fused.min)/baseRange,.78,1.24),temperatureOffset=fusedCenter-baseCenter*temperatureScale,windScale=base.wind>=2&&typeof fused.wind==='number'&&Number.isFinite(fused.wind)&&fused.wind>=0?clamp(fused.wind/base.wind,.72,1.38):1,gustScale=base.gust>=3&&typeof fused.gust==='number'&&Number.isFinite(fused.gust)&&fused.gust>=0?clamp(fused.gust/base.gust,.72,1.38):1;return{temperatureScale,temperatureOffset,windScale,gustScale}}
@@ -884,7 +899,7 @@ function fusionCloudFields(hour:Hour,weather:ForecastWeatherBundleHour){
 
 export function applyForecastFusionHours(hours:Hour[],baseDays:Day[],fusedDays:Day[],fusion?:ForecastFusionResult|null){
  if(hours.length===0||fusion&&fusion.active!==true)return hours;
- const mosmixHours=Array.isArray(fusion?.hours)?fusion.hours:[],weatherHours=Array.isArray(fusion?.weatherHours)?fusion.weatherHours:[],mosmixQuality=clamp(Number(fusion?.mosmix?.quality)||0,0,1),mosmixUsable=Boolean(fusion?.active&&fusion?.mosmix?.available&&fusion?.mosmix?.applied&&mosmixHours.length&&mosmixQuality>=.42),baseByDate=new Map(baseDays.map(day=>[day.date,day])),fusedByDate=new Map(fusedDays.map(day=>[day.date,day])),orderedAdjustmentDates=baseDays.map(day=>day.date).filter(date=>fusedByDate.has(date)).sort();
+ const mosmixHours=Array.isArray(fusion?.hours)?fusion.hours:[],weatherHours=Array.isArray(fusion?.weatherHours)?fusion.weatherHours:[],mosmixQuality=clamp(Number(fusion?.mosmix?.quality)||0,0,1),mosmixUsable=mosmixFusionUsable(fusion),baseByDate=new Map(baseDays.map(day=>[day.date,day])),fusedByDate=new Map(fusedDays.map(day=>[day.date,day])),orderedAdjustmentDates=baseDays.map(day=>day.date).filter(date=>fusedByDate.has(date)).sort();
  const dayAdjustments=new Map<string,HourlyDayFusionAdjustment>();
  for(const date of orderedAdjustmentDates){const adjustment=dayFusionAdjustment(baseByDate.get(date),fusedByDate.get(date));if(adjustment)dayAdjustments.set(date,adjustment)}
  // modelDays already separates the independent day consensus from MOSMIX.
@@ -913,9 +928,9 @@ export function applyForecastFusionHours(hours:Hour[],baseDays:Day[],fusedDays:D
   if(!adjustment&&!modelAdjustment&&!mosmix)return next===hour?hour:withCanonicalUtci(next);
   const temperatureAdjustment=mosmixValueAvailable(mosmix?.temperature)?modelAdjustment:adjustment,windAdjustment=mosmixValueAvailable(mosmix?.wind,true)?modelAdjustment:adjustment,gustAdjustment=mosmixValueAvailable(mosmix?.gust,true)?modelAdjustment:adjustment;
   const dayTemperature=temperatureAdjustment?next.temperature*temperatureAdjustment.temperatureScale+temperatureAdjustment.temperatureOffset:next.temperature,dayWind=windAdjustment?next.wind*windAdjustment.windScale:next.wind,dayGust=gustAdjustment?next.gust*gustAdjustment.gustScale:next.gust;
-  const leadStrength=mosmixHourlyLeadStrength(leadHours)*mosmixQuality,temperature=blendToward(dayTemperature,mosmix?.temperature,leadStrength,3),wind=Math.max(0,blendToward(dayWind,mosmixValueAvailable(mosmix?.wind,true)?mosmix.wind:undefined,leadStrength*.58,7)),gustRaw=blendToward(dayGust,mosmixValueAvailable(mosmix?.gust,true)?mosmix.gust:undefined,leadStrength*.58,10),gust=Number.isFinite(wind)&&Number.isFinite(gustRaw)?Math.max(wind,gustRaw):gustRaw;
+  const leadStrength=mosmixHourlyLeadStrength(leadHours),strength=(field:MosmixContributionField)=>leadStrength*MOSMIX_SHARE[field]*mosmixFieldQuality(mosmix,field,mosmixQuality),temperature=blendToward(dayTemperature,mosmix?.temperature,strength('temperature'),3),wind=Math.max(0,blendToward(dayWind,mosmixValueAvailable(mosmix?.wind,true)?mosmix.wind:undefined,strength('wind'),7)),gustRaw=blendToward(dayGust,mosmixValueAvailable(mosmix?.gust,true)?mosmix.gust:undefined,strength('gust'),10),gust=Number.isFinite(wind)&&Number.isFinite(gustRaw)?Math.max(wind,gustRaw):gustRaw;
   const moisture=temperature!==next.temperature&&Number.isFinite(temperature)?forecastTemperatureMoisture(next,temperature):next;
-  const rawDewPoint=blendToward(moisture.dewPoint,mosmix?.dewPoint,leadStrength*.7,4),dewPoint=Number.isFinite(temperature)?Math.min(temperature,rawDewPoint):rawDewPoint,derivedHumidity=dwdHumidityFromDewPoint(temperature,dewPoint),humidity=derivedHumidity??blendToward(moisture.humidity,mosmix?.humidity,leadStrength*.55,18),pressure=blendToward(next.pressure,mosmix?.pressure,leadStrength*.35,5);
+  const rawDewPoint=blendToward(moisture.dewPoint,mosmix?.dewPoint,strength('dewPoint'),4),dewPoint=Number.isFinite(temperature)?Math.min(temperature,rawDewPoint):rawDewPoint,derivedHumidity=dwdHumidityFromDewPoint(temperature,dewPoint),humidity=derivedHumidity??blendToward(moisture.humidity,mosmix?.humidity,leadStrength*.55*mosmixFieldQuality(mosmix,'humidity',mosmixQuality),18),pressure=blendToward(next.pressure,mosmix?.pressure,strength('pressure'),5);
   if(Object.is(temperature,next.temperature)&&Object.is(wind,next.wind)&&Object.is(gust,next.gust)&&Object.is(dewPoint,next.dewPoint)&&Object.is(humidity,next.humidity)&&Object.is(pressure,next.pressure))return next===hour?hour:withCanonicalUtci(next);
   changed=true;return withCanonicalUtci({...next,temperature,apparent:Number.isFinite(next.apparent)?next.apparent+temperature-next.temperature:Number.NaN,humidity,dewPoint,pressure,wind,gust});
  });
