@@ -891,11 +891,14 @@ footer a:hover{opacity:1;color:var(--accent)}
 
 /* MID v0.7.77 – Quellen-Popover und erweiterte Spezialmodule */
 .app>footer{align-items:center;flex-wrap:wrap}
-.app>footer>.mode-info{margin-left:auto;margin-right:auto}
-.app>footer>.mode-info>button{width:auto;min-width:82px;gap:6px;padding:0 10px;border-radius:999px;}
+/* Footer links are quiet text; only the touch target is large. */
+.app>footer>.mode-info>button,
+.app>footer>.footer-legal-link{display:inline-flex;align-items:center;gap:.375rem;width:auto;min-width:44px!important;height:auto;min-height:44px!important;padding:0 .25rem!important;border:0;border-radius:.5rem;background:none;box-shadow:none;color:var(--muted);font-size:.75rem;font-weight:600}
+.app>footer>.mode-info>button:is(:hover,:focus-visible),
+.app>footer>.footer-legal-link:is(:hover,:focus-visible){background:none;color:var(--text);text-decoration:underline}
 .app>footer>.mode-info-popover{top:auto;right:auto;bottom:calc(100% + 8px);left:50%;width:min(680px,calc(100vw - 24px));max-height:min(62vh,520px);overflow:auto;transform:translateX(-50%)}
 .mode-standard footer{min-height:36px}
-@media(max-width:620px){.app>footer>.mode-info{margin-left:0;margin-right:0}.app>footer>.mode-info-popover{position:fixed;top:auto;right:8px;bottom:10px;left:8px;width:auto;max-height:60vh;transform:none;font-size:.75rem}}
+@media(max-width:620px){.app>footer>.mode-info-popover{position:fixed;top:auto;right:8px;bottom:10px;left:8px;width:auto;max-height:60vh;transform:none;font-size:.75rem}}
 
 /* MID v0.7.78 – adaptive Detailansicht und schaltbare Parameter */
 .meteogramsvg.adaptive-detail-chart{display:block;width:100%;min-height:0!important;max-height:none!important}
@@ -1748,12 +1751,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
 @media(max-width:620px){.ensemble-scenarios article>header strong{white-space:normal}.ensemble-scenario-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ensemble-scenario-metrics>span:last-child{grid-column:1/-1}}
 
 /* MID v0.8.0 – Lokaler Wetterzwilling: Wahrheitskern, Lernkern, Assimilation und Entscheidungsebene */
-.weather-twin-panel{container-type:inline-size}
-.weather-twin-site{gap:10px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
-.weather-twin-site>header{display:flex;align-items:flex-start;gap:9px}.weather-twin-site>header>svg{flex:0 0 auto;color:var(--primary)}.weather-twin-site>header span{display:grid;gap:2px}.weather-twin-site>header strong{font-size:.75rem}.weather-twin-site>header small{color:var(--muted);font-size:.75rem;line-height:1.35}.weather-twin-site-status>em{color:var(--primary);font-size:.75rem;font-style:normal;font-weight:650;white-space:nowrap}.weather-twin-site-status>button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:30px;padding:5px 8px;border:1px solid color-mix(in srgb,var(--primary) 32%,var(--border));border-radius:9px;background:color-mix(in srgb,var(--primary) 6%,var(--surface));color:var(--text);font:inherit;font-size:.75rem;font-weight:650}.weather-twin-site>div:not(.weather-twin-site-reasons){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.weather-twin-site label{display:grid;gap:4px;color:var(--muted);font-size:.75rem}.weather-twin-site label.inline{grid-template-columns:auto 1fr;align-items:center;align-content:center}.weather-twin-site select{min-width:0;width:100%;height:34px;padding:0 7px;border:1px solid var(--border);border-radius:9px;background:var(--s2);color:var(--text);font:inherit;font-size:.75rem}.weather-twin-site-reasons{display:flex;flex-wrap:wrap;gap:5px}.weather-twin-site-reasons span{display:inline-flex;padding:5px 7px;border:1px solid color-mix(in srgb,var(--border) 82%,transparent);border-radius:999px;background:var(--s2);color:var(--muted);font-size:.75rem;line-height:1.25}
-.weather-twin-activity-toggles{display:flex;flex-wrap:wrap;gap:6px}.weather-twin-activity-toggles label{display:inline-flex;align-items:center;gap:5px;padding:5px 7px;border:1px solid var(--border);border-radius:999px;background:var(--s2);font-size:.75rem}.weather-twin-recommendations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.weather-twin-recommendations article{display:grid;gap:6px;padding:10px;border:1px solid var(--border);border-radius:11px;background:var(--s2)}.weather-twin-recommendations article.good{border-color:color-mix(in srgb,#20a56b 38%,var(--border))}.weather-twin-recommendations article.limited{border-color:color-mix(in srgb,#e0a72f 42%,var(--border))}.weather-twin-recommendations article.poor{border-color:color-mix(in srgb,#d85b54 42%,var(--border))}.weather-twin-recommendations article>header{display:flex;justify-content:space-between;gap:7px}.weather-twin-recommendations article>header strong{font-size:.75rem}.weather-twin-recommendations article>header em{color:var(--primary);font-size:.75rem;font-style:normal}.weather-twin-recommendations article>b{font-size:.75rem}.weather-twin-recommendations ul{display:grid;gap:2px;margin:0;padding-left:15px;color:var(--muted);font-size:.75rem;line-height:1.35}.weather-twin-recommendations footer{display:flex;align-items:center;gap:5px}.weather-twin-recommendations footer small{margin-right:auto;color:var(--muted);font-size:.75rem}.weather-twin-recommendations footer button{display:grid;width:27px;height:27px;place-items:center;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--muted)}
-@media(max-width:1000px){.weather-twin-site>div:not(.weather-twin-site-reasons){grid-template-columns:repeat(3,minmax(0,1fr))}.weather-twin-recommendations{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:700px){.weather-twin-site>div:not(.weather-twin-site-reasons),.weather-twin-recommendations{grid-template-columns:1fr}.weather-twin-site>header{display:grid;grid-template-columns:auto 1fr}.weather-twin-site-status{grid-column:2;margin-left:0;justify-self:start;flex-wrap:wrap}}
 .forecast-source-actions{display:flex;align-items:center;gap:7px}.weather-twin-active-badge{display:inline-flex;align-items:center;min-height:28px;padding:5px 8px;border:1px solid color-mix(in srgb,#20a56b 42%,var(--border));border-radius:999px;font-style:normal;font-weight:650;white-space:nowrap}@media(max-width:620px){.weather-twin-active-badge{font-size:0;width:10px;height:10px;min-height:10px;padding:0;border-radius:50%;background:#20a56b}.forecast-source-actions{gap:4px}}
 
 
@@ -1766,37 +1763,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
 /* v0.8.5.0 – vollständige Wetterzwilling-Sicherung und Netatmo-Einrichtungsdiagnose */
 
 /* MID v0.8.6.0 – Qualitätsfreigabe und Kennzeichnung der lokal gewichteten Hauptprognose */
-.weather-twin-activation-offer{
-  display:grid;
-  grid-template-columns:auto minmax(0,1fr) auto;
-  align-items:center;
-  gap:11px;
-  margin:12px 0;
-  padding:12px 14px;
-  border:1px solid color-mix(in srgb,#20a56b 42%,var(--border));
-  border-radius:15px;
-  background:linear-gradient(135deg,color-mix(in srgb,#20a56b 10%,var(--surface)),color-mix(in srgb,var(--primary) 5%,var(--surface)));
-  box-shadow:0 7px 18px color-mix(in srgb,#20a56b 9%,transparent);
-}
-.weather-twin-activation-offer.inner{margin:0}
-.weather-twin-activation-offer>svg{color:#16915d}
-.weather-twin-activation-offer>span{display:grid;gap:3px;min-width:0}
-.weather-twin-activation-offer strong{font-size:.75rem;line-height:1.25}
-.weather-twin-activation-offer small{color:var(--muted);font-size:.75rem;line-height:1.4;overflow-wrap:anywhere}
-.weather-twin-activation-offer button{
-  min-height:36px;
-  padding:7px 11px;
-  border:1px solid color-mix(in srgb,#20a56b 48%,var(--border));
-  border-radius:10px;
-  background:color-mix(in srgb,#20a56b 13%,var(--surface));
-  color:var(--text);
-  font:inherit;
-  font-size:.75rem;
-  font-weight:650;
-  white-space:nowrap;
-  cursor:pointer;
-}
-.weather-twin-activation-offer button:hover{background:color-mix(in srgb,#20a56b 20%,var(--surface))}
 .weather-twin-model-badge{
   display:inline-flex;
   align-items:center;
@@ -1812,8 +1778,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
   text-overflow:ellipsis;
 }
 @media(max-width:700px){
-  .weather-twin-activation-offer{grid-template-columns:auto 1fr;padding:11px 12px}
-  .weather-twin-activation-offer button{grid-column:1/-1;width:100%}
   .weather-twin-model-badge{max-width:50vw;font-size:.75rem}
 }
 @media(max-width:480px){
@@ -1824,29 +1788,8 @@ button,input,select,[role="button"]{touch-action:manipulation}
 /* v0.8.6.1 – private Stationsübernahme vorläufig vollständig deaktiviert */
 
 /* v0.8.7.0 – eingeklapptes lokales Standortprofil und Apple-Widget-Vorbereitung */
-.weather-twin-site{display:block;padding:0;overflow:hidden}
-.weather-twin-site>summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:flex-start;gap:10px;padding:12px;cursor:pointer;list-style:none}
-.weather-twin-site>summary::-webkit-details-marker{display:none}
-.weather-twin-site>summary>svg{margin-top:2px;color:var(--primary)}
-.weather-twin-site-title{display:grid;gap:3px;min-width:0}
-.weather-twin-site-title>strong{font-size:.75rem}
-.weather-twin-site-title>small{color:var(--muted);font-size:.75rem;line-height:1.35}
-.weather-twin-site-summary-values{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
-.weather-twin-site-summary-values>b{display:inline-flex;align-items:center;min-height:24px;padding:4px 7px;border:1px solid color-mix(in srgb,var(--border) 88%,transparent);border-radius:999px;background:var(--s2);color:var(--text);font-size:.75rem;font-weight:650;line-height:1.1}
-.weather-twin-site-summary-status{display:flex;align-items:center;gap:7px;justify-self:end;color:var(--muted)}
-.weather-twin-site-summary-status>em{color:var(--primary);font-size:.75rem;font-style:normal;font-weight:650;white-space:nowrap}
-.weather-twin-site-summary-status>svg{transition:transform .18s ease}
-.weather-twin-site[open] .weather-twin-site-summary-status>svg{transform:rotate(180deg)}
-.weather-twin-site-editor{display:grid!important;grid-template-columns:1fr!important;gap:10px;padding:0 12px 12px;border-top:1px solid color-mix(in srgb,var(--border) 84%,transparent)}
-.weather-twin-site-status{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;margin-left:0}
-.weather-twin-site-fields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
-.weather-twin-site-fields label{display:grid;gap:4px;color:var(--muted);font-size:.75rem}
-.weather-twin-site-fields label.inline{grid-template-columns:auto 1fr;align-items:center;align-content:center}
-.weather-twin-site-fields select{min-width:0;width:100%;height:34px;padding:0 7px;border:1px solid var(--border);border-radius:9px;background:var(--s2);color:var(--text);font:inherit;font-size:.75rem}
 
 
-@media(max-width:1000px){.weather-twin-site-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:700px){.weather-twin-site>summary{grid-template-columns:auto minmax(0,1fr)}.weather-twin-site-summary-status{grid-column:2;justify-self:start;flex-wrap:wrap}.weather-twin-site-fields{grid-template-columns:1fr}}
 
 @media(max-width:620px){.ensemble-scenario-models>span{grid-template-columns:1fr;gap:1px}.ensemble-scenario-models small{text-align:left;white-space:normal}}
 
@@ -1965,13 +1908,10 @@ button,input,select,[role="button"]{touch-action:manipulation}
 /* MID v0.8.18.0 – Flugmeteorologie: Cross Section und gruppierte Meteogramme */
 
 /* MID v0.8.18.4 – dauerhaft erreichbares Impressum mit geschützter Kontaktanzeige */
-.app>footer>.footer-legal-link{width:auto;min-height:29px;padding:0 10px;border:1px solid color-mix(in srgb,var(--muted) 34%,var(--border));border-radius:999px;background:color-mix(in srgb,var(--s2) 82%,transparent);color:var(--muted);box-shadow:none}
-.app>footer>.footer-legal-link:hover,.app>footer>.footer-legal-link:focus-visible{border-color:color-mix(in srgb,var(--primary) 58%,var(--border));background:color-mix(in srgb,var(--primary) 10%,var(--s2));color:var(--text);outline:none}
 .protected-imprint-email{display:grid;justify-items:start;gap:7px}
 .protected-imprint-email button,.protected-imprint-email a{display:inline-flex;align-items:center;min-height:38px;padding:8px 12px;border:1px solid color-mix(in srgb,var(--primary) 48%,var(--border));border-radius:11px;background:color-mix(in srgb,var(--primary) 10%,var(--surface));color:var(--text);font-size:12px;font-weight:800;text-decoration:none}
 .protected-imprint-email button:hover,.protected-imprint-email a:hover{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 15%,var(--surface))}
 .protected-imprint-email small{max-width:560px;color:var(--muted);font-size:9px;line-height:1.45}
-@media(max-width:620px){.app>footer>.footer-legal-link{min-height:29px}}
 
 /* MID v0.8.18.5 – kompakte Gültigkeitszeiträume eigener Warnindikatoren */
 
@@ -4031,11 +3971,11 @@ button,[role="button"],summary{
   -webkit-touch-callout:none;
  }
  /* Kompakte Bedienelemente behalten ihre optische Dichte, erhalten aber verlässlichere Touchflächen. */
- .search-input-shell>button,.hour-chart-tooltip>header button,.short-term-detail>header button,.weather-twin-recommendations footer button{
+ .search-input-shell>button,.hour-chart-tooltip>header button,.short-term-detail>header button{
   min-width:44px!important;
   min-height:44px!important;
  }
- .model-run-button,.radarlegend-toggle,.weather-twin-site-status>button,.detail-legend-toggle,.wind-mode-switch button,.rain-cumulative-toggle,.cockpit-model-run-button,.cockpit-consistency-pill{
+ .model-run-button,.radarlegend-toggle,.detail-legend-toggle,.wind-mode-switch button,.rain-cumulative-toggle,.cockpit-model-run-button,.cockpit-consistency-pill{
   min-height:44px!important;
  }
  /* Verhindert, dass rein dekorative SVG-/Icon-Ebenen selbst das Tap-Ziel werden. */
@@ -6499,7 +6439,7 @@ html[data-mid-design='next'] .warnings-responsive-shell{overflow:hidden;border:1
 html[data-mid-design='next'] .warnings-hybrid-head:before{content:"";grid-column:1;grid-row:1/-1;width:2px;height:100%;border-radius:2px;background:linear-gradient(var(--warning-color,#d66a52),transparent)}
 html[data-mid-design='next'] .warnings-hybrid-icon{grid-column:1;grid-row:1/-1;margin-left:8px}html[data-mid-design='next'] .warnings-hybrid-head small{font-size:.75rem;font-weight:650;letter-spacing:.12em}html[data-mid-design='next'] .warnings-hybrid-head span{font-variant-numeric:tabular-nums}
 html[data-mid-design='next'] .warnings-extreme-entry{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid color-mix(in srgb,#9d5b99 38%,var(--mid-surface-line));border-radius:var(--mid-control-radius);background:color-mix(in srgb,#9d5b99 10%,var(--mid-control-surface));color:var(--text);font-size:.75rem;font-weight:650;line-height:1;white-space:nowrap}html[data-mid-design='next'] .warning-event-tab-head{justify-content:space-between}html[data-mid-design='next'] .warning-event-tab-head strong{font-size:.875rem}html[data-mid-design='next'] .warning-event-tab-head span{font-size:.75rem;font-variant-numeric:tabular-nums}html[data-mid-design='next'] .warning-event-count{flex:0 0 auto;font:900 .75rem/1 ui-monospace,SFMono-Regular,Menlo,monospace!important}html[data-mid-design='next'] .warning-event-count.active{border-color:color-mix(in srgb,#dc7c4d 48%,var(--mid-surface-line));background:color-mix(in srgb,#dc7c4d 12%,var(--mid-control-surface));color:var(--text)!important}html[data-mid-design='next'] .warning-event-track{grid-template-columns:repeat(auto-fit,minmax(232px,1fr));border-top:1px solid var(--mid-surface-line);background:var(--mid-surface-line)}html[data-mid-design='next'] .warning-event-row{min-height:68px;background:var(--mid-surface-base)}html[data-mid-design='next'] .warning-event-row:hover,html[data-mid-design='next'] .warning-event-row:focus-visible{outline:0}html[data-mid-design='next'] .warning-event-row>i{width:3px;align-self:stretch;border-radius:3px;background:#e6b64d}html[data-mid-design='next'] .warning-event-row.orange>i,html[data-mid-design='next'] .warning-event-row.medium>i{background:#e28639}html[data-mid-design='next'] .warning-event-row.red>i,html[data-mid-design='next'] .warning-event-row.high>i{background:#d95a4e}html[data-mid-design='next'] .warning-event-row.purple>i,html[data-mid-design='next'] .warning-event-row.extreme>i{background:#9d5b99}html[data-mid-design='next'] .warning-event-origin{padding:4px 5px;border:1px solid var(--mid-surface-line);border-radius:999px}html[data-mid-design='next'] .warning-event-main strong{text-overflow:ellipsis}html[data-mid-design='next'] .warning-event-main small{overflow:hidden;font-variant-numeric:tabular-nums;text-overflow:ellipsis}html[data-mid-design='next'] .warning-event-main small b{font-size:inherit}html[data-mid-design='next'] .warning-event-empty{font-size:.75rem}
-html[data-mid-design='next'] .extreme-outlook-panel .extreme-outlook-panel{padding:.75rem 0 0;border:0;border-radius:0}html[data-mid-design='next'] .extreme-outlook-panel{padding:clamp(.75rem,2vw,1.25rem);border:1px solid var(--mid-surface-line);border-top:3px solid #9d5b99;border-radius:var(--mid-content-radius);background:var(--mid-surface-base);box-shadow:none}
+html[data-mid-design='next'] .extreme-outlook-panel .extreme-outlook-panel{padding:.75rem 0 0}html[data-mid-design='next'] .extreme-outlook-panel{padding:0}
 html[data-mid-design='next'] .extreme-selected-region dt{overflow-wrap:anywhere;hyphens:auto}
 @media(max-width:620px){html[data-mid-design='next'] .warnings-hybrid-head{padding:12px!important}html[data-mid-design='next'] .warnings-extreme-entry{justify-content:center;margin-top:2px}html[data-mid-design='next'] .warnings-hybrid-head>div{grid-column:2}html[data-mid-design='next'] .warnings-hybrid-icon{grid-column:1}html[data-mid-design='next'] .warning-event-tab-head{padding-inline:12px}html[data-mid-design='next'] .warning-event-track{grid-template-columns:1fr}html[data-mid-design='next'] .warning-event-row{min-height:64px;padding-inline:10px}html[data-mid-design='next'] .warning-event-main strong{font-size:.75rem}html[data-mid-design='next'] .warning-event-main small{font-size:.75rem}}
 
@@ -7481,14 +7421,6 @@ html[data-mid-design='next'] .forecast-cockpit.modern-workspace>footer>span{
  text-overflow:ellipsis!important;
  white-space:nowrap!important;
  font-size:.75rem!important;
-}
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-footer-info{
- flex:0 0 auto!important;
- min-height:30px!important;
- border:1px solid var(--c8-line)!important;
- border-radius:999px!important;
- background:var(--c8-paper)!important;
- box-shadow:none!important;
 }
 
 /* The common horizon selector is a quiet instrument rail. */
@@ -9225,8 +9157,7 @@ html[data-mid-design='next'] :is(
 /* App frame: one font size per element. Tab labels take the control size above. */
 html[data-mid-design='next'] .brand-version{font-size:.75rem;font-weight:600;line-height:1.35}
 html[data-mid-design='next'] .header-favorites .favorite-bubbles>button b{font-size:.75rem;font-weight:400}
-html[data-mid-design='next'] .app>footer,html[data-mid-design='next'] .app>footer>:is(.footer-legal-link,.mode-info)>:is(button,span),html[data-mid-design='next'] .app>footer>.footer-legal-link{font-size:.75rem}
-html[data-mid-design='next'] .app>footer>.footer-legal-link,html[data-mid-design='next'] .app>footer>.mode-info>button{min-height:44px!important;padding-inline:.875rem;font-size:.75rem;font-weight:600}
+html[data-mid-design='next'] .app>footer{font-size:.75rem}
 html[data-mid-design='next'] .dashboard-bottom-tabs button span{font-weight:600!important}
 @media(max-width:620px){html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button>b{display:none!important}}
 /* Ensemble axes: one size for days and values, on screen and in exported pictures.
@@ -9992,7 +9923,6 @@ html[data-mid-design='next']{
    wachsen/umbrechen, ohne Buttons oder Version abzuschneiden. */
 @media(max-width:850px){
   html[data-mid-design='next'] .app>footer{flex-wrap:wrap;justify-content:flex-start;gap:.5rem .75rem;padding:.625rem}
-  html[data-mid-design='next'] .app>footer>.mode-info{margin-inline:0}
 }
 
 /* Gemeinsamer Abschlussrhythmus: keine unsichtbaren Mindesthöhen oder

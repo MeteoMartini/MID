@@ -26,14 +26,6 @@ html[data-mid-design='next'] .forecast-cockpit.modern-workspace>footer>span{
  white-space:nowrap!important;
  font-size:.75rem!important;
 }
-html[data-mid-design='next'] .forecast-cockpit.modern-workspace .cockpit-footer-info{
- flex:0 0 auto!important;
- min-height:30px!important;
- border:1px solid var(--c8-line)!important;
- border-radius:999px!important;
- background:var(--c8-paper)!important;
- box-shadow:none!important;
-}
 
 /* The common horizon selector is a quiet instrument rail. */
 

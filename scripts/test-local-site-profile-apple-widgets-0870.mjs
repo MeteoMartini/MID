@@ -1,3 +1,5 @@
+import {readFileSync as readModule} from 'node:fs';
+const moduleCss=readModule(new URL('../src/design-recoding/Verification.module.css',import.meta.url),'utf8');
 import {readFile} from 'node:fs/promises';
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
@@ -42,9 +44,9 @@ const compactFamily=swift.slice(compactCaseStart,compactCaseEnd);
 if(compactStart<0||compactEnd<=compactStart||compactCaseStart<0||compactCaseEnd<=compactCaseStart||!compactFamily.includes('ViewThatFits(in: .vertical)')||!compactFamily.includes('temperatureSize: 28, spacing: 1')||!compactFamily.includes('temperatureSize: family == .systemMedium ? 42 : 36, spacing: 3')||!compactLayout.includes('.fixedSize(horizontal: false, vertical: true)')||compactLayout.includes('Spacer('))failures.push('Compact system widgets must use height-fitting candidates without a Spacer.');
 for(const field of ['snapshot.current.temperatureLabel','snapshot.current.condition','day.temperatureMinLabel','day.temperatureMaxLabel','day.precipitationProbabilityLabel','day.sunshineDurationSeconds'])if(!compactLayout.includes(field))failures.push('Compact widget loses '+field);
 const need=(text,token,message)=>{if(!text.includes(token))failures.push(message)};
-need(panel,'<details className="weather-twin-site"','Standortprofil ist nicht einklappbar umgesetzt.');
+need(panel,'<details className={styles.group} open={profileOpen}','Standortprofil ist nicht einklappbar umgesetzt.');
 need(panel,'<strong>Lokales Standortprofil</strong>','Neue Bezeichnung „Lokales Standortprofil“ fehlt.');
-need(panel,'weather-twin-site-summary-values','Ausgewählte Profilwerte fehlen in der eingeklappten Zusammenfassung.');
+need(panel,'aria-label="Ausgewählte Werte des lokalen Standortprofils"','Ausgewählte Profilwerte fehlen in der eingeklappten Zusammenfassung.');
 need(panel,"localStorage.setItem('mid:twin-site-profile-open'",'Öffnungszustand des Standortprofils wird nicht gespeichert.');
 if(panel.includes('Lokaler Standortfingerabdruck'))failures.push('Alte Bezeichnung „Lokaler Standortfingerabdruck“ ist noch vorhanden.');
 need(app,"const LazyAppleWidgetSettings=lazy(()=>import('./AppleWidgetSettings')",'Apple-Widget-Einstellungen sind nicht in App.tsx eingebunden.');
@@ -56,7 +58,7 @@ need(worker,'async function nativeWidgetFeed(url,env)','Worker-Datenfeed für na
 need(worker,'forecastFusionResponse(fusionUrl,env)','Native Widgets umgehen die kanonische RUC-/Mehrmodell-Fusion.');
 need(worker,"if(mode==='native-widget-feed')return nativeWidgetFeed(u,env);",'Workerroute native-widget-feed fehlt.');
 need(worker,"schema:'mid.native.widget.v1'",'Worker liefert nicht den erwarteten Widgetvertrag.');
-need(styles,'.weather-twin-site-summary-values','CSS für die Profilzusammenfassung fehlt.');
+need(moduleCss,'.values{','CSS für die Profilzusammenfassung fehlt.');
 for(const family of ['.systemSmall','.systemMedium','.systemLarge','.accessoryInline','.accessoryCircular','.accessoryRectangular','.accessoryCorner'])need(swift,family,`Swift-Widgetfamilie ${family} fehlt.`);
 need(readme,'App Group','Native App-Group-Vorbereitung fehlt in der Dokumentation.');
 

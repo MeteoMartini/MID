@@ -890,11 +890,14 @@ footer a:hover{opacity:1;color:var(--accent)}
 
 /* MID v0.7.77 – Quellen-Popover und erweiterte Spezialmodule */
 .app>footer{align-items:center;flex-wrap:wrap}
-.app>footer>.mode-info{margin-left:auto;margin-right:auto}
-.app>footer>.mode-info>button{width:auto;min-width:82px;gap:6px;padding:0 10px;border-radius:999px;}
+/* Footer links are quiet text; only the touch target is large. */
+.app>footer>.mode-info>button,
+.app>footer>.footer-legal-link{display:inline-flex;align-items:center;gap:.375rem;width:auto;min-width:44px!important;height:auto;min-height:44px!important;padding:0 .25rem!important;border:0;border-radius:.5rem;background:none;box-shadow:none;color:var(--muted);font-size:.75rem;font-weight:600}
+.app>footer>.mode-info>button:is(:hover,:focus-visible),
+.app>footer>.footer-legal-link:is(:hover,:focus-visible){background:none;color:var(--text);text-decoration:underline}
 .app>footer>.mode-info-popover{top:auto;right:auto;bottom:calc(100% + 8px);left:50%;width:min(680px,calc(100vw - 24px));max-height:min(62vh,520px);overflow:auto;transform:translateX(-50%)}
 .mode-standard footer{min-height:36px}
-@media(max-width:620px){.app>footer>.mode-info{margin-left:0;margin-right:0}.app>footer>.mode-info-popover{position:fixed;top:auto;right:8px;bottom:10px;left:8px;width:auto;max-height:60vh;transform:none;font-size:.75rem}}
+@media(max-width:620px){.app>footer>.mode-info-popover{position:fixed;top:auto;right:8px;bottom:10px;left:8px;width:auto;max-height:60vh;transform:none;font-size:.75rem}}
 
 /* MID v0.7.78 – adaptive Detailansicht und schaltbare Parameter */
 .meteogramsvg.adaptive-detail-chart{display:block;width:100%;min-height:0!important;max-height:none!important}

@@ -671,11 +671,11 @@ button,[role="button"],summary{
   -webkit-touch-callout:none;
  }
  /* Kompakte Bedienelemente behalten ihre optische Dichte, erhalten aber verlässlichere Touchflächen. */
- .search-input-shell>button,.hour-chart-tooltip>header button,.short-term-detail>header button,.weather-twin-recommendations footer button{
+ .search-input-shell>button,.hour-chart-tooltip>header button,.short-term-detail>header button{
   min-width:44px!important;
   min-height:44px!important;
  }
- .model-run-button,.radarlegend-toggle,.weather-twin-site-status>button,.detail-legend-toggle,.wind-mode-switch button,.rain-cumulative-toggle,.cockpit-model-run-button,.cockpit-consistency-pill{
+ .model-run-button,.radarlegend-toggle,.detail-legend-toggle,.wind-mode-switch button,.rain-cumulative-toggle,.cockpit-model-run-button,.cockpit-consistency-pill{
   min-height:44px!important;
  }
  /* Verhindert, dass rein dekorative SVG-/Icon-Ebenen selbst das Tap-Ziel werden. */

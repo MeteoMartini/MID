@@ -1,6 +1,7 @@
 import {currentModelIntervalMinutes,currentPrecipitationComponents,dryRadarCurrentCode} from './currentPrecipitationInterval';
 import {ForecastAmountValue,ForecastPrecipitationValue} from './ForecastAmountValue';
 import {ExperienceSettings} from './design-recoding/ExperienceSettings';
+import verificationStyles from './design-recoding/Verification.module.css';
 import settingsStyles from './design-recoding/Settings.module.css';
 import overlayStyles from './design-recoding/Overlays.module.css';
 import {useRadarTickLayout} from './design-recoding/useRadarTickLayout';
@@ -1486,7 +1487,7 @@ function combineRadarAndModel(model:PrecipNowResult,radar:RadarNowcast|null,load
 }
 
 
-function TwinForecastActivationOffer({status,onActivate}:{status:TwinMainForecastStatus;onActivate:()=>void}){const improvement=Number.isFinite(status.improvement)?`${Number(status.improvement)>=0?'+':''}${Math.round(Number(status.improvement))} %`:'noch nicht belegt';return <section className="weather-twin-activation-offer" aria-label="Lokale Best-Match-Nachkorrektur aktivieren"><BadgeCheck size={22}/><span><strong>Lokale Best-Match-Nachkorrektur ist freigegeben</strong><small>{status.sourceLabel} · {status.validationDays} Kontrolltage · gegenüber der operativen Basis {improvement}</small></span><button type="button" onClick={onActivate}>Für Best Match anwenden</button></section>}
+function TwinForecastActivationOffer({status,onActivate}:{status:TwinMainForecastStatus;onActivate:()=>void}){const improvement=Number.isFinite(status.improvement)?`${Number(status.improvement)>=0?'+':''}${Math.round(Number(status.improvement))} %`:'noch nicht belegt';return <section className={verificationStyles.offer} aria-label="Lokale Best-Match-Nachkorrektur aktivieren"><BadgeCheck size={22}/><span><strong>Lokale Best-Match-Nachkorrektur ist freigegeben</strong><small>{status.sourceLabel} · {status.validationDays} Kontrolltage · gegenüber der operativen Basis {improvement}</small></span><button type="button" className="primary" onClick={onActivate}>Für Best Match anwenden</button></section>}
 
 
 function meanCloudLayer(hours:Hour[],key:'cloud'|'lowCloud'|'midCloud'|'highCloud'){const values=hours.filter(hour=>hour[key]!==null&&hour[key]!==undefined&&String(hour[key]).trim()!=='').map(hour=>Number(hour[key])).filter(Number.isFinite);return values.length?values.reduce((sum,value)=>sum+value,0)/values.length:undefined}
