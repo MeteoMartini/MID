@@ -69,7 +69,24 @@ try{
   globalThis.fetch=async()=>new Response(JSON.stringify(++calls===1?{schema:'mid.dwd.ruc.grid.v2',precipitationTotals:{key},pages:{objects:[ref]}}:d));
   await assert.rejects(()=>loadTotals(new AbortController().signal),/Summenraster(?:größe|prüfsumme)/);
  }
-
+ // Hourly measurement beside the snapshot: preferred when newer, ignored when defective.
+ {
+  const older=totalsAdmissionFixture(true),newer=structuredClone(older),shift=d=>new Date(Date.parse(d)+60000).toISOString();
+  const aged=structuredClone(older),back=d=>new Date(Date.parse(d)-90*60000).toISOString();
+  aged.run=back(older.run);for(const f of aged.frames){f.validTo=back(f.validTo);f.validFrom=back(f.validFrom)}
+  newer.run=shift(older.run);for(const f of newer.frames){f.validTo=shift(f.validTo);f.validFrom=shift(f.validFrom)}
+  const path='runs/qa/observed-precipitation.json';
+  const run=async(hourly,{damaged=false,snapshot=older}={})=>{
+   const ref=descriptor(path,hourly);
+   const pointer={schema:'mid.radolan.observed-pointer.v1',run:hourly.run,key:`observed/${ref.sha256}.json`,sha256:ref.sha256,bytes:ref.bytes+(damaged?1:0)};
+   globalThis.fetch=async url=>new Response(JSON.stringify(url.includes('observed/latest.json')?pointer:url.includes(pointer.key)?hourly:url.includes('latest.json')?{schema:'mid.dwd.ruc.grid.v2',observedPrecipitation:{key:path},pages:{objects:[descriptor(path,snapshot)]}}:snapshot));
+   return loadTotals(new AbortController().signal,'observed');
+  };
+  assert.equal((await run(newer)).run,newer.run);
+  assert.equal((await run(newer,{damaged:true})).run,older.run);
+  assert.equal((await run(aged,{snapshot:newer})).run,newer.run);
+  assert.equal((await run(aged,{snapshot:older,damaged:true})).run,older.run);
+ }
 }finally{globalThis.fetch=realFetch}
 
 const original=globalThis.fetch;globalThis.fetch=async()=>({ok:true,json:async()=>({precipitationTotals:{key:'runs/../secrets'}})});try{await assert.rejects(()=>loadTotals(new AbortController().signal))}finally{globalThis.fetch=original}

@@ -29,14 +29,37 @@ export function validateTotals(raw:unknown):TotalsData{
  for(const f of data.frames){if(!f||typeof f.maximum!=='number'||!Number.isFinite(f.maximum)||f.maximum<0||!(observed?[1,6,12,24,48]:[6,12,24,48]).includes(f.hours)||Date.parse(f.validTo)!==(observed?stamp:stamp+f.hours*3600000)||(observed&&Date.parse(f.validFrom||'')!==stamp-f.hours*3600000)||!Array.isArray(f.values)||f.values.length!==data.lats.length*data.lons.length)throw new Error('Summenraster oder Laufzeit ungültig.');let max=-1;for(const v of f.values){if(!Number.isInteger(v)||v<(observed?-1:0)||v>65000)throw new Error('Summenraster oder Laufzeit ungültig.');if(v>max)max=v;}if(max<0)throw new Error('Summenraster vollständig ohne Daten.');if(Math.abs(max*data.scale-f.maximum)>.051)throw new Error('Maximum passt nicht zum Raster.');if(f.peak!==undefined&&!peakValid(data,f))throw new Error('Höchstwert passt nicht zum Raster.');}
  return data;
 }
+/** Hourly measurement beside the model snapshot. Any defect leaves the snapshot as the source. */
+async function hourlyTotals(base:string,signal:AbortSignal){
+ try{
+  const response=await fetch(base+'observed/latest.json?mid_catalog='+Date.now(),{signal,cache:'no-store',credentials:'omit',redirect:'error'});
+  if(!response.ok)return undefined;
+  const ref=await response.json();
+  if(ref?.schema!=='mid.radolan.observed-pointer.v1'||!/^[a-f0-9]{64}$/.test(ref.sha256??'')||ref.key!==`observed/${ref.sha256}.json`)return undefined;
+  const data=await totalsObject(base+ref.key,ref,'observed',signal);
+  return data.kind==='observed'?data:undefined;
+ }catch(error){if(signal.aborted)throw error;return undefined}
+}
 export async function loadTotals(signal:AbortSignal,kind:'forecast'|'observed'='forecast'){
- const {meta,base}=await readRucDataCatalog(signal),key=kind==='observed'?meta.observedPrecipitation?.key:meta.precipitationTotals?.key;
+ const {meta,base}=await readRucDataCatalog(signal);
+ if(kind!=='observed')return snapshotTotals(meta,base,signal,kind);
+ const hourly=await hourlyTotals(base,signal);
+ // No newer hour can exist yet (DWD adds about 26 minutes), so the second download is spared.
+ if(hourly&&Date.now()-Date.parse(hourly.run)<85*60000)return hourly;
+ try{const full=await snapshotTotals(meta,base,signal,kind);return hourly&&Date.parse(hourly.run)>Date.parse(full.run)?hourly:full}
+ catch(error){if(hourly&&!signal.aborted)return hourly;throw error}
+}
+async function snapshotTotals(meta:any,base:string,signal:AbortSignal,kind:'forecast'|'observed'){
+ const key=kind==='observed'?meta.observedPrecipitation?.key:meta.precipitationTotals?.key;
  const pattern=kind==='observed'?/^runs\/[a-zA-Z0-9_-]+\/observed-precipitation\.json$/:/^runs\/[a-zA-Z0-9_-]+\/precipitation-totals\.json$/;
  if(typeof key!=='string'||!pattern.test(key))throw new Error('DWD-Summenkarte wird vorbereitet.');
  const entries=meta.pages?.objects?.filter((row:any)=>row.key===key);
  const ref=entries?.length===1?entries[0]:undefined;
+ return totalsObject(rucDataObjectUrl(base,key),ref,kind,signal);
+}
+async function totalsObject(url:string,ref:any,kind:'forecast'|'observed',signal:AbortSignal){
  if(!ref||!/^[a-f0-9]{64}$/.test(ref.sha256??'')||!Number.isInteger(ref.bytes)||ref.bytes<1||ref.bytes>12000000)throw Error('Summenraster ohne geprüften Originalnachweis.');
- const response=await fetch(rucDataObjectUrl(base,key),{signal,credentials:'omit',redirect:'error'});
+ const response=await fetch(url,{signal,credentials:'omit',redirect:'error'});
  if(!response.ok)throw new Error('Summenraster konnte nicht geladen werden.');
  const reader=response.body?.getReader();if(!reader)throw Error('Summenraster ohne Daten.');
  const bytes=new Uint8Array(ref.bytes);let count=0;

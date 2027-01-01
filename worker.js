@@ -248,9 +248,9 @@ async function midRucDataProxy(request,env){
   if(!meta)return new Response('RUC catalog unavailable',{status:503,headers});
   return new Response(request.method==='HEAD'?null:JSON.stringify(meta),{headers:{...headers,'content-type':'application/json'}});
  }
- if(!(/^(?:snapshots\/(?:fast-)?[a-f0-9]{64}\.json|runs\/[a-zA-Z0-9_./-]+|fast\/(?:paged-shadow\.json|publisher-proof\.v3\.json|pages\/20\d{6}T\d{4}\/(?:lookup|deterministic|rapid-5m|rapid-15m)\/\d{4}(?:\.gzip)?\.bin))$/.test(key))||key.split('/').some(part=>!part||part==='.'||part==='..'))return new Response('Invalid RUC key',{status:400,headers});
+ if(!(/^(?:snapshots\/(?:fast-)?[a-f0-9]{64}\.json|observed\/(?:latest|[a-f0-9]{64})\.json|runs\/[a-zA-Z0-9_./-]+|fast\/(?:paged-shadow\.json|publisher-proof\.v3\.json|pages\/20\d{6}T\d{4}\/(?:lookup|deterministic|rapid-5m|rapid-15m)\/\d{4}(?:\.gzip)?\.bin))$/.test(key))||key.split('/').some(part=>!part||part==='.'||part==='..'))return new Response('Invalid RUC key',{status:400,headers});
  try{
-  const immutable=!['fast/paged-shadow.json','fast/publisher-proof.v3.json'].includes(key);
+  const immutable=!['observed/latest.json','fast/paged-shadow.json','fast/publisher-proof.v3.json'].includes(key);
   const target=new URL(key,base),response=await fetchWithDeadline(target.toString(),{method:request.method,redirect:'error',headers:{Accept:'*/*','Accept-Encoding':'identity'},cf:{cacheEverything:immutable,cacheTtl:immutable?31536000:0}},12000);
   for(const name of ['content-type','etag','last-modified'])if(response.headers.has(name))headers[name]=response.headers.get(name);
   if(response.ok&&immutable)headers['cache-control']='public, max-age=31536000, immutable';
