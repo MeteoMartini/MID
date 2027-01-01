@@ -13,7 +13,7 @@ const [pkgText,baselineText,weather,quality,app,worker,env,change]=await Promise
  try{
   globalThis.fetch=async input=>{
    const url=new URL(String(input instanceof Request?input.url:input));requests.push(url);
-   if(url.hostname==='api.weather.gc.ca')return Response.json({features:[swob(3),swob(1,{air_temp:-9}),swob(60*24*29,{'msc_id-value':'old'}),swob(null,{'msc_id-value':'untimed'})]});
+   if(url.hostname==='api.weather.gc.ca')return Response.json({features:[swob(2,{'msc_id-value':'3031092','stn_nam-value':'AIRPORT TEST','avg_wnd_spd_10m_pst10mts':undefined,'avg_wnd_dir_10m_pst10mts':90,'avg_wnd_spd_10m_pst2mts':7,'avg_wnd_spd_10m_pst2mts-uom':'km/h','avg_wnd_dir_10m_pst2mts':350,'max_wnd_spd_10m_pst1hr':undefined,'max_wnd_gst_spd_10m_pst10mts':30,'max_wnd_gst_spd_10m_pst10mts-uom':'km/h'}),swob(3),swob(1,{air_temp:-9}),swob(60*24*29,{'msc_id-value':'old'}),swob(null,{'msc_id-value':'untimed'})]});
    if(url.hostname==='api.weather.gov'){
     if(url.pathname.startsWith('/points/'))return Response.json({properties:{observationStations:'https://api.weather.gov/test/stations'}});
     if(url.pathname==='/test/stations')return Response.json({features:[{geometry:{coordinates:[-104.9,39.6]},properties:{stationIdentifier:'KTST'}}]});
@@ -29,7 +29,8 @@ const [pkgText,baselineText,weather,quality,app,worker,env,change]=await Promise
   const built=await import(`../worker/metar-proxy.js?station-units=${now}`);
   const rows=async(query,provider)=>(await(await built.default.fetch(new Request(`https://mid.test/?${query}&fast=1`),{})).json()).data.filter(row=>row.provider.includes(provider));
   const canada=await rows('lat=51.05&lon=-114.07&country=CA','SWOB');
-  assert.equal(canada.length,1,'One current row per station; old and untimed reports are dropped.');
+  assert.equal(canada.length,2,'One current row per station; old and untimed reports are dropped.');
+  const airportRow=canada.find(row=>row.name==='AIRPORT TEST');assert.equal(airportRow.windSpeed,7);assert.equal(airportRow.windDirection,350,'Direction follows the period of the speed.');assert.equal(airportRow.windGust,30);canada.splice(canada.indexOf(airportRow),1);
   assert.equal(canada[0].temp,-9);assert.equal(canada[0].windSpeed,10);assert.equal(canada[0].windGust,18);assert.equal(canada[0].dewp,-12.3);assert.equal(canada[0].elevation,1083);assert.equal(canada[0].name,'CALGARY TEST');assert.ok(canada[0].reportTime);
   const query=requests.find(url=>url.hostname==='api.weather.gc.ca').searchParams;
   assert.match(query.get('datetime'),/^.+Z\/.+Z$/);assert.equal(query.get('sortby'),'-date_tm-value');
