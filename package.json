@@ -585,7 +585,7 @@
     "@capacitor/geolocation": "8.2.6",
     "@capacitor/ios": "8.6.3",
     "@capacitor/share": "8.0.3",
-    "@capacitor/splash-screen": "8.0.2",
+    "@capacitor/splash-screen": "9.0.3",
     "@capacitor/status-bar": "8.0.4",
     "astronomy-engine": "^2.1.19",
     "html-to-image": "^1.11.13",
