@@ -1,3 +1,8 @@
+# MID v2027.1.1.5 · Klarere Auswahl, lesbare Windkarten und Reisewetter für die richtige Höhe
+
+- Promovierte Main=Stable v2027.1.1.4 d7c0808e19ac59c985f3b447941ca62d8b3f8aad.
+- MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 unverändert.
+
 # MID v2027.1.1.4 · Schnellere Veröffentlichung bei gleichem Prüfumfang
 
 - Promovierte Main=Stable v2027.1.1.3 e2efda2a16e6695e57486291b0c83a4617d71da3.

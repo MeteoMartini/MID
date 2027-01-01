@@ -1,3 +1,10 @@
+# MID v2027.1.1.5
+
+- Umschalter und Auswahlfelder sehen jetzt überall gleich aus, sind besser lesbar und leichter zu treffen. Das gilt unter anderem für Extremwetter, Ensemble, Tagesdetails, Ortsanalyse, Trend und Klima.
+- Der Prognoserückblick beginnt mit den persönlichen Empfehlungen; Einzelheiten lassen sich aufklappen. Bei 0 % Regenwahrscheinlichkeit erscheint kein Balken mehr.
+- Karten: Wind bei ICON Global wird wieder angezeigt, Windfiedern sind im Dunkelmodus lesbar, und die Legende ist auf dem Smartphone kompakter.
+- Reisewetter und Vorhersage gelten für die Höhe und Zeitzone des gewählten Ortes. Passt eine Antwort der Quelle nicht dazu, wird sie nicht verwendet.
+
 # MID v2027.1.1.4
 
 - Korrekturen und neue Funktionen erreichen die App schneller. An Anzeige, Bedienung und Wetterdaten ändert sich nichts.

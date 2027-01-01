@@ -1,3 +1,9 @@
+## MID v2027.1.1.5 · 2027-01-01 · Klarere Auswahl, lesbare Windkarten und Reisewetter für die richtige Höhe
+
+- #1617 533791e81b2826d4ce2dc9c096c7f46068a34cff mit Prüfkorrektur 2f38b139b46abed56f8d5a341107c74d692a5c9f: gesendete Felder statt Schreibweise geprüft. Höhen- und Zonenabgleich live für 16 Orte bestätigt.
+- #1628 ff5ca7c77c7a81d2619003d25cd7f0cf2a9e7602 (enthält #1622) und #1627 42abfa9d26d573b4502d0c0b2e0d961d71c8e8a5: Alt-CSS und unerreichbare Kartenmodule entfernt.
+- Worker-, Wetter- und CSS-Aggregate neu erzeugt. Keine neuen Schwellen, Budgets oder Workflows.
+
 ## MID v2027.1.1.4 · 2027-01-01 · Schnellere Veröffentlichung bei gleichem Prüfumfang
 
 - #1414 7dabdfa1a349b2653200fb8f25a094b39186c475 unverändert übernommen: Der Installer rechnet Tests des grünen Source-Gates für denselben Git-Tree an, nur bei nachgewiesener Ausführung mit Exit-Code 0, gleichem Plan, gleichen Testbytes und gleichem Build-Input. Sonst laufen alle Tests.
