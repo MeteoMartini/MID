@@ -1,3 +1,8 @@
+## MID v2027.1.1.24 · 2027-01-01 · Nur aktuelle Blitze auf der Karte
+
+- Worker: Sortierung nach GROUP_END_TIME, Zeitfilter 120 min; leere Antwort ohne aktuelle Blitze nach einer Abfrage.
+- Enthält #1692.
+
 ## MID v2027.1.1.23 · 2027-01-01 · Niederschlagsart in beiden Karten, schnellere Prognosefusion, ruhigere Hinweise
 
 - Neues Lesemodell ?mode=mountain-forecast (mid.mountain-forecast.v1); Index und Snapshot je Prüfsumme einmal gelesen. Worker geändert.

@@ -1,3 +1,8 @@
+# MID v2027.1.1.24
+
+- Die Karte zeigt DWD-Blitze nur noch aus den letzten zwei Stunden, die neuesten zuerst. Bisher konnten alte Blitze erscheinen und aktuelle fehlen.
+- Eine Blitz-Kennung wird nicht mehr als Anzahl ausgegeben.
+
 # MID v2027.1.1.23
 
 - Die Niederschlagsart zeigt in Wetter- und Umfeldkarte dieselbe DWD-Messung. Das Radarbild bleibt auch bei Überlastung des DWD-Servers sichtbar.
