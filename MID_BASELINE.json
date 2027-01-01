@@ -3057,7 +3057,6 @@
     "src/SevenDayForecastSummary.tsx",
     "src/SubseasonalTrendPanel.tsx",
     "src/WeatherMapsData.ts",
-    "src/WeatherMapsPanel.tsx",
     "src/WeatherRegimePanel.css",
     "src/WeatherRegimePanel.tsx",
     "src/WidgetGenerator.tsx",

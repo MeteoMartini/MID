@@ -2,7 +2,7 @@ import type {SurroundingsBounds} from './CurrentSurroundings';
 import {MapErrorBoundary} from './MapErrorBoundary';
 import {ModuleLoadingState} from './ModuleLoadingState';
 import {lazy,memo,Suspense,useEffect,useState} from 'react';
-import {type WeatherMapFavoriteLocation} from './PrecipitationTotalsMap';
+import type {WeatherMapFavoriteLocation} from './mapWorkspaceState';
 import {MAP_WORKSPACE_VIEW_KEY,readMapWorkspaceView,saveMapWorkspaceView} from './mapWorkspaceState';
 import type {RadarNowcast,ThunderstormNowcast,WindUnit} from './weather';
 import './MapWorkspace.css';

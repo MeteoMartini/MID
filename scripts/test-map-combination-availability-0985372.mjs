@@ -6,17 +6,14 @@ const ts=createRequire(import.meta.url)('typescript-strada');
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const canonical=read('worker-src/20-composite-models.js'),router=read('worker-src/40-aviation-router.js'),worker=read('worker/metar-proxy.js');
-const app=read('src/WeatherMapsPanel.tsx'),unified=read('src/UnifiedWeatherMap.tsx'),catalog=read('src/unifiedMapCatalog.ts'),wms=read('src/unifiedWmsCatalog.ts');
+const unified=read('src/UnifiedWeatherMap.tsx'),catalog=read('src/unifiedMapCatalog.ts'),wms=read('src/unifiedWmsCatalog.ts');
 assert.equal(worker,read('worker.js'),'Deployment Worker mirrors must be byte-identical');
 for(const token of ["async function weatherMapCatalogAvailability()","status:'absent'","providers[provider.id]='unchecked'"])
  assert.ok(canonical.includes(token),'Canonical Worker capability contract missing '+token);
 assert.ok(router.includes("mode==='weather-map-catalog'")&&worker.includes("mode==='weather-map-catalog'"),'Capability endpoint must be routed in canonical and aggregate Workers');
-assert.ok(app.includes("{!isGrid&&wmsRenderable?<WmsTileLayer"),'Separate weather maps must not request unverified frames');
-assert.ok(app.includes('weatherMapCatalogExcludes(item,capabilityCatalog)'), 'Separate weather maps must hide only provider-confirmed absent products');
 assert.ok(unified.includes('availableUnifiedParameters(d2Catalog?.index??null,availability.forecast,availability.observed,rucCatalog?.index??null,wmsCatalog,synopticCatalog.catalog?.index??null)'), 'Unified map must use the same checked WMS matrix');
 assert.ok(unified.includes('unifiedSources(p,d2Catalog?.index??null,availability.forecast,availability.observed,rucCatalog?.index??null,wmsCatalog,synopticCatalog.catalog?.index??null)'), 'Unified map model selector must use checked sources');
 assert.ok(wms.includes('!weatherMapCatalogExcludes(p,catalog)')&&catalog.includes('unifiedWmsChoices(catalog)'), 'WMS model/parameter combinations must honor provider catalog');
-assert.ok(app.includes('!weatherMapCatalogExcludes(weatherMapProduct(productId),capabilityCatalog)'), 'Existing saved user selection must not be erased by a capabilities update');
 
 const data=read('src/WeatherMapsData.ts');
 function fn(name){
