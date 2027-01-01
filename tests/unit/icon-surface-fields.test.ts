@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {germanySection,iconSurfaceIndex,iconSurfaceSelection,iconSurfaceSources,validateIconSurfaceField} from '../../src/iconSurfaceFields';
+import {germanySection,iconRainWindow,iconSurfaceIndex,iconSurfaceSubstitute,iconSurfaceSelection,iconSurfaceSources,validateIconSurfaceField} from '../../src/iconSurfaceFields';
 import {availableUnifiedParameters,unifiedSources} from '../../src/unifiedMapCatalog';
 import {nativeAt,nativeMapScale,validateNativeField} from '../../src/nativeModelFields';
 import {mapColorAt} from '../../src/modelMapColorScale';
@@ -84,5 +84,18 @@ describe('ICON-EU and ICON Global surface maps',()=>{
   expect(mapColorAt(nativeMapScale(depth,'absolute'),.4)).toBe('transparent');expect(modelMapValue('snowdepth',.4,'cm','kn')).toBe('<1');expect(modelMapValue('snowdepth',0,'cm','kn')).toBe('0');
   const levels=nativeScalarLines(depth).map(l=>l.level);expect(Math.min(...levels)).toBeGreaterThan(0);expect(Math.max(...levels)).toBeLessThan(500);
   expect(()=>read('snowdepth','cm',Array(size).fill(-1))).toThrow();expect(()=>read('snowlimit','m',Array(size).fill(null))).toThrow();expect(()=>read('snowdepth','m',Array(size).fill(1))).toThrow();
+ });
+ it('forms rolling precipitation sums from two terms of one run while the DWD map service is silent',()=>{
+  const source=catalogue();source.models.icon.surface!.rainsum={unit:'mm',frames:[3,6,9,24].map(h=>ref('icon','rainsum',h,h))};
+  const hours=(p:string)=>iconSurfaceSubstitute(source,'icon',p)?.products.precipitation?.frames.map(f=>[f.hour,f.start?.hour??0]);
+  expect(hours('rain-3h')).toEqual([[3,0],[6,3],[9,6]]);expect(hours('rain-6h')).toEqual([[6,0],[9,3]]);expect(hours('rain-24h')).toEqual([[24,0]]);expect(hours('rain-12h')).toBeUndefined();
+  const index=iconSurfaceSubstitute(source,'icon','rain-3h')!,frame=index.products.precipitation!.frames[1];
+  const sum=(h:number,values:(number|null)[])=>({...wire('rainsum','mm',values),time:time(h),scale:.05}),at=(v:number,first:number|null=v)=>Array.from({length:size},(_,i)=>i===0?first:v);
+  const field=iconRainWindow(sum(6,at(90,null)),sum(3,at(50)),index,frame);
+  expect(field.unit).toBe('mm/3 h');expect(field.values[0]).toBeNaN();expect(nativeAt(field,51,10)).toBeCloseTo(2);
+  expect(nativeAt(iconRainWindow(sum(6,at(50)),sum(3,at(50)),index,frame),51,10)).toBe(0);
+  expect(nativeAt(iconRainWindow(sum(6,at(49)),sum(3,at(50)),index,frame),51,10)).toBe(0); // one rounding step
+  for(const [end,start] of [[sum(6,at(40)),sum(3,at(50))],[sum(6,at(90)),null],[sum(6,at(90)),sum(2,at(50))],[sum(6,at(90)),{...sum(3,at(50)),run:time(6)}],[{...sum(6,at(90)),scale:.1},sum(3,at(50))],[sum(6,at(90)),{...sum(3,at(50)),lats:lats.map(v=>v+.5)}]])expect(()=>iconRainWindow(end,start,index,frame)).toThrow(/Niederschlagssumme/);
+  source.models.icon.surface!.rainsum!.frames[0].intervalHours=1;expect(iconSurfaceSubstitute(source,'icon','rain-3h')).toBeNull();
  });
 });

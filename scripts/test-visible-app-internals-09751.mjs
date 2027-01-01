@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 
 const files=[
  'src/App.tsx','src/PushSettingsPanel.tsx','src/AppleWidgetSettings.tsx','src/StartupGuard.tsx','src/main.tsx',
- 'src/TravelPlannerPanel.tsx','src/LongRangePanel.tsx','src/DwdPrecipitationTypeRadar.tsx',
+ 'src/TravelPlannerPanel.tsx','src/LongRangePanel.tsx',
  'src/eventAviation.ts','src/pushNotifications.ts','src/ventilationAssistant.ts','src/seasonalForecast.ts',
  'src/weather.ts','src/Px250Source.ts','src/travelPlanner.ts','index.html'
 ];

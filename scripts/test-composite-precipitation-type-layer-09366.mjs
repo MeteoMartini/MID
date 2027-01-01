@@ -1,8 +1,7 @@
 import {readFile} from 'node:fs/promises';
-const [radarPanel,overlay,standalone,worker,app,pkg,baseline]=await Promise.all([
+const [radarPanel,overlay,worker,app,pkg,baseline]=await Promise.all([
   readFile(new URL('../src/RadarPanel.tsx',import.meta.url),'utf8'),
   readFile(new URL('../src/RadarModelPrecipTypeOverlay.tsx',import.meta.url),'utf8'),
-  readFile(new URL('../src/DwdPrecipitationTypeRadar.tsx',import.meta.url),'utf8'),
   readFile(new URL('../worker/metar-proxy.js',import.meta.url),'utf8'),
   readFile(new URL('../src/App.tsx',import.meta.url),'utf8'),
   readFile(new URL('../package.json',import.meta.url),'utf8'),
@@ -44,10 +43,6 @@ need('Symboloverlay',overlay,"explicitIcePellets=code===79");
 need('Symboloverlay',overlay,"phase:'graupel'");
 forbid('Symboloverlay',overlay,'GeoJsonLayers');
 forbid('Symboloverlay',overlay,'fill-opacity');
-
-// Das eigenständige DWD-Originalbild bleibt eine getrennte Ansicht und darf nicht als Komposit-Phasenlayer recycelt werden.
-need('Standalone DWD-Originalbild',standalone,'Wolken + Niederschlagsart');
-need('Standalone DWD-Originalbild',standalone,"'dwd-precipitation-type-image'");
 
 // Radar-/Modellfusion braucht einen eigenen zeitnahen Workerpfad.
 for(const token of ['precipitation-phase-grid','wet_bulb_temperature_2m','snowfall_height','freezing_level_height'])need('Worker-Phasenraster',worker,token);

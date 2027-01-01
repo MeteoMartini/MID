@@ -69,6 +69,12 @@ function releaseBroker(){
  window.removeEventListener('online',onOnline);
 }
 
+/** Moves the next interval run, for example to the publication of the next data run. Never later than the regular interval. */
+export function alignRefreshChannel(key:string,epoch:number|undefined){
+ const state=channels.get(key),now=Date.now();if(!state||epoch===undefined||!Number.isFinite(epoch))return;
+ state.nextIntervalAt=Math.min(now+state.intervalMs,Math.max(now+HEARTBEAT_MS,epoch));
+}
+
 export function subscribeRefreshChannel(options:RefreshChannelOptions){
  const now=Date.now(),state:RefreshChannelState={
   ...options,

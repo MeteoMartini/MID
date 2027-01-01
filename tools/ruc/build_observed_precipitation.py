@@ -70,8 +70,8 @@ def _date_time(date,time):
     if not re.fullmatch(r'\d{8}',date) or not re.fullmatch(r'\d{4}(?:\d{2})?',time):raise ValueError('ODIM RW timestamp is not explicit')
     return datetime.strptime(date+time[:4],'%Y%m%d%H%M').replace(tzinfo=timezone.utc)
 
-def decode_rw_hdf5(payload,expected,lats,lons):
-    """Decode only verified ODIM-H5 ACRR fields, preserving NoData and extremes."""
+def native_rw_hdf5(payload,expected):
+    """Decode only verified ODIM-H5 ACRR fields on their own 1-km cells, preserving NoData and extremes."""
     with h5py.File(io.BytesIO(payload),'r') as f:
         if not all(path in f for path in ['where','dataset1/what','dataset1/data1/what','dataset1/data1/data']):raise ValueError('ODIM RW metadata or field missing')
         where=f['where'].attrs;dwhat=f['dataset1/what'].attrs;what=f['dataset1/data1/what'].attrs
@@ -92,13 +92,32 @@ def decode_rw_hdf5(payload,expected,lats,lons):
         gain=float(what['gain']);offset=float(what['offset']);nodata=float(what['nodata']);undetect=float(what['undetect'])
         if not np.isfinite([gain,offset,nodata,undetect]).all() or not 0<gain<10 or abs(offset)>10 or nodata==undetect:raise ValueError('ODIM RW scaling or masks invalid')
         raw=data[()]
-        rows,cols,valid=hdf5_sample_indices(lats,lons)
-        samples=raw[rows,cols].astype(np.float64)
-        missing=(samples==nodata)|(~valid)
-        result=samples*gain+offset
-        result[samples==undetect]=0.0
-        result[missing|(result<0)|(~np.isfinite(result))]=np.nan
+        result=raw.astype(np.float64)*gain+offset
+        result[raw==undetect]=0.0
+        result[(raw==nodata)|(result<0)|(~np.isfinite(result))]=np.nan
         return result
+
+def sample_rw(native,lats,lons):
+    """Nearest 1-km cell for every display point; outside the radar grid stays missing."""
+    rows,cols,valid=hdf5_sample_indices(lats,lons)
+    return np.where(valid,native[rows,cols],np.nan)
+
+def decode_rw_hdf5(payload,expected,lats,lons):
+    return sample_rw(native_rw_hdf5(payload,expected),lats,lons)
+
+def display_cells(lats,lons):
+    """All 1-km cells whose centre lies inside the displayed box, with their coordinates."""
+    x,y=np.meshgrid(H5_X0+np.arange(H5_SHAPE[1])*H5_GRID_M,H5_Y0-np.arange(H5_SHAPE[0])*H5_GRID_M)
+    lon,lat=H5_TRANSFORMER.transform(x,y,direction='INVERSE')
+    rows,cols=np.nonzero((lat>=lats[0])&(lat<=lats[-1])&(lon>=lons[0])&(lon<=lons[-1]))
+    return rows,cols,lat[rows,cols],lon[rows,cols]
+
+def native_peak(fields,lat,lon):
+    """Highest complete sum of the original cells. Display points skip cells, so their maximum can miss it."""
+    total=np.sum(fields,axis=0,dtype=np.float64)
+    if not np.isfinite(total).any():return None
+    at=int(np.nanargmax(total))
+    return {'value':round(float(total[at]),1),'latitude':round(float(lat[at]),3),'longitude':round(float(lon[at]),3)}
 
 def sum_complete(fields):
     stack=np.stack(fields);valid=np.isfinite(stack).all(axis=0)
@@ -124,28 +143,33 @@ def build(output,now=None):
     candidates=sorted((stamp for stamp in files if stamp.minute==50 and stamp<=now and now-stamp<timedelta(hours=3)),reverse=True)
     if not candidates:raise RuntimeError('no fresh aligned RW hour (check DWD ODIM-H5 catalog)')
     end=candidates[0]
-    lats=np.round(np.arange(47,55.201,.04),6);lons=np.round(np.arange(5.5,15.601,.04),6)
+    lats=np.round(np.arange(47,55.201,.02),6);lons=np.round(np.arange(5.5,15.601,.02),6)
+    cell_rows,cell_cols,cell_lats,cell_lons=display_cells(lats,lons)
     legacy_rows,legacy_cols,legacy_covered=sample_indices(lats,lons)
     stamps=[end-timedelta(hours=i) for i in range(48)]
     def load(stamp):
         choices=files.get(stamp)
-        if not choices:return stamp,None,None
+        if not choices:return stamp,None,None,None
         # Never substitute a different valid time or a rolling ten-minute window.
         for fmt in ('hdf5','bz2'):
             if fmt not in choices:continue
             url=ROOT+choices[fmt]
             try:
                 resp=requests.get(url,timeout=25);resp.raise_for_status()
-                if fmt=='hdf5':sampled=decode_rw_hdf5(resp.content,stamp,lats,lons)
+                cells=None
+                if fmt=='hdf5':
+                    native=native_rw_hdf5(resp.content,stamp)
+                    sampled=sample_rw(native,lats,lons);cells=native[cell_rows,cell_cols].astype(np.float32)
                 else:
                     field=decode_rw(resp.content,stamp)
                     sampled=field[legacy_rows,legacy_cols].copy();sampled[~legacy_covered]=np.nan
-                return stamp,sampled,{'url':url,'format':fmt,'sha256':hashlib.sha256(resp.content).hexdigest()}
+                return stamp,sampled,cells,{'url':url,'format':fmt,'sha256':hashlib.sha256(resp.content).hexdigest()}
             except (requests.RequestException,ValueError,OSError,KeyError):
                 continue
-        return stamp,None,None
+        return stamp,None,None,None
     with ThreadPoolExecutor(max_workers=4) as pool:loaded=list(pool.map(load,stamps))
-    by_time={stamp:field for stamp,field,_ in loaded if field is not None}
+    by_time={stamp:field for stamp,field,_,_ in loaded if field is not None}
+    native_by_time={stamp:cells for stamp,_,cells,_ in loaded if cells is not None}
     frames=[]
     for hours in WINDOWS:
         required=stamps[:hours]
@@ -153,8 +177,12 @@ def build(output,now=None):
         values=sum_complete([by_time[stamp] for stamp in required]);good=values[values>=0]
         if not good.size:continue
         frames.append({'hours':hours,'validFrom':(end-timedelta(hours=hours)).isoformat(),'validTo':end.isoformat(),'maximum':float(good.max())/10,'values':values.ravel().tolist()})
+        # Older binary hours have another grid; without all native hours the peak stays unknown.
+        if all(stamp in native_by_time for stamp in required):
+            peak=native_peak([native_by_time[stamp] for stamp in required],cell_lats,cell_lons)
+            if peak:frames[-1]['peak']=peak
     if not frames:raise RuntimeError('no complete RW accumulation window (ODIM-H5/schema/geometry/source hours require investigation)')
-    data={'schema':'mid.radolan.observed.v1','kind':'observed','run':end.isoformat(),'generatedAt':now.isoformat(),'source':'DWD RADOLAN RW · stationsangeeichte Radaranalyse','license':'CC BY 4.0','attribution':'Daten: Deutscher Wetterdienst, bearbeitet durch MID','grid':'RADOLAN 1 km, Darstellung auf 0,04° Lat/Lon-Raster','scale':.1,'lats':lats.tolist(),'lons':lons.tolist(),'frames':frames,'origins':[origin for _,_,origin in loaded if origin]}
+    data={'schema':'mid.radolan.observed.v1','kind':'observed','run':end.isoformat(),'generatedAt':now.isoformat(),'source':'DWD RADOLAN RW · stationsangeeichte Radaranalyse','license':'CC BY 4.0','attribution':'Daten: Deutscher Wetterdienst, bearbeitet durch MID','grid':'RADOLAN 1 km, Darstellung auf 0,02° Lat/Lon-Raster','scale':.1,'lats':lats.tolist(),'lons':lons.tolist(),'frames':frames,'origins':[origin for _,_,_,origin in loaded if origin]}
     output.parent.mkdir(parents=True,exist_ok=True);output.write_text(json.dumps(data,separators=(',',':'),ensure_ascii=False)+'\n')
     return data
 

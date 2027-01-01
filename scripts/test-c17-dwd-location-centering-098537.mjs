@@ -3,27 +3,12 @@ import {readFile} from 'node:fs/promises';
 import {readPresentationEntrySources} from './lib/presentationEntrySources.mjs';
 
 const root=new URL('../',import.meta.url);
-const [radar,styles,main,pkgText,changelog]=await Promise.all([
- 'src/DwdPrecipitationTypeRadar.tsx',
+const [styles,main,pkgText,changelog]=await Promise.all([
  'src/midC17DwdLocationFix.css',
  'src/main.tsx',
  'package.json',
  'public/CHANGELOG.md'
 ].map(path=>path==='src/main.tsx'?readPresentationEntrySources():readFile(new URL(path,root),'utf8')));
-
-// C18 supersedes delayed C17 retries with one cancellable frame, measured image
-// geometry and a retained pan centre; geographical calibration remains unchanged.
-for(const token of [
- 'image.getBoundingClientRect()',
- 'viewport.clientLeft',
- 'observer.observe(viewport)',
- 'observer.observe(canvas)',
- 'window.cancelAnimationFrame(centerFrameRef.current)',
- 'const recenterLocation=()=>{viewCenterRef.current=locationPoint;scheduleCenterImagePoint(locationPoint)}',
- 'title="Gewählten Standort exakt zentrieren"',
- 'scheduleCenterImagePoint(viewCenterRef.current??locationPoint)',
- 'className="dwd-precip-type-radar__location-pin"'
-])assert.ok(radar.includes(token),`C17-Zentrierungsvertrag fehlt: ${token}`);
 
 for(const token of [
 ])assert.ok(styles.includes(token),`C17-Darstellungsvertrag fehlt: ${token}`);

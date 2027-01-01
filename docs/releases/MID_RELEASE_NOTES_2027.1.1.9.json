@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.9",
+  "date": "2027-01-01",
+  "title": "Radarzeiten ab jetzt, richtige Niederschlagsart in Hinweisen, genauere Messkarte",
+  "external": [
+    "Radar: Minutenangaben zum Regenbeginn zählen ab jetzt und werden nicht mehr auf die Minute genau formuliert.",
+    "Push-Hinweise: Beginn und Niederschlagsart (auch Schnee und gefrierender Regen) werden richtig benannt. Fehlende Werte lösen keine scheinbaren Prognoseänderungen mehr aus.",
+    "Messkarte Niederschlag: feineres Raster, und der höchste Messwert im 1-km-Original geht nicht mehr verloren, sobald die Daten neu erzeugt sind.",
+    "Niederschlagssummen 3 bis 24 Stunden bleiben auch bei Ausfall des DWD-Kartendienstes verfügbar, sobald die Daten neu erzeugt sind.",
+    "Einheitlichere Schriftgrößen in Aktuell, Ab jetzt, Trend und Widgets; Widget-Farben folgen dem Widget-Thema. Kartenknöpfe im Dunkelmodus einheitlich."
+  ],
+  "internal": [
+    "Übernahme von #1642, #1643, #1645, #1646, #1647, #1648 und #1649.",
+    "Nicht mehr eingebundenes Niederschlagsart-Radar samt drei Worker-Abrufen und zugehörigen Prüfskripten entfernt.",
+    "Datenteile (Messsumme, Summenfelder, Publisher-Warnung) wirken erst mit dem Wissenschafts-Pin in MID-Data."
+  ],
+  "sourceOfTruth": [
+    "Push-Niederschlagsart stammt aus den Modell-Viertelstunden höchstens 30 Minuten um den Radarbeginn (eigene Festlegung, nicht an Beobachtungen geprüft); gefrierender Regen hat Vorrang, ohne Modellsignal gilt 'Niederschlag'.",
+    "Radarvorläufe zählen ab Abruf; Textstufen 5 Minuten bis 30 Minuten, danach 10 (docs/meteorology/MID_NOWCAST_TEMPORAL_RESOLUTION_2027_01_01.md).",
+    "Der Messhöchstwert wird nur veröffentlicht, wenn alle Stunden im 1-km-Original vorliegen."
+  ]
+}

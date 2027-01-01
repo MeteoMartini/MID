@@ -134,6 +134,12 @@ test('old same-origin paths stream only from fixed origin without client credent
  const call=f.calls.at(-1);assert.equal(call.url,independent+'runs/test/data.bin');
  assert.deepEqual(Object.keys(call.init.headers).sort(),['Accept','Accept-Encoding']);
 });
+test('hourly measurement pointer is never cached, its addressed file is immutable',async()=>{
+ const f=worker(),env={MID_RUC_DATA_PLANE_MODE:'independent-v1'},get=key=>f.context.midRucDataProxy(new Request('https://www.midwx.app/ruc/'+key),env);
+ assert.equal((await get('observed/latest.json')).headers.get('cache-control'),'no-store');
+ assert.match((await get(`observed/${'a'.repeat(64)}.json`)).headers.get('cache-control'),/immutable/);
+ assert.equal((await get('observed/other.json')).status,400);
+});
 test('proxy rejects non-GET/HEAD, unqualified mode, foreign hosts and unsafe paths',async()=>{
  const f=worker();
  for(const [request,env] of [[new Request('https://www.midwx.app/ruc/runs/test/a',{method:'POST'}),{MID_RUC_DATA_PLANE_MODE:'independent-v1'}],[new Request('https://www.midwx.app/ruc/runs/test/a'),{}],[new Request('https://evil.test/ruc/runs/test/a'),{MID_RUC_DATA_PLANE_MODE:'independent-v1'}],[new Request('https://www.midwx.app/ruc/runs/a%2fb'),{MID_RUC_DATA_PLANE_MODE:'independent-v1'}]]){

@@ -23,7 +23,8 @@ for(const[file,source,jsx]of[['synoptic.ts',synoptic,false]]){const result=ts.tr
 const executable=synoptic
  .replace("import type {Day,EnsembleDay,Hour,Location,RadarNowcast,Station,ThunderstormNowcast} from './weather';",'')
  .replace("import {readWeatherTwinSettings,type TwinActivity} from './forecastVerification';","const readWeatherTwinSettings=()=>({activities:{}});")
- .replace("import {fetchWorkerJson} from './workerClient';",'const fetchWorkerJson=async()=>({});');
+ .replace("import {fetchWorkerJson} from './workerClient';",'const fetchWorkerJson=async()=>({});')
+ .replace("import {radarArrivalMinutes} from './radarArrival';",()=>fs.readFileSync(new URL('../src/radarArrival.ts',import.meta.url),'utf8').replace(/^import type .*$/m,'').replace(/export /g,''));
 const output=ts.transpileModule(executable,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022},fileName:'synoptic.ts',reportDiagnostics:true}),errors=(output.diagnostics||[]).filter(item=>item.category===ts.DiagnosticCategory.Error);assert.equal(errors.length,0,errors.map(item=>ts.flattenDiagnosticMessageText(item.messageText,' ')).join('\n'));
 const temp=path.join(os.tmpdir(),`mid-synoptic-wind-${Date.now()}.mjs`);fs.writeFileSync(temp,output.outputText);
 try{

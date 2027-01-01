@@ -426,7 +426,7 @@ const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWea
 // sources on the comparison copy only; production keeps the change.
 {
  const raw=gunzipSync(Buffer.from(read('scripts/fixtures/unreachable-css-retirement-20261223.json.gz.base64'),'base64'));
- assert.equal(createHash('sha256').update(raw).digest('hex'),'82c3d09df9640edff948a519c538657824b76ca6d208078189a7fc70571f007a');
+ assert.equal(createHash('sha256').update(raw).digest('hex'),'5d7464fc55de48acd5a2ca7ced5dd4a2fccef13f17db1015b260f7924d0a0bd2');
  const delta=JSON.parse(raw),blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
  assert.equal(delta.base,'1a8f81887b015f5d399fc46e2cc618f71b98bbc4');
  const restored=new Map();
@@ -498,7 +498,6 @@ const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWea
   postcss.parse(entry.original).walkRules(rule=>assert.ok(!rule.selectors.every(selector=>retiredSelector(selector,row.file)),'No unreachable rule remains'));
   entry.original=historical;entry.tree=postcss.parse(historical,{from:entry.file});
  }
- assert.ok(!read('src/DwdPrecipitationTypeRadar.tsx').includes('export function DwdPrecipitationTypeDisclosure'));
  assert.ok(!read('src/MidDesign.tsx').includes('mid-short-term-signature'),'No producer for the retired signature');
  for(const file of ['src/App.tsx','src/ForecastCockpit.tsx','src/ShortTermForecast.tsx'])assert.ok(!read(file).includes('DwdPrecipitationTypeDisclosure'),'No retired image mount');
 }

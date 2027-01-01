@@ -158,7 +158,7 @@
 .weatherwidget.modern.compact>header{padding:11px 13px}
 .weatherwidget.modern.compact>header strong{font-size:21px}
 .weatherwidget.modern.compact>header small{line-height:1.3}
-.weatherwidget.modern.compact>header b{padding:6px 8px;font-size:10.5px;white-space:nowrap}
+.weatherwidget.modern.compact>header b{padding:6px 8px;font-size:12px;white-space:nowrap}
 .weatherwidget.modern.compact .widgetgrid{gap:5px;padding:7px}
 .weatherwidget.modern.compact .widgetday{padding:8px;border-radius:12px}
 .weatherwidget.modern.compact .widgetday-head strong{font-size:13px}
@@ -166,7 +166,7 @@
 .weatherwidget.modern.compact .widgettemps strong{font-size:26px}
 .weatherwidget.modern.compact .widgettemps em{font-size:20px}
 .weatherwidget.modern.compact .widgetmeta{gap:3px;margin-top:5px}
-.weatherwidget.modern.compact .widgetmeta span{padding:4px 5px;border-radius:9px;line-height:1.32}
+.weatherwidget.modern.compact .widgetmeta>span{padding:4px 5px;border-radius:9px;line-height:1.32}
 .weatherwidget.modern.compact .widgethazards{gap:4px;margin-top:5px}
 .weatherwidget.modern.compact .widgethazards span{padding:4px 5px;line-height:1}
 .weatherwidget.modern.compact footer{padding:0 10px 9px}
@@ -497,7 +497,7 @@
 }
 
 /* Wetterfachliche Inhalte duerfen nicht durch CSS-Ellipsis verloren gehen. Navigation, Dateinamen und Ortslisten bleiben davon bewusst ausgenommen. */
-.forecast-icon em,.forecast-hazards .compact-hazard em,.forecast-hazards .no-hazard,.radarlegend-toggle small,.composite-switch b,.composite-switch small,.ensemble-scenarios article>header strong,.ensemble-scenario-metrics small,.ensemble-scenario-models b,.weather-twin-model-badge,.hour-tooltip-precipitation em,.ensemble-advanced-toggle em,.quickfacts .quickfact.weather>b,.quickfacts .quickfact.weather>small,.ensemble-scenario-probability-overview small,.cockpit-focus-card b,.ensemble-metric-deck small,.precip-now-source-row>em,.forecast-inline-detail-weather small,.forecast-inline-detail-metrics b,.forecast-inline-detail-metrics small,.thunder-place-row>span strong{
+.forecast-icon em,.forecast-hazards .compact-hazard em,.forecast-hazards .no-hazard,.radarlegend-toggle small,.composite-switch b,.composite-switch small,.ensemble-scenarios article>header strong,.ensemble-scenario-metrics small,.ensemble-scenario-models b,.weather-twin-model-badge,.hour-tooltip-precipitation em,.ensemble-advanced-toggle em,.quickfacts .quickfact.weather>b,.quickfacts .quickfact.weather>small,.ensemble-scenario-probability-overview small,.cockpit-focus-card b,.ensemble-metric-deck small,.forecast-inline-detail-weather small,.forecast-inline-detail-metrics b,.forecast-inline-detail-metrics small,.thunder-place-row>span strong{
   overflow:visible!important;
   max-width:100%;
   text-overflow:clip!important;
@@ -845,7 +845,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 /* MID v0.9.65.4 · Compact-Kopfbereich und responsive, nach Tagen gruppierte Warnkarte. */
 .current-nowcard-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
-.current-nowcard-heading>span{display:grid;grid-template-columns:auto auto;align-items:baseline;gap:5px;min-width:0}.current-nowcard-heading>span>small{color:var(--muted);font-size:8px;font-weight:850;letter-spacing:.03em}.current-nowcard-heading>.mode-info{flex:0 0 auto}
+.current-nowcard-heading>span{display:grid;grid-template-columns:auto auto;align-items:baseline;gap:5px;min-width:0}.current-nowcard-heading>.mode-info{flex:0 0 auto}
 .local-now-disclosure{min-width:0;overflow:hidden;border:1px solid var(--border);border-radius:13px;background:color-mix(in srgb,var(--surface) 88%,transparent)}
 .local-now-disclosure>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;min-height:42px;padding:7px 9px;list-style:none;cursor:pointer}.local-now-disclosure>summary::-webkit-details-marker{display:none}.local-now-disclosure>summary::marker{content:""}
 .local-now-disclosure>summary>span{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 6px;min-width:0}.local-now-disclosure>summary small{grid-column:1;color:var(--muted);font-weight:850;letter-spacing:.06em;text-transform:uppercase}.local-now-disclosure>summary strong{grid-column:1;min-width:0;color:var(--text);overflow-wrap:anywhere;white-space:normal}.local-now-disclosure>summary em{grid-column:2;grid-row:1/3;align-self:center;padding:3px 5px;border-radius:999px;background:color-mix(in srgb,currentColor 10%,transparent);font-style:normal;font-weight:850}.local-now-disclosure>summary>svg{color:currentColor;transition:transform .16s ease}.local-now-disclosure[open]>summary>svg{transform:rotate(180deg)}
@@ -855,7 +855,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .warnings-responsive-shell{margin-top:11px;border:1px solid var(--border);box-shadow:var(--shadow)}
 
 @media(max-width:760px){
- .current-nowcard-heading>span>small{font-size:7px}
  .local-now-disclosure>summary{min-height:39px;padding:6px 7px}.local-now-disclosure>summary em{display:none}
  .warnings-responsive-shell{border-radius:18px}
 }
@@ -865,7 +864,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 /* MID v0.9.65.5 · appweiter Sunshine-Duration-Contract. */
 .cockpit-meteogram-pro__tooltip-content dt i.sunshine{background:#f2bd3c}
-.widgetmeta-sun{color:#9b7109}
+.widgetmeta-sun{color:color-mix(in srgb,var(--param-sunshine) 80%,var(--text))}
 .cockpit-relative-sun{display:block;overflow:visible;color:#9b7109;flex:0 0 auto;max-width:none;max-height:none}.cockpit-relative-sun .sun-base,.cockpit-relative-sun .sun-core-fill{stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.cockpit-relative-sun .sun-base{fill:none;stroke:currentColor}.cockpit-relative-sun .sun-core-fill{fill:var(--param-sunshine);stroke:none;filter:none}.cockpit-relative-sun .sun-glyph{transform-origin:12px 12px}.cockpit-relative-sun .sun-ray{shape-rendering:geometricPrecision}
 .cockpit-focus-card.fourteen{grid-template-columns:minmax(180px,1.25fr) auto minmax(125px,.8fr) minmax(150px,.95fr) minmax(160px,1.05fr)}
 
