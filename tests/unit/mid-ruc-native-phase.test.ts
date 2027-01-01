@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {finalizeForecastMinute15} from '../../src/forecastFusion';
-import {nativePhaseMix,precipitationParts,reconcileForecastPrecipitation} from '../../src/precipitation';
+import {finalizeForecastMinute15,nativePhaseMix} from '../../src/forecastFusion';
+import {precipitationParts,reconcileForecastPrecipitation} from '../../src/precipitation';
 
 const source=readFileSync('worker-src/00-core-observations.js','utf8');
 const pick=(name:string)=>{const found=source.match(new RegExp('^function '+name+'\\([^\\n]*\\}$|^function '+name+'\\([^\\n]*\\{[\\s\\S]*?^\\}','m'))?.[0];if(!found)throw Error('missing '+name);return found};

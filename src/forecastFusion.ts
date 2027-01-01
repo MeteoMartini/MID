@@ -1,7 +1,7 @@
 import {radarIntervalEvidence} from './radarCoverage';
 import {fullCalendarDayHourlyPrecipitationCoverage} from './fullCalendarForecastDay';
 import {fetchWorkerJson} from './workerClient';
-import {nativePhaseMix,reconcileForecastPrecipitation} from './precipitation';
+import {reconcileForecastPrecipitation} from './precipitation';
 import {componentWaterEquivalent,SNOWFALL_CM_PER_MM} from './precipitationUnits';
 import {precipitationPresentationHours} from './precipitationIntervals';
 import {readStoredJsonCache,writeBoundedStorage} from './cachePolicy';
@@ -605,6 +605,16 @@ function rapidStateFinite(value:unknown){return value!==null&&value!==undefined&
 function rapidStateBlend(base:unknown,rapid:unknown,weight:number,cap:number,minimum=-Infinity,maximum=Infinity){const a=Number(base),b=Number(rapid);if(!rapidStateFinite(rapid))return rapidStateFinite(base)?a:undefined;if(!rapidStateFinite(base))return clamp(b,minimum,maximum);return clamp(a+clamp(b-a,-cap,cap)*weight,minimum,maximum)}
 
 export type ForecastMinute15FinalizationOptions={radar?:RadarNowcast|null;localAnchor?:ForecastLocalAnchor;now?:number;skyBaseHours?:Hour[];rucRapidMinutes15?:ForecastFusionRapidMinute15[]};
+/** Native ICON-D2-RUC phase with the limits of the sleet rule of the MID maps:
+ * graupel counts as snow unless it prevails in mild air. Worker twin: rucNativePhaseMix. */
+export function nativePhaseMix(rain:number,snow:number,graupel:number,temperature:number){
+ if(![rain,snow,graupel,temperature].every(Number.isFinite)||Math.min(rain,snow,graupel)<0)return undefined;
+ const frozen=snow+graupel,total=rain+frozen;if(total<.05)return undefined;
+ const share=frozen/total;if(share<.1)return undefined;
+ if(graupel>snow&&temperature>3)return undefined;
+ if(share<=.9&&temperature<-2)return undefined;
+ return{frozenShare:share,snow:share>.9};
+}
 /**
  * Finalisiert die 15-Minuten-Reihe vor jeder sichtbaren Verwendung. Sie übernimmt
  * die Änderungen der kanonischen Stunden als Rahmen, wendet Radar mit derselben
