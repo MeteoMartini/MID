@@ -49,5 +49,26 @@ try{
  if(resolved.motionDirectionConvention!=='towards')failures.push('Schwerpunktströmung ist nicht als Zielrichtung gekennzeichnet.');
 }catch(error){failures.push(`Funktionaler Schwerpunktströmungstest nicht ausführbar: ${error instanceof Error?error.message:String(error)}`)}
 
+// Behaviour: the DWD layer keeps days of flash groups. Only recent ones, newest first, may be shown,
+// and a flash identifier is never a flash count.
+{
+ const originalFetch=globalThis.fetch,now=Date.now(),iso=minutes=>new Date(now-minutes*60000).toISOString(),requests=[];
+ const group=(id,minutes)=>({id:`Accumulated_Flash_Geometry.${id}`,geometry:{type:'MultiLineString',coordinates:[[[7,50.8],[7.02,50.8]]]},properties:{ID:id,FLASH_ID:119565262,...(minutes===null?{}:{GROUP_END_TIME:iso(minutes)}),NORMALIZED_GROUP_TIME:0.5}});
+ let features=[group(1,5),group(2,60*36),group(3,null)];
+ try{
+  globalThis.fetch=async input=>{const url=new URL(String(input));requests.push(url);return Response.json({features})};
+  const built=await import(`../worker/metar-proxy.js?lightning=${now}`);
+  const load=async mode=>(await(await built.default.fetch(new Request(`https://mid.test/?mode=${mode}&lat=50.8&lon=7.04`),{})).json());
+  for(const mode of['lightning-points','nowcastmix-points']){
+   requests.length=0;const result=await load(mode);
+   if(result.points?.length!==1||!result.points[0].id.endsWith('.1'))failures.push(`${mode}: alte oder zeitlose Blitze werden geliefert (${result.points?.length})`);
+   if(result.points?.[0]?.count!==undefined)failures.push(`${mode}: Blitz-ID wird als Anzahl ausgegeben`);
+   if(requests[0]?.searchParams.get('sortBy')!=='GROUP_END_TIME D')failures.push(`${mode}: Abfrage ist nicht nach neuesten Blitzen sortiert`);
+  }
+  features=[group(2,60*36)];requests.length=0;const quiet=await load('lightning-points');
+  if(quiet.empty!==true||quiet.points?.length!==0||requests.length!==1)failures.push(`Ohne aktuelle Blitze: eine Abfrage und leeres Ergebnis erwartet (${requests.length}, ${quiet.points?.length})`);
+ }finally{globalThis.fetch=originalFetch}
+}
+
 if(failures.length){console.error('Saisonale Radar-/Zugvektor-/Nowcastobjekt-Prüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Saisonale Radarbewertung, meteorologischer Hybrid-Zugvektor, echogebundene Standort-Zugspur sowie optionale KONRAD3D-/NowCastMIX-Objekte sind geprüft.');

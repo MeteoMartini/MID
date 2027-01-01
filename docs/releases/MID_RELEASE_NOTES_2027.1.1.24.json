@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.24",
+  "date": "2027-01-01",
+  "title": "Nur aktuelle Blitze auf der Karte",
+  "external": [
+    "Die Karte zeigt DWD-Blitze nur noch aus den letzten zwei Stunden, die neuesten zuerst. Bisher konnten alte Blitze erscheinen und aktuelle fehlen.",
+    "Eine Blitz-Kennung wird nicht mehr als Anzahl ausgegeben."
+  ],
+  "internal": [
+    "Worker: Sortierung nach GROUP_END_TIME, Zeitfilter 120 min; leere Antwort ohne aktuelle Blitze nach einer Abfrage.",
+    "Enthält #1692."
+  ],
+  "sourceOfTruth": [
+    "Fällt die DWD-Lieferung aus, ist das weiterhin nicht von „keine Blitze“ unterscheidbar. Die Darstellung in der App ist nicht im Browser geprüft."
+  ]
+}
