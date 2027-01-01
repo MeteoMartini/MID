@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.12",
+  "date": "2027-01-01",
+  "title": "Bergwetter ohne veraltete Messwerte, Sonnenschein am Polartag",
+  "external": [
+    "Bergwetter: Schneehöhe, Temperatur und Wind einer Station gelten nur noch so lange als aktuell, wie es ihre Quelle erlaubt. Danach erscheint der gekennzeichnete Modellwert.",
+    "Sonnenschein: Am Polartag zeigen Widgets bis zu 24 statt höchstens 12 Stunden, in der Polarnacht 0."
+  ],
+  "internal": [
+    "Übernahme von #1650: Kartenregeln ohne Verwender entfernt, rund 5 KB weniger CSS-Quelltext.",
+    "Befunde aus #510 (Alter der Bergmesswerte) und #374 (Polartag) behoben."
+  ],
+  "sourceOfTruth": [
+    "Höchstalter der Bergmesswerte je Quelle: 6 h Tirol und Bozen, 36 h GeoSphere und SLF, 60 h DWD, 72 h Skigebietsmeldung, 3 h Temperatur und Wind. Es gilt auch für zwischengespeicherte Antworten.",
+    "Tageslänge aus datierten Zeiten: 00:00 bis 00:00 am Folgetag sind 24 h, am selben Tag 0 h."
+  ]
+}
