@@ -128,12 +128,12 @@ globalThis.fetch=async input=>{
   const payload={
   latitude:50.8,longitude:7.0,elevation:60,timezone:'Europe/Berlin',
   current:{time:'2026-07-28T10:00',temperature_2m:23.4,apparent_temperature:23.0,precipitation:0,weather_code:1,wind_speed_10m:8,wind_gusts_10m:12,wind_direction_10m:245,is_day:1},
-  hourly:{time:['2026-07-28T10:00','2026-07-28T11:00','2026-07-28T12:00','2026-07-28T13:00'],temperature_2m:[23.4,24.1,23.0,23.0],precipitation:[0,0,5,0],precipitation_probability:[10,15,null,0],rain:[0,0,5,0],showers:[0,0,0,0],snowfall:[0,0,0,0],weather_code:[1,2,63,3],cloud_cover:[20,50,100,100],wind_speed_10m:[8,9,10,10],wind_gusts_10m:[12,14,15,15],wind_direction_10m:[245,250,250,250],is_day:[1,1,1,1]},
+  hourly:{time:['2026-07-28T10:00','2026-07-28T11:00','2026-07-28T12:00','2026-07-28T13:00','2026-07-28T14:00'],temperature_2m:[23.4,24.1,23.0,23.0,23.0],precipitation:[0,0,0,5,0],precipitation_probability:[0,10,15,null,0],rain:[0,0,0,5,0],showers:[0,0,0,0,0],snowfall:[0,0,0,0,0],weather_code:[1,1,2,63,3],cloud_cover:[20,20,50,100,100],wind_speed_10m:[8,9,10,10,10],wind_gusts_10m:[12,12,14,15,15],wind_direction_10m:[245,250,250,250,250],is_day:[1,1,1,1,1]},
   daily:{time:['2026-07-28'],weather_code:[2],temperature_2m_max:[27],temperature_2m_min:[16],precipitation_sum:[0.2],precipitation_probability_max:[20],wind_gusts_10m_max:[18],sunrise:['2026-07-28T05:50'],sunset:['2026-07-28T21:20']}
   };
   if(temperatureFixture===1){
    payload.current.temperature_2m=false;payload.current.apparent_temperature=null;
-   payload.hourly.temperature_2m=[-8,null,false,0];
+   payload.hourly.temperature_2m=[-8,null,false,0,0];
    payload.daily.temperature_2m_max=[0];payload.daily.temperature_2m_min=[' '];
   }else if(temperatureFixture===2){
    payload.current.temperature_2m=0;payload.current.apparent_temperature=-3.5;
@@ -142,7 +142,7 @@ globalThis.fetch=async input=>{
   }
   if(windFixture!==null){
    payload.current.wind_speed_10m=windFixture.speed;payload.current.wind_gusts_10m=windFixture.gust;payload.current.wind_direction_10m=windFixture.direction;
-   payload.hourly.wind_speed_10m=Array(4).fill(windFixture.speed);payload.hourly.wind_gusts_10m=Array(4).fill(windFixture.gust);payload.hourly.wind_direction_10m=Array(4).fill(windFixture.direction);
+   payload.hourly.wind_speed_10m=Array(5).fill(windFixture.speed);payload.hourly.wind_gusts_10m=Array(5).fill(windFixture.gust);payload.hourly.wind_direction_10m=Array(5).fill(windFixture.direction);
    payload.daily.wind_speed_10m_max=[windFixture.speed];payload.daily.wind_gusts_10m_max=[windFixture.gust];payload.daily.wind_direction_10m_dominant=[windFixture.direction];
   }
   return new Response(JSON.stringify(payload),{status:200,headers:{'content-type':'application/json'}});

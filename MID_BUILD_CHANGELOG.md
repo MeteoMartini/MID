@@ -1,3 +1,9 @@
+## MID v2027.1.1.7 · 2027-01-01 · Schneeregen und genauere Regenzeiten
+
+- Phasenregel wie tools/ruc/precipitation_sleet.py (Anteil 10 bis 90 %, 2 m -2 °C, überwiegender Graupel nur bis 3 °C). Fusionierte Menge unverändert. Reichweite: +6 h ab Modelllauf, weil nur dort native Viertelstundenphasen vorliegen. Messreihe Niederkassel: docs/science/MID_RUC_PHASE_20270101.md.
+- #1637 feea0fb5bfccf32d90cbde9cd4f51a05f026b027, #1638 2f211ec763ca1ddc72123b7f64467198b223351c, #1639 db2a7b9fb7d96c9799fc3607665eca0d3ee4f004, #1635 d214b518ec91d8cf906522ee474ea2ae43ef5d57 übernommen.
+- Nicht geprüft: echtes iPhone-Widget, Radartexte bei laufendem Regen.
+
 ## MID v2027.1.1.6 · 2027-01-01 · Mehr passende Regionalmodelle und stabilere Vorhersage
 
 - #1629 d0e39b0b9a9876a98240ddb8d8151848965f8705 ohne die bereits veröffentlichten Teile aus #1624. Modellkennungen, Gebietsumrisse und Laufprüfung an der API gemessen. Gewichtskoeffizienten unverändert, Gütegewinn durch AROME nicht nachgewiesen.
