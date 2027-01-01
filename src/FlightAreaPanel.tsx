@@ -1,3 +1,4 @@
+import selection from './design-recoding/Selection.module.css';
 import {useDarkTheme} from './useDarkTheme';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {AlertTriangle,ArrowUpDown,CloudHail,CloudLightning,Layers,Plane,RefreshCw,Snowflake,Waves,Wind,type LucideIcon} from 'lucide-react';
@@ -17,7 +18,7 @@ const NO_DATA:FlightData={hours:[],icing:[],turbulence:[]};
 type Catalog=Awaited<ReturnType<typeof loadEstablishedSynopticIndex>>;
 type Loaded=FlightData&{key:string;failed:string};type Field=FlightHour|FlightIcing|FlightTurbulence;
 function Choice<T extends string>({label,value,options,onChange}:{label:string;value:T;options:readonly (readonly [T,string])[];onChange:(value:T)=>void}){
- return <div className="flight-area-choice" role="group" aria-label={label}>{options.map(([id,text])=><button key={id} type="button" aria-pressed={value===id} onClick={()=>onChange(id)}>{text}</button>)}</div>;
+ return <div className={selection.chips} data-selection role="group" aria-label={label}>{options.map(([id,text])=><button key={id} type="button" aria-pressed={value===id} onClick={()=>onChange(id)}>{text}</button>)}</div>;
 }
 function Swatch({color,children}:{color:string;children:string}){return <li><i style={{background:color}}/>{children}</li>}
 function StateCode({state,none='–'}:{state?:{code:string;color:string;ink:string};none?:string}){return state?<b className="flight-area-code" style={{background:state.color,color:state.ink}}>{state.code}</b>:<>{none}</>}
