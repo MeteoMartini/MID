@@ -279,11 +279,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
   max-width:1096px!important;
 }
 
-/* MID v0.7.106.3 – getrennte Berg-Metadaten */
-
-/* MID v0.7.107.0 · sichtbare Modellkonturen und entlastete Kompositdarstellung */
-.composite-card .maplibre-mid-model-lines-pane{mix-blend-mode:normal}
-
 /* MID v0.7.108.1 – dauerhaft lesbare Achsentitel im Ensemble-Niederschlagsdiagramm */
 .ensemble-rain-plot{
   gap:6px;
@@ -724,24 +719,6 @@ button,input,select,[role="button"]{touch-action:manipulation}
 .composite-playback-speed{display:flex;align-items:center;gap:5px;font-size:11px;min-width:0}.composite-playback-speed select{max-width:145px;min-height:36px;font:inherit;border-radius:8px}.composite-playback-status{margin:6px 10px;line-height:1.4}
 .composite-card .composite-playback-speed{grid-column:1/-1;grid-row:2;justify-self:end}
 @media(max-width:760px){.composite-card .composite-playback-speed{grid-row:3}}
-
-/* Reise-Center · festgepinnte Reisen und kompakte Eckdaten */
-
-/* Reiseplaner · transparente Prognose-/Witterungs-/Klimafusion */
-
-
-/* MID v0.9.84.55 · Synoptik: sichtbare 500-hPa-Isohypsen auch auf heller Basiskarte */
-.leaflet-mid-model-lines-pane,
-.maplibre-mid-model-lines-pane{
- z-index:665!important;
- pointer-events:none!important;
- mix-blend-mode:normal!important;
-}
-.leaflet-mid-model-lines-pane svg,
-.maplibre-mid-model-lines-pane svg{
- overflow:visible!important;
- pointer-events:none!important;
-}
 .mid-model-contour.isoheights{stroke-opacity:1}
 .mid-model-contour.foreground.isoheights{filter:none}
 

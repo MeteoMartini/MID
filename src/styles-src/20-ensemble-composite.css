@@ -1,6 +1,4 @@
-/* MID v0.8.25.1 · Kompositbild: Standort, Blitzpunkte, Modelllinien und dezente Zugpfeile */
-.maplibre-mid-lightning-points-pane{z-index:710!important;pointer-events:auto!important}
-.maplibre-mid-motion-arrows-pane{z-index:525!important;pointer-events:none!important}
+
 .mid-lightning-ring{paint-order:stroke fill;filter:drop-shadow(0 0 2px rgba(2,8,16,.98)) drop-shadow(0 0 5px rgba(255,220,84,.72));vector-effect:non-scaling-stroke}
 .mid-lightning-ring.newest{animation:mid-lightning-visible-pulse 1.15s ease-in-out infinite}
 @keyframes mid-lightning-visible-pulse{0%,100%{stroke-opacity:1;fill-opacity:.82}50%{stroke-opacity:.62;fill-opacity:.46}}
@@ -714,12 +712,7 @@ body,#root{
   }
 }
 
-.hour-tooltip-source{display:block;margin-top:8px;padding:7px 9px;border-radius:10px;background:var(--s2);color:var(--muted);font-size:10px;line-height:1.35;overflow-wrap:anywhere}
-
-/* MID v0.9.0.0 professional synoptic module */
-
-/* MID v0.9.0.1 – Synoptik-Kartenbasis, lesbare Plots und kompakte Ereignisgrafiken */
-.maplibre-pane-compat.maplibre-synoptic-isobars-pane,.maplibre-pane-compat.maplibre-synoptic-corridor-pane,.maplibre-pane-compat.maplibre-synoptic-fronts-pane{pointer-events:none}.synoptic-front-marker .cold:before{content:"";position:absolute;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:10px solid var(--front-color)}.synoptic-front-marker .warm:before{content:"";position:absolute;border:3px solid var(--front-color)}
+.hour-tooltip-source{display:block;margin-top:8px;padding:7px 9px;border-radius:10px;background:var(--s2);color:var(--muted);font-size:10px;line-height:1.35;overflow-wrap:anywhere}.synoptic-front-marker .cold:before{content:"";position:absolute;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:10px solid var(--front-color)}.synoptic-front-marker .warm:before{content:"";position:absolute;border:3px solid var(--front-color)}
 
 /* MID v0.9.0.2 synoptic wind direction, explicit bar legend and high-contrast isobars */
 
