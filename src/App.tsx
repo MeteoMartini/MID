@@ -28,7 +28,7 @@ import {SelectedPlaceBar,horizonLongLabelClass,horizonTabsClass} from './Selecte
 import {CurrentUtciHighlight} from './CurrentUtciHighlight';
 import {useTransientNavigationDrawer} from './useTransientNavigationDrawer';
 import {alertAltitudePlaceText} from './warningAltitude';
-import {formatInZone,formatRawInZone,formatDateOnly,type AutomaticHazard,Title,WindDirectionArrow,windToDegrees,windDirectionDescription,windDirectionWarningLevel,visibilityLabel,officialAlertIsRelevant,officialAlertKind,automaticHazardIsRelevant,officialAlertValidity,alertTime,officialAlertMetric,KMH_PER_KT,hazardValidityLabel,type SkybarDisplayMode,type DailyHazardBadge,dailyHazards,highestDailyHazardsByKind,localDateInZone,AUTOMATIC_HAZARD_LEVEL_RANK,WeatherPeriodIcons} from './ForecastDisplayPrimitives';
+import {formatInZone,formatRawInZone,formatDateOnly,type AutomaticHazard,Title,WindDirectionArrow,windToDegrees,windDirectionDescription,windDirectionWarningLevel,visibilityLabel,officialAlertIsRelevant,officialAlertKind,automaticHazardIsRelevant,officialAlertValidity,officialAlertMetric,KMH_PER_KT,hazardValidityLabel,type SkybarDisplayMode,type DailyHazardBadge,dailyHazards,highestDailyHazardsByKind,localDateInZone,AUTOMATIC_HAZARD_LEVEL_RANK,WeatherPeriodIcons} from './ForecastDisplayPrimitives';
 import {radarForecastCoverage,radarFrameAvailable,radarEvidenceByTime,radarIntervalEvidence} from './radarCoverage';
 import {radarChartRelevant,radarDryRemainder,radarRainEndedText} from './radarRainEnd';
 import {nextRadarRunDue,radarArrivalMinutes} from './radarArrival';
