@@ -1,3 +1,5 @@
+import {readFileSync as readModule} from 'node:fs';
+const moduleCss=readModule(new URL('../src/design-recoding/Verification.module.css',import.meta.url),'utf8');
 import {readFile} from 'node:fs/promises';
 const [engine,panel,styles]=await Promise.all([
  readFile(new URL('../src/forecastVerification.ts',import.meta.url),'utf8'),
@@ -20,8 +22,8 @@ need(engine,'DEM-Relief im 10-km-Umfeld','Nachvollziehbare DEM-Begründung fehlt
 need(engine,'export async function refreshTwinSiteProfileInference','Automatische, persistente Neuberechnung des Fingerabdrucks fehlt.');
 need(panel,'refreshTwinSiteProfileInference(locationKey,location,controller.signal,false)','Standortfingerabdruck wird nicht automatisch verfeinert.');
 need(panel,'Automatik wiederherstellen','Editierbare Vorauswahl kann nicht auf die Automatik zurückgesetzt werden.');
-need(panel,'weather-twin-site-reasons','Begründungen der automatischen Vorauswahl werden nicht angezeigt.');
-need(styles,'.weather-twin-site-status','Status-/Resetgestaltung des Standortfingerabdrucks fehlt.');
-need(styles,'.weather-twin-site-reasons','Gestaltung der Ableitungsgründe fehlt.');
+need(panel,'className={styles.reasons}','Begründungen der automatischen Vorauswahl werden nicht angezeigt.');
+need(moduleCss,'.reset{','Status-/Resetgestaltung des Standortfingerabdrucks fehlt.');
+need(moduleCss,'.reasons{','Gestaltung der Ableitungsgründe fehlt.');
 if(failures.length){console.error('Adaptive Gewichtung/Standortfingerabdruck fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
 console.log('Adaptive vertrauensabhängige Modellobergrenze und editierbarer DEM-/Metadaten-Standortfingerabdruck geprüft.');

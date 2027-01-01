@@ -1,3 +1,4 @@
+import selection from './design-recoding/Selection.module.css'
 import {useDisplayPreference,useRawDisplayPreference,displayBoolean} from './useDisplayPreference';
 import {formatWeatherValue} from './weatherValueFormat';
 import {nativeSubseasonalNumber,hasConsecutiveSubseasonalDates,hasCompleteSubseasonalWeek,aggregateCompleteSubseasonalWeek} from './subseasonalWeekIntegrity';
@@ -652,12 +653,12 @@ export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location
     {!loading&&models.length?<>
       {view!==activeView?<p className={trend.note} role="status">Das gespeicherte Modell ist vorübergehend nicht verfügbar. Multi-Modell wird als Ersatz angezeigt; die persönliche Auswahl bleibt erhalten.</p>:null}
       <div className={trend.controls}>
-        <div className={trend.switch} role="group" aria-label="Modell">
+        <div className={selection.switch} role="group" aria-label="Modell">
           <button type="button" aria-pressed={activeView==='combined'} onClick={()=>setView('combined')}>Multi-Modell</button>
           {models.map(model=><button key={model.id} type="button" aria-pressed={activeView===model.id} onClick={()=>setView(model.id)}>{model.family}</button>)}
         </div>
         <small>{(selectedModel?[selectedModel]:models).map(model=>`${model.family}: ${model.members} Mitglieder${model.weeks.length?` bis ${formatDate(model.weeks[model.weeks.length-1].endDate)}`:''}`).join(' · ')}{activeView==='combined'&&models.length>1?' · gleich gewichtet':''}</small>
-        <div className={trend.chips} role="group" aria-label="Parameter">
+        <div className={selection.chips} role="group" aria-label="Parameter">
           {VIEW_METRICS.map(item=><button key={item.id} type="button" aria-pressed={metric===item.id} onClick={()=>setMetric(item.id)}>{item.buttonLabel}</button>)}
         </div>
       </div>
@@ -677,7 +678,7 @@ export default function SubseasonalTrendPanel({location,windUnit='kn'}:{location
             <strong><Icon aria-hidden="true"/>{def.label} · {selectedLabel}</strong>
             <small>{trendDescription(selectedWeeks,climateWeeks,metric,windUnit)}</small>
           </header>
-          <div className={trend.switch} role="group" aria-label="Darstellung"><button type="button" aria-pressed={anomalyMode} onClick={()=>setAnomalyMode(true)}>Abweichung & Unsicherheit</button><button type="button" aria-pressed={!anomalyMode} onClick={()=>setAnomalyMode(false)}>Absolute Wochenwerte</button></div>
+          <div className={selection.switch} role="group" aria-label="Darstellung"><button type="button" aria-pressed={anomalyMode} onClick={()=>setAnomalyMode(true)}>Abweichung & Unsicherheit</button><button type="button" aria-pressed={!anomalyMode} onClick={()=>setAnomalyMode(false)}>Absolute Wochenwerte</button></div>
           {anomalyMode?<WeeklyAnomalyChart weeks={selectedWeeks} climateWeeks={climateWeeks} metric={metric} windUnit={windUnit}/>:<WeeklyTrendChart weeks={selectedWeeks} climateWeeks={climateWeeks} metric={metric} windUnit={windUnit} combined={activeView==='combined'}/>}
       </article>
 

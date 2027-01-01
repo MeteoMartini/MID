@@ -14,8 +14,7 @@
 /* MID v0.9.80.4 · Klima: interaktive Werte, Bedeckungsanteile und geschichtete Windrose. */
 
 /* v0.9.80.0 Klima */
-.climate-panel{display:grid;gap:16px;padding:2px}.climate-controls{display:flex;align-items:end;padding:12px;border:1px solid var(--border);border-radius:15px;background:var(--s2)}.climate-controls label{display:grid;gap:5px;min-width:128px}.climate-controls label>span{font-weight:650;color:var(--muted);text-transform:uppercase}.climate-controls select{min-height:42px;padding:0 32px 0 11px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-weight:650}.climate-presets{display:flex;gap:6px;margin-left:auto}.climate-presets button,.climate-panel .error button{min-height:42px;padding:0 11px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-size:.75rem;font-weight:650}.climate-presets button:hover{border-color:var(--primary);color:var(--primary)}.climate-state{display:grid;place-items:center;gap:7px;min-height:180px;color:var(--muted);text-align:center}.climate-state svg{color:var(--primary)}.climate-state strong{color:var(--text)}.climate-panel>footer{display:flex;gap:8px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--primary) 5%,var(--s2));color:var(--muted);line-height:1.45}.climate-panel>footer svg{flex:0 0 auto;color:var(--primary)}
-@media(max-width:620px){.climate-controls{display:grid;grid-template-columns:1fr 1fr}.climate-controls label{min-width:0}.climate-presets{grid-column:1/-1;margin:0;display:grid;grid-template-columns:repeat(3,1fr)}.climate-presets button{padding:0 5px}}
+.climate-panel{display:grid;gap:16px;padding:2px}.climate-panel .error button{min-height:42px;padding:0 11px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-size:.75rem;font-weight:650}.climate-state{display:grid;place-items:center;gap:7px;min-height:180px;color:var(--muted);text-align:center}.climate-state svg{color:var(--primary)}.climate-state strong{color:var(--text)}.climate-panel>footer{display:flex;gap:8px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--primary) 5%,var(--s2));color:var(--muted);line-height:1.45}.climate-panel>footer svg{flex:0 0 auto;color:var(--primary)}
 @media(prefers-reduced-motion:reduce){.dashboard-bottom-tabs button,.dashboard-bottom-tabs button::before{transition:none!important}}
 .forecast-inline-detail-temp{background-image:none!important}
 .forecast-inline-detail-temp small{color:currentColor!important}
@@ -671,11 +670,11 @@ button,[role="button"],summary{
   -webkit-touch-callout:none;
  }
  /* Kompakte Bedienelemente behalten ihre optische Dichte, erhalten aber verlässlichere Touchflächen. */
- .search-input-shell>button,.hour-chart-tooltip>header button,.short-term-detail>header button,.weather-twin-recommendations footer button{
+ .search-input-shell>button,.hour-chart-tooltip>header button,.short-term-detail>header button{
   min-width:44px!important;
   min-height:44px!important;
  }
- .model-run-button,.radarlegend-toggle,.weather-twin-site-status>button,.detail-legend-toggle,.wind-mode-switch button,.rain-cumulative-toggle,.cockpit-model-run-button,.cockpit-consistency-pill{
+ .model-run-button,.radarlegend-toggle,.detail-legend-toggle,.wind-mode-switch button,.rain-cumulative-toggle,.cockpit-model-run-button,.cockpit-consistency-pill{
   min-height:44px!important;
  }
  /* Verhindert, dass rein dekorative SVG-/Icon-Ebenen selbst das Tap-Ziel werden. */
@@ -1830,10 +1829,7 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
 
 /* MID v0.9.84.70 · Visualisierungs-Audit Block 1: Klima, Meteogramm, Ensemble,
    7-Tage-Kurve und Langfrist. Achsen bleiben kompakter als normale UI-Texte, aber lesbar. */
-.climate-controls label>span,.climate-panel>footer{font-size:var(--mid-text-micro)!important}
-@media(max-width:620px){
- .climate-presets button{font-size:.75rem!important}
-}
+.climate-panel>footer{font-size:var(--mid-text-micro)!important}
 
 .meteogram-tooltip{font-size:11px!important;line-height:1.4;max-width:min(300px,82vw)}
 
@@ -2490,13 +2486,11 @@ html[data-theme='dark'] .runtime-offline-banner>svg{color:#ffd166}
  .extreme-map-legend{right:7px!important;bottom:18px!important;width:min(200px,calc(100% - 14px))!important;max-height:44%;overflow:auto;overscroll-behavior:contain}
  .extreme-map-legend>strong{font-size:.75rem!important}
  .extreme-map-legend>span,.extreme-map-legend>small{font-size:.75rem!important;line-height:1.2!important;white-space:normal!important}
- .extreme-hazard-tabs,.extreme-period-tabs{scroll-padding-inline:4px;scroll-snap-type:x proximity;padding-bottom:3px}
- .extreme-hazard-tabs button,.extreme-period-tabs button{scroll-snap-align:start}
 }
 
 /* Horizontale Fachleisten: Start/Ende dürfen in Split-View nicht unter
    Nachbarflächen verschwinden. */
-.extreme-hazard-tabs,.extreme-period-tabs,.days{
+.days{
  scroll-padding-inline:8px;
 }
 @media(orientation:landscape) and (max-height:520px) and (max-width:950px){

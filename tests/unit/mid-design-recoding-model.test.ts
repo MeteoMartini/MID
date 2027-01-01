@@ -17,7 +17,7 @@ describe('shared premium/pro forecast projection', () => {
   });
   it('keeps the original primary plot above the day list without repeated single charts in both detail levels', () => {
     for(const horizon of [7,14] as const)for(const experience of ['premium','pro'] as const){
-      const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[day()],ensemble:[],hours:[],unit:'kn',horizon,experience,onHorizonChange:()=>{},source:'Synthetic',renderPrimaryChart:()=>createElement('p',{'data-original-plot':true},'Original plots')}));
+      const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[day()],ensemble:[],hours:[],unit:'kn',horizon,experience,source:'Synthetic',renderPrimaryChart:()=>createElement('p',{'data-original-plot':true},'Original plots')}));
       expect(markup).toContain('data-original-plot=');expect(markup.indexOf('data-original-plot=')).toBeLessThan(markup.indexOf('data-mid-forecast-day-row='));expect(markup).not.toContain('data-mid-forecast-chart=');expect(markup).not.toContain('data-horizon-signal=');expect(markup).toContain('Werte als Tabelle');
       expect(markup).not.toContain('mid-we-seven-switch');expect(markup).not.toContain('mid-we-fourteen-switch');
     }
@@ -31,12 +31,12 @@ describe('shared premium/pro forecast projection', () => {
     const source=day({weatherSourceId:'ensemble-fallback',weatherSourceLabel:'Ensemble-Mittel',max:12.713,precipitation:8.6,snowfall:3.7});
     const rows=forecastRows([source],[],[],14,'kn');
     expect(rows[0].basisLabel).toBe('Ensemble-Mittel (MID-Punktprognose fehlt)');expect(rows[0].max).toBe(12.713);
-    const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[source],ensemble:[],hours:[],unit:'kn',horizon:14,onHorizonChange:()=>{},source:'Synthetic test'}));
+    const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[source],ensemble:[],hours:[],unit:'kn',horizon:14,source:'Synthetic test'}));
     expect(markup).toContain('data-mid-forecast-basis="ensemble"');expect(markup).toContain('<th scope="col">Neuschnee</th>');expect(markup).toContain('4 cm');
   });
   it('honors an initially controlled canonical detail without creating separate data', () => {
     const source=day({precipitation:2.17});
-    const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[source],ensemble:[],hours:[],unit:'kn',horizon:7,onHorizonChange:()=>{},expandedDate:source.date,renderDayDetail:date=>createElement('p',{'data-canonical-day':date},'Canonical hours'),source:'Synthetic test'}));
+    const markup=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[source],ensemble:[],hours:[],unit:'kn',horizon:7,expandedDate:source.date,renderDayDetail:date=>createElement('p',{'data-canonical-day':date},'Canonical hours'),source:'Synthetic test'}));
     expect(markup).toContain('data-canonical-day="2026-12-20"');expect(markup).toContain('aria-expanded="true"');
   });
   it('retains real zero values independently of missing measurements', () => {
@@ -97,7 +97,7 @@ describe('shared premium/pro forecast projection', () => {
 });
 
 describe('shared forecast structure (server markup, not browser acceptance)', () => {
-  const props = {days: [day()], ensemble: [], hours: [], unit: 'kn' as const, horizon: 7 as const, onHorizonChange: () => {}, source: 'Test source'};
+  const props = {days: [day()], ensemble: [], hours: [], unit: 'kn' as const, horizon: 7 as const, source: 'Test source'};
   it('defaults to Premium with one forecast and an accessible table alternative', () => {
     const markup = renderToStaticMarkup(createElement(ForecastWorkspace, props));
     expect(markup).toContain('Die nächsten 7 Tage');

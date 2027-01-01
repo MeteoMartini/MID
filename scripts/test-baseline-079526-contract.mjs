@@ -17,7 +17,7 @@ requireTokens('Konsistenz-Tooltips',ensemble,["buttonRef.current?.contains(targe
 requireTokens('Portal-CSS',styles+v078,['.ensemble-portal-popover{','.consistency-popover-portal{','.app-portal-popover{','position:fixed']);
 requireTokens('Luftdruck/Astronomie',app,['function pressureTendency','hPa / 3 h','astronomySummary(w,new Date(solarNow))','startVisibleSolarClock(','Sonne / Mond','data-mid-current-range','data-mid-current-range-values','Tmin','Tmax']);
 requireTokens('Sonnenfenster-Scheduler',solarClock,['solarDaylightWindowAt','daylightAt(epoch,location)',"document.addEventListener('visibilitychange',visibility)","window.addEventListener('focus',focus)","document.removeEventListener('visibilitychange',visibility)"]);
-requireTokens('Astronomiekern',astronomy,['export function astronomySummary','moonIllumination','formatDayLengthChange']);
+requireTokens('Astronomiekern',astronomy,['export function astronomySummary','moonIllumination']);
 requireTokens('Bergprofil',mountain,['export async function mountainProfile','OVERPASS_ENDPOINTS','applyMountainProfile',"season:'auto'",'summer','winter']);
 requireTokens('Bergprofil-UI',app,['Automatisch bestimmen','Talstation','Mittelstation','Bergstation','Saisonprofil','mountainSportsForecast']);
 requireTokens('Push-UI',app,['Benachrichtigungen','tracked-location','TRACKED_PUSH_RULES_KEY']);

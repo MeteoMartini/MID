@@ -1,5 +1,6 @@
 import {readAppFeatureSources} from './lib/appFeatureSources.mjs';
 import {readFile,rm} from 'node:fs/promises';
+import {missingFields} from './lib/coreForecastQuery.mjs';
 import {spawnSync} from 'node:child_process';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import path from 'node:path';
@@ -16,10 +17,10 @@ const [app,weather,route,meteogram,pictograms,worker,ensemble]=await Promise.all
 ]);
 const failures=[];
 for(const token of [
- "current:['temperature_2m','relative_humidity_2m','dew_point_2m','apparent_temperature','is_day','precipitation','rain','showers','snowfall','weather_code','cloud_cover','cloud_cover_low'",
  'const part=precipitationParts(h);',
  "if(part.type!=='none')return part.displayCode;"
 ])if(!weather.includes(token))failures.push(`Best-Match-Zentrallogik fehlt: ${token}`);
+for(const field of missingFields(weather,'current',['temperature_2m','relative_humidity_2m','dew_point_2m','apparent_temperature','is_day','precipitation','rain','showers','snowfall','weather_code','cloud_cover','cloud_cover_low']))failures.push(`Best-Match-Zentrallogik fehlt: current ${field}`);
 for(const token of [
  'currentPrecip=precipitationParts({',
  'currentWeatherCode=currentPrecip.displayCode',

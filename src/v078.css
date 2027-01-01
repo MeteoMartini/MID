@@ -73,14 +73,6 @@
 
 /* MID v0.7.108.0 – geordnetes Aktuell-Wetter-Layout, kompakte Moduloptionen und umbrechungsfeste Windwerte */
 .metrics .wind-gust-card>strong{font-size:clamp(12px,1.12vw,18px);letter-spacing:-.035em;white-space:nowrap}
-.module-inline-segmented{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--border);border-radius:10px;background:color-mix(in srgb,var(--s2) 88%,transparent)}
-.module-inline-segmented>span{padding:0 5px;color:var(--muted)!important;font-weight:650!important;letter-spacing:.06em!important;text-transform:uppercase!important}
-.module-inline-segmented button{border:0;border-radius:7px;background:transparent;color:var(--muted);font-weight:650;cursor:pointer}
-.module-inline-segmented button:hover{color:var(--text);background:color-mix(in srgb,var(--primary) 8%,transparent)}
-.module-inline-segmented button.active{background:color-mix(in srgb,var(--primary) 16%,var(--surface));color:var(--primary);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 35%,var(--border))}
-@media(max-width:520px){
- .module-inline-segmented{width:100%}.module-inline-segmented button{flex:1}
-}
 
 /* MID v0.7.108.2 – mobile, platzsparende Tmin-/Tmax-Pille */
 
@@ -98,8 +90,6 @@
 .model-run-row>span{font-size:var(--mid-text-xs);line-height:1.3}
 .model-run-row>small,.model-run-empty{font-size:var(--mid-text-micro);line-height:1.4;white-space:normal}
 .model-run-close{min-height:36px;font-size:var(--mid-text-xs)}
-.module-inline-segmented>span{font-size:var(--mid-text-micro)!important;line-height:1.15!important}
-.module-inline-segmented button{min-height:36px;padding:6px 9px;font-size:var(--mid-text-xs)}
 @media(any-pointer:coarse){
- .model-run-details>button,.model-run-close,.module-inline-segmented button{min-height:44px}
+ .model-run-details>button,.model-run-close{min-height:44px}
 }

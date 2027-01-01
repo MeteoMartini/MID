@@ -89,14 +89,13 @@ const expectedDormant=new Set([...auditOnlyTests.keys(),'openMeteoSpatialByteRan
  // original, independently tested DWD product/geometry stays versioned but
  // must not regain production reachability without separate qualification.
  'DwdPrecipitationTypeRadar.tsx',
- 'RouteWeatherPanel.tsx','routeWeather.ts','SynopticPanel.tsx','DwdPrecipitationMap.tsx','HymecNgOverlay.tsx','HymecNgSource.ts','NativeModelMap.tsx','WeatherMapGridOverlay.tsx','WeatherMapsPanel.tsx','WmsWindUnitGuide.tsx']),unexpectedDormant=sourceNames.filter(name=>!reachable.has(join(srcDir,name))&&!expectedDormant.has(name)),unexpectedActive=[...expectedDormant].filter(name=>reachable.has(join(srcDir,name)));
+ 'RouteWeatherPanel.tsx','routeWeather.ts','NativeModelMap.tsx','WeatherMapGridOverlay.tsx','WeatherMapsPanel.tsx','WmsWindUnitGuide.tsx']),unexpectedDormant=sourceNames.filter(name=>!reachable.has(join(srcDir,name))&&!expectedDormant.has(name)),unexpectedActive=[...expectedDormant].filter(name=>reachable.has(join(srcDir,name)));
 
 if(!reachable.has(join(srcDir,'CrossSectionPanel.tsx')))failures.push('Das reaktivierte Flug-Streckenbriefing CrossSectionPanel.tsx ist nicht im aktiven Flugmeteorologiepfad erreichbar.');
 if(!app.includes("lazy(()=>import('./FlightMeteorologyPanel'))"))failures.push('Flugmeteorologie wird nicht mehr über die vorgesehene Lazy-Grenze geladen.');
 if(!mapWorkspace.includes("const LazyUnifiedWeatherMap=lazy(()=>import('./UnifiedWeatherMap'))")||!mapWorkspace.includes('const MemoLazyUnifiedWeatherMap=memo(LazyUnifiedWeatherMap)'))failures.push('Radar/Komposit muss im gemeinsamen Kartenarbeitsraum lazy und memoisiert bleiben.');
 if(!radarPanel.includes("from './synoptic'"))failures.push('Die reaktivierte Synoptik ist nicht mehr ausschließlich über den lazy geladenen Radar-/Kompositpfad verdrahtet.');
 if(!reachable.has(join(srcDir,'synoptic.ts')))failures.push('Die bewusst reaktivierte Komposit-Synoptik ist im Lazy-Radar-Pfad nicht erreichbar.');
-if(reachable.has(join(srcDir,'SynopticPanel.tsx')))failures.push('Das separate alte SynopticPanel.tsx darf trotz reaktiviertem synoptic.ts nicht in den aktiven Bundlepfad zurückkehren.');
 // Retain a positive guard: OM research-only readers must stay outside the application bundle.
 for(const name of ['openMeteoSpatialByteRange.ts','openMeteoSpatialCellIntegrity.ts','openMeteoSpatialEvidenceCapture.ts','openMeteoSpatialManifest.ts','openMeteoSpatialRangeProof.ts'])if(reachable.has(join(srcDir,name)))failures.push(`Ungeprüftes Spatial-Research-Modul wurde produktiv erreichbar: ${name}`);
 if(unexpectedDormant.length)failures.push(`Unerwartete, nicht erreichbare Laufzeitmodule gefunden: ${unexpectedDormant.join(', ')}`);

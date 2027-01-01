@@ -27,7 +27,9 @@ for(const token of [
  '@media(orientation:landscape) and (max-height:520px) and (max-width:950px){',
 ]) assert.ok(modern.includes(token),`Responsive Karten-/Diagrammregel fehlt: ${token}`);
 
-assert.ok(extreme.includes('.extreme-hazard-tabs,.extreme-period-tabs{display:flex;gap:6px;min-width:0;overflow-x:auto'), 'Extremwetter-Tabs müssen horizontal scrollbar bleiben.');
+const selection=readFileSync(new URL('../src/design-recoding/Selection.module.css',import.meta.url),'utf8');
+assert.match(selection,/\.rail\{flex-wrap:nowrap;overflow-x:auto/,'Extremwetter-Auswahl muss horizontal scrollbar bleiben.');
+assert.match(selection,/\.chips\{[\s\S]*?min-height:44px/,'Auswahlflächen benötigen mindestens 44 px.');
 
 // Tooltip-Geometrie auf den verbindlichen MID-Viewports: geschätzte Tooltipbreite
 // bleibt vollständig im sichtbaren Viewport, unabhängig von Pointerposition.

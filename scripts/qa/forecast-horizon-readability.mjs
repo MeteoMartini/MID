@@ -61,7 +61,7 @@ assert.ok(!unknownHTML.includes('<table>')&&!unknownHTML.includes('Stundenmaximu
 check(unknownRow,unknownBefore);
 const estimatedHTML=renderToStaticMarkup(createElement(PrecipitationProbabilityGrid,ensembleProbabilityGridProps({...nativeRow,precipitationProbabilityQuality:'estimated-spread'})));
 assert.ok(!estimatedHTML.includes('<table>')&&estimatedHTML.includes('Geschätzte Modellverteilung')&&estimatedHTML.includes('≈ 79 %'));checks++;
-const workspace=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[day],ensemble:[],hours:[],unit:'kn',horizon:14,forecastContext:{timeZone:'UTC',now},expandedDate:date,onHorizonChange:()=>{},source:'Synthetic'}));
+const workspace=renderToStaticMarkup(createElement(ForecastWorkspace,{days:[day],ensemble:[],hours:[],unit:'kn',horizon:14,forecastContext:{timeZone:'UTC',now},expandedDate:date,source:'Synthetic'}));
 for(const text of ['data-mid-probability-grid="native"','15 mm','15 cm','23 kt']){assert.ok(workspace.includes(text),text);checks++}
 assert.ok(!workspace.includes('13,71'));checks++;
 console.log(`Forecast readability: ${checks} deterministic/SSR assertions PASS; no forecast-skill claim.`);

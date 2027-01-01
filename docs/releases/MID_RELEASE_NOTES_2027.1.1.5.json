@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.5",
+  "date": "2027-01-01",
+  "title": "Klarere Auswahl, lesbare Windkarten und Reisewetter für die richtige Höhe",
+  "external": [
+    "Umschalter und Auswahlfelder sehen jetzt überall gleich aus, sind besser lesbar und leichter zu treffen. Das gilt unter anderem für Extremwetter, Ensemble, Tagesdetails, Ortsanalyse, Trend und Klima.",
+    "Der Prognoserückblick beginnt mit den persönlichen Empfehlungen; Einzelheiten lassen sich aufklappen. Bei 0 % Regenwahrscheinlichkeit erscheint kein Balken mehr.",
+    "Karten: Wind bei ICON Global wird wieder angezeigt, Windfiedern sind im Dunkelmodus lesbar, und die Legende ist auf dem Smartphone kompakter.",
+    "Reisewetter und Vorhersage gelten für die Höhe und Zeitzone des gewählten Ortes. Passt eine Antwort der Quelle nicht dazu, wird sie nicht verwendet."
+  ],
+  "internal": [
+    "#1617 533791e81b2826d4ce2dc9c096c7f46068a34cff mit Prüfkorrektur 2f38b139b46abed56f8d5a341107c74d692a5c9f: gesendete Felder statt Schreibweise geprüft. Höhen- und Zonenabgleich live für 16 Orte bestätigt.",
+    "#1628 ff5ca7c77c7a81d2619003d25cd7f0cf2a9e7602 (enthält #1622) und #1627 42abfa9d26d573b4502d0c0b2e0d961d71c8e8a5: Alt-CSS und unerreichbare Kartenmodule entfernt.",
+    "Worker-, Wetter- und CSS-Aggregate neu erzeugt. Keine neuen Schwellen, Budgets oder Workflows."
+  ],
+  "sourceOfTruth": [
+    "Basis wird die promovierte Stable v2027.1.1.4; die SHA folgt nach der Promotion.",
+    "MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 unverändert."
+  ]
+}

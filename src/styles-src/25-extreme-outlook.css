@@ -9,11 +9,6 @@
 .extreme-source-badge>svg{color:#38b89f}.extreme-source-badge>span{display:grid;gap:2px;min-width:0}.extreme-source-badge small{color:var(--muted)}
 .extreme-info-popover{display:grid;gap:10px}.extreme-info-popover>strong{font-size:1rem}.extreme-info-popover p{margin:0;line-height:1.5}.extreme-info-popover dl{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;margin:0}.extreme-info-popover dt{color:var(--muted)}.extreme-info-popover dd{margin:0;font-weight:650}
 .extreme-controls{display:grid;gap:9px;padding:10px;border:1px solid var(--border);border-radius:17px;background:color-mix(in srgb,var(--s2) 92%,transparent)}
-.extreme-hazard-tabs,.extreme-period-tabs{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-inline:contain}
-.extreme-hazard-tabs button,.extreme-period-tabs button{flex:0 0 auto;border:1px solid var(--border);background:var(--surface);color:var(--text)}
-.extreme-hazard-tabs button{display:flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;font-weight:650}
-.extreme-hazard-tabs button svg{color:var(--muted)}.extreme-hazard-tabs button.active{border-color:color-mix(in srgb,var(--primary) 62%,var(--border));background:color-mix(in srgb,var(--primary) 15%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 18%,transparent)}.extreme-hazard-tabs button.active svg{color:var(--accent)}
-.extreme-period-tabs button{display:grid;border-radius:11px;text-align:left}.extreme-period-tabs small{color:var(--muted)}.extreme-period-tabs button.active{border-color:color-mix(in srgb,var(--primary) 58%,var(--border));background:color-mix(in srgb,var(--primary) 14%,var(--surface))}
 .extreme-validity{display:grid;grid-template-columns:minmax(170px,.65fr) minmax(260px,1.2fr) auto;align-items:center;gap:12px;border:1px solid var(--border);border-radius:15px}
 .extreme-validity>span{display:grid;min-width:0}.extreme-validity small{color:var(--accent);letter-spacing:.08em;text-transform:uppercase}.extreme-validity em{overflow:hidden;color:var(--muted);font-style:normal;text-overflow:ellipsis;white-space:nowrap}
 .extreme-validity>button{display:flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-weight:650}.extreme-validity>button:disabled{opacity:.58}
@@ -41,13 +36,12 @@
 .extreme-outlook-state{display:grid;min-height:360px;place-items:center;align-content:center;gap:8px;padding:22px;border:1px solid var(--border);border-radius:17px;background:var(--s2);text-align:center}.extreme-outlook-state>svg{color:var(--accent)}.extreme-outlook-state strong{font-size:.875rem}.extreme-outlook-state span{max-width:560px;color:var(--muted);font-size:.75rem;line-height:1.5}.extreme-outlook-state.error>svg{color:#e46a73}.extreme-outlook-state button{margin-top:5px}
 @media(max-width:1050px){.extreme-main-grid{grid-template-columns:1fr}.extreme-map{height:560px}.extreme-region-list{grid-template-columns:repeat(2,minmax(0,1fr))}.extreme-selected-region{grid-column:1/-1}.extreme-method-content{grid-template-columns:1fr}.extreme-source-badge{min-width:225px}}
 @media(max-width:720px){.extreme-outlook-head{display:grid}.extreme-source-badge{width:100%;min-width:0}.extreme-validity{grid-template-columns:1fr auto}.extreme-validity>span:first-child{display:none}.extreme-validity em{white-space:normal}.extreme-main-grid{gap:9px}.extreme-map{height:500px;border-radius:15px}.extreme-map-legend{right:7px;bottom:20px}.extreme-region-list{grid-template-columns:1fr}.extreme-legends{grid-template-columns:1fr}.extreme-footer{display:grid}.extreme-method-content{padding:10px}.extreme-selected-region dl{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:480px){.extreme-outlook-panel{gap:10px}.extreme-outlook-head h2{font-size:1.25rem}.extreme-source-badge{padding:8px 9px}.extreme-controls{margin-inline:-1px;padding:7px}.extreme-hazard-tabs button{padding:6px 9px}.extreme-validity>button span{display:none}.extreme-map{height:455px}.extreme-map-label>span{min-width:29px;padding:3px}.extreme-regions{padding:9px}.extreme-selected-region dl{grid-template-columns:repeat(2,minmax(0,1fr))}.extreme-legends>section{padding:8px}.extreme-method>summary{padding:10px}.extreme-method>summary small{display:none}.extreme-info-popover dl{grid-template-columns:90px 1fr}}
+@media(max-width:480px){.extreme-outlook-panel{gap:10px}.extreme-outlook-head h2{font-size:1.25rem}.extreme-source-badge{padding:8px 9px}.extreme-controls{margin-inline:-1px;padding:7px}.extreme-validity>button span{display:none}.extreme-map{height:455px}.extreme-map-label>span{min-width:29px;padding:3px}.extreme-regions{padding:9px}.extreme-selected-region dl{grid-template-columns:repeat(2,minmax(0,1fr))}.extreme-legends>section{padding:8px}.extreme-method>summary{padding:10px}.extreme-method>summary small{display:none}.extreme-info-popover dl{grid-template-columns:90px 1fr}}
 
 /* 0.9.66.8 · readable validity, diagnostics and true foreground map labels */
-.extreme-period-tabs button{gap:2px;min-width:144px;padding:8px 10px}.extreme-period-tabs small{max-width:190px;font-weight:650;white-space:normal}
 .extreme-validity{padding:11px 13px;border-color:color-mix(in srgb,var(--text) 18%,var(--border));background:var(--surface);box-shadow:0 4px 14px color-mix(in srgb,var(--text) 7%,transparent)}.extreme-validity>span{gap:3px}.extreme-validity small{font-weight:650}.extreme-validity b{line-height:1.25}.extreme-validity em{color:color-mix(in srgb,var(--text) 72%,var(--muted))}
 .extreme-map .maplibregl-popup{z-index:70}.extreme-map .maplibregl-popup-content{min-width:185px;padding:12px 14px;border:1px solid rgba(29,48,69,.22);border-radius:11px;background:#fff;color:#13243a;font-size:11px;line-height:1.55;box-shadow:0 10px 30px rgba(12,31,49,.3)}.extreme-map .maplibregl-popup-content strong{font-size:12px}.extreme-map .maplibregl-popup-tip{border-top-color:#fff!important;border-bottom-color:#fff!important}.extreme-map .maplibregl-popup-close-button{color:#1167b1;font-size:18px}.extreme-region-list small{color:color-mix(in srgb,var(--text) 66%,var(--muted))}.extreme-selected-region dt{color:color-mix(in srgb,var(--text) 62%,var(--muted))}.extreme-selected-region dd{margin-top:3px;font-weight:650}.extreme-drivers{color:color-mix(in srgb,var(--text) 66%,var(--muted))}
-@media(max-width:480px){.extreme-period-tabs button{min-width:142px}.extreme-validity{padding:9px}}
+@media(max-width:480px){.extreme-validity{padding:9px}}
 
 /* MID v0.9.66.9 · DWD-nahe Gefahrenskala, klarer Kartenkontext und eindeutige Schraffur */
 .extreme-map{background:#d8e1e7}.extreme-maplibre .maplibregl-canvas{filter:contrast(1.035) saturate(.96)}
@@ -77,10 +71,6 @@
 /* MID v0.9.84.66 · UI-Audit: Extremwetter-Ausblick lesbarer, touchfreundlicher und typografisch standardisiert */
 .extreme-source-badge b{font-size:.75rem}
 .extreme-source-badge small{font-size:.75rem;line-height:1.3}
-.extreme-hazard-tabs button{min-height:44px;font-size:.75rem}
-.extreme-period-tabs button{min-height:44px}
-.extreme-period-tabs b{font-size:.75rem}
-.extreme-period-tabs small{font-size:.75rem;line-height:1.3}
 .extreme-validity small{font-size:.75rem}
 .extreme-validity b{font-size:.75rem}
 .extreme-validity em{font-size:.75rem;line-height:1.4}
@@ -127,12 +117,10 @@
 .extreme-footer{font-size:.75rem;line-height:1.4}
 @media(max-width:480px){
  .extreme-outlook-head p{font-size:.75rem}
- .extreme-hazard-tabs button{min-height:44px}
- .extreme-hazard-tabs button span{font-size:.75rem}
  .extreme-map-legend{width:190px;padding:8px 9px}
 }
 @media(pointer:coarse){
- .extreme-hazard-tabs button,.extreme-validity>button{min-height:44px}
+ .extreme-validity>button{min-height:44px}
  .extreme-map .maplibregl-ctrl-group button{width:44px;height:44px}
  .extreme-map-method-trigger>button{width:44px;height:44px;min-width:44px}
  .extreme-region-list>button{min-height:48px}

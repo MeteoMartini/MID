@@ -8,7 +8,7 @@ const checks=[
  ['Modul ist standardmäßig geschlossen',app.includes('id="climate"')&&app.includes('title="Klima"')&&app.includes('defaultOpen={false}')],
  ['Modul ist konfigurierbar',modules.includes("|'climate'")&&modules.includes("id:'climate'")],
  ['Abruf erfolgt erst beim Mount/Öffnen',panel.includes('if(!active)return')&&panel.includes('fetchTravelClimatology(location,false')],
- ['Jahresübergreifende Auswahl vorhanden',panel.includes('(start-1+index)%12+1')&&panel.includes('Winter Dez–Feb')],
+ ['Jahresübergreifende Auswahl vorhanden',panel.includes('(start-1+index)%12+1')&&panel.includes("['Winter',12,2]")],
  ['Kernparameter vollständig',['<dt>Tmax</dt>','<dt>Tmittel</dt>','<dt>Tmin</dt>','Niederschlag</h3>','Bewölkung</strong>'].every(token=>panel.includes(token))&&panel.includes('Windrose')],
  ['Werteoverlay vorhanden',panel.includes('className={styles.values} role="status"')&&panel.includes('Monat antippen für Werte')],
  ['Bedeckungsanteile vorhanden',panel.includes('CLOUD_CLASSES')&&panel.includes('Anteil der Tage je Bedeckungsgrad')],

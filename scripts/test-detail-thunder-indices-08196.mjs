@@ -1,4 +1,5 @@
 import {readFile} from 'node:fs/promises';
+import {missingFields} from './lib/coreForecastQuery.mjs';
 import {createRequire} from 'node:module';
 
 const require=createRequire(import.meta.url);
@@ -13,7 +14,6 @@ const failures=[];
 const need=(label,text,token)=>{if(!text.includes(token))failures.push(`${label}: ${token}`)};
 
 for(const token of [
- "'cape','lifted_index','convective_inhibition','total_column_integrated_water_vapour'",
  'liftedIndex?:number',
  'convectiveInhibition?:number',
  'columnWaterVapour?:number',
@@ -21,6 +21,7 @@ for(const token of [
  'convectiveInhibition=n(w.hourly.convective_inhibition?.[i],NaN)',
  'columnWaterVapour:n(w.hourly.total_column_integrated_water_vapour?.[i],NaN)'
 ])need('Open-Meteo-Datenvertrag',weather,token);
+for(const field of missingFields(weather,'hourly',['cape','lifted_index','convective_inhibition','total_column_integrated_water_vapour']))failures.push(`Open-Meteo-Stundenabruf: ${field}`);
 
 for(const token of [
  'const capePoints=',

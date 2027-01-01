@@ -65,7 +65,7 @@ html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bu
 html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button>*{
  grid-area:auto!important;position:static!important;flex:0 0 auto;
 }
-html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button>span:not(.favorite-quick-grip){
+html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button>span:not(:empty){
  white-space:nowrap!important;font-size:12px!important;line-height:1.2!important;
 }
 html[data-mid-design='next'] .top.settings-header .header-favorites .favorite-bubbles>button>small{display:none!important}

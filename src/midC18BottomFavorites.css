@@ -81,7 +81,7 @@
     background:color-mix(in srgb,var(--surface) 86%,transparent)!important;
     box-shadow:none!important;
   }
-  .navigation-bottom-tabs .settings-header>.header-favorites .favorite-bubbles>button>span:not(.favorite-quick-grip),
+  .navigation-bottom-tabs .settings-header>.header-favorites .favorite-bubbles>button>span:not(:empty),
   .navigation-bottom-tabs .settings-header>.header-favorites .favorite-bubbles>button>small{
     white-space:nowrap!important;
     overflow:visible!important;

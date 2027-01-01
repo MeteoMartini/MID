@@ -236,5 +236,3 @@ export function astronomySummary(w:Weather,at=new Date()):AstronomySummary{
 }
 
 export function formatAstronomyTime(value:Date|undefined,timezone:string){return value?new Intl.DateTimeFormat('de-DE',{timeZone:timezone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(value):'–'}
-export function formatDuration(seconds:number){if(!Number.isFinite(seconds)||seconds<0)return'–';const totalMinutes=Math.round(seconds/60),hours=Math.floor(totalMinutes/60),minutes=totalMinutes%60;return`${hours} h ${String(minutes).padStart(2,'0')} min`}
-export function formatDayLengthChange(seconds:number){if(!Number.isFinite(seconds))return'–';const minutes=Math.round(Math.abs(seconds)/60);if(minutes===0)return'±0 min';return`${seconds>0?'+':'−'}${minutes} min`}

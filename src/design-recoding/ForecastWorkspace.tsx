@@ -13,10 +13,10 @@ import ui from './DesignSystem.module.css';
 type Props = {
   forecastContext?: ForecastContext;
   days: Day[]; ensemble: EnsembleDay[]; hours: Hour[]; unit: WindUnit;
-  horizon: ForecastHorizon; onHorizonChange: (value: ForecastHorizon) => void;
+  horizon: ForecastHorizon;
   experience?: Experience; summary?: string; source: ReactNode;
   loading?: boolean; error?: string;
-  contextKey?: string; onSelectDay?: (date: string) => void; showHorizonSwitch?: boolean;
+  contextKey?: string; onSelectDay?: (date: string) => void;
   expandedDate?: string | null; onExpandedDateChange?: (date: string | null) => void;
   ecmwfTemperatureColors?: boolean; renderWindDirection?: (day: Day) => ReactNode; renderDayStrip?: (date: string) => ReactNode;
   renderDayDetail?: (date: string) => ReactNode;
@@ -27,7 +27,7 @@ type Props = {
 const degrees = (label: string) => label.replace(/\s*°C$/, '°');
 
 /** One renderer for both horizons and experiences. The parent owns canonical data and navigation. */
-export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit, horizon, onHorizonChange, experience = 'premium', summary, source, loading, error, contextKey = '', onSelectDay, showHorizonSwitch = true, expandedDate, onExpandedDateChange, ecmwfTemperatureColors = false, renderWindDirection, renderDayStrip, renderDayDetail, renderPrimaryChart, renderProfessionalAnalysis}: Props) {
+export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit, horizon, experience = 'premium', summary, source, loading, error, contextKey = '', onSelectDay, expandedDate, onExpandedDateChange, ecmwfTemperatureColors = false, renderWindDirection, renderDayStrip, renderDayDetail, renderPrimaryChart, renderProfessionalAnalysis}: Props) {
   const [localExpanded, setLocalExpanded] = useState<string | null>(null);
   const expanded = expandedDate === undefined ? localExpanded : expandedDate;
   const setExpanded = (next: string | null | ((current: string | null) => string | null)) => {const date = typeof next === 'function' ? next(expanded) : next; if (expandedDate === undefined) setLocalExpanded(date); onExpandedDateChange?.(date);};
@@ -50,9 +50,6 @@ export function ForecastWorkspace({forecastContext, days, ensemble, hours, unit,
   return <section lang="de" className={ui.workspace} aria-labelledby={id + '-title'} data-mid-recoding-forecast="true" data-detail-level={experience==='pro'?'pro':'compact'}>
     <header className={ui.workspaceHead}>
       <div><p className={ui.eyebrow}>MID · Wetterausblick</p><h2 id={id + '-title'}>Die nächsten {horizon} Tage</h2></div>
-      {showHorizonSwitch && <div className={ui.segmented} role="group" aria-label="Prognosezeitraum">
-        {([7, 14] as const).map(value => <button key={value} type="button" aria-pressed={horizon === value} onClick={() => onHorizonChange(value)}>{value} Tage</button>)}
-      </div>}
     </header>
     {summary && <p className={ui.lead}>{summary}</p>}
     {loading && <p className={ui.status} role="status">Verfügbare Prognose wird gezeigt. Weitere Daten werden geladen.</p>}

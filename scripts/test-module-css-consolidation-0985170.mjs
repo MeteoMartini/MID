@@ -417,33 +417,12 @@ const originalEntries=loadCssCascade(root).filter(entry=>!['src/midC21CurrentWea
 // sources on the comparison copy only; production keeps the change.
 {
  const raw=gunzipSync(Buffer.from(read('scripts/fixtures/unreachable-css-retirement-20261223.json.gz.base64'),'base64'));
- assert.equal(createHash('sha256').update(raw).digest('hex'),'33370a7f00220367f72c29c234b845fee954d14622db8bc6ad5799adc5c234f3');
+ assert.equal(createHash('sha256').update(raw).digest('hex'),'6cba67cbf29f03209a7598006b7de7964b69d7ddb34e8ba28829aa230826288e');
  const delta=JSON.parse(raw),blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+String.fromCharCode(0)).update(source).digest('hex');
  assert.equal(delta.base,'1a8f81887b015f5d399fc46e2cc618f71b98bbc4');
  const restored=new Map();
  for(const row of delta.sources){
-  let current=read(row.file);
-  // Widget phase/legend parity is an intentional production change; replay ONLY
-  // its exact reverse on this historical comparison copy, before the older inverse.
-  if(row.file==='src/styles-src/00-foundation.css'){
-   assert.equal(blob(current),'5ef10a456a94d1753ae6adab7ef1a7b5cbfd6931','Reviewed Widget CSS');
-   const edits=[[338,0,";color-scheme:dark;--bg:#06101d;--surface:#0b1727;--s2:#102136;--s3:#152a42;--text:#eef6ff;--muted:#bcd0de;--border:rgba(151,179,206,.16);--primary:#2e91ff;--accent:#55d5ff;--param-temperature:#df4b3f;--param-temperature-min:#3f86d9;--param-temperature-max:#df4b3f;--param-temperature-max-climate:var(--param-temperature-max);--param-temperature-mean-climate:#f3f6fa;--param-temperature-min-climate:#4f7fc6;--param-precipitation:#2f86ee;--param-precipitation-snow:#a6f0f2;--param-precipitation-mixed:#f59e3b;--param-precipitation-freezing:#ff5a5f;--param-precipitation-storm:#f062d8;--param-pressure:#8469be;--param-wind:#2f9a6c;--param-gust:#8a9f45;--param-cloud:#748596;--param-sunshine:#d6a500;--param-humidity:#2f9e91;--param-dewpoint:#5c8f66;--param-snow:#79a8c6"],[893,0,"color-scheme:light;--bg:#f3f7fb;--surface:#fff;--s2:#f5f8fb;--s3:#eaf1f7;--text:#132238;--muted:#526678;--border:rgba(39,74,111,.14);--primary:#087cef;--accent:#00739f;--param-temperature:#d64236;--param-temperature-min:#2879cc;--param-temperature-max:#d64236;--param-temperature-max-climate:var(--param-temperature-max);--param-temperature-mean-climate:#111827;--param-temperature-min-climate:#174f9e;--param-precipitation:#1258b4;--param-precipitation-snow:#0a989e;--param-precipitation-mixed:#c96a00;--param-precipitation-freezing:#c8202f;--param-precipitation-storm:#c026a8;--param-pressure:#7653ad;--param-wind:#24885d;--param-gust:#718f39;--param-cloud:#667788;--param-sunshine:#a77c00;--param-humidity:#218b7f;--param-dewpoint:#4f7e59;--param-snow:#658fa9;"],[8806,1722,""],[23963,1," "],[24100,1," "],[24654,1," "],[24697,8," footer "],[30208,26,"#2688ff"],[99660,0,".weatherwidget.modern.compact.widget-view-curve .seven-day-curve-rainbar{fill:#258ed0}\n"],[99883,160,""],[100097,381,""],[103178,0,"{margin-top:1px;padding-top:5px;font-size:8px}.weatherwidget.modern.compact.widget-view-curve .seven-day-curve-footer"],[110671,1159,""]];
-   let predecessor='',position=0;
-   for(const [start,length,previous] of edits){assert.ok(start>=position);predecessor+=current.slice(position,start)+previous;position=start+length}
-   predecessor+=current.slice(position);
-   assert.equal(blob(predecessor),'b9cbc4b5328b995a592ee2b18c6e16e86ff287ac','Exact pre-Widget stable CSS');
-   current=predecessor;
-  }
-  // Reverse exactly the two removed whole-button opacity rules on this historical copy.
-  // The actual candidate retains readable interactive inactive labels and focus.
-  if(row.file==='src/styles-src/20-ensemble-composite.css'){
-   assert.equal(blob(current),'e45b1c9b8f86b914ceb2d2f2d079467d97201139','Reviewed rain legend accessibility CSS');
-   const edits=[[23551,".rain-legend>button.inactive{opacity:.45}"],[57651,".rain-legend button.inactive{opacity:.42}"]];let predecessor='',position=0;
-   for(const [start,rule] of edits){assert.ok(start>=position);predecessor+=current.slice(position,start)+rule;position=start;}
-   predecessor+=current.slice(position);
-   assert.equal(blob(predecessor),'86ef46b680c782054c6d3d52572671f19a4e20cb','Exact pre-accessibility widget CSS');
-   current=predecessor;
-  }
+  const current=read(row.file);
   assert.equal(blob(current),row.afterBlob,'Reviewed CSS '+row.file);
   let historical='',position=0;
   for(const [start,length,previous] of row.edits){assert.ok(start>=position);historical+=current.slice(position,start)+previous;position=start+length}

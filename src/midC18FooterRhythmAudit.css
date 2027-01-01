@@ -73,7 +73,6 @@ html[data-mid-design='next']{
    wachsen/umbrechen, ohne Buttons oder Version abzuschneiden. */
 @media(max-width:850px){
   html[data-mid-design='next'] .app>footer{flex-wrap:wrap;justify-content:flex-start;gap:.5rem .75rem;padding:.625rem}
-  html[data-mid-design='next'] .app>footer>.mode-info{margin-inline:0}
 }
 
 /* Gemeinsamer Abschlussrhythmus: keine unsichtbaren Mindesthöhen oder

@@ -7,22 +7,19 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
-const workerSource=read('worker/metar-proxy.js'),synopticSource=read('src/synoptic.ts'),panelSource=read('src/SynopticPanel.tsx'),app=read('src/App.tsx'),modules=read('src/dashboardModules.ts'),styles=read('src/styles.css');
+const workerSource=read('worker/metar-proxy.js'),synopticSource=read('src/synoptic.ts'),app=read('src/App.tsx'),modules=read('src/dashboardModules.ts'),styles=read('src/styles.css');
 
 for(const token of [
  "mode==='synoptic-analysis'","mode==='dwd-surface-analysis-image'",'discoverDwdSurfaceAnalysis','MID-Frontkandidat · objektive Modellanalyse','fetchSynopticModel','synopticAgreement','synopticObservationCorridor','synopticTiming','objective-front-candidates','front-timing-assimilation'
 ])assert.ok(workerSource.includes(token),`Worker-Synoptikvertrag fehlt: ${token}`);
-for(const token of [
- 'Amtliche DWD-Bodenanalyse','Interaktive MID-Synoptik','Nächster markanter Wetterwechsel','Vorher','Während','Nachher','Unsicherheitsbudget nach Ursache','Erklärbare Kausalkette','Lokales Analogarchiv und Ereignisverifikation','Beobachtungskorridor stromaufwärts','persönlichen Schwellenwert','SynopticLifecycle','timingErrorMinutes','impactSignature'
-])assert.ok((panelSource+synopticSource).includes(token),`Synoptik-Ausbaustufe fehlt: ${token}`);
+for(const token of ['SynopticLifecycle','timingErrorMinutes','impactSignature'])assert.ok(synopticSource.includes(token),`Synoptik-Ausbaustufe fehlt: ${token}`);
 assert.ok(!modules.includes("|'synoptic'")&&!modules.includes("id:'synoptic'"),'Die entfernte Synoptiksektion darf nicht mehr in der Dashboardkonfiguration erscheinen');
 assert.ok(!app.includes("case'synoptic'")&&!app.includes('MemoLazySynoptic')&&!app.includes('LazySynoptic'),'Die entfernte Synoptiksektion darf nicht mehr in App integriert sein');
-assert.ok(panelSource.toLowerCase().includes('unveränderte amtliche referenz')&&panelSource.includes('objektive Modellanalyse'),'amtliche und objektive Frontdarstellung müssen ausdrücklich getrennt bleiben');
 for(const token of ['grid-template-columns:repeat(auto-fit','@media(max-width:760px)','@media(max-width:520px)','minmax(0,1fr)'])assert.ok(styles.includes(token),`Responsive Synoptikregel fehlt: ${token}`);
 assert.ok(!styles.includes('.synoptic-panel{width:'),'Synoptikmodul darf keine starre Desktopbreite erzwingen');
 
 const require=createRequire(import.meta.url);const ts=require('typescript-strada')
-for(const[file,source,jsx]of[['synoptic.ts',synopticSource,false],['SynopticPanel.tsx',panelSource,true]]){const compilerOptions={target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,...(jsx?{jsx:ts.JsxEmit.ReactJSX}:{})},result=ts.transpileModule(source,{compilerOptions,fileName:file,reportDiagnostics:true}),errors=(result.diagnostics||[]).filter(item=>item.category===ts.DiagnosticCategory.Error);assert.equal(errors.length,0,errors.map(item=>ts.flattenDiagnosticMessageText(item.messageText,' ')).join('\n'))}
+for(const[file,source,jsx]of[['synoptic.ts',synopticSource,false]]){const compilerOptions={target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,...(jsx?{jsx:ts.JsxEmit.ReactJSX}:{})},result=ts.transpileModule(source,{compilerOptions,fileName:file,reportDiagnostics:true}),errors=(result.diagnostics||[]).filter(item=>item.category===ts.DiagnosticCategory.Error);assert.equal(errors.length,0,errors.map(item=>ts.flattenDiagnosticMessageText(item.messageText,' ')).join('\n'))}
 
 const tempDir=fs.mkdtempSync(path.join(os.tmpdir(),'mid-synoptic-'));
 try{
