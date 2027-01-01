@@ -17,7 +17,7 @@ function hour(offset=0,patch:Partial<Hour>={}):Hour{
   temperature:25,apparent:28,apparentKind:'provider-fallback',humidity:50,dewPoint:14,
   pressure:1010,precipitation:0,rain:0,showers:0,snowfall:0,probability:0,code:1,
   wind:10,gust:14,direction:180,cloud:50,lowCloud:20,midCloud:30,highCloud:10,
-  uvIndex:5,visibility:20000,cape:0,liftedIndex:0,convectiveInhibition:0,
+  uvIndex:5,solarSine:.6,visibility:20000,cape:0,liftedIndex:0,convectiveInhibition:0,
   sunshineDuration:1800,isDay:true,sunriseEpoch:now-6*H,sunsetEpoch:now+6*H,
   weatherSourceId:'best_match',weatherSourceLabel:'Open-Meteo Best Match',weatherBundleKind:'best-match',
   ...patch};
@@ -43,22 +43,17 @@ function minute(patch:Partial<Minute15>={}):Minute15{
 const invalid=[undefined,null,NaN,Infinity,-Infinity,'','0','5',false,true,{},[]];
 
 describe('ShortTerm UTCI admission from the public forecast builder',()=>{
- it.each(['temperature','humidity','wind','cloud','uvIndex','elevation'] as const)('does not coerce the original %s into a usable UTCI input',field=>{
+ it.each(['temperature','humidity','wind','cloud','solarSine','elevation'] as const)('does not coerce the original %s into a usable UTCI input',field=>{
   for(const value of invalid){
    const result=at(build(hours({[field]:value} as unknown as Partial<Hour>)));
    expect(result.apparentKind,`${field}: ${String(value)}`).not.toBe('utci');
   }
  });
- it('requires an actual boolean day flag when no astronomical event supports it',()=>{
-  for(const isDay of [undefined,null,0,1,'true','false',NaN]){
-   expect(at(build(hours({isDay,sunriseEpoch:undefined,sunsetEpoch:undefined} as unknown as Partial<Hour>))).apparentKind).not.toBe('utci');
-  }
- });
- it('can establish day/night from actual sunrise and sunset epochs without a provider flag',()=>{
+ it('needs no day flag, because the sun height decides',()=>{
   expect(at(build(hours({isDay:undefined} as unknown as Partial<Hour>))).apparentKind).toBe('utci');
  });
  it('accepts true numeric zeros without interpreting them as missing',()=>{
-  const patch={temperature:0,humidity:0,wind:0,cloud:0,uvIndex:0,elevation:0,isDay:false,
+  const patch={temperature:0,humidity:0,wind:0,cloud:0,uvIndex:0,solarSine:0,elevation:0,isDay:false,
    sunriseEpoch:undefined,sunsetEpoch:undefined};
   const result=at(build(hours(patch)));
   expect(result.apparentKind).toBe('utci');expect(Number.isFinite(result.apparent)).toBe(true);
@@ -66,45 +61,45 @@ describe('ShortTerm UTCI admission from the public forecast builder',()=>{
  });
  it('preserves the unchanged numerical core for complete valid input states',()=>{
   const cases=[
-   {temperature:25,humidity:50,wind:10,cloud:50,uvIndex:5,isDay:true,elevation:0},
-   {temperature:-8,humidity:80,wind:15,cloud:100,uvIndex:0,isDay:false,elevation:1000},
-   {temperature:0,humidity:0,wind:0,cloud:0,uvIndex:0,isDay:false,elevation:0},
-   {temperature:40,humidity:35,wind:2,cloud:25,uvIndex:19,isDay:true,elevation:500}
+   {temperature:25,humidity:50,wind:10,cloud:50,solarSine:.6,elevation:0},
+   {temperature:-8,humidity:80,wind:15,cloud:100,solarSine:-.5,elevation:1000},
+   {temperature:0,humidity:0,wind:0,cloud:0,solarSine:-.5,elevation:0},
+   {temperature:40,humidity:35,wind:2,cloud:25,solarSine:.9,elevation:500}
   ];
   for(const sample of cases){
    const result=at(build(hours({...sample,sunriseEpoch:undefined,sunsetEpoch:undefined})));
    const expected=utciFromOutdoorState({temperatureC:sample.temperature,humidityPercent:sample.humidity,
-    windKnots:sample.wind,cloudPercent:sample.cloud,uvIndex:sample.uvIndex,isDay:sample.isDay,elevationM:sample.elevation});
+    windKnots:sample.wind,cloudPercent:sample.cloud,solarSine:sample.solarSine,elevationM:sample.elevation});
    expect(expected).not.toBeNull();expect(result.apparentKind).toBe('utci');
    expect(result.apparent).toBeCloseTo(expected!.utci,10);
   }
  });
  it('rejects unsupported domains instead of quietly clipping them into UTCI',()=>{
   for(const patch of [{temperature:-50.01},{temperature:50.01},{humidity:-.01},{humidity:100.01},
-   {wind:-.01},{wind:34},{cloud:-.01},{cloud:100.01},{uvIndex:-.01},
+   {wind:-.01},{wind:34},{cloud:-.01},{cloud:100.01},{solarSine:-1.01},
    {elevation:-500.01},{elevation:9000.01},{temperature:50,humidity:50}]){
    expect(at(build(hours(patch))).apparentKind,JSON.stringify(patch)).not.toBe('utci');
   }
  });
  it('does not mutate the incoming canonical Hour records',()=>{
-  const input=hours({uvIndex:NaN}),before=structuredClone(input);build(input);expect(input).toEqual(before);
+  const input=hours({solarSine:NaN}),before=structuredClone(input);build(input);expect(input).toEqual(before);
  });
 });
 
 describe('ShortTerm UVI support and source boundaries',()=>{
- it('keeps an exact known zero valid even when both neighbouring UVI values are unknown',()=>{
-  const result=at(build([hour(-1,{uvIndex:NaN}),hour(0,{uvIndex:0}),hour(1,{uvIndex:NaN})]));
+ it('keeps an exact known zero valid when its neighbours are unknown',()=>{
+  const result=at(build([hour(-1,{uvIndex:NaN,solarSine:NaN}),hour(0,{uvIndex:0,solarSine:0}),hour(1,{uvIndex:NaN,solarSine:NaN})]));
   expect(result.uvIndex).toBe(0);expect(result.apparentKind).toBe('utci');
  });
- it('interpolates two supported adjacent values without modifying the existing proxy physics',()=>{
-  const result=at(build([hour(0,{uvIndex:0}),hour(1,{uvIndex:2})],now+H/2),now+H/2);
+ it('interpolates UVI and sun height between two supported adjacent hours',()=>{
+  const result=at(build([hour(0,{uvIndex:0,solarSine:.2}),hour(1,{uvIndex:2,solarSine:.4})],now+H/2),now+H/2);
   expect(result.uvIndex).toBe(1);expect(result.apparentKind).toBe('utci');
-  const expected=utciFromOutdoorState({temperatureC:25,humidityPercent:50,windKnots:10,cloudPercent:50,uvIndex:1,isDay:true,elevationM:0});
+  const expected=utciFromOutdoorState({temperatureC:25,humidityPercent:50,windKnots:10,cloudPercent:50,solarSine:.3,elevationM:0});
   expect(result.apparent).toBeCloseTo(expected!.utci,10);
  });
  it('does not fill an unknown immediate endpoint from the other endpoint or a farther valid hour',()=>{
-  for(const pair of [[hour(0,{uvIndex:NaN}),hour(1,{uvIndex:5}),hour(2,{uvIndex:5})],
-   [hour(0,{uvIndex:5}),hour(1,{uvIndex:NaN}),hour(2,{uvIndex:5})]]){
+  for(const pair of [[hour(0,{uvIndex:NaN,solarSine:NaN}),hour(1),hour(2)],
+   [hour(0),hour(1,{uvIndex:NaN,solarSine:NaN}),hour(2)]]){
    const result=at(build(pair,now+H/2),now+H/2);
    expect(result.uvIndex).toBeNaN();expect(result.apparent).toBeNaN();expect(result.apparentKind).toBeUndefined();
   }
@@ -125,14 +120,14 @@ describe('ShortTerm UVI support and source boundaries',()=>{
   const result=at(build(fused,start+H/2),start+H/2);
   expect(result.uvIndex).toBe(2.5);expect(result.apparentKind).toBe('utci');
  });
- it('still refuses to interpolate between two different UV sources',()=>{
+ it('refuses to interpolate UVI between two UV sources but keeps UTCI, which needs no UVI',()=>{
   const between=at(build([hour(0,{uvSourceId:'best_match'}),hour(1,{uvSourceId:'other_uv'})],now+H/2),now+H/2);
-  expect(between.uvIndex).toBeNaN();expect(between.apparentKind).not.toBe('utci');
+  expect(between.uvIndex).toBeNaN();expect(between.apparentKind).toBe('utci');
  });
  it('does not interpolate UVI across different source identifiers',()=>{
   const input=[hour(0),hour(1,{weatherSourceId:'different_model'})];
   const between=at(build(input,now+H/2),now+H/2);
-  expect(between.uvIndex).toBeNaN();expect(between.apparentKind).not.toBe('utci');
+  expect(between.uvIndex).toBeNaN();expect(between.apparentKind).toBe('utci');
   expect(at(build(input)).apparentKind).toBe('utci');
  });
  it('rejects duplicate time support instead of selecting whichever conflicting sample comes first',()=>{
@@ -168,7 +163,7 @@ describe('ShortTerm interpolation validates each source endpoint before averagin
  it('keeps physically possible strong-wind support even when that endpoint alone is outside the UTCI domain',()=>{
   const input=[hour(0,{wind:34}),hour(1,{wind:10})],middle=at(build(input,now+H/2),now+H/2);
   expect(middle.wind).toBe(22);expect(middle.apparentKind).toBe('utci');
-  const expected=utciFromOutdoorState({temperatureC:25,humidityPercent:50,windKnots:22,cloudPercent:50,uvIndex:5,isDay:true,elevationM:0});
+  const expected=utciFromOutdoorState({temperatureC:25,humidityPercent:50,windKnots:22,cloudPercent:50,solarSine:.6,elevationM:0});
   expect(expected).not.toBeNull();expect(middle.apparent).toBeCloseTo(expected!.utci,10);
   expect(at(build(input)).apparentKind).not.toBe('utci');expect(input[0].wind).toBe(34);
  });
@@ -176,22 +171,22 @@ describe('ShortTerm interpolation validates each source endpoint before averagin
 
 describe('ShortTerm fallback is an unchanged value with its own provenance',()=>{
  it.each(['provider-fallback',undefined] as const)('preserves exact incoming zero with kind %s without inventing UTCI provenance',apparentKind=>{
-  const result=at(build(hours({uvIndex:NaN,apparent:0,apparentKind})));
+  const result=at(build(hours({solarSine:NaN,apparent:0,apparentKind})));
   expect(result.apparent).toBe(0);expect(result.apparentKind).toBe(apparentKind);
   expect(shortTermApparentLabel(result)).toBe('Gefühlt');
   expect(shortTermApparentValueLabel(result)).toMatch(/^0\s*°(?:C)?$/);
  });
  it('does not accept coercible or missing fallback values',()=>{
-  for(const apparent of invalid){const result=at(build(hours({uvIndex:NaN,apparent} as unknown as Partial<Hour>)));
+  for(const apparent of invalid){const result=at(build(hours({solarSine:NaN,apparent} as unknown as Partial<Hour>)));
    expect(result.apparent).toBeNaN();expect(result.apparentKind).toBeUndefined();}
  });
  it('does not reuse stale UTCI when recomputation lacks required input',()=>{
-  const result=at(build(hours({uvIndex:NaN,apparent:33,apparentKind:'utci'})));
+  const result=at(build(hours({solarSine:NaN,apparent:33,apparentKind:'utci'})));
   expect(result.apparent).toBeNaN();expect(result.apparentKind).toBeUndefined();
  });
  it('never averages a provider fallback with UTCI or another provider value',()=>{
   for(const apparentKind of ['provider-fallback','utci',undefined] as const){
-   const input=[hour(0,{uvIndex:NaN,apparent:-20}),hour(1,{uvIndex:NaN,apparent:50,apparentKind})];
+   const input=[hour(0,{solarSine:NaN,apparent:-20}),hour(1,{solarSine:NaN,apparent:50,apparentKind})];
    const result=at(build(input,now+H/2),now+H/2);
    expect(result.apparent).toBeNaN();expect(result.apparentKind).toBeUndefined();
   }
@@ -201,23 +196,23 @@ describe('ShortTerm fallback is an unchanged value with its own provenance',()=>
   const complete=at(build(hours()));expect(result.apparentKind).toBe('utci');expect(result.apparent).toBe(complete.apparent);
  });
  it('discards the fallback when a current temperature anchor changes the thermal state',()=>{
-  const result=at(build(hours({uvIndex:NaN}),now,[],{active:true,observed:{temperature:true},temperature:30,temperatureObservedAt:now}));
+  const result=at(build(hours({solarSine:NaN}),now,[],{active:true,observed:{temperature:true},temperature:30,temperatureObservedAt:now}));
   expect(result.temperature).not.toBe(25);expect(result.apparent).toBeNaN();expect(result.apparentKind).toBeUndefined();
  });
  it.each([{temperature:30},{humidity:80},{wind:15},{cloud:100}])('discards the fallback after a native quarter-hour thermal replacement %s',patch=>{
-  const result=at(build(hours({uvIndex:NaN}),now,[minute(patch)]));
+  const result=at(build(hours({solarSine:NaN}),now,[minute(patch)]));
   expect(result.apparent).toBeNaN();expect(result.apparentKind).toBeUndefined();
  });
  it('does not treat coercible quarter/anchor values as proof that the original state was unchanged',()=>{
   for(const patch of [{temperature:'25'},{humidity:'50'},{wind:'10'},{cloud:'50'}]){
-   const result=at(build(hours({uvIndex:NaN}),now,[minute(patch as unknown as Partial<Minute15>)]));
+   const result=at(build(hours({solarSine:NaN}),now,[minute(patch as unknown as Partial<Minute15>)]));
    expect(result.apparent).toBeNaN();expect(result.apparentKind).toBeUndefined();
   }
   const anchor={active:true,observed:{temperature:true},temperature:'25',temperatureObservedAt:now} as unknown as Parameters<typeof buildShortTermForecast>[4];
-  expect(at(build(hours({uvIndex:NaN}),now,[],anchor)).apparent).toBeNaN();
+  expect(at(build(hours({solarSine:NaN}),now,[],anchor)).apparent).toBeNaN();
  });
  it('preserves an exact fallback through an unrelated precipitation-only update',()=>{
-  const result=at(build(hours({uvIndex:NaN,apparent:0}),now,[minute({precipitation:1,rain:1,probability:80,code:61})]));
+  const result=at(build(hours({solarSine:NaN,apparent:0}),now,[minute({precipitation:1,rain:1,probability:80,code:61})]));
   expect(result.apparent).toBe(0);expect(result.apparentKind).toBe('provider-fallback');expect(result.precipitation).toBeGreaterThan(0);
  });
 });
@@ -240,7 +235,7 @@ describe('ShortTerm thermal plausibility never fabricates a replacement index',(
   expect(Number.isFinite(actualCalm.apparent)).toBe(true);
  });
  it('clears apparent and its kind when changing temperature without sufficient UTCI input',()=>{
-  const input=[point(0,{temperature:25}),point(.25,{temperature:26.5,uvIndex:NaN,apparent:30,apparentKind:'utci'}),point(.5,{temperature:25})];
+  const input=[point(0,{temperature:25}),point(.25,{temperature:26.5,solarSine:NaN,apparent:30,apparentKind:'utci'}),point(.5,{temperature:25})];
   const result=plausibilizeShortTermThermals(input);
   expect(result[1].temperature).toBe(25);expect(result[1].thermalPlausibilityAdjusted).toBe(true);
   expect(result[1].apparent).toBeNaN();expect(result[1].apparentKind).toBeUndefined();

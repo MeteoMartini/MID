@@ -3,7 +3,7 @@ import type {Location} from './weather';
 import {fetchWorkerJson} from './workerClient';
 import {validatedMountainObservations,currentMountainObservations,hasMountainObservations,type MountainObservationSet,type AlpineSnowObservation,type AlpineWeatherObservation,type ValidatedMountainSnowObservation} from './mountainSnowObservation';
 import {guardedOpenMeteoFetch,guardedOpenMeteoJson} from './openMeteoGuard';
-import {utciFromOutdoorState} from './utci';
+import {utciFromOutdoorState,solarElevationCosine} from './utci';
 
 export type MountainSeason='auto'|'summer'|'winter';
 export type MountainLevelRole='valley'|'middle'|'summit';
@@ -260,10 +260,9 @@ function modelMountainSnowDepthCm(weather:MountainPointWeather,now=Date.now()){
 /** The displayed column is UTCI: missing inputs stay missing and the differently defined provider
  * value is no substitute. Storm wind is limited so that summit storms remain assessable. */
 function mountainWeatherWithUtci(weather:MountainPointWeather):MountainPointWeather{
- const {hourly}=weather,apparent_temperature=((hourly.time??[]) as string[]).map((_,index)=>{
-  const value=(key:string)=>hourly[key]?.[index] as number,day=value('is_day');
-  if(day!==0&&day!==1)return null;
-  return utciFromOutdoorState({temperatureC:value('temperature_2m'),windKnots:value('wind_speed_10m'),humidityPercent:value('relative_humidity_2m'),cloudPercent:value('cloud_cover'),uvIndex:day?value('uv_index'):0,isDay:day===1,elevationM:weather.elevation},true)?.utci??null;
+ const {hourly}=weather,apparent_temperature=((hourly.time??[]) as string[]).map((time,index)=>{
+  const value=(key:string)=>hourly[key]?.[index] as number;
+  return utciFromOutdoorState({temperatureC:value('temperature_2m'),windKnots:value('wind_speed_10m'),humidityPercent:value('relative_humidity_2m'),cloudPercent:value('cloud_cover'),solarSine:solarElevationCosine(mountainTimeEpoch(weather,time),weather.latitude,weather.longitude),elevationM:weather.elevation},true)?.utci??null;
  });
  return{...weather,hourly:{...hourly,apparent_temperature}};
 }

@@ -15,6 +15,7 @@ import {ModuleLoadingState} from './ModuleLoadingState';
 import {useDisplayPreference,displayChoice,displayBoolean} from './useDisplayPreference';
 import {createOfficialWarningRefresh,officialWarningReceiptCurrent,OFFICIAL_WARNING_EXPIRED} from './officialWarningRefresh';
 import {createForecastFusionRefresh} from './forecastFusionRefresh';
+import {solarElevationCosine} from './utci';
 import {instantCachedCoreForecast} from './weather';
 import {useForecastChangeArchive} from './ForecastChangeArchive';
 import {formatWeatherAmount,formatWeatherValue,formatTemperatureRange} from './weatherValueFormat';
@@ -1204,7 +1205,7 @@ function Current({w,hours,days,minutes15,anchor,air,airStation,st,stationLoading
  const utciResult=utciFromCurrentState({temperatureC:temp,humidityPercent:hum,
   windSpeed:utciWindObserved?st!.windSpeed:c.wind_speed_10m,windUnit:utciWindObserved?st!.windUnit:'kt',
   cloudPercent:utciCloudObserved?st!.cloudCover:c.cloud_cover,cloudIsObserved:utciCloudObserved,
-  uvIndex:c.uv_index,isDay:c.is_day,elevationM:w.elevation,currentEpochMs:currentUtciProviderTimeValid(c.time)?modelMoistureEpoch:Number.NaN,
+  solarSine:solarElevationCosine(modelMoistureEpoch,w.latitude,w.longitude),elevationM:w.elevation,currentEpochMs:currentUtciProviderTimeValid(c.time)?modelMoistureEpoch:Number.NaN,
   fieldEpochsMs:currentUtciFieldEpochs(st,{temperature:temperatureFresh&&Number.isFinite(st?.temperature),
    humidity:fieldFresh('humidity')&&Number.isFinite(st?.humidity),windSpeed:utciWindObserved,cloudCover:utciCloudObserved},modelMoistureEpoch)});
  const currentThreadTemperatures=useMemo(()=>currentThreadSeries.map(hour=>Number(hour.temperature)),[currentThreadSeries]),currentThreadTargetEpoch=currentThreadStartEpoch+12*3600000,currentThreadTrendLabel=useMemo(()=>currentTemperatureRangeLabel(currentThreadTemperatures),[currentThreadTemperatures]),currentThreadHorizon=12,currentThreadPlotInset=2/120*100,currentThreadPlotWidth=100-currentThreadPlotInset*2;
