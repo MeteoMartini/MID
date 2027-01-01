@@ -1,6 +1,7 @@
 import type {File as H5File} from 'jsfive';
+import {zoneCells,type ZoneCells} from './precipitationTypeZones';
 
-export type RadarNode={value?:ArrayLike<number>|unknown;shape?:number[];attrs?:Record<string,unknown>};
+export type RadarNode={value?:ArrayLike<number>|unknown;shape?:number[];attrs?:Record<string,unknown>;zones?:ZoneCells};
 export type Snapshot=Record<string,RadarNode>;
 type Jsfive=typeof import('jsfive');
 type Internals={fh:ArrayBuffer;dtype:unknown;chunks:number[];shape:number[];filter_pipeline:Map<string,any>[]|null;_get_chunk_params():void;_chunk_address:number;_chunk_dims:number};
@@ -34,16 +35,21 @@ export function readChunkedGrid(node:RadarNode,filters:Jsfive['Filters']):ArrayL
  return out;
 }
 /** Kopfdaten und passende Raster einer ODIM-Radardatei als einfache, übertragbare Werte. */
-export function snapshotRadarFile(h5:Jsfive,buffer:ArrayBuffer,quantity:RegExp):Snapshot{
+export function snapshotRadarFile(h5:Jsfive,buffer:ArrayBuffer,quantity:RegExp,derive?:'zones'):Snapshot{
  const file:H5File=new h5.File(buffer,'radar'),result:Snapshot={},read=(path:string)=>{try{return file.get(path)}catch{return undefined}},keep=(path:string)=>{const node=read(path);if(node)result[path]={attrs:{...node.attrs}};return node};
  keep('where');
  for(let set=1;set<=6;set++){
-  if(!read(`dataset${set}`))continue;keep(`dataset${set}/where`);
+  if(!read(`dataset${set}`))continue;keep(`dataset${set}/where`);keep(`dataset${set}/what`);
   for(let part=1;part<=6;part++){
    const base=`dataset${set}/data${part}`,node=read(`${base}/data`);if(!node)continue;const what=keep(`${base}/what`);keep(`${base}/where`);
    const raw=Object.entries(what?.attrs??{}).find(([name])=>name.toLowerCase()==='quantity')?.[1],name=(typeof raw==='string'?raw:ArrayBuffer.isView(raw)||Array.isArray(raw)?String.fromCharCode(...(raw as ArrayLike<number>&Iterable<number>)):'').replace(/\0/g,'').trim().toUpperCase();
    result[`${base}/data`]={shape:[...node.shape??[]],attrs:{...node.attrs},...(node.shape?.length===2&&quantity.test(name)?{value:readChunkedGrid(node,h5.Filters)??node.value}:{})};
   }
+ }
+ if(derive==='zones'){
+  // Das abgeleitete Feld ersetzt das Rohraster; so wird hier gerechnet und nicht beim Tippen.
+  const node=result['dataset1/data1/data'],[height,width]=node?.shape??[],values=node?.value as ArrayLike<number>|undefined;
+  if(node&&values&&values.length===width*height){node.zones=zoneCells(values,width,height);delete node.value}
  }
  return result;
 }

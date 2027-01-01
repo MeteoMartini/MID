@@ -14,7 +14,7 @@ need('Einstellungen',panel,'Niederschlags-Vorwarnung');
 need('Einstellungen',panel,'45 Minuten vorher');
 need('Einstellungen',panel,'ab 0,5 mm');
 need('Persistenz',app,"mid:pushPrecipitationAlert:v1");
-need('2h-Fortsetzung',app,'Modell (>2 h): Regen bis');
+need('2h-Fortsetzung',app,'Modell (>2 h): Niederschlag bis');
 need('2h-Mehrphasen-Fortsetzung',app,'Modell (>2 h): weitere Phasen bis');
 need('2h-Neubeginn',app,'Modell (>2 h): Phasen etwa ab');
 need('2h-Ende',app,"${clockWithDayLabel(last.endEpoch,timezone,now)} Uhr möglich.");

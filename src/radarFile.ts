@@ -12,8 +12,8 @@ function radarThread(){
  }catch{return thread=null}
 }
 /** Öffnet eine Radardatei im Hintergrund, damit Tippen und Scrollen nie auf das Entpacken warten. Ohne Worker wird hier gelesen. */
-export async function openRadarFile(buffer:ArrayBuffer,quantity:RegExp):Promise<RadarFile>{
- const here=async()=>{const [grid,h5]=await Promise.all([import('./radarGrid'),import('jsfive')]);return grid.snapshotRadarFile(h5,buffer,quantity)},worker=radarThread();
- const nodes=await(worker?new Promise<Snapshot>((resolve,reject)=>{const id=++next;waiting.set(id,{resolve,reject,retry:()=>{here().then(resolve,reject)}});worker.postMessage({id,buffer,quantity})}):here());
+export async function openRadarFile(buffer:ArrayBuffer,quantity:RegExp,derive?:'zones'):Promise<RadarFile>{
+ const here=async()=>{const [grid,h5]=await Promise.all([import('./radarGrid'),import('jsfive')]);return grid.snapshotRadarFile(h5,buffer,quantity,derive)},worker=radarThread();
+ const nodes=await(worker?new Promise<Snapshot>((resolve,reject)=>{const id=++next;waiting.set(id,{resolve,reject,retry:()=>{here().then(resolve,reject)}});worker.postMessage({id,buffer,quantity,derive})}):here());
  return{get(path){const node=nodes[path];if(!node)throw new Error(`Radardatei ohne ${path}`);return node}};
 }

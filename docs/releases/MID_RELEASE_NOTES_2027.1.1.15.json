@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.15",
+  "date": "2027-01-01",
+  "title": "Niederschlagsart im Nowcast-Diagramm und im DWD-Radar",
+  "external": [
+    "Nowcast-Diagramm: Ein Band unter den Balken zeigt die Art des Niederschlags (Regen, Regen/Schnee, Schnee, gefrierender Regen, Graupel/Hagel oder nicht bestimmt), mit Angabe, ob gemessen, fortgeschrieben oder aus dem Modell.",
+    "DWD-Radarkarte: Der Schalter „Niederschlagsart“ zeigt die gemessene Art als Muster über dem Radarbild. Die Farbe zeigt weiter allein die Stärke.",
+    "Gefrierender Regen wird vom Radar meist nicht erkannt. Bei Frost gelten die amtlichen Glatteiswarnungen.",
+    "Karten: Bei Niederschlagssummen meldet die Kopfzeile nicht mehr „Keine Kartenzeitstände“."
+  ],
+  "internal": [
+    "Übernahme von #1666 ohne Anhebung des JavaScript-Budgets.",
+    "HymecNG wird im Radar-Worker entpackt und gemittelt.",
+    "Frühere Messtermine gelten nur als gemessen, wenn ihre Datei gelesen wurde.",
+    "Regen ohne Abruf nur, wenn jeder Termin eine Temperatur ab 10 °C hat; fehlende Temperatur zählt nicht als 0 °C.",
+    "ICON-D2 mit gefrierendem Regen bei Frost erscheint nicht mehr als Regen."
+  ],
+  "sourceOfTruth": [
+    "Quelle DWD HymecNG; Klassen laut Legende in der Datei, am 01.01.2027 an einer Originaldatei bestätigt. Verfahren, Prüfung und Grenzen: docs/meteorology/MID_RADAR_PRECIPITATION_TYPE_2027_01_01.md."
+  ]
+}

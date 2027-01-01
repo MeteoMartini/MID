@@ -51,4 +51,4 @@ need('Baseline',baseline,'scripts/test-composite-precipitation-type-layer-09366.
 const pv=JSON.parse(pkg).version,bv=JSON.parse(baseline).releaseVersion;
 if(pv!==bv)failures.push(`Versionen nicht synchron: ${pv}/${bv}`);
 if(failures.length){console.error('Komposit-Niederschlagsart-Prüfung fehlgeschlagen:\n- '+failures.join('\n- '));process.exit(1)}
-console.log('Kompositbild nutzt für Niederschlagsart ausschließlich beobachtete OPERA-Echos + dynamisches Rapid-/Regionalmodell; HymecNG/WN sind kein aktiver Komposit-Fallback.');
+console.log('OPERA-Radar nutzt für die Niederschlagsart Echos + Rapid-/Regionalmodell; das DWD-Radar zeigt die gemessene Art (HymecNG) als Muster.');
