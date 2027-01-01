@@ -1,3 +1,8 @@
+## MID v2027.1.1.8 · 2027-01-01 · Niederschlagsart korrigiert, Karten und Planer verbessert
+
+- #1634 464dba4b5da9fec8af3d0249abdc1408d6d8ec90, #1636 277b9848aca586f5d1f0a803e088d569b80a2b4b, #1640 26f66a2981ea285f3fe414ea098a31f525b4a90e übernommen; CSS-Herkunft von MapWorkspace.css für beide Änderungen zusammengeführt.
+- RUC-Phasenregel aus #1641 in Worker und 15-Minuten-Reihe entfernt, kein Produzentenumbau. Nachweis: docs/science/MID_RUC_PHASE_20270101.md.
+
 ## MID v2027.1.1.7 · 2027-01-01 · Schneeregen und genauere Regenzeiten
 
 - Phasenregel wie tools/ruc/precipitation_sleet.py (Anteil 10 bis 90 %, 2 m -2 °C, überwiegender Graupel nur bis 3 °C). Fusionierte Menge unverändert. Reichweite: +6 h ab Modelllauf, weil nur dort native Viertelstundenphasen vorliegen. Messreihe Niederkassel: docs/science/MID_RUC_PHASE_20270101.md.
