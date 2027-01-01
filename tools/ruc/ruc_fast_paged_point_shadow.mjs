@@ -114,12 +114,23 @@ function numberOrMissing(view,position,field){
  fail(field[0]==='precipitation'&&result<0,'negative original Fast precipitation is untrusted, not dry');
  return result;
 }
-export async function readPagedFastPointShadow(manifestBytes,verifiedManifestSha256,read,lookupGridIndex) {
+// Parsing and inspecting the ~1.3 MB index is the same work for every point of
+// one run. The SHA-256 of the fetched bytes is still checked on every call.
+let admittedManifest=null;
+export async function admitPagedFastManifest(manifestBytes,verifiedManifestSha256) {
  const original=asUint8Array(manifestBytes);
  fail(original.byteLength>3_000_000||!SHA.test(verifiedManifestSha256||''),'manifest not release SHA pinned');
  fail(await sha256hex(original)!==verifiedManifestSha256,'paged manifest not SHA admitted');
- const manifest=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(original));
- const {start,nx,ny}=inspect(manifest);
+ if(admittedManifest?.sha!==verifiedManifestSha256){
+  const manifest=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(original));
+  admittedManifest={sha:verifiedManifestSha256,manifest,...inspect(manifest)};
+ }
+ return admittedManifest;
+}
+export async function readPagedFastPointShadow(manifestBytes,verifiedManifestSha256,read,lookupGridIndex) {
+ return readAdmittedFastPoint(await admitPagedFastManifest(manifestBytes,verifiedManifestSha256),read,lookupGridIndex);
+}
+export async function readAdmittedFastPoint({manifest,start,nx,ny},read,lookupGridIndex) {
  fail(typeof read!=='function'||!Number.isSafeInteger(lookupGridIndex)||lookupGridIndex<0||lookupGridIndex>=nx*ny,'unverified native lookup request');
  const found=await fetchNative(manifest,'lookup.bin',lookupGridIndex,read);
  const nativeIndex=found.view.getUint32(found.offset,true);

@@ -160,7 +160,8 @@ export default{async fetch(request,env,ctx){
  if(mode==='ventilation-advice'){if(request.method!=='POST')return json({error:'POST erforderlich',version:WORKER_VERSION},405,{'cache-control':'no-store'});return ventilationAdviceResponse(request,env)}
  if(mode==='netatmo-disconnect'){if(request.method!=='POST')return json({error:'POST erforderlich',version:WORKER_VERSION},405,{'cache-control':'no-store'});return netatmoDisconnect(request,env)}
  if(mode==='forecast-core')return openMeteoCoreForecast(u);
- if(mode==='forecast-fusion')return forecastFusionResponse(u,env);
+ if(mode==='forecast-fusion')return cachedForecastPoint(u,env,ctx,()=>forecastFusionResponse(u,env));
+ if(mode==='mountain-forecast')return mountainForecastResponse(u,env,ctx);
  if(mode==='ensemble-capabilities')return json({ok:true,version:WORKER_VERSION,models:regionalEnsembleCapabilities(env)},200,{'cache-control':'no-store'});
  if(mode==='ensemble-proxy')return openMeteoEnsembleProxy(u,env);
  if(mode==='model-meta')return openMeteoModelMeta(u);

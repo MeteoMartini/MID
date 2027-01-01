@@ -1,4 +1,6 @@
-.source.dwd-precipitation-type-note{display:grid;gap:6px}
-.dwd-precipitation-type-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:600}
+.source.dwd-precipitation-type-note{display:grid;gap:6px;margin-block:8px}
+.dwd-precipitation-type-note small{font-size:.75rem;line-height:1.4}
+.dwd-precipitation-type-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;font-weight:600}
 .dwd-precipitation-type-legend span{display:inline-flex;align-items:center;gap:6px}
-.dwd-precipitation-type-legend i{flex:none;width:30px;height:20px;border:1px solid #526575;border-radius:4px;background-color:#57b1f2;background-position:center}
+.dwd-precipitation-type-legend i{flex:none;width:30px;height:20px;border:1px solid #526575;border-radius:4px;background-color:#35a85a;background-position:center}
+.composite-card .dwd-precipitation-type-note{padding-inline:12px}
