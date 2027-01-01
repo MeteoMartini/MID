@@ -22,6 +22,11 @@ describe('Sichtweite der Vorhersage aus Feuchte und Niederschlag (Prüfung an 19
  it('übernimmt Nebel des Anbieters nur bei trockener Stunde und fast gesättigter Luft',()=>{
   expect(v(98,0,0,80)).toBe(900);expect(v(70,0,0,80)).toBeGreaterThan(20000);expect(v(98,1,.7,80)).not.toBe(900);
  });
+ it('vertraut dem Nebel des Anbieters ab 900 m Höhe auch bei Schnee und geringerer Feuchte (7 Bergstationen)',()=>{
+  const at=(elevation:number)=>forecastVisibility({humidity:85,precipitation:1,snowfall:.7,provider:140,elevation});
+  expect(at(899)).toBeGreaterThan(1000);expect(at(900)).toBe(900);
+  expect(forecastVisibility({humidity:85,precipitation:0,snowfall:0,provider:20000,elevation:1500})).toBeGreaterThan(10000);
+ });
  it('erfindet ohne Feuchte oder Menge nichts und lässt Fehlendes fehlen',()=>{
   expect(forecastVisibility({humidity:undefined,precipitation:0,provider:6000})).toBe(6000);
   expect(forecastVisibility({humidity:90,precipitation:Number.NaN,provider:null})).toBeNaN();
@@ -38,6 +43,10 @@ describe('Sichtweite, Wetterzustand und Messung passen zusammen',()=>{
  it('meldet keinen Nebel allein wegen einer zu niedrigen Anbietersicht',()=>{
   const hour=mapHours(weather({visibility:Array(6).fill(60),weather_code:Array(6).fill(45)}))[0];
   expect(hour.visibility).toBeGreaterThan(20000);expect(hour.code).toBe(3);expect(hour.providerVisibility).toBe(60);
+ });
+ it('reicht die Ortshöhe durch',()=>{
+  const high=mapHours({...weather({visibility:Array(6).fill(140)}),elevation:1500} as Weather)[0];
+  expect(high.visibility).toBe(900);expect(high.code).toBe(45);expect(finalizeForecastHours([high],[],{}).hours[0].visibility).toBe(900);
  });
  it('folgt nach der Fusion der endgültigen Feuchte und Menge',()=>{
   const hours=mapHours(weather()),changed=hours.map(hour=>({...hour,humidity:100,dewPoint:hour.temperature}));
