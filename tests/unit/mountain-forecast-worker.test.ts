@@ -8,7 +8,7 @@ const cacheSource=core.slice(core.indexOf('const FORECAST_POINT_CACHE_SECONDS=')
 const H=3600000,NOW=Date.parse('2027-01-02T10:20:00Z'),base=Date.parse('2027-01-02T00:00:00Z');
 const row=(i:number,extra:Record<string,unknown>={})=>({time:new Date(base+i*H+H).toISOString().slice(0,16),epoch:base+i*H,temperature:-5,wind:8,gust:20,direction:270,precipitation:.5,rain:0,showers:0,snowfall:.7,probability:60,code:73,cloud:90,lowCloud:70,sunshineDuration:0,isDay:false,sourceId:'best_match',sourceRole:'best-match',...extra});
 const fusion=(extra:Record<string,unknown>={}):any=>({schema:'mid.forecast-fusion.v1',version:9,generatedAt:new Date(NOW).toISOString(),active:true,timezone:'Europe/Vienna',weatherHours:Array.from({length:336},(_,i)=>row(i)),
- days:Array.from({length:14},(_,i)=>({date:new Date(base+i*24*H).toISOString().slice(0,10),min:-8,max:-2,wind:10,gust:30,precipitation:4,snowfall:5,probability:80,code:73,weatherSourceId:'best_match'})),
+ days:Array.from({length:14},(_,i)=>({date:new Date(base+i*24*H).toISOString().slice(0,10),min:-8,max:-2,wind:10,gust:30,precipitation:4,snowfall:5,probability:80,code:73,weatherSourceId:'best_match',...(i?{}:{sunshineDuration:7200,applied:true})})),
  sources:[{id:'best_match',label:'Open-Meteo Best Match',provider:'Open-Meteo',usedInCanonical:true,usedHours:330,usedDays:14},{id:'gfs',label:'GFS',usedInCanonical:false}],...extra});
 
 function harness({payload=fusion(),status=200,control='public, max-age=1200, stale-while-revalidate=21600',edge=new Map<string,Response>()}:any={}){
@@ -31,7 +31,7 @@ test('product echoes the exact point, names units and keeps interval ends of the
  assert.deepEqual([p.units.temperature,p.units.wind,p.units.gust,p.units.precipitation,p.units.snowfall],['°C','kn','kn','mm','cm']);
  assert.equal(Date.parse(p.validUntil)-Date.parse(p.generatedAt),30*60000);
  assert.ok(p.hours.every((h:any,i:number)=>!i||h.epoch-p.hours[i-1].epoch===H));assert.ok(p.hours.at(-1).epoch>=NOW+191*H,'seven local days must be covered');
- assert.equal(p.days.length,10);assert.deepEqual(p.basis.sources.map((s:any)=>s.id),['best_match']);
+ assert.equal(p.days.length,14,'travel planning reads the second week');assert.deepEqual([p.days[0].sunshineDuration,p.days[0].applied,p.days[1].sunshineDuration,p.days[1].applied],[7200,true,null,false]);assert.deepEqual(p.basis.sources.map((s:any)=>s.id),['best_match']);
  assert.ok(JSON.stringify(p).length<90000);
 });
 test('missing values stay null, real zeros stay zero, partial hours are marked',async()=>{

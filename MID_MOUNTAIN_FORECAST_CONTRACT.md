@@ -20,7 +20,7 @@ Gemeinsame, versionierte Höhenprognose für die MID-Bergansicht und angebundene
 | `point` | angefragte Koordinaten und Höhe, unverändert |
 | `timezone`, `units` | IANA-Zeitzone und Einheit je Feld |
 | `hours[]` | 12 Stunden zurück bis 192 Stunden voraus, aufsteigend, `epoch` in UTC-Millisekunden |
-| `days[]` | bis zu zehn Kalendertage der Fusion |
+| `days[]` | bis zu 14 Kalendertage der Fusion; `applied` sagt, ob zusätzliche Modelle in den Tag eingeflossen sind, `false` ist reine Basisprognose |
 | `basis` | Fusionsversion und die tatsächlich eingeflossenen Quellen |
 
 Nicht verfügbar: HTTP 400 mit `reason: invalid-request`; HTTP 503 mit `Retry-After` und `reason: forecast-unavailable` oder `upstream-error`. Fehler werden nicht zwischengespeichert.

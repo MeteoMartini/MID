@@ -5465,10 +5465,10 @@ async function mountainSnowReport(origin,points){
 /* Gemeinsames Bergwetter-Produkt für einen Punkt mit fester Höhe. Vertrag: MID_MOUNTAIN_FORECAST_CONTRACT.md
  * Abgeleitet aus der kanonischen Prognosefusion, ohne eigene Gewichtung. Fehlende Werte sind null, nie 0. */
 const MOUNTAIN_FORECAST_SCHEMA='mid.mountain-forecast.v1',MOUNTAIN_FORECAST_VERSION=1,MOUNTAIN_FORECAST_H=3600000;
-const MOUNTAIN_FORECAST_PAST_H=12,MOUNTAIN_FORECAST_AHEAD_H=192,MOUNTAIN_FORECAST_DAYS=10,MOUNTAIN_FORECAST_VALID_MS=30*60000;
+const MOUNTAIN_FORECAST_PAST_H=12,MOUNTAIN_FORECAST_AHEAD_H=192,MOUNTAIN_FORECAST_DAYS=14,MOUNTAIN_FORECAST_VALID_MS=30*60000;
 const MOUNTAIN_FORECAST_UNITS={temperature:'°C',wind:'kn',gust:'kn',direction:'°',precipitation:'mm',rain:'mm',showers:'mm',snowfall:'cm',probability:'%',code:'wmo',cloud:'%',lowCloud:'%',sunshineDuration:'s'};
 const MOUNTAIN_FORECAST_HOUR_FIELDS=['wind','gust','direction','precipitation','rain','showers','snowfall','probability','code','cloud','lowCloud','sunshineDuration'];
-const MOUNTAIN_FORECAST_DAY_FIELDS=['min','max','wind','gust','precipitation','snowfall','probability','code'];
+const MOUNTAIN_FORECAST_DAY_FIELDS=['min','max','wind','gust','precipitation','snowfall','probability','code','sunshineDuration'];
 function mountainForecastValue(row,key){
  const value=row?.[key];
  if(row?.[key+'Available']===false||row?.precipitationComponentsAvailable?.[key]===false)return null;
@@ -5487,7 +5487,7 @@ function mountainForecastFromFusion(fusion,point,now=Date.now()){
  if(!hours.some(row=>row.complete))return null;
  return{schema:MOUNTAIN_FORECAST_SCHEMA,version:MOUNTAIN_FORECAST_VERSION,status:fusion.degraded===true?'degraded':'ok',generatedAt:fusion.generatedAt,validUntil:new Date(generated+MOUNTAIN_FORECAST_VALID_MS).toISOString(),
   point,timezone:fusion.timezone,units:MOUNTAIN_FORECAST_UNITS,hours,
-  days:(fusion.days??[]).slice(0,MOUNTAIN_FORECAST_DAYS).map(day=>({date:day.date,sourceId:day.weatherSourceId??null,...Object.fromEntries(MOUNTAIN_FORECAST_DAY_FIELDS.map(key=>[key,mountainForecastValue(day,key)]))})),
+  days:(fusion.days??[]).slice(0,MOUNTAIN_FORECAST_DAYS).map(day=>({date:day.date,sourceId:day.weatherSourceId??null,...Object.fromEntries(MOUNTAIN_FORECAST_DAY_FIELDS.map(key=>[key,mountainForecastValue(day,key)])),applied:day.applied===true})),
   basis:{schema:fusion.schema,version:fusion.version,sources:(fusion.sources??[]).filter(source=>source.usedInCanonical).map(({id,label,provider,initialisationTime,availabilityTime,usedHours,usedDays})=>({id,label,provider,initialisationTime,availabilityTime,usedHours,usedDays}))}};
 }
 function mountainForecastPoint(url){
