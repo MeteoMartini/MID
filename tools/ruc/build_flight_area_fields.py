@@ -111,9 +111,11 @@ def low_turbulence(energy,heights,ground):
         bottoms.append((height+heights[index+2])/2);tops.append((height+heights[index])/2)
     return strongest(np.array(rates),bottoms,tops)
 
-def layer_centres(edges):
-    """Middle of each layer; missing where its boundaries are missing or inverted, which their mean would hide."""
-    return [np.where(upper>lower,(upper+lower)/2,np.nan) for upper,lower in zip(edges,edges[1:])]
+def layer_centres(edges,limit):
+    """Middle of each layer; missing where a boundary is missing, and for the whole column where one at or below the
+    limit lies under the layer it should cap: their mean would hide that."""
+    pairs=list(zip(edges,edges[1:]));broken=np.any([(upper<=lower)&(upper<=limit) for upper,lower in pairs],axis=0)
+    return [np.where((upper>lower)&~broken,(upper+lower)/2,np.nan) for upper,lower in pairs]
 
 def wind_shear(u,v,centres,ground):
     """Greatest change of the wind vector between neighbouring layers up to 2,000 ft above ground, in tenths of kt per 100 ft."""
@@ -220,7 +222,7 @@ def build_model(product,output,deadline):
                     except FAILURES as error:print(f'::notice::flight icing +{hour}h: {error}',flush=True)
             if wanted_rough and edges:
                 listed=available_hours(MODEL,'tke',run,TURBULENT[-1],surface=150);edge=lambda level:edges[level-LAYERS[0]];ground=edges[-1];several=lambda field,hour,levels:list(pool.map(load,((field,hour,level) for level in levels)))
-                heights=[edge(level) for level in range(TURBULENT[0]-1,TURBULENT[-1]+2)];centres=layer_centres([edge(level) for level in (*SHEAR_LAYERS,SHEAR_LAYERS[-1]+1)])
+                heights=[edge(level) for level in range(TURBULENT[0]-1,TURBULENT[-1]+2)];centres=layer_centres([edge(level) for level in (*SHEAR_LAYERS,SHEAR_LAYERS[-1]+1)],ground+SHEAR_TOP_M)
                 for hour in wanted_rough:
                     if time.monotonic()>=deadline:break
                     if hour not in listed:continue

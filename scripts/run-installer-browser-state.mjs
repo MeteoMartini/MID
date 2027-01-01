@@ -3,6 +3,7 @@ import {execFileSync,spawnSync} from 'node:child_process';
 import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,appendFileSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {sourceGateCredit} from './lib/source-gate-credit.mjs';
 import {IMAGE,assertInstallerBrowserHost,assertBrowserQualificationHost,assertSourceBrowserHost,assertSourceBrowserParents} from './verify-installer-browser-image.mjs';
 
 const contextFields=['GITHUB_ACTIONS','GITHUB_REPOSITORY','GITHUB_REPOSITORY_ID','GITHUB_WORKFLOW_REF','GITHUB_WORKFLOW_SHA','GITHUB_HEAD_REF','GITHUB_BASE_REF','GITHUB_EVENT_NAME','GITHUB_REF','GITHUB_REF_PROTECTED','GITHUB_JOB','GITHUB_SHA','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','MID_REGRESSION_SHARD','MID_MAP_QA_SHARD','MID_REGRESSION_VERBOSE'];
@@ -138,6 +139,8 @@ function main(mode,qualification=false,source=false){
  const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8',timeout:10000}).trim(),eventData=qualification||source?JSON.parse(readFileSync(event,'utf8')):undefined;
  if(qualification)assertBrowserQualificationHost(env,head,eventData);else if(source){assertSourceBrowserHost(env,head,eventData);assertSourceBrowserParents(execFileSync('git',['cat-file','-p',head],{encoding:'utf8',timeout:10000,maxBuffer:1048576}),eventData);}else assertInstallerBrowserHost(env,head);
  const scratch=join(hostTemp,'mid-browser-isolation-'+env.GITHUB_RUN_ID+'-'+env.GITHUB_RUN_ATTEMPT),state=join(scratch,'state'),runtime=join(state,'runtime'),copy=join(scratch,'checkout');
+ const credit=mode==='test'&&!qualification&&!source&&sourceGateCredit(env);
+ if(credit){rmSync(scratch,{recursive:true,force:true});console.log('Source-Gate '+credit+' bestätigt denselben Git-Tree: heavy-browser-state nicht wiederholt.');return;}
  const imageReadback=()=>assertImageReadback(JSON.parse(docker(['image','inspect',IMAGE],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:10000,maxBuffer:1048576})));
  if(mode==='prepare'){
   mkdirSync(scratch,{mode:0o700});mkdirSync(state,{mode:0o700});mkdirSync(join(state,'home'),{mode:0o700});mkdirSync(runtime,{mode:0o700});

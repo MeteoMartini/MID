@@ -87,7 +87,8 @@ if(!snapshot.includes('available == true,')||snapshot.includes('available == tru
 if(!swift.includes('snapshot.units.windLabel')||!snapshot.includes('case "kn": return "kt"')||!snapshot.includes('case "kmh": return "km/h"')||!snapshot.includes('case "ms": return "m/s"'))failures.push('Widget wind unit must be formatted for users, not API spellings');
 
 
-const swiftTool=spawnSync('swift',['--version'],{encoding:'utf8',timeout:15000});
+// The first start loads the toolchain from a cold disk; it gets the same limit as the compiles below.
+const swiftTool=spawnSync('swift',['--version'],{encoding:'utf8',timeout:120000});
 if(swiftTool.error?.code==='ENOENT'){
  // The mandatory native Source/Installer Core4 host compiles Swift; both
  // immutable container lanes retain every JS/wire assertion. Draft is only

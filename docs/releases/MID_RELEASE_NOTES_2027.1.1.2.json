@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.2",
+  "date": "2027-01-01",
+  "title": "Aktuelle Build-Werkzeuge und strengere Höhenprüfung im Flugwetter",
+  "external": [
+    "Flugwetterkarten: Die Windscherung prüft jetzt auch die Schichtgrenzen der Modelldaten. Widersprüchliche Höhen erscheinen als „keine Daten“, nicht als ruhige Luft.",
+    "Technische Grundlage aktualisiert. Bedienung und Anzeige bleiben gleich."
+  ],
+  "internal": [
+    "#1395: feste, gemessene Plätze für 23 langsame Core-Tests, übrige nach Namenshash. Testbestand unverändert.",
+    "#1413: Teil A des Gate-Belegs; ohne Teil B (#1414) wirkungslos, alle Tests laufen weiter.",
+    "#1621: Node 24.24.0 in den acht restlichen Workflows (#1475, #1460, #1065); Vite 8.4.6, Rolldown 1.6.0, @vitejs/plugin-react 6.4.0, Lucide 1.96.0 (#1512). Der A/B-Vergleich bleibt auf 22.23.5.",
+    "tools/ruc/build_flight_area_fields.py: layer_centres verwirft Säulen, in denen eine Grenze in Auswertungshöhe unter der Schicht liegt, die sie abschließen soll. Test zuerst rot, danach 17/17 grün."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Main=Stable v2027.1.1.1 69faa36b0f7cdbef89fb6b293418cca89255b501.",
+    "Donoren: #1395 5bf1b4e85c81a5fedaf997fdeaf7426b0ffdf74d, #1413 e3df542492f33710e68ed8466ecc97096318ef8a, #1621 d501e14880b797920df066e3edc38960d88d3619, #1512 fe86972b42c27c3ff27aad201aa6bb0086c0bbe3.",
+    "MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 unverändert."
+  ]
+}
