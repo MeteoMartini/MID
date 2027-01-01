@@ -3114,6 +3114,7 @@ body,#root{
 .extreme-outlook-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:22px;padding:2px 2px 0}
 .extreme-outlook-head>div:first-child{flex:1 1 26rem;min-width:0;max-width:850px}
 .extreme-outlook-head>.extreme-source-badge{flex:1 1 24rem;min-width:0}
+.extreme-outlook-head>.extreme-source-badge>span{flex:1 1 auto}
 .extreme-eyebrow{display:block;color:var(--accent);font-size:.75rem;font-weight:650;letter-spacing:.11em;text-transform:uppercase}
 .extreme-outlook-head h2{margin:4px 0 5px;font-size:clamp(22px,2.5vw,32px);line-height:1.08}
 .extreme-outlook-head p{margin:0;color:var(--muted);font-size:.75rem;line-height:1.5}
