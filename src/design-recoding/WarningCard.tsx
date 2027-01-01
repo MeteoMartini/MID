@@ -4,6 +4,11 @@ import styles from './WarningCard.module.css';
 
 export type WarningOrigin='official'|'mid';
 
+/** Opening line of the warnings page: state, count and the way to the outlook. No frame, so the warnings below stay the loudest element. */
+export function WarningOverview({unavailable,icon,title,summary,action}:{unavailable:boolean;icon:ReactNode;title:string;summary:string;action:ReactNode}){
+ return <header className={styles.overview} data-warning-overview="" data-state={unavailable?'unavailable':undefined}><span className={styles.icon} aria-hidden="true">{icon}</span><div><strong>{title}</strong><span>{summary}</span></div>{action}</header>;
+}
+
 /** Shared section frame. Origin is always written out; colour is never the only signal. */
 export function WarningSection({origin,state='',icon,eyebrow,title,status,count,expanded,onToggle,className='',children}:{origin:WarningOrigin;state?:string;icon:ReactNode;eyebrow:string;title:string;status:ReactNode;count?:string;expanded?:boolean;onToggle?:()=>void;className?:string;children?:ReactNode}){
  const heading=<><span className={styles.icon} aria-hidden="true">{icon}</span><div><small>{eyebrow}</small><strong>{title}</strong><span>{status}</span></div>{count&&<em>{count}</em>}</>;

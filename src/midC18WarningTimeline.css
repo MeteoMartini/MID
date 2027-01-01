@@ -7,10 +7,6 @@ html[data-mid-design='next'] .warnings-responsive-shell{
  min-width:0!important;
  max-width:100%!important;
 }
-html[data-mid-design='next'] .warnings-responsive-shell.source-unavailable>.warnings-hybrid-head{
- border-color:color-mix(in srgb,var(--muted) 34%,var(--mid-surface-line))!important;
- background:color-mix(in srgb,var(--mid-surface-raised) 60%,var(--mid-surface-base))!important;
-}
 html[data-mid-design='next'] .warning-event-tab.event-timeline{
  position:relative!important;
  overflow:hidden!important;

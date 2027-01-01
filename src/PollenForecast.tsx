@@ -113,9 +113,11 @@ export function PollenForecast({lat,lon,enabled}:{lat:number,lon:number,enabled:
   });
 
   const dateKey=(value:string|Date)=>{const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))return String(value).slice(0,10);const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date),get=(type:string)=>parts.find(part=>part.type===type)?.value;return`${get('year')}-${get('month')}-${get('day')}`};
-  const todayKey=dateKey(new Date()),allDates=[...new Set(regionForecasts.map(f=>String(f.forecastDate).slice(0,10)))].sort(),forecastDates=allDates.filter(date=>date>=todayKey).slice(0,3);
+  const todayKey=dateKey(new Date()),allDates=[...new Set(regionForecasts.map(f=>String(f.forecastDate).slice(0,10)))].sort(),windowDates=[0,1,2].map(offset=>new Date(Date.parse(`${todayKey}T12:00:00Z`)+offset*86400000).toISOString().slice(0,10)),reach=windowDates.reduce((last,date,index)=>allDates.includes(date)?index+1:last,0),forecastDates=windowDates.slice(0,reach);
+  // The DWD product may legitimately end a day earlier; days missing inside its reach stay visible as gaps.
+  const outlookTitle=reach===1?'Ausblick heute':`${reach||3}-Tage-Ausblick`,clearText=reach===3?'In den nächsten drei Tagen keine Pollenbelastung.':reach===2?'Heute und morgen keine Pollenbelastung.':'Heute keine Pollenbelastung.';
   const dateLabel=(date:string)=>{const [year,month,day]=date.split('-').map(Number),base=new Date(Date.UTC(year,Math.max(0,month-1),day,12)),todayBase=new Date(`${todayKey}T12:00:00Z`),diff=Math.round((base.getTime()-todayBase.getTime())/(24*60*60*1000));if(diff===0)return'Heute';if(diff===1)return'Morgen';return base.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})};
-  const todayDate=forecastDates.find(date=>date===todayKey);
+  const todayDate=allDates.find(date=>date===todayKey);
   const todayEntries=sortedTypes.map(pt=>{
     const entries=byPollenType.get(pt)||[];
     return{type:pt,label:POLLEN_LABELS[pt]||pt,entry:entries.find(e=>e.forecastDate===todayDate)};
@@ -141,8 +143,8 @@ export function PollenForecast({lat,lon,enabled}:{lat:number,lon:number,enabled:
 
   return(
     <WeatherWorkspace title="Pollenflug" description="Gesundheitswetter · DWD" className={`pollen-forecast pollen-compact${expanded?' expanded':''}`} view="pollen" actions={
-      <button type="button" className="pollen-disclosure" onClick={toggleExpanded} aria-expanded={expanded} aria-controls={detailId} aria-label={expanded?'3-Tage-Ausblick schließen':'3-Tage-Ausblick anzeigen'}>
-        <span>{expanded?'Schließen':'3-Tage-Ausblick'}</span><ChevronDown size={17} className={expanded?'rotated':''} aria-hidden="true"/>
+      <button type="button" className="pollen-disclosure" onClick={toggleExpanded} aria-expanded={expanded} aria-controls={detailId} aria-label={`${outlookTitle} ${expanded?'schließen':'anzeigen'}`}>
+        <span>{expanded?'Schließen':outlookTitle}</span><ChevronDown size={17} className={expanded?'rotated':''} aria-hidden="true"/>
       </button>
     }>
       <div className={`pollen-summary pollen-status pollen-level-${statusLevel}`}><CloudSun size={20} aria-hidden="true"/><strong>{todayAvailable?'Heute':'Aktualisierung'}</strong><span>{todayStatus}</span></div>
@@ -152,7 +154,7 @@ export function PollenForecast({lat,lon,enabled}:{lat:number,lon:number,enabled:
         {hiddenActiveCount>0&&<span className="pollen-chip pollen-chip-more">+{hiddenActiveCount}</span>}
       </div>}
       <div id={detailId} className="pollen-detail" hidden={!expanded}>{expanded&&<>
-        <header className="pollen-detail-head"><strong>3-Tage-Ausblick</strong><small>{pollenForecastDetailStatus(relevantTypes.length,detailTypes.length,forecastHasMissing)}</small></header>
+        <header className="pollen-detail-head"><strong>{outlookTitle}</strong><small>{pollenForecastDetailStatus(relevantTypes.length,detailTypes.length,forecastHasMissing)}</small></header>
         {detailTypes.length>0?(
           <div className="pollen-grid-scroll" role="region" aria-label="Pollenflug-Tabelle" tabIndex={0}><div className="pollen-grid" style={{'--pollen-days':Math.max(1,forecastDates.length)} as CSSProperties} role="table" aria-label="Pollenflug-Vorhersage ab heute">
             <div className="pollen-grid-header" role="row"><span role="columnheader">Pollenart</span>{forecastDates.map((date,i)=><span key={date} role="columnheader">{dateLabel(date)||`Tag ${i+1}`}</span>)}</div>
@@ -161,7 +163,7 @@ export function PollenForecast({lat,lon,enabled}:{lat:number,lon:number,enabled:
               return <div key={pollenType} className="pollen-grid-row" role="row"><span role="rowheader" className="pollen-type-label">{POLLEN_LABELS[pollenType]||pollenType}</span>{sortedEntries.map((entry,i)=>entry&&pollenSeverity(entry)>=0?<span key={i} role="cell" className={`pollen-value pollen-level-${pollenLevel(entry)}`} title={pollenLabel(entry)}><span className="pollen-dot" style={{background:POLLEN_LEVEL_COLORS[pollenLevel(entry)]}} aria-hidden="true"/><span>{pollenLabel(entry)}</span></span>:<span key={i} role="cell" className="pollen-value pollen-na">–</span>)}</div>;
             })}
           </div></div>
-        ):<div className="pollen-three-day-clear">{forecastHasMissing?'Pollenangaben teilweise nicht verfügbar.':'In den nächsten drei Tagen keine Pollenbelastung.'}</div>}
+        ):<div className="pollen-three-day-clear">{forecastHasMissing?'Pollenangaben teilweise nicht verfügbar.':clearText}</div>}
         {sortedTypes.length>primaryTypes.length&&<button id={allToggleId} type="button" className="pollen-all-toggle" onClick={()=>setShowAll(value=>!value)} aria-pressed={showAll}>{showAll?'Weniger anzeigen':'Alle 8 Pollenarten anzeigen'}</button>}
       </>}</div>
     </WeatherWorkspace>

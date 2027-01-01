@@ -21,7 +21,7 @@ const assertions=[
   [styles.includes('.forecast-entry-head{'),'Die gemeinsame Header-Basis fehlt.'],
   [styles.includes('.seven-day-curve-rainbar{fill:var(--curve-rain-fill'),'Die farbige Niederschlagsbalken-Logik der Kurvenübersicht fehlt.'],
   [app.includes('function detailPrecipBarStyle(parts:PrecipitationParts):CSSProperties|undefined'), 'Die Tagesansicht-Niederschlagsbalken verwenden keine gemeinsame Farb-/Intensitätslogik.'],
-  [app.includes('warnings-hybrid-head forecast-entry-head forecast-entry-head-warnings'),'Der Warnungs-Einstieg nutzt nicht den gemeinsamen Headerstil.'],
+  [app.includes('<WarningOverview '),'Der Warnungs-Einstieg nutzt nicht den gemeinsamen Headerstil.'],
   [app.includes('precipitationPhaseColor(parts.type)'),'Die Tagesansicht nutzt die Niederschlagsphasenfarbe nicht.'],
   [app.includes('className={`detail-precip-bar detail-precip-${type}`}'),'Die Tagesansicht versieht die Niederschlagsbalken nicht mit dem gemeinsamen Detailvertrag.'],
   [forecast.includes('function curveRainBarStyle(hour:Hour,amount:number):CSSProperties'),'Die Niederschlagsbalken-Logik im 7-Tage-Kurvenüberblick fehlt.'],
