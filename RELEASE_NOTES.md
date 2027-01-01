@@ -1,3 +1,9 @@
+# MID v2027.1.1.6
+
+- Vorhersage: MID fragt Modelle nur noch in ihrem Rechengebiet ab. Orte wie München und Wien erhalten dadurch zusätzliche passende Regionalmodelle; AROME von Météo-France fließt erstmals in die Tagesprognose ein.
+- Ist eine Wetterquelle kurzzeitig ausgelastet, bleibt die letzte vollständige Prognose stehen und wird nicht durch eine lückenhafte ersetzt.
+- Skandinavien: Der regionale Modellhintergrund für „Aktuelles Wetter“ funktioniert wieder.
+
 # MID v2027.1.1.5
 
 - Umschalter und Auswahlfelder sehen jetzt überall gleich aus, sind besser lesbar und leichter zu treffen. Das gilt unter anderem für Extremwetter, Ensemble, Tagesdetails, Ortsanalyse, Trend und Klima.

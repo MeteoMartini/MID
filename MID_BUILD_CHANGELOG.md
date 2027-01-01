@@ -1,3 +1,8 @@
+## MID v2027.1.1.6 · 2027-01-01 · Mehr passende Regionalmodelle und stabilere Vorhersage
+
+- #1629 d0e39b0b9a9876a98240ddb8d8151848965f8705 ohne die bereits veröffentlichten Teile aus #1624. Modellkennungen, Gebietsumrisse und Laufprüfung an der API gemessen. Gewichtskoeffizienten unverändert, Gütegewinn durch AROME nicht nachgewiesen.
+- Vier Regressionsskripte enthielten die falschen Kennungen oder Gebiete und prüfen jetzt die gemessenen.
+
 ## MID v2027.1.1.5 · 2027-01-01 · Klarere Auswahl, lesbare Windkarten und Reisewetter für die richtige Höhe
 
 - #1617 533791e81b2826d4ce2dc9c096c7f46068a34cff mit Prüfkorrektur 2f38b139b46abed56f8d5a341107c74d692a5c9f: gesendete Felder statt Schreibweise geprüft. Höhen- und Zonenabgleich live für 16 Orte bestätigt.

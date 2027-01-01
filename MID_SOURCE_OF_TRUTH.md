@@ -1,3 +1,9 @@
+# MID v2027.1.1.6 · Mehr passende Regionalmodelle und stabilere Vorhersage
+
+- Promovierte Main=Stable v2027.1.1.5 f3bc9b122c5360b7c72f28866e98afd8f144546e.
+- Fachübergabe an #1629; Owner-Issue #422.
+- MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 unverändert.
+
 # MID v2027.1.1.5 · Klarere Auswahl, lesbare Windkarten und Reisewetter für die richtige Höhe
 
 - Promovierte Main=Stable v2027.1.1.4 d7c0808e19ac59c985f3b447941ca62d8b3f8aad.
