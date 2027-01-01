@@ -146,7 +146,7 @@ export function shortTermApparentLabel(point:ApparentPoint):'UTCI'|'Gefühlt'{re
 export function shortTermApparentValueLabel(point:ApparentPoint):string{return actualNumber(point.apparent)?`${Math.round(point.apparent)} °C`:'–'}
 export function shortTermApparentDescription(point:ApparentPoint):string{
  if(!actualNumber(point.apparent))return'Keine Daten zur gefühlten Temperatur.';
- if(point.apparentKind==='utci')return'UTCI · Strahlungsproxy geschätzt; UVI aus Stundenwerten.';
+ if(point.apparentKind==='utci')return'UTCI · in der freien Sonne, Strahlung aus Sonnenstand und Bewölkung geschätzt.';
  return point.apparentKind==='provider-fallback'?'Modellwert der eingehenden Stundenprognose.':'Gefühlte Temperatur · Methode nicht ausgewiesen.';
 }
 function clampValue(value:number,minimum:number,maximum:number){return Math.min(maximum,Math.max(minimum,value))}
