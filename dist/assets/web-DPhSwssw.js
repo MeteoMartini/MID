@@ -1,1 +1,0 @@
-import{fo as e}from"./index-WVGl9z58.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};

@@ -1,3 +1,8 @@
+## MID v2027.1.1.10 · 2027-01-01 · Warnungen im Ausland genauer, Lüften und Wassersport richtig bewertet
+
+- Übernahme von #1648 (Restcommit), #1652, #1653, #1654 und #1655.
+- Nicht mehr genutzte Wolkenbild- und Speicherfunktionen der Karten entfernt.
+
 ## MID v2027.1.1.9 · 2027-01-01 · Radarzeiten ab jetzt, richtige Niederschlagsart in Hinweisen, genauere Messkarte
 
 - Übernahme von #1642, #1643, #1645, #1646, #1647, #1648 und #1649.

@@ -1,3 +1,9 @@
+# MID v2027.1.1.10 · Warnungen im Ausland genauer, Lüften und Wassersport richtig bewertet
+
+- Eine leere MeteoAlarm-Punktkachel schließt ein Gebiet nur aus, wenn dieselbe amtliche Ebene die Geometrie jedes Kandidaten belegt; sonst gilt der bisherige vorsichtige Rückfall.
+- Lüftungsfenster prüfen Regen, Wahrscheinlichkeit und Böen in der Stunde, die das Fenster abdeckt (Werte gelten für die Stunde vor dem Zeitstempel).
+- Der Faktor 1,5 über der persönlichen Grenze (Wassersport) ist eine eigene, nicht an Beobachtungen geprüfte Festlegung.
+
 # MID v2027.1.1.9 · Radarzeiten ab jetzt, richtige Niederschlagsart in Hinweisen, genauere Messkarte
 
 - Push-Niederschlagsart stammt aus den Modell-Viertelstunden höchstens 30 Minuten um den Radarbeginn (eigene Festlegung, nicht an Beobachtungen geprüft); gefrierender Regen hat Vorrang, ohne Modellsignal gilt 'Niederschlag'.

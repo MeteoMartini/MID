@@ -1,3 +1,10 @@
+# MID v2027.1.1.10
+
+- Warnungen im Ausland: Orte außerhalb eines Warngebiets erhalten keine Warnungen der Nachbargebiete mehr, wenn die amtliche Karte dort kein Warngebiet zeigt. Im Zweifel bleibt die Warnung sichtbar.
+- Lüften: Keine Empfehlung „Jetzt lüften“ mehr bei laufendem Regen. Kühlen mit feuchter Außenluft wird nicht mehr empfohlen, und die Zeitangaben beginnen nicht mehr in der Vergangenheit.
+- Wassersport: Zu kaltes Wasser, starke Böen, hohe Wellen oder Gewitter begrenzen die Eignung; ohne Böenwert heißt es nie „günstig“.
+- Wetterkarte: Die Datenquelle steht jetzt auch bei eigenen Kartenfeldern auf der Karte und klappt auf dem Smartphone nach wenigen Sekunden ein.
+
 # MID v2027.1.1.9
 
 - Radar: Minutenangaben zum Regenbeginn zählen ab jetzt und werden nicht mehr auf die Minute genau formuliert.
