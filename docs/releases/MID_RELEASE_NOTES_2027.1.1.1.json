@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.1",
+  "date": "2027-01-01",
+  "title": "Flugwetter: fehlende Höhenangaben gelten nicht mehr als Entwarnung",
+  "external": [
+    "Flugwetterkarten: Fehlen in den Modelldaten einzelne Höhenangaben, zeigt MID dort künftig „keine Daten“ statt „keine Vereisung“ oder „keine Windscherung“. Die Kartendaten übernehmen das, sobald die getrennte Datenversorgung umgestellt ist."
+  ],
+  "internal": [
+    "tools/ruc/build_flight_area_fields.py: wind_shear und icing behandeln fehlende und vertauschte Schichthöhen als Lücke. Nur eine bekannte Höhe oberhalb der Auswertungsgrenze beendet den Bereich. Befund aus MID-Data #32; neuer Test zuerst rot, danach grün (17/17).",
+    "Build-Werkzeuge aus #1512 übernommen: Vite 8.4.6, @vitejs/plugin-react 6.4.0. Keine Änderung an Kartenleser, Gewichten, Schwellen, Budgets oder Workflows."
+  ],
+  "sourceOfTruth": [
+    "Promovierte Main=Stable v2026.12.31.3 839902975ef226d7889cb66f56d39ca86fd33d6b / efa8c8791fc64b72fddad02eafa5d1e1bd1b4eab.",
+    "Übernahme am Owner-Issue #446, Kommentar 8268793911; keine Überschneidung mit #1617/#1618.",
+    "MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 unverändert; neuer Science-Pin erst nach Promotion und Eigentümerfreigabe."
+  ]
+}

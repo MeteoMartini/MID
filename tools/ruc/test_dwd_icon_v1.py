@@ -186,6 +186,24 @@ class BuilderTests(unittest.TestCase):
         # The index of 1.36e-6 per s² marks MOD (EDR 0.20), one of 3.66e-7 LGT (0.10).
         self.assertEqual([round(float(np.exp(flight.CAT_A+flight.CAT_B*np.log(v))),2) for v in (3.66e-7,1.36e-6)],[.1,.2])
         self.assertEqual([round(float(v)) for v in flight.echo_flight_level(np.array([-999.,50_000,30_090,20_000,nan]))[:4]],[0,183,300,387])
+    def test_missing_or_inverted_heights_are_never_calm_or_ice_free(self):
+        import build_flight_area_fields as flight
+        nan=np.nan;cell=lambda v:np.array([[float(v)]]);kt=1.852/3.6
+        def shear(speeds,heights):
+            return flight.wind_shear([cell(v*kt) for v in speeds],[cell(0)]*len(speeds),[cell(100+v*.3048) for v in heights],cell(100))[0,0]
+        self.assertEqual(shear((20,20,20),(1500,700,200)),0) # a genuine zero stays zero
+        for heights in ((nan,700,200),(nan,nan,200),(1500,nan,200),(1500,700,nan),(1500,200,700),(200,700,200),(700,700,200)):
+            self.assertTrue(np.isnan(shear((90,20,10),heights)),heights)
+        self.assertEqual(shear((500,90,20,10),(nan,3000,700,200)),20) # above the limit a gap no longer matters
+        self.assertEqual(shear((500,90,20,10),(2500,3000,700,200)),20)
+        def ice(edges,water=(0,0,0)):
+            heights=[cell(v) for v in (0,500,1000,2000,3000,4000,5000,6500,9000)]
+            return flight.icing([cell(v) for v in water],[cell(260)]*9,heights,[cell(v) for v in edges])[0][0,0]
+        self.assertEqual(ice((3000,2000,1000,100)),0)
+        for edges in ((nan,2000,1000,100),(3000,nan,1000,100),(3000,2000,nan,100),(3000,2000,1000,nan),(3000,1000,2000,100)):
+            self.assertTrue(np.isnan(ice(edges)),edges)
+        self.assertEqual(ice((nan,8000,1000,100)),0) # everything above 24,500 ft is out of scope
+
     def test_missing_cells_are_never_free_of_icing(self):
         import build_flight_area_fields as flight
         cell=lambda *v:np.array([v],dtype=float);nan=np.nan
