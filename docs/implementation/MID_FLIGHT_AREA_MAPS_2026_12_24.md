@@ -92,8 +92,6 @@ Anlass: Originalprüfung vom 31.12.2026 in #1045 (Kommentar 8256034324).
 - **Laden:** Eine fehlende oder ungültige Datei verwirft nicht mehr die übrigen. Prüfsumme, Lauf, Zeit und Achsen werden unverändert geprüft.
 - **Cb-Bedeckung:** ISOL, OCNL oder FRQ steht nur da, wenn fehlende Zellen die Klasse nicht ändern können.
 - **WMO-Code 98** (Gewitter mit Staub- oder Sandsturm) zählt als Gewitter. ICON erzeugt ihn nicht.
-- **Datenbau:** Nicht aufsteigende oder fehlende Schichthöhen ergeben bei der Scherung „keine Daten“ statt 0. Im Betrieb nicht beobachtet.
-  Wirkt erst mit einem Wissenschafts-Pin in MID-Data, der diesen Stand einschließt.
 
 ### Meteogramm und Streckenbriefing (gleiches Paket, #1045 Kommentare 8256315960 und 8256545643)
 - **Meteogramm:** Vereisung, Turbulenz und Niederschlag ohne Daten sind grau („nicht beurteilbar“) statt leer. Die oberste Fläche hat keine Nachbarfläche darüber und bleibt bei Turbulenz grau.
