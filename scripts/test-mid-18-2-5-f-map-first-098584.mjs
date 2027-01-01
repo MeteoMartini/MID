@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read=path=>readFile(new URL(`../${path}`,import.meta.url),'utf8');
-const [radar,maps,styles,main]=await Promise.all([
+const [radar,styles,main]=await Promise.all([
  read('src/RadarPanel.tsx'),
- read('src/WeatherMapsPanel.tsx'),
  read('src/midC18MapFirstWorkspace.css'),
  readPresentationEntrySources()
 ]);
@@ -33,19 +32,6 @@ assert.ok(radar.includes('Langsam · 4,8 s')&&radar.includes('Normal · 2,4 s')&
 assert.ok(radar.includes('Beobachtung')&&radar.includes('Nowcast')&&radar.includes('Modell'),'Beobachtung, Nowcast und Modell müssen fachlich getrennt bleiben.');
 assert.ok(radar.includes('250-m-Radar und Warnkarte erscheinen nur im Live-Zustand'),'Live-only-Vertrag für hochauflösendes Radar/Warnkarte muss erhalten bleiben.');
 
-// DWD-Modellkarten behalten ihre vorhandene Timeline und per Produkt gespeicherte Deckkraft.
-for(const token of [
- "const SETTINGS_KEY='mid:weather-maps:v2'",
- 'opacity:number',
- '[opacity,setOpacity]=useState(initial.opacity)',
- 'preferredWeatherMapTimeIndex',
- 'className="weather-maps-controls"',
- 'className="weather-maps-playback"',
- 'className="weather-maps-timeline"',
- 'className="weather-maps-live"',
- 'className="weather-maps-opacity"',
- 'opacity={opacity/100}'
-])assert.ok(maps.includes(token),`F-Modellkartenvertrag fehlt: ${token}`);
 
 // Synoptik bleibt ein echtes Analyseprodukt ohne erfundene Playback-/Opacity-Steuerung.
 

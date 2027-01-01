@@ -1,4 +1,5 @@
 export type MapWorkspaceView='radar'|'models';
+export type WeatherMapFavoriteLocation={id:string;name:string;latitude:number;longitude:number};
 
 export const MAP_WORKSPACE_VIEW_KEY='mid:map-workspace-view:v1';
 

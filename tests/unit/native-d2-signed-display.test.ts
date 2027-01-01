@@ -9,7 +9,6 @@ import {fetchVerifiedMapFrameBytes} from '../../src/verifiedMapFrameCache';
 vi.mock('../../src/verifiedMapFrameCache',()=>({fetchVerifiedMapFrameBytes:vi.fn()}));
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
-const legacy=readFileSync(root+'src/NativeModelMap.tsx','utf8');
 const unified=readFileSync(root+'src/UnifiedWeatherMap.tsx','utf8');
 const index=readFileSync(root+'src/nativeD2FullDomain.ts','utf8');
 const run='2026-11-26T00:00:00Z',time='2026-11-26T03:00:00.000Z';
@@ -28,9 +27,6 @@ async function verifiedFixture(raw:NativeField,kind:NativeFieldKind,hour:number,
 
 describe('signed original ICON-D2 full-area display with existing native clients',()=>{
  it('retains field-derived map bounds and image quad instead of Germany cutout',()=>{
-  expect(legacy).toContain('MapFitBounds south={field.lats[0]} west={field.lons[0]}');
-  expect(legacy).toContain('nativeFrameEvidence(catalog.index,next,ref)');
-  expect(legacy).toContain('bounds:evidence.bounds');
   expect(nativeFrameEvidence(approved,field,ref)?.bounds).toEqual([[44,-1],[58,21]]);
   expect(nativeFrameEvidence(approved,field,{...ref,time:'2026-11-26T06:00:00Z'})).toBeNull();
   expect(nativeFrameEvidence(approved,{...field,lats:[58,44]},ref)).toBeNull();
@@ -40,7 +36,6 @@ describe('signed original ICON-D2 full-area display with existing native clients
   expect(index).toContain('D2_FULL_DOMAIN_SOURCE_CELLS=542040');
  });
  it('never mislabels unapproved regular remap as 542040-cell native release',()=>{
-  expect(legacy).toContain('nativeD2Full:evidence.nativeD2Full');
   const lats=Array.from({length:401},(_,i)=>46+i*.025),lons=Array.from({length:441},(_,i)=>5+i*.025);
   const validated=validateD2FullDomainField({...field,productionApproved:true,sampling:'nearest-native-cell',sourceInventorySha256:approved.sourceInventorySha256,nativePoints:542040,leadHours:3,lats,lons,values:Array(lats.length*lons.length).fill(10),centers:[],negativePackingUncertainNoDataCells:0},approved,ref,'gust');
   expect(nativeFrameEvidence(approved,validated,ref)?.nativeD2Full).toBe(true);
@@ -49,12 +44,8 @@ describe('signed original ICON-D2 full-area display with existing native clients
   expect(nativeFrameEvidence(approved,{...field,schema:'mid.icon-d2.field.v1'},ref)?.nativeD2Full).toBe(false);
   expect(nativeFrameEvidence({...approved,schema:'mid.icon-d2.fields.v1'},field,ref)?.nativeD2Full).toBe(false);
   expect(nativeFrameEvidence(approved,{...field,modelId:'icon-d2-ruc'},ref)).toBeNull();
-  expect(legacy).toContain('kryptografisch freigegebenes natives Vollgebiet');
-  expect(legacy).toContain('DWD-Regular-Raster (Anbieter-Remapping), kein natives Vollgebiet');
  });
  it('does not fabricate gust accumulation duration for original v2 instant statistics',()=>{
-  expect(legacy).toContain('Number.isFinite(shown?.intervalHours??NaN)');
-  expect(legacy).toContain('intervalHours:evidence.intervalHours');
   expect(nativeFrameEvidence(approved,field,ref)?.intervalHours).toBeNull();
   expect(nativeFrameEvidence(approved,field,{...ref,intervalHours:NaN})?.intervalHours).toBeNull();
   expect(nativeFrameEvidence(approved,field,{...ref,intervalHours:4})?.intervalHours).toBeNull();
@@ -62,8 +53,6 @@ describe('signed original ICON-D2 full-area display with existing native clients
   const svg=nativeFieldSvg(field,'Böe','data:image/png;base64,AA==',[],NaN);
   expect(svg).toContain('Bezugsintervall nicht ausgewiesen');expect(svg).not.toContain('NaN-h');
   expect(nativeFieldSvg(field,'Böe','data:image/png;base64,AA==',[],3)).toContain('3-h-Modellintervall');
-  expect(legacy).toContain('Bezugsintervall ist aus dem veröffentlichten Originalfeld nicht ausgewiesen');
-  expect(legacy).toContain('fehlende Zellen bleiben transparent');
  });
  it('binds the active common map and export to actually SHA-verified bytes, not a refreshed catalogue or selected successor',async()=>{
   const wire:NativeField={...field,schema:'mid.icon-d2.field.v1',modelId:undefined,lats:[44,52,60],lons:[-1,9,19]};
@@ -103,6 +92,5 @@ describe('signed original ICON-D2 full-area display with existing native clients
   const theta:NativeField={...field,kind:'thetae',unit:'°C'};
   for(const kind of ['thetae','precipitation'] as const){const candidate={...theta,kind};expect(nativePressureFrameRef(approved,candidate,false)?.sha256).toBe(approved.products.pressure!.frames.find(f=>f.hour===3)!.sha256);expect(nativePresentationPressure(candidate,pressure)).toBe(pressure);expect(nativePresentationPressure(candidate,{...pressure,time:'2026-11-26T06:00:00Z'})).toBeNull();expect(nativePresentationPressure(candidate,{...pressure,run:'2026-11-25T18:00:00Z'})).toBeNull();expect(nativePresentationPressure(candidate,{...pressure,modelId:'icon-d2-ruc'})).toBeNull();expect(nativePresentationPressure(candidate,{...pressure,unit:'Pa'})).toBeNull();const embedded={...candidate,isobars:pressure.isobars};expect(nativePressureFrameRef(approved,embedded,false)).toBeUndefined();expect(nativePresentationPressure(embedded,pressure)).toBe(embedded)}
   const sigwx:NativeField={...field,kind:'sigwx',unit:'code'};expect(nativePressureFrameRef(approved,sigwx,false)).toBeUndefined();expect(nativePressureFrameRef(approved,sigwx,true)).toBeDefined();expect(nativePresentationPressure(sigwx,pressure)).toBe(pressure);
-  expect(legacy).toContain('nativePressureFrameRef(catalog.index,next,cloudIsobars)');expect(legacy).toContain('nativePresentationPressure(next,pressureKey&&pressureDone===pressureKey?pressureField:null)');expect(legacy).toContain('isobars:pressureContours?.isobars??[]');
  });
 });

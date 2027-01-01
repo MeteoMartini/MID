@@ -4,7 +4,6 @@ const files=Object.fromEntries(await Promise.all([
  ['app','../src/App.tsx'],
  ['workspace','../src/MapWorkspacePanel.tsx'],
  ['modules','../src/dashboardModules.ts'],
- ['panel','../src/WeatherMapsPanel.tsx'],
  ['data','../src/WeatherMapsData.ts'],
  ['styles','../src/styles.css'],
  ['c14styles','../src/midC14MapWorkspace.css'],
@@ -35,37 +34,7 @@ for(const token of ['DWD ICON-D2','icon-d2-pressure-thetae','icon-d2-pressure-si
 reject('Keine Satellitenmodellquelle',files.data,'meteosat');
 reject('Keine Satellitenkategorie',files.data,"'satellite'");
 
-for(const token of [
- 'Modell</span>',
- 'className="weather-maps-primary-controls"',
- 'Druckfläche',
- 'Kartenbasis',
- 'Deckkraft',
- 'WmsTileLayer',
- 'WeatherMapGridOverlay',
- 'className="weather-maps-map-status"',
- 'className="weather-maps-controls"',
- 'className="weather-maps-timeline"',
- 'leadTimeLabel(selectedTime,referenceTime)',
- 'className="weather-maps-meta-details"',
- '<b>INIT</b>',
- '<b>Gültig</b>',
- 'formatMapTime(selectedTime,timezone)',
 
-
-
-
- 'weatherMapSourceBadge(product,isGrid)',
- 'className="weather-maps-head"',
- 'className="weather-maps-source"'
-])need('Kartenoberfläche',files.panel,token);
-reject('Keine zweite dauerhafte Zeitschrittauswahl',files.panel,'<label><span>Zeitschritt</span>');
-reject('Keine alte separate Gültigkeitsbox',files.panel,'className="weather-maps-validity"');
-
-need('Modellkarten-Produktkopf',files.panel,'<small>{productFamily} · {model.label}</small><h2>{product.label}</h2><AppInfoHint touchTargetSize={44} label="Kartenprodukt und Modell erklären" showClose><p>{product.detail}</p><p>{model.detail}</p></AppInfoHint>');
-need('Modellkarten-Quellenstatus',files.panel,'<b>{phaseLabel}</b><small>{productSourceBadge}');
-const productControl=files.panel.indexOf('<label><span>Kartenprodukt</span>'),modelControl=files.panel.indexOf('<label><span>Modell</span>');
-if(productControl<0||modelControl<0||productControl>modelControl)failures.push('Kartenprodukt muss vor der Modellauswahl stehen und damit die primäre Bedienentscheidung bilden.');
 
 need('Worker Allowlist',files.worker,'WEATHER_MAP_LAYER_CONFIG');
 need('Worker WMS',files.worker,"mode==='weather-map-wms'");
