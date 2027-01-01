@@ -1,11 +1,13 @@
 import {fetchWithDeadline} from './fetchDeadline';
+import {openRadarFile} from './radarFile';
 import {projectWgs84,projectionFromDefinition,type RadarProjection} from './radarProjection';
 type H5Node={value?:ArrayLike<number>|unknown;shape?:number[];attrs?:Record<string,unknown>};
 export type RadolanRaster={values:ArrayLike<number>;width:number;height:number;gain:number;offset:number;nodata:number;undetect:number;quantity:string;projection:RadarProjection;minX:number;maxY:number;xScale:number;yScale:number};
 export type RadolanPointSample={covered:boolean;amountMm:number;nearbyAmountMm:number;nearestWetKm?:number;column?:number;row?:number};
 
-const rasterCache=new Map<string,Promise<RadolanRaster>>();
-const MAX_CACHE=84;
+/** Nur der Ortswert bleibt im Speicher; 84 Raster belegten auf dem Gerät mehrere hundert Megabyte. */
+const sampleCache=new Map<string,Promise<RadolanPointSample>>();
+const MAX_CACHE=168;
 
 function text(value:unknown):string{
  if(typeof value==='string')return value.replace(/\0/g,'').trim();
@@ -54,7 +56,11 @@ export function sampleRadolanPoint(raster:RadolanRaster,lat:number,lon:number):R
  const amountMm=centre.covered?centre.amountMm:valid?total/valid:0;return{covered:centre.covered||valid>=3,amountMm,nearbyAmountMm:nearby,nearestWetKm:Number.isFinite(nearest)?Number(nearest.toFixed(2)):undefined,column,row};
 }
 async function decodeRadolan(url:string):Promise<RadolanRaster>{
- const response=await fetchWithDeadline(url,{cache:'force-cache'},14000,'RADOLAN-Rasterabruf hat das Zeitlimit überschritten.');if(!response.ok)throw new Error(`RADOLAN-YW HDF5 HTTP ${response.status}`);const buffer=await response.arrayBuffer();if(buffer.byteLength<1000)throw new Error('RADOLAN-YW-Datei ist unvollständig.');const hdf5=await import('jsfive'),file=new hdf5.File(buffer,url),where=getNode(file,'where'),{dataset,what,quantity}=findDataset(file),shape=dataset.shape??[],height=Number(shape[0]),width=Number(shape[1]);if(!width||!height||width*height>10_000_000)throw new Error('Ungültige RADOLAN-Rastergröße.');const values=dataset.value as ArrayLike<number>;if(!values||values.length<width*height)throw new Error('RADOLAN-Raster ist unvollständig.');const xScale=Math.abs(scalar(attr(where,'xscale','x_scale'))??1000),yScale=Math.abs(scalar(attr(where,'yscale','y_scale'))??1000),georeference=radolanGeoreference(projectionDefinition(where,buffer),where?.attrs??{},width,height,xScale,yScale);return{values,width,height,gain:scalar(attr(what,'gain'))??.01,offset:scalar(attr(what,'offset'))??0,nodata:scalar(attr(what,'nodata'))??65535,undetect:scalar(attr(what,'undetect'))??0,quantity,...georeference,xScale,yScale};
+ const response=await fetchWithDeadline(url,{cache:'force-cache'},14000,'RADOLAN-Rasterabruf hat das Zeitlimit überschritten.');if(!response.ok)throw new Error(`RADOLAN-YW HDF5 HTTP ${response.status}`);const buffer=await response.arrayBuffer();if(buffer.byteLength<1000)throw new Error('RADOLAN-YW-Datei ist unvollständig.');const file=await openRadarFile(buffer,/ACRR|RATE|RR|PRECIP|^$/),where=getNode(file,'where'),{dataset,what,quantity}=findDataset(file),shape=dataset.shape??[],height=Number(shape[0]),width=Number(shape[1]);if(!width||!height||width*height>10_000_000)throw new Error('Ungültige RADOLAN-Rastergröße.');const values=dataset.value as ArrayLike<number>;if(!values||values.length<width*height)throw new Error('RADOLAN-Raster ist unvollständig.');const xScale=Math.abs(scalar(attr(where,'xscale','x_scale'))??1000),yScale=Math.abs(scalar(attr(where,'yscale','y_scale'))??1000),georeference=radolanGeoreference(projectionDefinition(where,buffer),where?.attrs??{},width,height,xScale,yScale);return{values,width,height,gain:scalar(attr(what,'gain'))??.01,offset:scalar(attr(what,'offset'))??0,nodata:scalar(attr(what,'nodata'))??65535,undetect:scalar(attr(what,'undetect'))??0,quantity,...georeference,xScale,yScale};
 }
 function abortable<T>(promise:Promise<T>,signal?:AbortSignal):Promise<T>{if(!signal)return promise;if(signal.aborted)return Promise.reject(signal.reason??new DOMException('Vorgang abgebrochen.','AbortError'));return new Promise<T>((resolve,reject)=>{const abort=()=>reject(signal.reason??new DOMException('Vorgang abgebrochen.','AbortError'));signal.addEventListener('abort',abort,{once:true});promise.then(value=>{signal.removeEventListener('abort',abort);resolve(value)},error=>{signal.removeEventListener('abort',abort);reject(error)})})}
-export async function loadAndSampleRadolan(url:string,lat:number,lon:number,signal?:AbortSignal):Promise<RadolanPointSample>{let promise=rasterCache.get(url);if(!promise){promise=decodeRadolan(url).catch(error=>{rasterCache.delete(url);throw error});rasterCache.set(url,promise);while(rasterCache.size>MAX_CACHE){const oldest=rasterCache.keys().next().value as string|undefined;if(!oldest)break;rasterCache.delete(oldest)}}return sampleRadolanPoint(await abortable(promise,signal),lat,lon)}
+export async function loadAndSampleRadolan(url:string,lat:number,lon:number,signal?:AbortSignal):Promise<RadolanPointSample>{
+ const key=`${url}|${lat}|${lon}`;let promise=sampleCache.get(key);
+ if(!promise){promise=decodeRadolan(url).then(raster=>sampleRadolanPoint(raster,lat,lon)).catch(error=>{sampleCache.delete(key);throw error});sampleCache.set(key,promise);while(sampleCache.size>MAX_CACHE)sampleCache.delete(sampleCache.keys().next().value as string)}
+ return abortable(promise,signal);
+}

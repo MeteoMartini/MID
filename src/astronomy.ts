@@ -70,10 +70,18 @@ function bodyAltitude(body:Body,date:Date,observer:Observer,refraction:'normal'|
 function riseSetWithin(body:Body,observer:Observer,direction:1|-1,start:Date,end:Date,limitDays:number){try{return inWindow(SearchRiseSet(body,observer,direction,start,limitDays,0)?.date,start,end)}catch{return undefined}}
 function altitudeWithin(body:Body,observer:Observer,direction:1|-1,altitude:number,start:Date,end:Date,limitDays:number){try{return inWindow(SearchAltitude(body,observer,direction,start,limitDays,altitude)?.date,start,end)}catch{return undefined}}
 
+type SunCrossings={sunrise?:Date;sunset?:Date};
+const sunCrossingCache=new Map<string,SunCrossings>();
+/** Nur Auf- und Untergang, je Ort und Kalendertag einmal gesucht. Zeitachsen brauchen die elf Dämmerungszeiten nicht. */
+function sunCrossingsForDate(parts:{year:number;month:number;day:number},lat:number,lon:number,height:number,timezone:string):SunCrossings{
+ const key=[parts.year,parts.month,parts.day,lat,lon,height,timezone].join('|'),known=sunCrossingCache.get(key);if(known)return known;
+ const observer=observerFor(lat,lon,height),{start,end,limitDays}=localDayWindow(parts,timezone),found={sunrise:riseSetWithin(Body.Sun,observer,1,start,end,limitDays),sunset:riseSetWithin(Body.Sun,observer,-1,start,end,limitDays)};
+ sunCrossingCache.set(key,found);if(sunCrossingCache.size>256)sunCrossingCache.delete(sunCrossingCache.keys().next().value as string);return found;
+}
 export function sunTimesForDate(parts:{year:number;month:number;day:number},lat:number,lon:number,height:number,timezone:string){
  const observer=observerFor(lat,lon,height),{start,end,limitDays}=localDayWindow(parts,timezone),noonEvent=(()=>{try{return SearchHourAngle(Body.Sun,observer,0,start,1).time.date}catch{return undefined}})();
  return{
-  sunrise:riseSetWithin(Body.Sun,observer,1,start,end,limitDays),sunset:riseSetWithin(Body.Sun,observer,-1,start,end,limitDays),solarNoon:inWindow(noonEvent,start,end),
+  ...sunCrossingsForDate(parts,lat,lon,height,timezone),solarNoon:inWindow(noonEvent,start,end),
   civilDawn:altitudeWithin(Body.Sun,observer,1,-6,start,end,limitDays),civilDusk:altitudeWithin(Body.Sun,observer,-1,-6,start,end,limitDays),
   nauticalDawn:altitudeWithin(Body.Sun,observer,1,-12,start,end,limitDays),nauticalDusk:altitudeWithin(Body.Sun,observer,-1,-12,start,end,limitDays),
   astronomicalDawn:altitudeWithin(Body.Sun,observer,1,-18,start,end,limitDays),astronomicalDusk:altitudeWithin(Body.Sun,observer,-1,-18,start,end,limitDays),
@@ -96,7 +104,7 @@ export function solarDaylightWindowAt(at:Date|number,location:SolarDaylightLocat
  const date=at instanceof Date?at:new Date(at),timezone=location.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
  if(!Number.isFinite(date.getTime())||!Number.isFinite(Number(location.latitude))||!Number.isFinite(Number(location.longitude)))return{timezone};
  const parts=localDateParts(date,timezone),key=solarDaylightCacheKey(parts,location,timezone),cached=solarDaylightCache.get(key);if(cached)return cached;
- const times=sunTimesForDate(parts,Number(location.latitude),Number(location.longitude),Number(location.elevation)||0,timezone),window:SolarDaylightWindow={sunrise:times.sunrise,sunset:times.sunset,timezone};
+ const times=sunCrossingsForDate(parts,Number(location.latitude),Number(location.longitude),Number(location.elevation)||0,timezone),window:SolarDaylightWindow={sunrise:times.sunrise,sunset:times.sunset,timezone};
  // No daily crossing is normal during polar day/night. The next actual event
  // determines the state before it: sunset means day, sunrise means night.
  // Use the same upper-limb/refraction definition as the local RiseSet events,
@@ -141,7 +149,7 @@ export function solarTimelineWindow(startEpoch:number,endEpoch:number,location:S
  // The former fixed +3 cutoff incorrectly extended the last known night
  // across Friday–Sunday in MID's seven-day curve.
  for(let dayOffset=-1;dayOffset<=calendarDays;dayOffset++){
-  const parts=shiftDate(startParts,dayOffset),times=sunTimesForDate(parts,Number(location.latitude),Number(location.longitude),Number(location.elevation)||0,timezone);
+  const parts=shiftDate(startParts,dayOffset),times=sunCrossingsForDate(parts,Number(location.latitude),Number(location.longitude),Number(location.elevation)||0,timezone);
   for(const [kind,value] of [['sunrise',times.sunrise],['sunset',times.sunset]] as const){const epoch=value?.getTime();if(!Number.isFinite(epoch)||Number(epoch)<start-36*3600000||Number(epoch)>end+36*3600000)continue;eventsByKey.set(`${kind}:${epoch}`,{kind,epoch:Number(epoch)})}
  }
  const events=[...eventsByKey.values()].filter(event=>event.epoch>start&&event.epoch<end).sort((a,b)=>a.epoch-b.epoch),nightBands:SolarNightBand[]=[];
