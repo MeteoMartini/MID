@@ -70,6 +70,24 @@ export function effectiveVisibilityHumidity(input:Pick<VisibilityPhenomenonInput
  const direct=finite(input.humidity);return direct===undefined?derivedHumidity(input.temperature,input.dewPoint):clamp(direct,0,100);
 }
 
+/**
+ * Forecast visibility in metres from humidity and precipitation of the same hour.
+ *
+ * Open-Meteo offers only GFS visibility outside a few regions. Against 195 DWD stations it
+ * is capped at 24 km, and below 1 km the station saw more than 10 km in every fourth case.
+ * Fit, cross-validation and limits: docs/meteorology/MID_FORECAST_VISIBILITY_2027_01_01.md.
+ * Heavy rain follows 11.6 km · R^-0.63 (Atlas 1953). Without humidity or amount the
+ * provider value stays; missing remains missing.
+ */
+export function forecastVisibility(input:{humidity?:unknown;temperature?:unknown;dewPoint?:unknown;precipitation?:unknown;snowfall?:unknown;provider?:unknown;elevation?:unknown}):number{
+ const provider=admittedVisibility(input.provider)??NaN,humidity=effectiveVisibilityHumidity(input as VisibilityPhenomenonInput),amount=finite(input.precipitation,0);
+ if(humidity===undefined||amount===undefined)return provider;
+ const u=humidity/100,snow=amount>0?clamp((finite(input.snowfall,0)??0)/.7/amount,0,1):0,rain=amount*(1-snow);
+ const visibility=Math.min(10**(4.7-.43*u**6-1.53*u**30-1.01*Math.sqrt(amount)*snow),rain>0?11600*rain**-.63:Infinity);
+ // Below 900 m three of four provider fog hours are wrong, so nearly saturated, dry air must support them. Higher up, often inside cloud, three of four are right.
+ return Math.max(50,provider<1000&&(Number(input.elevation)>=900||visibility<4000&&amount<.1)?Math.min(visibility,900):visibility);
+}
+
 function fromWw(code:number):ReportedVisibilityPhenomenon|undefined{
  if(code===5)return{kind:'haze',label:'Trockener Dunst',displayCode:5,geometryException:false};
  if(code===10)return{kind:'mist',label:'Feuchter Dunst',displayCode:10,geometryException:false};

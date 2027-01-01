@@ -36,6 +36,12 @@ export function formatVisibility(meters:unknown):string{
  return '>70 km';
 }
 
+/** A forecast is right to about a factor of 1.5 to 2: classes, never single kilometres. Limits as in DWD sea weather reports (1, 4, 10 km). */
+export function formatForecastVisibility(meters:unknown):string{
+ if(typeof meters!=='number'||!Number.isFinite(meters)||meters<0)return '–';
+ return meters<1000?'unter 1 km':meters<4000?'1–4 km':meters<10000?'4–10 km':meters<20000?'10–20 km':'über 20 km';
+}
+
 /** Ocean currents are not synoptic wind: keep a meaningful tenth after unit conversion. */
 export function formatCurrentSpeed(knots:number,unit:'kn'|'kmh'|'ms'|'mph'){
  const value=unit==='kmh'?knots*1.852:unit==='ms'?knots*.514444:unit==='mph'?knots*1.15078:knots;

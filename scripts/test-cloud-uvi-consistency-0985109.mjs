@@ -43,7 +43,8 @@ assert.match(pictogram,/if\(oktas<=3\)return'mostly-clear';[\s\S]*if\(oktas<=6\)
 assert.match(pictogram,/oktas===0\?'wolkenlos':oktas<=3\?'leicht bewölkt':oktas<=6\?'wolkig':oktas===7\?'stark bewölkt':'bedeckt'/,'Piktogramm-Zugänglichkeitsbeschreibung folgt nicht der DWD-Oktas-Semantik.');
 assert.match(intervals,/if\(cloud<6\.25\)return 0;[\s\S]*if\(cloud<43\.75\)return 1;[\s\S]*if\(cloud<81\.25\)return 2;[\s\S]*return 3;/,'Niederschlagsintervall-Fallback verwendet noch alte Bewölkungsgrenzen.');
 assert.match(fusion,/if\(cover>=81\.25\)return 3;if\(cover>=43\.75\)return 2;if\(cover>=6\.25\)return 1;return 0/,'Hyperlokaler Forecast-Fusion-Fallback verwendet noch alte Bewölkungsgrenzen.');
-assert.equal((fusion.match(/if\(cloud<6\.25\)return 0;if\(cloud<43\.75\)return 1;if\(cloud<81\.25\)return 2;return 3;/g)||[]).length,2,'Stündlicher und 15-minütiger Forecast-Fusion-Fallback müssen dieselben Oktas-Grenzen verwenden.');
+assert.equal((fusion.match(/if\(cloud<6\.25\)return 0;if\(cloud<43\.75\)return 1;if\(cloud<81\.25\)return 2;return 3;/g)||[]).length,1,'Stündlicher und 15-minütiger Forecast-Fusion-Fallback müssen dieselben Oktas-Grenzen verwenden.');
+assert.match(fusion,/function dryMinute15SkyCode[^\n]*\n return drySkyCode\(/,'Der 15-Minuten-Pfad muss die gemeinsame Stundenregel nutzen.');
 assert.match(fusion,/if\(!Number\.isFinite\(meanCloud\)\)return 3;if\(meanCloud<6\.25\)return 0;if\(meanCloud<43\.75\)return 1;if\(meanCloud<81\.25\)return 2;return 3/,'Tagescode-Fallback verwendet noch alte Bewölkungsgrenzen.');
 // Missing amounts now have an explicit label; known dry slots retain the
 // original cloud-aware wording and therefore the same Oktas contract.
