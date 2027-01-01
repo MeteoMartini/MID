@@ -1,1 +1,0 @@
-import{yo as e}from"./index-CKaFHRFc.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};
