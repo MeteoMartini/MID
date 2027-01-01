@@ -82,5 +82,5 @@
 :is(.stack,.shares) :global(.overcast){background:#596773}
 @media(max-width:620px){.chart text{font-size:24px}}
 @media(max-width:374px){.months{padding-inline:.625rem;& tbody th span{display:none}}}
-@media(min-width:900px){.pair{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
+@media(min-width:900px){.pair{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}}
 @media(min-width:760px){.summary{grid-template-columns:2fr 1fr 1fr}.temperature{grid-column:auto}.shares{grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.25rem 1.5rem}}

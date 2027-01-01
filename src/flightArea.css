@@ -1,9 +1,7 @@
 .flight-area{display:grid;gap:12px;min-width:0;font-size:var(--mid-text-body)}
-.flight-area button:not([class*='maplibregl']){min-height:44px;padding:6px 12px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+/* Choices are owned by Selection.module.css. */
+.flight-area button:not([class*='maplibregl'],[data-selection] button){min-height:44px;padding:6px 12px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
 .flight-area button:not([class*='maplibregl']):focus-visible{outline:3px solid color-mix(in srgb,var(--primary) 52%,transparent);outline-offset:2px}
-.flight-area-choice{display:flex;flex-wrap:wrap;gap:6px}
-.flight-area-choice button{flex:1 1 auto}
-.flight-area-choice button[aria-pressed='true']{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 15%,var(--surface));font-weight:650}
 .flight-hazards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .flight-hazards>p{grid-column:1/-1;margin:0;color:var(--muted);font-size:var(--mid-text-meta)}
 .flight-area button.flight-hazard:not([class*='maplibregl']){display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;align-items:center;gap:4px 8px;min-height:64px;padding:9px 11px;text-align:left}
