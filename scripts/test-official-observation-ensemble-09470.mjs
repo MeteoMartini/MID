@@ -5,6 +5,40 @@ const read=path=>readFile(new URL(`../${path}`,import.meta.url),'utf8');
 const [pkgText,baselineText,weather,quality,app,worker,env,change]=await Promise.all([
  read('package.json'),read('MID_BASELINE.json'),read('src/weather.ts'),read('src/sourceQuality.ts'),read('src/App.tsx'),read('worker/metar-proxy.js'),read('.env.example'),read('CHANGELOG.md')
 ]);
+// Behaviour: the official adapters convert by the declared unit, never show old or untimed reports
+// and read only SMHI resources that exist.
+{
+ const originalFetch=globalThis.fetch,now=Date.now(),iso=minutes=>new Date(now-minutes*60000).toISOString(),requests=[];
+ const swob=(minutes,extra={})=>({geometry:{coordinates:[-114,51.1,1083]},properties:{'date_tm-value':minutes===null?undefined:iso(minutes),'msc_id-value':'3031094','stn_nam-value':'CALGARY TEST','air_temp':-8.8,'air_temp-uom':'°C','dwpt_temp':-12.3,'avg_wnd_spd_10m_pst10mts':10,'avg_wnd_spd_10m_pst10mts-uom':'km/h','max_wnd_spd_10m_pst1hr':5,'max_wnd_spd_10m_pst1hr-uom':'m/s',...extra}});
+ try{
+  globalThis.fetch=async input=>{
+   const url=new URL(String(input instanceof Request?input.url:input));requests.push(url);
+   if(url.hostname==='api.weather.gc.ca')return Response.json({features:[swob(3),swob(1,{air_temp:-9}),swob(60*24*29,{'msc_id-value':'old'}),swob(null,{'msc_id-value':'untimed'})]});
+   if(url.hostname==='api.weather.gov'){
+    if(url.pathname.startsWith('/points/'))return Response.json({properties:{observationStations:'https://api.weather.gov/test/stations'}});
+    if(url.pathname==='/test/stations')return Response.json({features:[{geometry:{coordinates:[-104.9,39.6]},properties:{stationIdentifier:'KTST'}}]});
+    return Response.json({properties:{timestamp:iso(5),temperature:{value:6,unitCode:'wmoUnit:degC'},windSpeed:{value:24,unitCode:'wmoUnit:km_h-1'},windGust:{value:10,unitCode:'wmoUnit:m_s-1'},precipitationLastHour:{value:1.5,unitCode:'wmoUnit:mm'}}});
+   }
+   if(url.hostname==='opendata-download-metobs.smhi.se'){
+    const id=url.pathname.match(/parameter\/(\d+)\//)[1];
+    if(!['1','3','4','6','7','9','12','16','21','39'].includes(id))return new Response('',{status:404});
+    return Response.json({station:[{key:'1',name:'Kiruna',height:0,measuringStations:'ADDITIONAL',latitude:67.86,longitude:20.23,value:[{date:now-600000,value:'4',quality:'G'}]}]});
+   }
+   return new Response('',{status:503});
+  };
+  const built=await import(`../worker/metar-proxy.js?station-units=${now}`);
+  const rows=async(query,provider)=>(await(await built.default.fetch(new Request(`https://mid.test/?${query}&fast=1`),{})).json()).data.filter(row=>row.provider.includes(provider));
+  const canada=await rows('lat=51.05&lon=-114.07&country=CA','SWOB');
+  assert.equal(canada.length,1,'One current row per station; old and untimed reports are dropped.');
+  assert.equal(canada[0].temp,-9);assert.equal(canada[0].windSpeed,10);assert.equal(canada[0].windGust,18);assert.equal(canada[0].dewp,-12.3);assert.equal(canada[0].elevation,1083);assert.equal(canada[0].name,'CALGARY TEST');assert.ok(canada[0].reportTime);
+  const query=requests.find(url=>url.hostname==='api.weather.gc.ca').searchParams;
+  assert.match(query.get('datetime'),/^.+Z\/.+Z$/);assert.equal(query.get('sortby'),'-date_tm-value');
+  const usa=await rows('lat=39.7&lon=-105&country=US','National Weather Service');
+  assert.equal(usa[0].windSpeed,24,'km/h stays km/h.');assert.equal(usa[0].windGust,36);assert.equal(usa[0].precipitation,1.5,'mm stays mm.');
+  const sweden=await rows('lat=67.86&lon=20.23&country=SE','SMHI');
+  assert.equal(sweden.length,1);assert.equal(sweden[0].temp,4);assert.equal(sweden[0].windSpeed,14.4);assert.equal(sweden[0].elevation??null,null,'Placeholder height is missing, not sea level.');
+ }finally{globalThis.fetch=originalFetch}
+}
 const pkg=JSON.parse(pkgText),baseline=JSON.parse(baselineText);
 const versionParts=String(pkg.version).split('.').map(Number);
 assert.ok(versionParts.length===4&&versionParts.every(Number.isFinite),'Ungültige MID-Version.');

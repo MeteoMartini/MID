@@ -56,13 +56,13 @@ function visibilityScore(kind:ReturnType<typeof classifyVisibilityPhenomenon>['k
  * Wind und Tageszeit dürfen zusätzlich ein zukünftiges Nebelrisiko erzeugen,
  * aber niemals bei Sicht >1 km einen bereits vorhandenen Nebel behaupten.
  */
-export function shortTermFogRisk(point:ShortTermFogRiskPoint):ShortTermFogRiskResult{
+export function shortTermFogRisk(point:ShortTermFogRiskPoint,latitude?:number):ShortTermFogRiskResult{
  const visibility=admittedVisibility(point.visibility)??NaN;
  const temperature=finiteVisibilityScalar(point.temperature)??NaN,dewPoint=finiteVisibilityScalar(point.dewPoint)??NaN;
  const humidity=effectiveVisibilityHumidity({humidity:admittedRange(point.humidity,0,100),temperature,dewPoint})??NaN;
  const windKt=admittedRange(point.wind,0,Infinity),cloud=admittedRange(point.cloud,0,100),lowCloud=admittedRange(point.lowCloud,0,100);
  const spread=Number.isFinite(temperature)&&Number.isFinite(dewPoint)?Math.max(0,temperature-dewPoint):NaN;
- const epoch=finiteVisibilityScalar(point.epoch)??NaN,month=new Date(epoch).getUTCMonth()+1,warmSeason=month>=5&&month<=9;
+ const epoch=finiteVisibilityScalar(point.epoch)??NaN,month=new Date(epoch).getUTCMonth()+1,warmSeason=Number(latitude)<0?month>=11||month<=3:month>=5&&month<=9;
  const code=Math.round(finiteVisibilityScalar(point.code)??-1),specialReportedCode=[11,12,40,41].includes(code);
  const saturationComplete=[temperature,dewPoint,humidity,windKt,cloud,lowCloud,month].every(Number.isFinite)&&typeof point.isDay==='boolean';
  const assessmentComplete=Number.isFinite(visibility)&&saturationComplete;
@@ -76,8 +76,9 @@ export function shortTermFogRisk(point:ShortTermFogRiskPoint):ShortTermFogRiskRe
    else if(saturated&&calm)saturationScore=warmSeason?48:58;
    else if(borderline&&veryCalm)saturationScore=warmSeason?22:32;
   }else if(nearSaturated&&veryCalm)saturationScore=warmSeason?8:14;
-  // Tiefer Stratus allein ist kein Nebel.
-  if(cloud>=90||lowCloud>=90)saturationScore=Math.min(saturationScore,point.isDay?8:24);
+  // Stratus allein ist kein Nebel. Fast gesättigte, windstille Luft bleibt aber auch
+  // unter Wolken „erhöht“ (MID_FOG_RISK_VERIFICATION_2027_01_01.md).
+  if(cloud>=90||lowCloud>=90)saturationScore=Math.min(saturationScore,point.isDay?8:nearSaturated&&veryCalm?50:24);
   if(warmSeason&&borderline&&!nearSaturated)saturationScore=Math.min(saturationScore,point.isDay?8:22);
   if(saturationScore>score){score=saturationScore;reason='Nebelrisiko';kind='fog-risk'}
  }
