@@ -46,7 +46,7 @@ for(const token of [
   "['leicht','mäßig','stark','sehr stark']",
 ])assert.ok(precipitation.includes(token),`Niederschlagsstufe fehlt: ${token}`);
 assert.ok(!precipitation.includes('amount<15')&&!precipitation.includes('amount>=15')&&!precipitation.includes('rateMmh>=15'),'Kontinuierlicher Regen darf keine erfundene vierte DWD-Klasse bei 15 mm/h erhalten.');
-assert.ok(contract.includes('sehr stark ab 50 mm/h')&&contract.includes('leicht / mäßig / stark / sehr stark')&&contract.includes('Schneezuwachs'),'Fachvertrag muss die typabhängige DWD-Klassifikation dokumentieren.');
+assert.ok(contract.includes('sehr stark ab 50 mm/h')&&contract.includes('leicht / mäßig / stark / sehr stark')&&contract.includes('ohne diese nach dem Neuschnee mit 0,7 cm je mm'),'Fachvertrag muss die typabhängige DWD-Klassifikation dokumentieren.');
 
 // All current visible Skybars stay on the same central helper.
 for(const token of ['data-mid-skybar="react"','data-mid-skybar="profile"','data-mid-skybar="seven-day"','data-mid-skybar="forecast-day"'])assert.ok((app+cockpit).includes(token),`Appweite Skybar-Einbindung fehlt: ${token}`);
