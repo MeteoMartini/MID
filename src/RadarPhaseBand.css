@@ -3,15 +3,19 @@
 .radar-phase-row>span{padding-right:4px;color:var(--muted);font-size:11px;font-weight:700;line-height:1;text-align:right}
 .radar-phase-row>div{position:relative;height:20px;border-radius:5px;background:color-mix(in srgb,var(--muted) 10%,transparent)}
 .radar-phase-row>div>i{position:absolute;top:0;bottom:0;display:grid;place-items:center;overflow:hidden;box-sizing:border-box;border-radius:4px;font-style:normal}
-.radar-phase-row b{padding:1px 6px;border-radius:4px;background:var(--surface);color:var(--text);font-size:11px;font-weight:700;line-height:1.25;white-space:nowrap}
-.radar-phase-row>div>i.from-model{outline:1.5px dashed var(--text);outline-offset:-1.5px}
+.radar-phase-row b{padding:0 4px;color:var(--bg);font-size:12px;font-weight:700;line-height:1.25;white-space:nowrap}
+.radar-phase-row>div>i.from-model{outline:1.5px dashed var(--bg);outline-offset:-3px}
 .radar-phase-legend{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--text);font-size:12px;line-height:1.4}
 .radar-phase-legend span{display:inline-flex;align-items:center;gap:6px}
 .radar-phase-legend i{flex:none;width:22px;height:14px;border-radius:3px}
 .radar-phase>p{margin:0;color:var(--muted);font-size:12px;line-height:1.4}
+/* Dieselben Farben wie in Profil, Skybar und Legenden (precipitationPhaseColor.ts). */
 .radar-phase .phase-rain{background:var(--param-precipitation)}
-.radar-phase .phase-snow{background:radial-gradient(circle,var(--surface) 0 1.6px,transparent 2px) 0 0/7px 7px,var(--param-precipitation-snow)}
-.radar-phase .phase-transition{background:repeating-linear-gradient(135deg,var(--param-precipitation-mixed) 0 5px,var(--surface) 5px 8px)}
-.radar-phase .phase-freezing{background:repeating-linear-gradient(45deg,transparent 0 4px,var(--surface) 4px 5.5px),repeating-linear-gradient(135deg,var(--param-precipitation-freezing) 0 4px,var(--surface) 4px 5.5px)}
-.radar-phase .phase-ice{background:conic-gradient(from 135deg at 50% 25%,var(--surface) 90deg,transparent 0) 0 0/9px 9px,var(--param-precipitation-storm)}
+.radar-phase .phase-snow{background:var(--param-precipitation-snow)}
+.radar-phase .phase-transition{background:var(--param-precipitation-mixed)}
+.radar-phase .phase-freezing{background:var(--param-precipitation-freezing)}
+.radar-phase .phase-ice{background:var(--param-precipitation-storm)}
+/* Beschriftung mit mindestens 4,5:1 in Hell, Dunkel und hohem Kontrast. */
+.radar-phase-row>div>:is(.phase-snow,.phase-transition)>b{color:#06101d}
+.radar-phase-row>div>.phase-unknown>b{color:var(--text)}
 .radar-phase .phase-unknown{border:1.5px dashed var(--muted);background:transparent}

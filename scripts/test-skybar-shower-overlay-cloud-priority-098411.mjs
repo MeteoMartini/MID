@@ -35,22 +35,18 @@ assert.ok(renderer.includes('skyBarVisualRuns(segments)')&&renderer.includes('ru
 assert.ok(app.includes('Bei Sonne bleibt ein breiteres gelbes Grundband seitlich sichtbar')&&app.includes('gleich dick oder dicker, verdeckt er das gelbe Band vollständig'),'UI-Hinweis muss die Schauer-Überlagerungslogik erklären.');
 assert.ok(contract.includes('Niederschlag ist eine eigenständige Overlay-Lage und darf auch bei Sonne auftreten')&&contract.includes('ist der Niederschlagsstreifen gleich dick oder dicker, verdeckt er das gelbe Grundband vollständig'),'Vertrag muss sonnige Schauer und Dickenüberlagerung festschreiben.');
 
-// DWD intensity classes must be phase/type aware. Continuous rain has only three
-// DWD classes; the fourth width is used only where the source classification supports it
-// (notably very strong rain showers). Snow uses snow-cover growth rather than liquid mm/h.
+// DWD intensity classes must be phase/type aware. The DWD lexicon defines a fourth
+// class for rain from 50 mm/h and for showers from 8.3 mm in 10 minutes. Snow and sleet use 1/5 mm/h of water, their showers 0.2/0.9 mm in 10 minutes.
 for(const token of [
   "export function precipitationIntensityDescriptor",
-  "if(rateMmh<=.5)return result(1,'leicht'",
-  "if(rateMmh<=4)return result(2,'mäßig'",
-  "return result(3,'stark'",
+  "LIQUID=[2.5,10,50]",
+  "FINE=[.1,.5],FROZEN=[1,5]",
+  "FROZEN_SHOWER=[1.2,5.4],SHOWER=[3,10.2,49.8]",
   "tenMinuteMm=rateMmh/6",
-  "tenMinuteMm<=8?3:4",
-  "level>=4?'sehr stark'",
-  "if(snowRateCmh<=.5)return result(1,'leicht'",
-  "if(snowRateCmh<=4)return result(2,'mäßig'",
+  "['leicht','mäßig','stark','sehr stark']",
 ])assert.ok(precipitation.includes(token),`Niederschlagsstufe fehlt: ${token}`);
 assert.ok(!precipitation.includes('amount<15')&&!precipitation.includes('amount>=15')&&!precipitation.includes('rateMmh>=15'),'Kontinuierlicher Regen darf keine erfundene vierte DWD-Klasse bei 15 mm/h erhalten.');
-assert.ok(contract.includes('keine erfundene vierte Regenklasse')&&contract.includes('leicht / mäßig / stark / sehr stark')&&contract.includes('Schneezuwachs'),'Fachvertrag muss die typabhängige DWD-Klassifikation dokumentieren.');
+assert.ok(contract.includes('sehr stark ab 50 mm/h')&&contract.includes('leicht / mäßig / stark / sehr stark')&&contract.includes('ohne diese nach dem Neuschnee mit 0,7 cm je mm'),'Fachvertrag muss die typabhängige DWD-Klassifikation dokumentieren.');
 
 // All current visible Skybars stay on the same central helper.
 for(const token of ['data-mid-skybar="react"','data-mid-skybar="profile"','data-mid-skybar="seven-day"','data-mid-skybar="forecast-day"'])assert.ok((app+cockpit).includes(token),`Appweite Skybar-Einbindung fehlt: ${token}`);

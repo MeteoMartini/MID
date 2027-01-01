@@ -1,3 +1,4 @@
+import {precipitationIntensityDescriptor} from './precipitation';
 import type {OperaRasterFrame} from './CompositeData';
 import type {RadarNowcast,RadarNowcastQuality} from './weather';
 import {fetchWithDeadline} from './fetchDeadline';
@@ -141,7 +142,7 @@ function operaMotionSeries(rows:TimedOperaField[]){const usable=rows.filter(row=
 
 function qualityForAge(ageMinutes:number):RadarNowcastQuality{return ageMinutes<=12?'high':ageMinutes<=25?'medium':'low'}
 function probabilityFor(sample:OperaRasterSample,ageMinutes:number,siteThreshold:number,nearbyThreshold:number){let probability=0;if(sample.currentRate>=siteThreshold)probability=98;else if(sample.localRate>=siteThreshold)probability=88;else if(sample.nearbyRate>=nearbyThreshold)probability=78;else if((sample.nearestWetKm??Infinity)<=5)probability=72;else if((sample.nearestWetKm??Infinity)<=10)probability=58;else if((sample.nearestWetKm??Infinity)<=20)probability=38;else if((sample.nearestWetKm??Infinity)<=30)probability=22;if(ageMinutes>15)probability=Math.max(0,Math.round(probability*Math.max(.55,1-(ageMinutes-15)/60)));return probability}
-function rateLabel(rate:number){if(rate>=50)return'extrem';if(rate>=20)return'sehr stark';if(rate>=8)return'stark';if(rate>=2.5)return'mäßig';if(rate>=.5)return'leicht';if(rate>=.1)return'sehr leicht';return'kaum messbar'}
+function rateLabel(rate:number){return precipitationIntensityDescriptor('rain',rate,0)!.label}
 export async function analyseOperaRasterNowcast(frames:OperaRasterFrame[],lat:number,lon:number,signal?:AbortSignal):Promise<RadarNowcast>{
  const sorted=frames.filter(frame=>Number.isFinite(Date.parse(frame.time))).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)),now=Date.now(),latest=[...sorted].reverse().find(frame=>Date.parse(frame.time)<=now+7*60000)??sorted.at(-1);if(!latest)throw new Error('OPERA-CIRRUS-Metadaten enthalten keinen Rasterstand.');
  const latestTime=Date.parse(latest.time),ageMinutes=Math.max(0,(now-latestTime)/60000);if(ageMinutes>40||ageMinutes<-10)throw new Error('Der aktuelle OPERA-CIRRUS-Stand ist zeitlich nicht plausibel.');

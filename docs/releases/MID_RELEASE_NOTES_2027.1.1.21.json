@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "2027.1.1.21",
+  "date": "2027-01-01",
+  "title": "Radar-Nowcast in Radarfarben, DWD-Intensitätsstufen",
+  "external": [
+    "Der Radar-Nowcast zeigt die Farben des Radarbilds, Werte in mm/h und markiert, ab wann Niederschlag als mäßig oder stark gilt.",
+    "Die Stufen leicht, mäßig und stark folgen jetzt je Niederschlagsart dem DWD-Wetterlexikon. Regen heißt erst ab 2,5 mm/h mäßig und ab 10 mm/h stark. Regenmengen und amtliche Warnungen ändern sich nicht.",
+    "Die Legende der DWD-Radarkarte zeigt jetzt die Farben, die im Bild vorkommen."
+  ],
+  "internal": [
+    "precipitationLevels in src/precipitation.ts ist die eine Tabelle der Intensitätsgrenzen; der Worker nutzt dieselben Werte.",
+    "Nowcast-Achse, Balken und Spanne in mm/h; Unsicherheit nur als Schraffur; Band der Niederschlagsart in den App-Standardfarben."
+  ],
+  "sourceOfTruth": [
+    "docs/meteorology/MID_PRECIPITATION_INTENSITY_2027_01_01.md: Quelle DWD-Wetterlexikon, Tabelle alt/neu und Grenzen der Anwendung.",
+    "Die Intensitätsstufen sind keine amtlichen Warnstufen. Live-Lage mit Starkregen, Safari und echte Geräte sind nicht geprüft."
+  ]
+}
