@@ -1,8 +1,17 @@
-# Niederschlagsart als Muster im DWD-Radar und im Nowcast
+# Niederschlagsart im Nowcast-Diagramm und im DWD-Radar
 
 Auftrag des Projekteigentümers vom 01.01.2027. Basis: Stable 2027.1.1.12.
 
-## Ergebnis
+## Nowcast-Diagramm
+Unter den 5-Minuten-Balken liegt auf derselben Zeitachse ein Band „Art“: Regen, Regen/Schnee, Schnee, gefrierender Regen, Graupel/Hagel oder nicht bestimmt, jeweils mit Farbe, Muster und Namen. Eine Schraffur im Balken scheidet aus, weil sie dort schon den Szenarioanteil zeigt.
+
+- **Rückschau:** nächste DWD-Messung am Ort. Drei Messungen (jetzt, −30, −60 min) genügen: In 48 h Originaldaten wurde gemessener Schnee zu 86 % als Schnee und zu 11 % als Regen/Schnee wiedergegeben, gemessener Regen zu über 99 % als Regen.
+- **Bis +2 h:** letzte Messung am Ort fortgeschrieben (Prüfung unten).
+- **Modell** nur dreifach: gefrierender Regen (erkennt das Radar kaum), ein vom Modell selbst erwarteter Wechsel als „Regen/Schnee“, und die Art außerhalb des DWD-Radars (gestrichelt umrandet). Wie gut diese Modellhinweise sind, ist nicht geprüft (n/a).
+- Liegt die Modelltemperatur durchgehend bei mindestens 10 °C, gilt Regen ohne weiteren Abruf. Hagel wird dann nicht gesondert genannt.
+- Texte „Regen 14:20–15:00 Uhr“ und „Modell (>2 h): Regen bis“ nannten auch Schnee „Regen“ und sagen jetzt „Niederschlag“.
+
+## Radarkarte
 Im DWD-Radar zeigt der Schalter „Niederschlagsart“ jetzt ein Muster über dem Echo: Linien = Übergang Regen/Schnee, Punkte = überwiegend Schnee, Kreuzschraffur = gefrierender Regen, Dreiecke = Graupel/Hagel, „?“ = nicht bestimmt, ohne Muster = Regen. Die Radarfarbe zeigt weiter allein die Stärke. Das gilt für die Messung und bis +120 min.
 
 ## Quelle

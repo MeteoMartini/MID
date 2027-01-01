@@ -2,7 +2,7 @@ import {configuredDataProxy} from './CompositeData';
 import {buildWorkerUrl} from './workerClient';
 import {fetchWithDeadline} from './fetchDeadline';
 import {projectionDefinition,radolanGeoreference} from './RadolanRasterSource';
-import {MAX_LEAD_MINUTES,precipitationZones,type HymecRaster,type PrecipitationZones} from './precipitationTypeZones';
+import {MAX_LEAD_MINUTES,ZONE,precipitationZones,zoneAt,type HymecRaster,type PrecipitationZones} from './precipitationTypeZones';
 
 const LATEST='composite_HymecNG_LATEST_000-hd5',MINUTE=60000;
 const files=new Map<string,Promise<HymecRaster>>();
@@ -32,4 +32,20 @@ export async function zonesFor(target:number){
  const latest=await load(LATEST,String(Math.floor(Date.now()/MINUTE/2))),lead=Math.round((target-latest.time)/MINUTE);
  if(Date.now()-latest.time>25*MINUTE||lead>MAX_LEAD_MINUTES+10)throw new Error('Keine aktuelle HymecNG-Messung');
  return lead>=0?zonesOf(latest,lead):zonesOf(await load(hymecFileName(Math.round(target/5/MINUTE)*5*MINUTE)),0);
+}
+
+export type SitePhaseMeasurement={time:number;zone:number;/** ohne kurzlebigen Graupel oder Hagel, für die Fortschreibung */carried:number};
+/** Schnee, Übergang oder Glätte im Umkreis von etwa 50 km um den Ort. */
+function coldNearby(zones:PrecipitationZones,latitude:number,longitude:number){
+ for(let dy=-50;dy<=50;dy+=5)for(let dx=-50;dx<=50;dx+=5){const zone=zoneAt(zones,latitude+dy/111,longitude+dx/(111*Math.cos(latitude*Math.PI/180)));if(zone>ZONE.rain&&zone!==ZONE.unknown)return true}
+ return false;
+}
+/** Gemessene Art am Ort: jetzt und, nur bei Schnee in der Nähe, vor 30 und 60 min. An 48 h Originaldaten genügt dieser Abstand. */
+export async function sitePhaseMeasurements(latitude:number,longitude:number):Promise<SitePhaseMeasurement[]>{
+ const latest=await load(LATEST,String(Math.floor(Date.now()/MINUTE/2)));if(Date.now()-latest.time>25*MINUTE)throw new Error('Keine aktuelle HymecNG-Messung');
+ const read=(raster:HymecRaster):SitePhaseMeasurement=>({time:raster.time,zone:zoneAt(zonesOf(raster,0),latitude,longitude),carried:zoneAt(zonesOf(raster,30),latitude,longitude)});
+ const first=read(latest);if(!first.zone)return[];
+ if(first.zone===ZONE.rain&&!coldNearby(zonesOf(latest,0),latitude,longitude))return[first,...[30,60].map(minutes=>({...first,time:latest.time-minutes*MINUTE}))];
+ const earlier=await Promise.allSettled([30,60].map(minutes=>load(hymecFileName(latest.time-minutes*MINUTE))));
+ return[first,...earlier.flatMap(item=>item.status==='fulfilled'?[read(item.value)]:[])];
 }
