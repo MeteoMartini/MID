@@ -1,3 +1,9 @@
+# MID v2027.1.1.1 · Flugwetter: fehlende Höhenangaben gelten nicht mehr als Entwarnung
+
+- Promovierte Main=Stable v2026.12.31.3 839902975ef226d7889cb66f56d39ca86fd33d6b / efa8c8791fc64b72fddad02eafa5d1e1bd1b4eab.
+- Übernahme am Owner-Issue #446, Kommentar 8268793911; keine Überschneidung mit #1617/#1618.
+- MID-Data 511508ab45f71b8f2a400ff753170bdb38a05808 unverändert; neuer Science-Pin erst nach Promotion und Eigentümerfreigabe.
+
 # MID v2026.12.31.3 · Wetter im Umfeld: aktuelle, nachvollziehbare Wolkenbilder und robuste Karten-Fallbacks
 
 - Promovierte Main=Stable=Tag v2026.12.31.2 b29772120b425c45d76a857bd35fd914bd802d68 / 6791e64f8a322b157b54ec1d3874b2617057e256; Katalog505493101 publiziert 14:57:57Z. Source52982947654/1 SUCCESS, Bot52984152136/1 SUCCESS, Installer52984298243/1 SUCCESS inkl. 10/10 unabhängige Regressionen, Worker/Pages2/Finalizer/Katalog. Separate .31.2-Vollrevision/Postqual und Live-Smoke zum Targetset separat zu prüfen.
