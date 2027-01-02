@@ -1,3 +1,8 @@
+# MID v2027.1.2.5
+
+- Niederschlagssumme und gefallener Niederschlag zeigen wieder den Höchstwert im sichtbaren Ausschnitt.
+- Reine Kartendienst-Ebenen erklären, warum dort kein Höchstwert möglich ist.
+
 # MID v2027.1.2.4
 
 - Ruhigerer Startbildschirm mit zentrierter Marke; das iOS-Startbild ist nicht mehr beschnitten.

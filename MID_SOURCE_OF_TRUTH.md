@@ -1,3 +1,7 @@
+# MID v2027.1.2.5 · Höchstwerte auf den Niederschlags- und Schneekarten
+
+- Fehlende Werte bleiben unbekannt und werden nicht als 0 gezählt.
+
 # MID v2027.1.2.4 · Neuer Startbildschirm, Glätte bei überfrierender Nässe, Karten ohne Lücken
 
 - Überfrierende Nässe: Stufe 1 bei Frost nach messbarem Niederschlag, Rückblick höchstens 18 h (docs/meteorology/MID_REFREEZING_WETNESS_2027_01_02.md).

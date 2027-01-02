@@ -1,3 +1,8 @@
+## MID v2027.1.2.5 · 2027-01-02 · Höchstwerte auf den Niederschlags- und Schneekarten
+
+- Der veröffentlichte 1-km-Höchstwert wird mit Originalwert an seinem Ort gezeigt, wenn er im Ausschnitt liegt und das Anzeigeraster übersteigt.
+- Enthält #1709.
+
 ## MID v2027.1.2.4 · 2027-01-02 · Neuer Startbildschirm, Glätte bei überfrierender Nässe, Karten ohne Lücken
 
 - DWD-Summenkacheln werden mit Rand angefordert und zugeschnitten.
