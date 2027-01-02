@@ -1,0 +1,5 @@
+{
+  "fromVersion": "2027.1.2.6",
+  "toVersion": "2027.1.2.7",
+  "requireSourceOfTruth": true
+}

@@ -18,3 +18,7 @@ html .unified-weather-map.unified-weather-map :is(.unified-presentation,.unified
  html[data-mid-design='next'] .unified-weather-map.unified-weather-map .composite-map-status{max-height:none!important}
  html[data-mid-design='next'] .unified-weather-map.unified-weather-map .composite-map-status>b{white-space:normal!important}
 }
+/* Tablet und Desktop: Die Quellenzeile umbrechen, sonst fehlt das dazugezeigte Modell. */
+@media(min-width:601px){
+ html[data-mid-design='next'] .unified-weather-map.unified-weather-map .composite-map-status>small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+}
