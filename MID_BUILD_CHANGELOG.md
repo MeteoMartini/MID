@@ -1,3 +1,9 @@
+## MID v2027.1.2.3 · 2027-01-02 · Flugwetter und Saisonprognose wieder da, klarere Niederschlagssymbole
+
+- Worker: fehlende Definitionen ergänzt (Gefahrenbezeichnungen, Ländercode außerhalb Deutschlands, NetCDF-Leser).
+- Niederschlagsart: Zeichen in verankertem Raster; gefrierender Regen und Graupel/Hagel haben Vorrang. Einteilung unverändert.
+- Enthält #1701 und #1703.
+
 ## MID v2027.1.2.2 · 2027-01-02 · Reiseplaner ohne Duplikate, lesbare Widget-Karten, ehrlichere Geländedaten
 
 - Vier ungenutzte Kartenfunktionen entfernt.

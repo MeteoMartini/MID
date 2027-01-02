@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "updatedAt": "2027-01-02T08:03:59.577Z",
-  "releaseVersion": "2027.1.2.2",
+  "updatedAt": "2027-01-02T08:37:20.287Z",
+  "releaseVersion": "2027.1.2.3",
   "sourceBaseline": {
     "professionalVersion": "0.9.77.26",
     "workerVersion": "0.9.77.26",
