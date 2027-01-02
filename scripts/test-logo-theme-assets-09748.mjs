@@ -44,6 +44,10 @@ const assets={
   'ios/App/App/Assets.xcassets/Splash.imageset/splash-light-2732x2732-1x.png':[2732,2732],
   'ios/App/App/Assets.xcassets/Splash.imageset/splash-dark-2732x2732-1x.png':[2732,2732]
 };
+const startSizes=index.match(/'((?:\d+x\d+x\d ?)+)'\.split\(' '\)/)?.[1].split(' ')??[];
+assert.ok(index.includes('navigator.standalone!==false')&&index.includes("link.rel='apple-touch-startup-image'")&&startSizes.length>=12,'iPhone-Startbilder der Home-Bildschirm-Version fehlen.');
+for(const size of startSizes)for(const theme of ['light','dark']){const [w,h,scale]=size.split('x').map(Number);assets[`public/mid-start-${size}-${theme}.png`]=[w*scale,h*scale]}
+for(const source of [sw,legacySw])assert.ok(!source.includes('mid-start-'),'Startbilder dürfen nicht für alle Geräte vorgeladen werden.');
 for(const [path,[width,height]] of Object.entries(assets)){const image=await read(path);assert.deepEqual(dimensions(image),{width,height},path);}
 assert.notEqual(digest(await read('public/mid-app-icon-light-1024.png')),digest(await read('public/mid-app-icon-dark-1024.png')),'Light und Dark App-Icon müssen verschieden sein.');
 assert.equal(digest(await read('public/mid-logo-dark-horizontal.png')),'d66e9033b7512f088562917dded446681911ff975307342d6b3d7da0e4e9123a','Dark-Mode-Header muss das freigegebene horizontale Wortbild verwenden.');
