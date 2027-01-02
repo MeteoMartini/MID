@@ -203,6 +203,8 @@ export default function CurrentSurroundings(props:Props){
  useEffect(()=>{
   if(mode!=='radar'||!radar||target===undefined||!extent)return;
   const img=new Image();
+ // Das sichtbare Radarbild geht den Hintergrundreihen vor.
+ img.fetchPriority='high';
   let active=true;
   const deadline=window.setTimeout(()=>{if(active){active=false;setImageError(radar);img.removeAttribute('src')}},18000);
   img.crossOrigin='anonymous';

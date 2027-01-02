@@ -238,6 +238,18 @@ const SATELLITE_PRECIP_CANDIDATES=[
 ];
 async function wmsCapabilitiesText(base,label,version='1.3.0'){const url=new URL(dwdCapabilitiesUrl(base));url.searchParams.set('version',version);const cacheTtl=base===EUMETSAT_WMS?60:180,response=await fetchWithDeadline(url.toString(),{headers:{Accept:'application/xml,text/xml,*/*','Cache-Control':'no-cache'},cf:{cacheTtl,cacheEverything:true}},6000);if(!response.ok)throw new Error(`${label} Capabilities HTTP ${response.status}`);return response.text()}
 async function firstWmsCapabilities(bases,label){const errors=[];for(const base of bases){try{return await wmsCapabilitiesText(base,label)}catch(error){errors.push('Wetterquelle vorübergehend nicht verfügbar.')}}throw new Error(errors.join(' | ')||`${label} Capabilities nicht verfügbar`)}
+// GeoServer stellt je Layer ein kleines Capabilities-Dokument bereit (rund 10 KB, unter 1 s). Die Gesamtdokumente
+// (DWD rund 1 MB / 13 s, EUMETSAT 280 KB / 7 s) liefen in das 6-s-Limit und hielten damit auch die Radarzeiten auf.
+async function wmsLayerCapabilitiesText(base,layer,label){
+ const[workspace,name]=layer.split(':'),xml=await wmsCapabilitiesText(`${base.replace(/\/geoserver\/.*$/,'/geoserver')}/${workspace}/${name}/wms`,label);
+ // Der virtuelle Dienst nennt den Layer ohne Arbeitsbereich.
+ return xml.replace(`<Name>${name}</Name>`,`<Name>${layer}</Name>`);
+}
+async function satelliteCapabilities(){
+ const layers=new Map([...SATELLITE_DAY_CANDIDATES,...SATELLITE_IR_CANDIDATES,...DWD_REFERENCE_SATELLITE_CANDIDATES,{provider:'eumetsat',layer:'mtg_fd:li_afa'}].map(row=>[row.layer,row.provider])),capabilities={};
+ await Promise.all([...layers].map(([layer,provider])=>wmsLayerCapabilitiesText(provider==='dwd'?DWD_RADAR_WMS_WORKSPACE:EUMETSAT_WMS,layer,provider==='dwd'?'DWD Satellit':'EUMETSAT Satellit').then(xml=>{capabilities[provider]=(capabilities[provider]||'')+xml}).catch(()=>{})));
+ return capabilities;
+}
 function recentObservedTimes(times,now=Date.now(),historyMinutes=135,maxFrames=28,futureMinutes=10){const unique=[...new Set((times||[]).filter(Number.isFinite).filter(time=>time>=now-historyMinutes*60000&&time<=now+futureMinutes*60000))].sort((a,b)=>a-b);if(unique.length<=maxFrames)return unique;const step=Math.max(1,Math.ceil(unique.length/maxFrames)),selected=unique.filter((_,index)=>index%step===0);if(selected.at(-1)!==unique.at(-1))selected.push(unique.at(-1));return selected.slice(-maxFrames)}
 function hasWmsLayer(xml,layer){return tagValues(xml,'Name').some(value=>wmsLayerNameMatches(value,layer))}
 function satelliteProduct(capabilities,candidates,now=Date.now()){
@@ -268,8 +280,7 @@ function enrichUntimedDwdSatellite(product,sourceTime){if(!product||product.prov
 async function compositeTimes(lat,lon){
  const now=Date.now(),serverTime=new Date(now).toISOString(),result={satelliteDay:[],satelliteIr:[],satellitePrecip:[],mtgLightning:[],dwdLightning:[],dwdRadar:[],dwdRadarNowcast:[],dwdRadarLayer:'',dwdRadarLatestOnly:false,dwdReferenceSatelliteProduct:undefined,mtgLightningLatestOnly:false,checkedAt:serverTime,serverTime,errors:[]},capabilities={};
  const tasks=[];
- if(mtgLightningApplies(lat,lon))tasks.push(firstWmsCapabilities([EUMETSAT_WMS],'EUMETSAT Satellit').then(xml=>{capabilities.eumetsat=xml}).catch(error=>{result.errors.push(`EUMETSAT: ${'Wetterquelle vorübergehend nicht verfügbar.'}`)}));
- if(mtgLightningApplies(lat,lon))tasks.push(wmsCapabilitiesText(DWD_RADAR_WMS_WORKSPACE,'DWD Satellit').then(xml=>{capabilities.dwd=xml}).catch(()=>{}));
+ if(mtgLightningApplies(lat,lon))tasks.push(satelliteCapabilities().then(found=>{Object.assign(capabilities,found);if(!found.eumetsat)result.errors.push('EUMETSAT: Wetterquelle vorübergehend nicht verfügbar.')}));
  let dwdRvXml='';
  if(inGermanyBounds(lat,lon))tasks.push(Promise.any([DWD_RADAR_WMS_WORKSPACE,DWD_RADAR_WMS_BACKUP_WORKSPACE].map(async base=>{
   const endpoint=base.replace(/\/wms$/,`/${DWD_RADAR_LAYERS[0].split(':')[1]}/wms`);
