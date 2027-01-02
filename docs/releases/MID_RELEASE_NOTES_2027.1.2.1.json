@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "version": "2027.1.2.1",
+  "date": "2027-01-02",
+  "title": "Sparsamere erste RUC-Abfrage",
+  "external": [
+    "Die erste RUC-Abfrage nach einer Pause braucht weniger Rechenzeit. Das senkt das Risiko von Abbrüchen, beseitigt es aber nicht ganz."
+  ],
+  "internal": [
+    "Aus latest.json wird nur der Snapshot-Verweis ausgewertet; parallele Anfragen teilen einen geprüften Snapshot. SHA-256 und Herkunftsregeln unverändert. Worker geändert.",
+    "Enthält #1694."
+  ],
+  "sourceOfTruth": [
+    "Replay in Node: fünf parallele Kaltabrufe von rund 310 auf 250 ms CPU. Livewirkung ist noch zu messen; für mehr braucht MID-Data einen kleineren Punktkatalog."
+  ]
+}
