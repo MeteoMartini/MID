@@ -275,12 +275,6 @@ export function strongestExtremeSignal(data:ExtremeWeatherOutlook,periodId:strin
 
 export function extremeProbabilityOpacity(probability:number){return probability>=80?.82:probability>=60?.7:probability>=30?.54:probability>=10?.4:.3}
 
-export function strongestExtremeRegions(data:ExtremeWeatherOutlook,periodId:string,hazard:ExtremeHazardId,limit=8){
- const regions=new Map<string,{cell:ExtremeOutlookCell;signal:ResolvedExtremeSignal}>();
- for(const cell of data.cells){const signal=extremeSignalForCell(cell,periodId,hazard,data.thresholds);if(!extremeSignalVisible(signal,hazard,data.thresholds)||!signal)continue;const current=regions.get(cell.region);if(!current||signal.intensity>current.signal.intensity||signal.intensity===current.signal.intensity&&signal.probability>current.signal.probability)regions.set(cell.region,{cell,signal})}
- return [...regions.values()].sort((a,b)=>b.signal.intensity-a.signal.intensity||b.signal.probability-a.signal.probability).slice(0,limit);
-}
-
 export async function loadExtendedExtremeWeatherOutlook(signal?:AbortSignal,forceRefresh=false):Promise<ExtremeWeatherOutlook>{
  throwIfAborted(signal);
  const fresh=readExtendedOutlookCache(EXTENDED_FRESH_MS);

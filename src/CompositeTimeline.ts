@@ -22,12 +22,6 @@ export function availableCompositeFutureMinutes(referenceSeconds:number,forecast
  return forecasts.reduce((minutes,time)=>Number.isFinite(time)?Math.max(minutes,Math.ceil((time-referenceSeconds)/60)):minutes,minimumMinutes);
 }
 
-export function buildCompositeTimeline(referenceSeconds:number,stepMinutes=5){
- const step=stepMinutes*60,base=Math.floor(referenceSeconds/step)*step,frames:TimedFrame[]=[];
- for(let minute=-60;minute<=120;minute+=stepMinutes)frames.push({time:base+minute*60});
- return frames;
-}
-
 /**
  * Builds the interactive timeline exclusively from source-confirmed product
  * timestamps. This deliberately does not invent five-minute frames between

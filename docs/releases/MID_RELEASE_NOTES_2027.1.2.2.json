@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "2027.1.2.2",
+  "date": "2027-01-02",
+  "title": "Reiseplaner ohne Duplikate, lesbare Widget-Karten, ehrlichere Geländedaten",
+  "external": [
+    "Erneutes Festpinnen einer Reise legt keine zweite mehr an. Bereits vorhandene Duplikate bleiben bestehen.",
+    "In den Tageskarten der Widgets wird die Wetterbeschreibung nicht mehr verdeckt.",
+    "Bricht die Quelle für Gelände- und Ortsdaten eine Abfrage ab, gilt das als fehlend und nicht mehr als leeres Gelände."
+  ],
+  "internal": [
+    "Vier ungenutzte Kartenfunktionen entfernt.",
+    "Der Regressionsläufer schließt die Ausgabe 10 s nach Testende, damit verwaiste Kindprozesse das Gate nicht bis zum Job-Limit aufhalten. Der Test bleibt rot.",
+    "Worker geändert. Enthält #1696, #1697, #1698, #1699 und #1700."
+  ],
+  "sourceOfTruth": [
+    "Reiseidentität: Ort, Modus und Zeitraum, flexibel zusätzlich die Dauer.",
+    "Overpass-Antworten mit runtime error sind Ausfall, nicht null Objekte."
+  ]
+}
