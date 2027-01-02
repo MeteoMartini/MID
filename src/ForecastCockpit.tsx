@@ -809,7 +809,8 @@ export function ForecastCockpit({mode,hours,minutes15,days,ensemble,scenarios,cl
  const [activeHorizon,setActiveHorizon]=useState<ForecastHorizon>(()=>navigationHorizon&&horizonAvailable(navigationHorizon,availability)?navigationHorizon:readActiveHorizon(availability));
   const preferredHorizonRef=useRef<ForecastHorizon|null>(navigationHorizon&&horizonAvailable(navigationHorizon,availability)?navigationHorizon:readPreferredForecastHorizon());
  const workspaceControls:ForecastWorkspaceControls={expandedDate:expandedForecastDate,onExpandedDateChange:setExpandedForecastDate};
- const shortPoints=useMemo(()=>buildShortTermForecast(minutes15,hours,timezone,Date.now(),shortTermAnchor,radarNowcast),[minutes15,hours,timezone,shortTermAnchor,radarNowcast]);
+ // Stunden und Viertelstunden enthalten das Radar bereits; ein zweites Mal verrechnet wäre die Kurzfassung anders als das Diagramm.
+ const shortPoints=useMemo(()=>buildShortTermForecast(minutes15,hours,timezone,Date.now(),shortTermAnchor),[minutes15,hours,timezone,shortTermAnchor]);
  const wrapRef=useRef<HTMLDivElement|null>(null),horizonScrollRef=useRef<Partial<Record<ForecastHorizon,{top:number;left:number;strips:number[]}>>>({});
  const captureHorizonScroll=useCallback((horizon:ForecastHorizon)=>{const node=wrapRef.current;if(!node)return;horizonScrollRef.current[horizon]={top:node.scrollTop,left:node.scrollLeft,strips:Array.from(node.querySelectorAll<HTMLElement>('[data-cockpit-horizontal-scroll="true"]')).map(element=>element.scrollLeft)}},[]);
  const switchHorizon=useCallback((next:ForecastHorizon,persistPreference=true)=>{if(persistPreference){preferredHorizonRef.current=next;try{localStorage.setItem(ACTIVE_HORIZON_KEY,next)}catch{}}if(next==='fourteen-day')onFourteenDayRequested?.();if(next===activeHorizon)return;captureHorizonScroll(activeHorizon);setActiveHorizon(next)},[activeHorizon,captureHorizonScroll,onFourteenDayRequested]);
