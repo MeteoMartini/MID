@@ -162,6 +162,16 @@ async function activateWaitingWorker(registration:ServiceWorkerRegistration,vers
 function cancelActivationRetry(version?:string){if(version&&activationRetryVersion&&activationRetryVersion!==version)return;window.clearTimeout(activationRetryTimer);activationRetryTimer=0;activationRetryVersion='';activationRetryCount=0}
 function scheduleActivationRetry(version:string,delayMs=UPDATE_ACTIVATION_RETRY_MS){if(activationRetryVersion!==version){cancelActivationRetry();activationRetryVersion=version}if(activationRetryCount>=UPDATE_RETRY_LIMIT){removeUpdateNotice();showUpdateNotice(version,undefined,'Die automatische Vorbereitung hat noch nicht geklappt. Die bisherige Version bleibt aktiv. Mit „Update erneut laden“ startest du einen neuen Versuch.');return;}activationRetryCount+=1;window.clearTimeout(activationRetryTimer);activationRetryTimer=window.setTimeout(()=>{clearReloadAttempt();void reloadForVersion(version)},delayMs)}
 function setUpdateNoticeBusy(version:string){const notice=document.querySelector<HTMLElement>('[data-mid-update-notice]');if(!notice||notice.dataset.version!==version)return;const small=notice.querySelector<HTMLElement>('.mid-update-copy small');if(small)small.textContent=`MID lädt und prüft Version ${version}. Erst danach wird sie aktiviert und die App neu gestartet.`;const title=notice.querySelector('strong');if(title)title.textContent='MID-Update wird vorbereitet';notice.setAttribute('aria-busy','true');notice.querySelectorAll<HTMLButtonElement>('.mid-update-actions button').forEach(button=>{button.disabled=true});const primary=notice.querySelector<HTMLButtonElement>('.mid-update-actions .primary');if(primary)primary.textContent='Wird vorbereitet …'}
+/** „Neu laden“ allein liefert die alte App-Hülle aus dem Cache erneut, deren nachgeladene Dateien
+ * nach einem Release fehlen. Deshalb vorher eine neuere Version laden, prüfen und aktivieren. */
+export async function reloadIntoCurrentRelease(){
+ try{
+  const url=new URL('./version.json',document.baseURI);url.searchParams.set('_mid',String(Date.now()));
+  const response=await boundedNativeFetch(url,{cache:'no-store'},8000),remote=response.ok?String(((await response.json()) as VersionDescriptor).version||'').trim():'';
+  if(remote&&isNewerVersion(remote,VERSION)&&navigator.serviceWorker?.controller){dismissedVersion='';clearReloadAttempt();showUpdateNotice(remote);await reloadForVersion(remote);return}
+ }catch{}
+ location.reload();
+}
 function schedulePostActivationNavigation(version:string){window.clearTimeout(postActivationNavigationTimer);postActivationNavigationTimer=window.setTimeout(()=>{if(VERSION===version||!navigator.serviceWorker?.controller)return;const url=new URL(location.href);url.searchParams.delete('mid-update');url.searchParams.set('mid-retry',version);url.searchParams.set('_mid_reload',String(Date.now()));location.replace(url.toString())},POST_ACTIVATION_NAVIGATION_MS)}
 function reloadForVersion(version:string){if(reloadPromise)return reloadPromise;reloadPromise=performReloadForVersion(version).finally(()=>{reloadPromise=null});return reloadPromise}
 async function performReloadForVersion(version:string){
