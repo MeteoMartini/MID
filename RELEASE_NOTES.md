@@ -1,3 +1,7 @@
+# MID v2027.1.2.1
+
+- Die erste RUC-Abfrage nach einer Pause braucht weniger Rechenzeit. Das senkt das Risiko von Abbrüchen, beseitigt es aber nicht ganz.
+
 # MID v2027.1.1.24
 
 - Die Karte zeigt DWD-Blitze nur noch aus den letzten zwei Stunden, die neuesten zuerst. Bisher konnten alte Blitze erscheinen und aktuelle fehlen.

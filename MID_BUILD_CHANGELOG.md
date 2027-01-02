@@ -1,3 +1,8 @@
+## MID v2027.1.2.1 · 2027-01-02 · Sparsamere erste RUC-Abfrage
+
+- Aus latest.json wird nur der Snapshot-Verweis ausgewertet; parallele Anfragen teilen einen geprüften Snapshot. SHA-256 und Herkunftsregeln unverändert. Worker geändert.
+- Enthält #1694.
+
 ## MID v2027.1.1.24 · 2027-01-01 · Nur aktuelle Blitze auf der Karte
 
 - Worker: Sortierung nach GROUP_END_TIME, Zeitfilter 120 min; leere Antwort ohne aktuelle Blitze nach einer Abfrage.
