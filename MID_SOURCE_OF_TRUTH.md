@@ -1,3 +1,8 @@
+# MID v2027.1.2.6 · Neu laden führt zur aktuellen Version
+
+- Ursache des Kartenausfalls: nachgeladene Dateien der Vorversion antworten nach einem Release mit 404.
+- Safari, iPad und native App sind ungeprüft.
+
 # MID v2027.1.2.5 · Höchstwerte auf den Niederschlags- und Schneekarten
 
 - Fehlende Werte bleiben unbekannt und werden nicht als 0 gezählt.

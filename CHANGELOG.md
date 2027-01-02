@@ -1,3 +1,7 @@
+# MID v2027.1.2.6
+
+- Konnte die Karte nach einer neuen Version nicht laden, holt „Neu laden“ jetzt die aktuelle Version. Das wirkt erst ab dieser Version; ältere offene Apps einmal aktualisieren oder neu öffnen.
+
 # MID v2027.1.2.5
 
 - Niederschlagssumme und gefallener Niederschlag zeigen wieder den Höchstwert im sichtbaren Ausschnitt.
