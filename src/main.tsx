@@ -21,6 +21,13 @@ prepareMidRuntimeDocument();
 function timeout<T>(promise:Promise<T>,ms:number){return new Promise<T>((resolve,reject)=>{const timer=window.setTimeout(()=>reject(new Error('Startschritt hat das Zeitlimit überschritten.')),ms);promise.then(value=>{window.clearTimeout(timer);resolve(value)},error=>{window.clearTimeout(timer);reject(error)})})}
 function markBootStart(){try{sessionStorage.setItem(BOOT_MARKER,JSON.stringify({at:Date.now(),version:document.querySelector('meta[name="mid-version"]')?.getAttribute('content')||''}))}catch{}}
 function setBootStage(message:string){const node=document.getElementById('mid-boot-stage');if(node)node.textContent=message}
+// Der Startbildschirm bleibt über der ersten App-Darstellung liegen und blendet dann aus, statt hart zu wechseln.
+function releaseBootShell(root:HTMLElement){
+ const shell=document.getElementById('mid-boot-shell');if(!shell||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ shell.removeAttribute('role');shell.removeAttribute('aria-live');shell.setAttribute('aria-hidden','true');shell.inert=true;shell.classList.add('leaving');document.body.append(shell);
+ const limit=performance.now()+3000,step=()=>{if(!root.childElementCount&&performance.now()<limit){requestAnimationFrame(step);return}requestAnimationFrame(()=>{shell.classList.add('gone');window.setTimeout(()=>shell.remove(),360)})};
+ requestAnimationFrame(step);
+}
 function wait(ms:number){return new Promise<void>(resolve=>window.setTimeout(resolve,ms))}
 function markBootHealthy(){try{sessionStorage.removeItem(BOOT_MARKER);localStorage.removeItem('mid:runtime:last-start-error')}catch{}}
 function nativeFailure(error:unknown){void error;void markMidNativeRuntimeReady();const root=document.getElementById('root');if(!root)return;root.innerHTML=`<main class="mid-native-start-failure"><section><h1>MID konnte nicht starten</h1><p>Lokale Daten wurden nicht gelöscht. Bitte lade MID erneut oder repariere den App-Cache.</p><div><button id="mid-native-reload">Neu laden</button><button id="mid-native-repair">App-Cache reparieren</button></div></section></main>`;root.querySelector('#mid-native-reload')?.addEventListener('click',()=>location.reload());root.querySelector('#mid-native-repair')?.addEventListener('click',async()=>{try{const registrations=await navigator.serviceWorker?.getRegistrations?.()||[];await Promise.all(registrations.map(item=>item.unregister().catch(()=>false)));if('caches'in window){const names=await caches.keys();await Promise.all(names.filter(name=>name.startsWith('mid-shell-v')||name==='mid-system-meta-v1').map(name=>caches.delete(name)))}}finally{location.reload()}})}
@@ -50,21 +57,22 @@ async function start(){
  markBootStart();
  let startupPreload=beginStartupDashboardPreload();
  void startMidNativeRuntimeBridge().catch(()=>undefined);
- setBootStage('Startdaten werden bereits im Hintergrund geladen …');
+ setBootStage('Aktuelle Wetterdaten werden geladen …');
  await timeout(initializeStorageSafety(),3500).catch(()=>false);
- setBootStage('Einstellungen und Favoriten werden wiederhergestellt …');
+ setBootStage('Favoriten und Einstellungen werden geladen …');
  await timeout(restorePersistentState(),4500).catch(()=>false);
  // StorageSafety/Persistenz dürfen einen gerätelokal jüngeren Ort wiederherstellen.
  // Gleicher Ort teilt den bestehenden Preload; ein abweichender Ort bricht den alten ab.
  startupPreload=beginStartupDashboardPreload()??startupPreload;
- setBootStage('Gerätestand wird abgeglichen …');
+ setBootStage('Geräte werden abgeglichen …');
  await timeout(restoreDeviceSyncState(),6500).catch(()=>false);
- setBootStage('Prognose, Oberfläche und Zusatzdaten werden vorbereitet …');
+ setBootStage('Vorhersage wird vorbereitet …');
  if(startupPreload){const splashReadiness:Promise<unknown>[]=[startupPreload.promise,startupPreload.interfacePromise];if(startupPreload.stationPromise)splashReadiness.push(startupPreload.stationPromise);if(startupPreload.ensemblePromise)splashReadiness.push(startupPreload.ensemblePromise);await Promise.race([Promise.allSettled(splashReadiness).then(()=>undefined),wait(900)]).catch(()=>undefined)};
  try{startPersistenceBridge()}catch{}
  try{startDeviceSyncBridge()}catch{}
  try{startRuntimeLifecycleBridge()}catch{}
  const root=document.getElementById('root');if(!root)throw new Error('MID-Startcontainer fehlt.');
+ releaseBootShell(root);
  ReactDOM.createRoot(root).render(<React.StrictMode><StartupGuard><App/></StartupGuard></React.StrictMode>);
  const scheduleIdle=(task:()=>void)=>{const idle=(window as Window&{requestIdleCallback?:(callback:()=>void,options?:{timeout:number})=>number}).requestIdleCallback;if(idle)idle(task,{timeout:3500});else window.setTimeout(task,650)};
  scheduleIdle(()=>{void compactForecastVerificationLocalStorage().catch(()=>0)});

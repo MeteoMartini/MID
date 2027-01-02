@@ -20,9 +20,9 @@ const reject=(label,text,token)=>{if(text.includes(token))failures.push(`${label
 
 need('Splashscreen',files.index,'id="mid-boot-logo"');
 need('Splashscreen Theme-Asset',files.index,'./mid-logo-light-horizontal.png');
-need('Splashscreen Bildformat',files.index,'width="512" height="200"');
+need('Splashscreen Bildformat',files.index,'width="512" height="512"');
 need('Splashscreen Theme',files.index,':root[data-theme=dark] #mid-boot-shell');
-need('Splashscreen prominent',files.index,'width:min(86vw,520px)');
+need('Splashscreen vollständiges Logo',files.index,'class="mid-boot-word"');
 need('Gemeinsamer Kartenarbeitsraum Lazy Import',files.workspace,"lazy(()=>import('./UnifiedWeatherMap'))");
 need('Weather-maps Modellkartenalias',files.app,"if(id==='weather-maps'){saveMapWorkspaceView('models')");
 need('App Modul',files.app,"case'weather-maps'");

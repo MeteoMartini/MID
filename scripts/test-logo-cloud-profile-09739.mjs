@@ -12,7 +12,7 @@ const checks=[
   ['brand logo selector type',appSource.includes("type BrandLogoVariant='auto'|'dark'|'light';")],
   ['settings logo chooser section',appSource.includes('<h3>MID-Logo</h3>')&&appSource.includes('Dunkles Logo')&&appSource.includes('Helles Logo')],
   ['header receives dynamic brand logo path',appSource.includes('brandLogoPath:string')&&appSource.includes('srcSet={brandLogoPath}')&&appSource.includes('src={horizontalBrandLogoPath}')],
-  ['boot shell uses dynamic logo preload',indexSource.includes('id="mid-logo-preload"')&&indexSource.includes('window.__MID_BOOT_LOGO_PATH__=logoPath')],
+  ['boot shell uses dynamic logo preload',indexSource.includes('id="mid-logo-preload"')&&indexSource.includes('window.__MID_BOOT_LOGO_PATH__=bootLogoPath')],
   ['service workers cache both logo variants',serviceWorkerSource.includes("'./mid-logo-dark.png'")&&serviceWorkerSource.includes("'./mid-logo-light.png'")&&legacyServiceWorkerSource.includes("'./mid-logo-dark.png'")&&legacyServiceWorkerSource.includes("'./mid-logo-light.png'")],
   ['cloud row uses intensity opacity bands with collision-safe cell geometry',cockpitSource.includes('cloud-opacity-band')&&cockpitSource.includes('cloudBand=cloudCellGeometry(item)')&&cockpitSource.includes('width={cloudBand.width}')],
   ['cloud row styling updated',stylesSource.includes('.cockpit-weather-profile .cloud-opacity-band{')&&!stylesSource.includes('.cockpit-weather-profile .cloud-cell-frame')],
