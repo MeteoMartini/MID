@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "2027.1.2.3",
+  "date": "2027-01-02",
+  "title": "Flugwetter und Saisonprognose wieder da, klarere Niederschlagssymbole",
+  "external": [
+    "Flugwettermeldungen mit Gefahren fallen nicht mehr als Quelle aus.",
+    "Die Saisonprognose von NOAA NMME lädt wieder.",
+    "Auf den DWD-Radarkarten zeigen Schneekristall, Tropfen und Körner die Niederschlagsart."
+  ],
+  "internal": [
+    "Worker: fehlende Definitionen ergänzt (Gefahrenbezeichnungen, Ländercode außerhalb Deutschlands, NetCDF-Leser).",
+    "Niederschlagsart: Zeichen in verankertem Raster; gefrierender Regen und Graupel/Hagel haben Vorrang. Einteilung unverändert.",
+    "Enthält #1701 und #1703."
+  ],
+  "sourceOfTruth": [
+    "NMME-Niederschlag in mm/s wird in mm/Tag umgerechnet; unbekannte Zeiteinheiten gelten als Ausfall.",
+    "Der Rückfall auf CPC-CFSv2 liest HDF5-Dateien weiterhin nicht."
+  ]
+}
