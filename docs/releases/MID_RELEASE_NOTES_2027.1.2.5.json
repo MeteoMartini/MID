@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "2027.1.2.5",
+  "date": "2027-01-02",
+  "title": "Höchstwerte auf den Niederschlags- und Schneekarten",
+  "external": [
+    "Niederschlagssumme und gefallener Niederschlag zeigen wieder den Höchstwert im sichtbaren Ausschnitt.",
+    "Reine Kartendienst-Ebenen erklären, warum dort kein Höchstwert möglich ist."
+  ],
+  "internal": [
+    "Der veröffentlichte 1-km-Höchstwert wird mit Originalwert an seinem Ort gezeigt, wenn er im Ausschnitt liegt und das Anzeigeraster übersteigt.",
+    "Enthält #1709."
+  ],
+  "sourceOfTruth": [
+    "Fehlende Werte bleiben unbekannt und werden nicht als 0 gezählt."
+  ]
+}

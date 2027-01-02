@@ -1,6 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
 import {GeoJsonLayers,HtmlMarker,useMidMap,type MidGeoLayer} from './MapLibreCore';
-import type {NativeField} from './nativeModelFields';
 import type {ScalarRaster} from './nativeScalarAnnotations';
 import {modelMapUnit,modelMapValue} from './modelMapUnits';
 import {nativeDisplayedExtremes,nativeScalarLines,scalarLineFeatures,scalarLineName,rasterExtremeMode,rasterExtremeLabel,type RasterViewport} from './nativeScalarAnnotations';
@@ -17,7 +16,7 @@ export function scalarMapLayers():MidGeoLayer[]{return [
  * while panning, and never substitute an unavailable/no-data cell with zero.
  * moveend/zoomend/resize are supported by MapLibre 6.
  */
-export function NativeScalarOverlay({field,unit,lines=false,extremes=true}:{field:ScalarRaster;unit:WindUnit;lines?:boolean;extremes?:boolean}){
+export function NativeScalarOverlay({field,unit,lines=false,extremes=true,timeLabel='Modelltermin'}:{field:ScalarRaster;unit:WindUnit;lines?:boolean;extremes?:boolean;timeLabel?:string}){
  const map=useMidMap(),[viewport,setViewport]=useState<RasterViewport|null>(null),[moving,setMoving]=useState(false);
  useEffect(()=>{
   if(!map)return;
@@ -49,11 +48,11 @@ export function NativeScalarOverlay({field,unit,lines=false,extremes=true}:{fiel
    const val=modelMapValue(field.kind,p.value,field.unit,unit);
    const full=`${rasterExtremeLabel(p)} im sichtbaren Ausschnitt: ${val} ${modelMapUnit(field.kind,field.unit,unit)}`;
    const html=`<span role="img" tabindex="0" aria-label="${escape(full)}" style="display:block;color:#fff;font:600 12px/1.2 Arial,sans-serif;white-space:nowrap;text-shadow:0 1px 2px #12202b,1px 0 2px #12202b,-1px 0 2px #12202b,0 -1px 2px #12202b;pointer-events:auto">${escape(val)}</span>`;
-   return <HtmlMarker key={p.type} latitude={p.lat} longitude={longitude} anchor={anchor} offset={(collision?[0,i===0?-12:12]:[0,0]) as [number,number]} zIndex={735} className="native-raster-extreme" html={html} popupHtml={escape(full)+`<br/>Modelltermin: ${escape(field.time)}`}/>;
+   return <HtmlMarker key={p.type} latitude={p.lat} longitude={longitude} anchor={anchor} offset={(collision?[0,i===0?-12:12]:[0,0]) as [number,number]} zIndex={735} className="native-raster-extreme" html={html} popupHtml={escape(full)+`<br/>${escape(timeLabel)}: ${escape(field.time)}`}/>;
   })}
  </>;
 }
-export function NativeScalarControls({field,unit,extremes,onExtremes,lines,onLines}:{field:NativeField;unit:WindUnit;extremes:boolean;onExtremes:(v:boolean)=>void;lines?:boolean;onLines?:(v:boolean)=>void}){
+export function NativeScalarControls({field,unit,extremes,onExtremes,lines,onLines}:{field:ScalarRaster;unit:WindUnit;extremes:boolean;onExtremes:(v:boolean)=>void;lines?:boolean;onLines?:(v:boolean)=>void}){
  const points=useMemo(()=>nativeDisplayedExtremes(field),[field]);
  if(!points.length)return null;
  const touch={display:'flex',alignItems:'center',gap:8,minHeight:44};

@@ -25,7 +25,10 @@ function visibleLongitude(lon:number,west:number,east:number){
 export type ScalarLine={level:number;label:string;path:number[][]};
 // A grid-only contract shared by native forecast fields and complete precipitation sums.
 // No fabricated model schema or provenance is assigned to observation products.
-export type ScalarRaster=Pick<NativeField,'kind'|'unit'|'time'|'scale'|'lats'|'lons'|'values'>;
+export type ScalarRaster=Pick<NativeField,'kind'|'unit'|'time'|'scale'|'lats'|'lons'|'values'>&{
+ /** Highest original value and its place, where the raster only samples a finer source grid. */
+ peak?:{lat:number;lon:number;value:number};
+};
 export type NativeAnnotationOptions={lines?:boolean;extremes?:boolean;fill?:boolean};
 export const scalarLineName=(kind:NativeField['kind'])=>({temperature:'Isothermen',wind:'Isotachen',gust:'Böen-Isolinien',cloud:'Bewölkungs-Isolinien',thetae:'Theta-E-Isolinien',precipitation:'Niederschlags-Isolinien',pressure:'Isobaren',snowdepth:'Schneehöhen-Isolinien',snowlimit:'Linien gleicher Schneefallgrenze',sigwx:''}[kind]);
 /** Extrema of available scalar *cell centres* within the visible map viewport.
@@ -60,7 +63,10 @@ export function nativeRasterExtremes(field:ScalarRaster,viewport?:RasterViewport
 export function nativeDisplayedExtremes(field:ScalarRaster,viewport?:RasterViewport):RasterDisplayExtreme[]{
  const mode=rasterExtremeMode(field.kind);
  if(mode==='none'||!mode)return [];
- const points=nativeRasterExtremes(field,viewport);
+ const grid=nativeRasterExtremes(field,viewport),peak=field.peak;
+ // The published original maximum wins over the sampled grid wherever its place is in view.
+ const shown=mode==='max'&&peak&&(!viewport||peak.lat>=viewport.south&&peak.lat<=viewport.north&&visibleLongitude(peak.lon,viewport.west,viewport.east))&&(!grid.length||peak.value>grid[1].value);
+ const points:RasterExtreme[]=shown?[grid[0]??{type:'Min',...peak},{type:'Max',...peak}]:grid;
  if(points.length===2&&points[0].value===points[1].value)return [{...points[mode==='max'?1:0],uniform:true}];
  if(mode==='max')return points.filter(p=>p.type==='Max').map(p=>({...p,uniform:false}));
  return points.map(p=>({...p,uniform:false}));
