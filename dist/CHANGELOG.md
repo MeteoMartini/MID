@@ -1,3 +1,9 @@
+# MID v2027.1.2.2
+
+- Erneutes Festpinnen einer Reise legt keine zweite mehr an. Bereits vorhandene Duplikate bleiben bestehen.
+- In den Tageskarten der Widgets wird die Wetterbeschreibung nicht mehr verdeckt.
+- Bricht die Quelle für Gelände- und Ortsdaten eine Abfrage ab, gilt das als fehlend und nicht mehr als leeres Gelände.
+
 # MID v2027.1.2.1
 
 - Die erste RUC-Abfrage nach einer Pause braucht weniger Rechenzeit. Das senkt das Risiko von Abbrüchen, beseitigt es aber nicht ganz.

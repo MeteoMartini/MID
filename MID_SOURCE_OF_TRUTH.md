@@ -1,3 +1,8 @@
+# MID v2027.1.2.2 · Reiseplaner ohne Duplikate, lesbare Widget-Karten, ehrlichere Geländedaten
+
+- Reiseidentität: Ort, Modus und Zeitraum, flexibel zusätzlich die Dauer.
+- Overpass-Antworten mit runtime error sind Ausfall, nicht null Objekte.
+
 # MID v2027.1.2.1 · Sparsamere erste RUC-Abfrage
 
 - Replay in Node: fünf parallele Kaltabrufe von rund 310 auf 250 ms CPU. Livewirkung ist noch zu messen; für mehr braucht MID-Data einen kleineren Punktkatalog.

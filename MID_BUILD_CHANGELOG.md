@@ -1,3 +1,9 @@
+## MID v2027.1.2.2 · 2027-01-02 · Reiseplaner ohne Duplikate, lesbare Widget-Karten, ehrlichere Geländedaten
+
+- Vier ungenutzte Kartenfunktionen entfernt.
+- Der Regressionsläufer schließt die Ausgabe 10 s nach Testende, damit verwaiste Kindprozesse das Gate nicht bis zum Job-Limit aufhalten. Der Test bleibt rot.
+- Worker geändert. Enthält #1696, #1697, #1698, #1699 und #1700.
+
 ## MID v2027.1.2.1 · 2027-01-02 · Sparsamere erste RUC-Abfrage
 
 - Aus latest.json wird nur der Snapshot-Verweis ausgewertet; parallele Anfragen teilen einen geprüften Snapshot. SHA-256 und Herkunftsregeln unverändert. Worker geändert.
