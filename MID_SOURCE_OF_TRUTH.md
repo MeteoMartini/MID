@@ -1,3 +1,8 @@
+# MID v2027.1.2.3 · Flugwetter und Saisonprognose wieder da, klarere Niederschlagssymbole
+
+- NMME-Niederschlag in mm/s wird in mm/Tag umgerechnet; unbekannte Zeiteinheiten gelten als Ausfall.
+- Der Rückfall auf CPC-CFSv2 liest HDF5-Dateien weiterhin nicht.
+
 # MID v2027.1.2.2 · Reiseplaner ohne Duplikate, lesbare Widget-Karten, ehrlichere Geländedaten
 
 - Reiseidentität: Ort, Modus und Zeitraum, flexibel zusätzlich die Dauer.

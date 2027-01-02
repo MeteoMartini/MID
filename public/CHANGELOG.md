@@ -1,3 +1,9 @@
+# MID v2027.1.2.3
+
+- Flugwettermeldungen mit Gefahren fallen nicht mehr als Quelle aus.
+- Die Saisonprognose von NOAA NMME lädt wieder.
+- Auf den DWD-Radarkarten zeigen Schneekristall, Tropfen und Körner die Niederschlagsart.
+
 # MID v2027.1.2.2
 
 - Erneutes Festpinnen einer Reise legt keine zweite mehr an. Bereits vorhandene Duplikate bleiben bestehen.
