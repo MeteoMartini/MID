@@ -1,3 +1,9 @@
+## MID v2027.1.2.4 · 2027-01-02 · Neuer Startbildschirm, Glätte bei überfrierender Nässe, Karten ohne Lücken
+
+- DWD-Summenkacheln werden mit Rand angefordert und zugeschnitten.
+- Startbildschirm blendet über der ersten App-Darstellung aus; Start- und Logoverträge angepasst.
+- Enthält #1704, #1705 und #1706.
+
 ## MID v2027.1.2.3 · 2027-01-02 · Flugwetter und Saisonprognose wieder da, klarere Niederschlagssymbole
 
 - Worker: fehlende Definitionen ergänzt (Gefahrenbezeichnungen, Ländercode außerhalb Deutschlands, NetCDF-Leser).

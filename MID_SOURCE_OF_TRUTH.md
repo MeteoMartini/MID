@@ -1,3 +1,8 @@
+# MID v2027.1.2.4 · Neuer Startbildschirm, Glätte bei überfrierender Nässe, Karten ohne Lücken
+
+- Überfrierende Nässe: Stufe 1 bei Frost nach messbarem Niederschlag, Rückblick höchstens 18 h (docs/meteorology/MID_REFREEZING_WETNESS_2027_01_02.md).
+- iOS-Startbild bisher nur rechnerisch geprüft, nicht auf Geräten.
+
 # MID v2027.1.2.3 · Flugwetter und Saisonprognose wieder da, klarere Niederschlagssymbole
 
 - NMME-Niederschlag in mm/s wird in mm/Tag umgerechnet; unbekannte Zeiteinheiten gelten als Ausfall.

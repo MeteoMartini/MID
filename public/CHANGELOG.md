@@ -1,3 +1,9 @@
+# MID v2027.1.2.4
+
+- Ruhigerer Startbildschirm mit zentrierter Marke; das iOS-Startbild ist nicht mehr beschnitten.
+- Glättehinweis auch, wenn Frost auf Regen oder Schnee folgt. Das ist eine Einschätzung von MID, keine amtliche Warnung.
+- Keine dunklen Lücken mehr in Regensummen-Karten; das Kartenschild bleibt am Telefon vollständig lesbar.
+
 # MID v2027.1.2.3
 
 - Flugwettermeldungen mit Gefahren fallen nicht mehr als Quelle aus.
