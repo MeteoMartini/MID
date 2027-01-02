@@ -13,6 +13,8 @@ export type WeatherBriefSlot={
 };
 export type WeatherBriefFormat={from:(epoch:number)=>string;at:(epoch:number)=>string;gust:(knots:number)=>string};
 const HOUR_MS=3600000;
+/** Ab dieser Menge zeichnet das Wetterprofil einen Niederschlagsbalken; Text und Diagramm nutzen dieselbe Grenze. */
+export const VISIBLE_PRECIPITATION_MM=.01;
 const SIGNIFICANT_GUST_KT=50/1.852;
 function interval(point:WeatherBriefSlot){
  const start=Number.isFinite(point.precipitationIntervalStartEpoch)?Number(point.precipitationIntervalStartEpoch):point.epoch;
@@ -26,18 +28,18 @@ export function shortTermSignificantBrief(chartSlots:readonly WeatherBriefSlot[]
  const rows=chartSlots.map(interval).filter(row=>Number.isFinite(row.start)&&Number.isFinite(row.end)&&row.end>Math.max(now,row.start)&&row.start<endWindow).sort((a,b)=>a.start-b.start);
  if(!rows.length)return'Kurzfristdaten werden geladen.';
  const events:string[]=[];
- const firstWetIndex=rows.findIndex(row=>knownAmount(row.point)&&row.point.precipitation>=.05);
+ const firstWetIndex=rows.findIndex(row=>knownAmount(row.point)&&row.point.precipitation>=VISIBLE_PRECIPITATION_MM);
  if(firstWetIndex>=0){
   const wet=rows[firstWetIndex],active=wet.start<=now+60000;
   let message=active?`${kind(wet.point.weatherLabel)} zunächst`:`${kind(wet.point.weatherLabel)} voraussichtlich ${format.from(wet.start)}`;
   let wetEnd=wet.end;
   for(let i=firstWetIndex+1;i<rows.length;i++){
    const row=rows[i];
-   if(row.start>wetEnd+15*60000||!knownAmount(row.point)||row.point.precipitation<.05)break;
+   if(row.start>wetEnd+15*60000||!knownAmount(row.point)||row.point.precipitation<VISIBLE_PRECIPITATION_MM)break;
    wetEnd=Math.max(wetEnd,row.end);
   }
   // A genuine end requires two following contiguous known dry buckets.
-  const dry=rows.filter(row=>row.start>=wetEnd-60000&&row.start<=wetEnd+HOUR_MS+60000&&knownAmount(row.point)&&row.point.precipitation<.01);
+  const dry=rows.filter(row=>row.start>=wetEnd-60000&&row.start<=wetEnd+HOUR_MS+60000&&knownAmount(row.point)&&row.point.precipitation<VISIBLE_PRECIPITATION_MM);
   if(dry.length>=2&&dry[0].start<=wetEnd+60000&&dry[1].start<=dry[0].end+60000)message+=` · Ende etwa ${format.at(wetEnd)}`;
   events.push(message);
  }
