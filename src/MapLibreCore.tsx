@@ -23,8 +23,6 @@ export type MidMap=maplibregl.Map;
 type MapContextValue={map:MidMap|null;loaded:boolean};
 const MapContext=createContext<MapContextValue>({map:null,loaded:false});
 export function useMidMap(){return useContext(MapContext).map}
-export function useMidMapState(){return useContext(MapContext)}
-
 const EMPTY_STYLE:maplibregl.StyleSpecification={version:8,sources:{},layers:[{id:'mid-map-background',type:'background',paint:{'background-color':'#dfe7ec'}}]};
 function readMapCamera(map:MidMap|null):maplibregl.CameraOptions|null{
  try{return map?{center:map.getCenter().toArray(),zoom:map.getZoom(),bearing:map.getBearing(),pitch:map.getPitch()}:null}catch{return null}
