@@ -58,3 +58,34 @@ assert.match(envExample,/MID_KNMI_API_KEY/,'KNMI-Worker-Secret ist in der Beispi
 assert.match((await import('node:fs')).readFileSync('src/EventSummaryValues.tsx','utf8'),/\{wind\(summary\.windMax\?\?Number\.NaN,unit\)\} · G \{wind\(summary\.gustMax/,'Übersicht und Glocke müssen Böen gemeinsam mit G kennzeichnen.');
 assert.match(panel,/sources\.map\(source=><li key=\{source\.id\}>[\s\S]{0,260}Zugang nicht eingerichtet/,'Quellenstatus fehlt hinter dem Info-Button.');
 console.log('MID v0.9.46.0: G-Böenabkürzung, amtliche ICAO-/AWC-Hazards, WAFS-SIGWX beider WAFC sowie nationale KNMI-AIRMET-/SIGMET-Pfade geprüft.');
+
+// Behaviour: a METAR that contains a hazard has to arrive as a labelled signal. A missing label table
+// used to throw and report the whole source as unavailable exactly when a hazard was present.
+{
+ const {default:proxy}=await import('../worker/metar-proxy.js');
+ const realFetch=globalThis.fetch,now=Date.now();
+ const metar={type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[7.14,50.87]},properties:{icaoId:'EDDK',obsTime:new Date(now).toISOString(),wxString:'TSRA FZRA',rawOb:'METAR EDDK 24015KT 3000 TSRA FZRA BKN030CB'}}]};
+ globalThis.fetch=async input=>String(input?.url??input).includes('aviationweather.gov/api/data/metar')?new Response(JSON.stringify(metar),{headers:{'content-type':'application/json'}}):new Response(JSON.stringify({type:'FeatureCollection',features:[]}));
+ try{
+  const url=`https://mid.test/?mode=aviation-hazards&lat=50.87&lon=7.14&start=${new Date(now-3600000).toISOString()}&end=${new Date(now+3600000).toISOString()}`;
+  const body=await (await proxy.fetch(new Request(url),{})).json();
+  assert.notEqual(body.sources.find(source=>source.id==='metar')?.status,'unavailable','METAR mit Gefahr darf die Quelle nicht ausfallen lassen.');
+  const labels=Object.fromEntries(body.signals.map(signal=>[signal.kind,signal.label]));
+  assert.equal(labels.thunderstorm,'Gewitter');
+  assert.equal(labels['freezing-rain'],'Gefrierender Regen');
+  assert.equal(labels.icing,'Vereisung');
+ }finally{globalThis.fetch=realFetch}
+}
+// Every hazard kind the classifier can emit needs a readable German label.
+{
+ const classifier=worker.slice(worker.indexOf('function aviationHazardKinds('),worker.indexOf('function aviationSignalDetail('));
+ const table=worker.match(/const AVIATION_HAZARD_LABELS=\{[^}]*\}/)?.[0]??'';
+ for(const [,kind] of classifier.matchAll(/add\('([a-z-]+)'\)/g))assert.match(table,new RegExp(`['\\s{,]${kind}'?:'`),`Bezeichnung fehlt: ${kind}`);
+}
+// Behaviour: outside the German radar domain the nowcast answers "not covered" instead of throwing.
+{
+ const {default:proxy}=await import('../worker/metar-proxy.js');
+ const response=await proxy.fetch(new Request('https://mid.test/?mode=thunderstorm-nowcast&lat=48.21&lon=16.37&country=AT'),{});
+ assert.equal(response.status,200);
+ assert.equal((await response.json()).coverage,false);
+}
