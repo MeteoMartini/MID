@@ -135,6 +135,29 @@ test('unchanged snapshot is read once; a new pointer and every health probe read
  pointer.snapshot={...pointer.snapshot,sha256:'0'.repeat(64),key:`snapshots/${'0'.repeat(64)}.json`};
  assert.equal(await f.context.dwdRucStaticMetadata(base),null,'foreign bytes never inherit the cached snapshot');assert.equal(f.calls.length,3);
 });
+// The published pointer repeats the whole 2 MB catalogue; only its snapshot reference is used.
+const published=JSON.stringify({dataContract:'ruc-schema-v1',run:'untrusted duplicate',schema:'mid.dwd.ruc.grid.v2',snapshot:{bytes:ref.bytes,key:ref.key,sha256:ref.sha256}})+'\n';
+function countedTransport(body){
+ const f=metadataTransport(),parsed=[];
+ f.context.JSON={stringify:JSON.stringify,parse:text=>{parsed.push(text);return JSON.parse(text)}};
+ f.context.fetch=async url=>{f.calls.push({url:String(url)});const response=new Response(String(url).includes('latest.json')?body:raw);Object.defineProperty(response,'url',{value:String(url)});response.json=async()=>f.context.JSON.parse(await response.text());return response};
+ return{...f,parsed};
+}
+test('concurrent cold readers evaluate the catalogue once and never the duplicate inside the pointer',async()=>{
+ const f=countedTransport(published),base=new URL(independent);
+ const all=await Promise.all(Array.from({length:5},()=>f.context.dwdRucStaticMetadata(base)));
+ assert.deepEqual(f.parsed.filter(text=>text.includes('schema')),[raw.toString()],'one parse of the verified snapshot for five readers');
+ for(const meta of all){assert.equal(meta.run,'2026-12-13T16:00');assert.equal(JSON.stringify(meta),JSON.stringify(all[0]))}
+});
+test('a pointer without exactly one canonical reference is read completely and judged as before',async()=>{
+ const base=new URL(independent),run=async body=>{const f=countedTransport(body);return{meta:await f.context.dwdRucStaticMetadata(base),f}};
+ const other=await run(JSON.stringify(root));assert.equal(other.meta.run,'2026-12-13T16:00');assert.equal(other.f.parsed.length,2);
+ const nested=JSON.stringify({nested:{snapshot:{bytes:ref.bytes,key:ref.key,sha256:ref.sha256}},dataContract:'ruc-schema-v1'});
+ const reference=`"snapshot":{"bytes":${ref.bytes},"key":"${ref.key}","sha256":"${ref.sha256}"}`;
+ for(const body of [published.replace('ruc-schema-v1','v999'),published.slice(0,-4),published.replace(reference,reference+','+reference.replace(ref.key,'../secrets')),nested,published.replace(ref.key,`snapshots/${'0'.repeat(64)}.json`)]){
+  const {meta,f}=await run(body);assert.equal(meta,null,body.slice(0,80));assert.ok(f.calls.length<=2);
+ }
+});
 test('old same-origin paths stream only from fixed origin without client credentials/query',async()=>{
  const f=worker(),env={MID_RUC_DATA_PLANE_MODE:'independent-v1'};
  const r=await f.context.midRucDataProxy(new Request('https://www.midwx.app/ruc/runs/test/data.bin?personal=ignored',{headers:{Cookie:'private',Authorization:'private'}}),env);
