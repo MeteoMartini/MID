@@ -136,7 +136,7 @@ export function previewExtremeWeatherOutlook(range:'short'|'extended'):ExtremeWe
  return {...value,delivery:'local-cache',stale,staleReason:stale?'Gesicherter, älterer Modellausblick. Die Daten werden beim Öffnen erneut geprüft; fehlende aktuelle Daten bedeuten keine Entwarnung.':undefined};
 }
 function errorText(error:unknown){return error instanceof Error?error.message:String(error||'unbekannter Fehler')}
-export function isExtremeChunkLoadError(error:unknown){return /importing a module script failed|failed to fetch dynamically imported module|error loading dynamically imported module|dynamically imported module|module script.*failed|Eine App-Ressource konnte nicht geladen werden/i.test(errorText(error))}
+export function isExtremeChunkLoadError(error:unknown){return /importing a module script failed|failed to fetch dynamically imported module|error loading dynamically imported module|dynamically imported module|module script.*failed|is not a valid javascript mime type|unable to preload css|Eine App-Ressource konnte nicht geladen werden/i.test(errorText(error))}
 function abortReason(signal?:AbortSignal){return signal?.reason instanceof Error?signal.reason:new DOMException('Vorgang abgebrochen.','AbortError')}
 function throwIfAborted(signal?:AbortSignal){if(signal?.aborted)throw abortReason(signal)}
 function dailyWorkerLimit(error:unknown){return/(?:daily api request limit exceeded|try again tomorrow|t[aä]gliches? (?:api-)?(?:anfrage|aufruf|request)[ -]?(?:limit|kontingent)|tageskontingent)/i.test(errorText(error))}
