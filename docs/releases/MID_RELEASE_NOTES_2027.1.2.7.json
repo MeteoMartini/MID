@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "version": "2027.1.2.7",
+  "date": "2027-01-02",
+  "title": "Schnelleres Radar und stimmiger Regenbeginn",
+  "external": [
+    "Radarbilder erscheinen deutlich früher, weil die Terminliste kleiner geladen wird.",
+    "Kopfzeile und Wetterprofil nennen denselben Regenbeginn.",
+    "Radar-Nowcast und Vorhersage verwenden dieselbe Niederschlagsart.",
+    "Stationsdruck aus AEMET- und NWS-Meldungen wird richtig zugeordnet.",
+    "Statuszeilen der Karte brechen auf schmalen Anzeigen sauber um."
+  ],
+  "internal": [
+    "Enthält #1714, #1715, #1716, #1717 und #1718.",
+    "Worker-Änderungen in #1715 und #1717."
+  ],
+  "sourceOfTruth": [
+    "Gemeinsame Sichtbarkeitsgrenze 0,01 mm für Kopfzeile und Wetterprofil.",
+    "Safari, iPad und native App sind ungeprüft."
+  ]
+}
