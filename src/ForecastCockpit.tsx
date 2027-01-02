@@ -52,6 +52,7 @@ import {AppPortalPopover} from './AppPortalPopover';
 import {useDismissibleLayer} from './useDismissibleLayer';
 import {relativeForecastTimePhrase} from './forecastPresentation';
 import {shortTermSignificantBrief} from './shortTermSignificantBrief';
+import {VISIBLE_PRECIPITATION_MM} from './shortTermSignificantBrief';
 import {nicePressureAxis} from './pressureAxis';
 import {forecastDayRegime,forecastRegimeLabel,type ForecastDayRegime} from './forecastRegime';
 import {sunshineHoursLabel,sunshineMinutesLabel,sunshineWholeHoursLabel} from './sunshineDuration';
@@ -232,7 +233,7 @@ function miniRibbonPrecipitationStyle(amount:number,probability:number,reference
 
 function shortTermSummary(hours:Hour[],timezone:string,unit:WindUnit,now=Date.now()){
  const samples=shortTermHours(precipitationPresentationHours(hours));if(!samples.length)return'Kurzfristdaten werden geladen.';
- const wet=samples.filter(sample=>sample.precipitation>=.05),gust=samples.reduce((best,item)=>item.gust>best.gust?item:best,samples[0]);
+ const wet=samples.filter(sample=>sample.precipitation>=VISIBLE_PRECIPITATION_MM),gust=samples.reduce((best,item)=>item.gust>best.gust?item:best,samples[0]);
  const gustPart=`Böen bis ${wind(gust.gust,unit)} ${relativeForecastTimePhrase(gust.epoch,timezone,'at',now)}`;
  if(!wet.length)return `Trocken · ${gustPart}`;
  const first=wet[0],parts=plausiblePrecipitation(first),kind=['showers','sleetShowers','snowShowers','graupelShowers','hailShowers'].includes(parts.type)?'Schauer':parts.type==='thunderstorm'||parts.type==='thunderstormHail'?'Gewitter':parts.weatherLabel;
