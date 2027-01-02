@@ -9,8 +9,8 @@ const baseline=JSON.parse(baselineRaw),test='scripts/test-network-timeout-cache-
 for(const key of ['requiredRegressionTests','regressionTests','requiredTests','activeRegressionSuite'])assert.ok(baseline[key]?.includes(test),`${test} fehlt in ${key}.`);
 assert.ok(baseline.requiredFiles?.includes(test),`${test} fehlt in requiredFiles.`);
 for(const token of ['new AbortController()','parent?.addEventListener','globalThis.setTimeout','globalThis.clearTimeout','return await fetch(input'])assert.ok(helper.includes(token),`Gemeinsame Fetch-Zeitgrenze unvollständig: ${token}`);
-assert.ok(opera.includes("fetchWithDeadline(url,{cache:'force-cache'},14000"),'OPERA-HDF5 besitzt kein Downloadbudget.');
-assert.ok(radolan.includes("fetchWithDeadline(url,{cache:'force-cache'},14000"),'RADOLAN-HDF5 besitzt kein Downloadbudget.');
+assert.ok(opera.includes("fetchWithDeadline(url,{cache:'force-cache',priority},14000"),'OPERA-HDF5 besitzt kein Downloadbudget.');
+assert.ok(radolan.includes("fetchWithDeadline(url,{cache:'force-cache',priority:'low'},14000"),'RADOLAN-HDF5 besitzt kein Downloadbudget.');
 assert.ok(px.includes("fetchWithDeadline(meta.fileUrl,{cache:'no-store',signal:controller.signal},14000")&&px.includes('controller.abort()'),'PX250-Overlay besitzt kein abbrechbares Downloadbudget.');
 assert.ok(hx.includes("fetchWithDeadline(meta.fileUrl,{cache:'force-cache',signal},14000"),'DWD-HX-Raster besitzt kein Downloadbudget.');
 assert.ok(openMeteo.includes('NETWORK_ATTEMPT_TIMEOUT_MS=30_000')&&openMeteo.includes("Open-Meteo-Netzwerkanfrage hat das Zeitlimit überschritten."),'Zentrale Open-Meteo-Netzwerkanfragen besitzen keine endliche Fetch-Grenze.');
