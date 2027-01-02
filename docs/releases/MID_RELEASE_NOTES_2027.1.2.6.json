@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "version": "2027.1.2.6",
+  "date": "2027-01-02",
+  "title": "Neu laden führt zur aktuellen Version",
+  "external": [
+    "Konnte die Karte nach einer neuen Version nicht laden, holt „Neu laden“ jetzt die aktuelle Version. Das wirkt erst ab dieser Version; ältere offene Apps einmal aktualisieren oder neu öffnen."
+  ],
+  "internal": [
+    "Kartengrenze, Extremwetter-Ausblick und StartupGuard aktivieren vor dem Neuladen eine neuere Version.",
+    "Enthält #1712."
+  ],
+  "sourceOfTruth": [
+    "Ursache des Kartenausfalls: nachgeladene Dateien der Vorversion antworten nach einem Release mit 404.",
+    "Safari, iPad und native App sind ungeprüft."
+  ]
+}
