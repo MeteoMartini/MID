@@ -18,7 +18,10 @@ Verbindlicher App-Vertrag ab MID v0.9.53.34.
 
 ## 2. Splashscreen / Startphase
 - Der Splashscreen folgt vor dem React-Mount bereits dem gespeicherten Designmodus bzw. der Systemdarstellung: Light bleibt hell, Dark bleibt dunkel.
-- Das vollständige MID-Logo (Symbol + Wortmarke + Unterzeile) wird prominent und ohne Verzerrung dargestellt. Es darf nicht auf ein kleines quadratisches Symbol reduziert werden.
+- Das vollständige MID-Logo (Symbol + Wortmarke + Unterzeile) wird prominent, zentriert und ohne Verzerrung gestapelt dargestellt. Es darf nicht auf das Symbol allein reduziert werden.
+- Ruhige Isobarenlinien, eine schmale Ladeanzeige und eine kurze Statuszeile begleiten den Start. Bei reduzierter Bewegung steht alles still.
+- Der Startbildschirm blendet über der ersten App-Darstellung aus. Die Überblendung blockiert keine Eingaben und verzögert das Rendern nicht.
+- Native Startbilder werden bildfüllend beschnitten (`scaleAspectFill`). Die Marke muss deshalb in den mittleren 40 % der Bildbreite liegen.
 - Während des Splashscreens dürfen aktuelle Startdaten vorab geladen werden, **ausschließlich über bestehende MID-Datenzugriffe und Cache-/Prioritätsregeln**. Es dürfen keine parallelen Sonder-APIs oder abweichenden Forecastpfade entstehen.
 - Die Startvorladung verwendet den nach Persistenz-/Geräteabgleich maßgeblichen letzten Standort, respektiert Offline-Zustand, vorhandene frische Forecast-Caches und Open-Meteo-/Worker-Schutzregeln.
 - Die zusätzliche Splash-Wartezeit bleibt hart auf **maximal 900 ms** begrenzt; danach wird unabhängig vom Stand der Vorlade-Promises gerendert.

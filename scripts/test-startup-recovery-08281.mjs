@@ -36,7 +36,7 @@ function assertBootPresentation(source){
   need(/^(?:\d+(?:\.\d+)?|\.\d+)rem$/.test(rule(selector)['font-size']??''),'relative font size: '+selector);
  }
  need(shell['box-sizing']==='border-box'&&shell['grid-template-columns']==='minmax(0,1fr)'&&shell['overflow-wrap']==='anywhere','intrinsic shell');
- need(logo['max-width']==='100%'&&logo.height==='auto'&&logo.width==='min(86vw,520px)','full proportional logo');
+ need(logo['max-width']==='100%'&&logo.height==='auto'&&logo.width==='clamp(128px,17.5vmax,220px)','full proportional logo');
  need(recovery['max-width']==='min(440px,100%)'&&recovery['box-sizing']==='border-box','contained recovery');
  need(button['min-height']==='44px'&&button['max-width']==='100%'&&button['overflow-wrap']==='anywhere','wrapping recovery touch target');
  need(focus.outline==='2px solid var(--boot-text)'&&focus['outline-offset']==='2px','visible focus');

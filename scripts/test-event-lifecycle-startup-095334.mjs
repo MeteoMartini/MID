@@ -26,8 +26,9 @@ assert(preload.includes("forecast(location.latitude,location.longitude")&&preloa
 assert(!preload.includes("ensembles(location.latitude,location.longitude,undefined,'normal')")&&!preload.includes("ensembles(location.latitude,location.longitude,undefined,'background')"),'Splash-Vorladung darf keine volle Ensemble-Memberfusion erzwingen.');
 assert(app.includes('startupForecastForLocation')&&app.includes('startupForecast.then'),'App muss denselben Startup-Forecast übernehmen statt parallel neu anzufragen.');
 assert(main.includes('beginStartupDashboardPreload')&&main.includes('Promise.race')&&/wait\((?:[1-8]\d{2}|900)\)/.test(main),'Startvorladung muss ein hartes kurzes Zeitbudget von höchstens 900 ms behalten.');
-assert(html.includes(':root[data-theme=dark] #mid-boot-shell')&&html.includes('width:min(86vw,520px)'),'Splashscreen muss Theme und prominentes Gesamtlogo unterstützen.');
-assert(html.includes('./mid-logo-light-horizontal.png')&&html.includes('width="512" height="200"'),'Logo muss das horizontale Theme-Asset mit nichtquadratischer Bildbox verwenden.');
-assert(html.includes('mid-boot-stage')&&html.includes('Aktuelle Startdaten werden bereits im Hintergrund vorbereitet.'),'Splashscreen muss Vorladephase transparent kommunizieren.');
+assert(html.includes(':root[data-theme=dark] #mid-boot-shell')&&['id="mid-boot-logo"','class="mid-boot-word"','<small>Meteorological Information Dashboard</small>'].every(token=>html.includes(token)),'Splashscreen muss Theme und vollständiges Logo (Symbol, Wortmarke, Unterzeile) zeigen.');
+assert(html.includes("bootLogoPath=resolvedLogo==='light'?'./mid-logo-light-compact.png':'./mid-logo-dark-compact.png'")&&html.includes('width="512" height="512"'),'Das Symbol muss das unverzerrte Theme-Asset verwenden.');
+assert(html.includes('mid-boot-stage')&&html.includes('Aktuelle Wetterdaten werden geladen …'),'Splashscreen muss Vorladephase transparent kommunizieren.');
+assert(html.includes('prefers-reduced-motion:reduce')&&main.includes('function releaseBootShell')&&main.includes('shell.inert=true')&&main.includes('shell.remove()'),'Der Übergang zur App muss bedienbar bleiben, enden und reduzierte Bewegung achten.');
 assert(contract.includes('Browser-Zeitzone darf')&&contract.includes('bestehende MID-Datenzugriffe'),'Vertrag muss Zeitzone und kanonische Datenpfade festschreiben.');
 console.log('OK MID v0.9.53.34 event lifecycle + startup contract');
