@@ -12,7 +12,7 @@ Unter den 5-Minuten-Balken liegt auf derselben Zeitachse ein Band „Art“: Reg
 - Texte „Regen 14:20–15:00 Uhr“ und „Modell (>2 h): Regen bis“ nannten auch Schnee „Regen“ und sagen jetzt „Niederschlag“.
 
 ## Radarkarte
-Im DWD-Radar zeigt der Schalter „Niederschlagsart“ jetzt ein Muster über dem Echo: Linien = Übergang Regen/Schnee, Punkte = überwiegend Schnee, Kreuzschraffur = gefrierender Regen, Dreiecke = Graupel/Hagel, „?“ = nicht bestimmt, ohne Muster = Regen. Die Radarfarbe zeigt weiter allein die Stärke. Das gilt für die Messung und bis +120 min.
+Im DWD-Radar zeigt der Schalter „Niederschlagsart“ Zeichen auf dem Echo: Schneekristall = überwiegend Schnee, Tropfen mit Kristall = Übergang Regen/Schnee, roter Tropfen über roter Welle = gefrierender Regen, Körner = Graupel/Hagel, „?“ = nicht bestimmt, ohne Zeichen = Regen (bis 2027.1.1.24 Muster, siehe Nachtrag). Die Radarfarbe zeigt weiter allein die Stärke. Das gilt für die Messung und bis +120 min.
 
 ## Quelle
 DWD HymecNG (Open Data, 1 km, alle 5 min, rund 65 kB): polarimetrisches Radar mit interpolierter 2-m-Feuchttemperatur der Stationen. Klassen laut Legende in der Datei. Der Abruf bestand im Worker bereits.
@@ -63,3 +63,19 @@ Echter Worker und echte DWD-/EUMETSAT-/OPERA-Daten im Browser, Regen-Schnee-Lage
 | Erklärung stand weit unter der Karte, Deckkraft war nicht regelbar | nur für OPERA vorgesehen | Legende direkt unter der Karte mit fester Reihenfolge, Regler auch für DWD |
 
 Die Muster liegen jetzt weiter auseinander, damit die Radarfarbe lesbar bleibt. Die Zuordnung der Art selbst ist unverändert.
+
+## Nachtrag 02.01.2027: Zeichen statt Muster
+Der Projekteigentümer wies darauf hin, dass kleine Kreise für Schnee an Graupel, Schneegriesel oder Hagel erinnern. Das trifft zu: Der DWD zeichnet auf seinen Karten Punkte für Regen, Sterne für Schnee und rote Schlangenlinien für gefrierenden Regen; Graupelkörner sind rund.
+
+| Art | bisher | jetzt | Anlehnung |
+|---|---|---|---|
+| Schnee | Kreise | sechsarmiger Kristall | Stern (WMO/DWD) |
+| Regen/Schnee | Schraffur | blauer Tropfen mit Kristall | Regen- und Schneezeichen (WMO ww 68) |
+| gefrierender Regen | rote Kreuzschraffur | roter Tropfen über roter Welle | rote Schlangenlinie (DWD) |
+| Graupel/Hagel | Dreieck | drei Körner | eigene Wahl; WMO nutzt Dreiecke, die Laien als Warnzeichen lesen |
+
+Jedes Zeichen bleibt vollständig und sitzt auf einem Echo der eigenen Art, in einem am Boden verankerten Raster von 44 px. Auch kleine einzelne Echos erhalten eines. Gefrierender Regen und Graupel/Hagel gehen häufigeren Arten vor. Die Zeichen stehen für die Art in ihrem Feld, nicht für einzelne Messpunkte. Einteilung, Messung und Vorhersage sind unverändert.
+
+Im Browser mit DWD-Daten vom 02.01.2027, 08:10–08:15 Uhr geprüft: Wetterkarte hell und dunkel, Umfeldkarte dunkel. Gefrierender Regen und Graupel nur auf einem Farbblatt, nicht in einer echten Lage.
+
+Quellen: https://www.wetterdienst.de/Deutschlandwetter/Thema_des_Tages/2075/wie-ist-das-wetter-ww · https://www.meteoschweiz.admin.ch/wetter/wetter-und-klima-von-a-bis-z/graupel.html
