@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "2027.1.2.6",
+  "date": "2027-01-02",
+  "title": "Neu laden führt zur aktuellen Version, eigene iPhone-Startbilder",
+  "external": [
+    "Konnte die Karte nach einer neuen Version nicht laden, holt „Neu laden“ jetzt die aktuelle Version. Das wirkt erst ab dieser Version; ältere offene Apps einmal aktualisieren oder neu öffnen.",
+    "Die MID-App auf dem iPhone-Home-Bildschirm bekommt eigene Startbilder in Hell und Dunkel, nach erneutem Hinzufügen."
+  ],
+  "internal": [
+    "Kartengrenze, Extremwetter-Ausblick und StartupGuard aktivieren vor dem Neuladen eine neuere Version.",
+    "24 Startbilder, nur in iPhone-Safari verlinkt.",
+    "Enthält #1712 und #1710."
+  ],
+  "sourceOfTruth": [
+    "Ursache des Kartenausfalls: nachgeladene Dateien der Vorversion antworten nach einem Release mit 404.",
+    "Safari, iPad und echtes iPhone sind ungeprüft."
+  ]
+}
