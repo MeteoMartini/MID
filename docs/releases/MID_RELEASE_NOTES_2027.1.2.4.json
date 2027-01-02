@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "2027.1.2.4",
+  "date": "2027-01-02",
+  "title": "Neuer Startbildschirm, Glätte bei überfrierender Nässe, Karten ohne Lücken",
+  "external": [
+    "Ruhigerer Startbildschirm mit zentrierter Marke; das iOS-Startbild ist nicht mehr beschnitten.",
+    "Glättehinweis auch, wenn Frost auf Regen oder Schnee folgt. Das ist eine Einschätzung von MID, keine amtliche Warnung.",
+    "Keine dunklen Lücken mehr in Regensummen-Karten; das Kartenschild bleibt am Telefon vollständig lesbar."
+  ],
+  "internal": [
+    "DWD-Summenkacheln werden mit Rand angefordert und zugeschnitten.",
+    "Startbildschirm blendet über der ersten App-Darstellung aus; Start- und Logoverträge angepasst.",
+    "Enthält #1704, #1705 und #1706."
+  ],
+  "sourceOfTruth": [
+    "Überfrierende Nässe: Stufe 1 bei Frost nach messbarem Niederschlag, Rückblick höchstens 18 h (docs/meteorology/MID_REFREEZING_WETNESS_2027_01_02.md).",
+    "iOS-Startbild bisher nur rechnerisch geprüft, nicht auf Geräten."
+  ]
+}
