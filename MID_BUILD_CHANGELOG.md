@@ -1,3 +1,8 @@
+## MID v2027.1.2.6 · 2027-01-02 · Neu laden führt zur aktuellen Version
+
+- Kartengrenze, Extremwetter-Ausblick und StartupGuard aktivieren vor dem Neuladen eine neuere Version.
+- Enthält #1712.
+
 ## MID v2027.1.2.5 · 2027-01-02 · Höchstwerte auf den Niederschlags- und Schneekarten
 
 - Der veröffentlichte 1-km-Höchstwert wird mit Originalwert an seinem Ort gezeigt, wenn er im Ausschnitt liegt und das Anzeigeraster übersteigt.
