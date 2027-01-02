@@ -1,3 +1,11 @@
+# MID v2027.1.2.7
+
+- Radarbilder erscheinen deutlich früher, weil die Terminliste kleiner geladen wird.
+- Kopfzeile und Wetterprofil nennen denselben Regenbeginn.
+- Radar-Nowcast und Vorhersage verwenden dieselbe Niederschlagsart.
+- Stationsdruck aus AEMET- und NWS-Meldungen wird richtig zugeordnet.
+- Statuszeilen der Karte brechen auf schmalen Anzeigen sauber um.
+
 # MID v2027.1.2.6
 
 - Konnte die Karte nach einer neuen Version nicht laden, holt „Neu laden“ jetzt die aktuelle Version. Das wirkt erst ab dieser Version; ältere offene Apps einmal aktualisieren oder neu öffnen.

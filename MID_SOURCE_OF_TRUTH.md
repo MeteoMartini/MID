@@ -1,3 +1,8 @@
+# MID v2027.1.2.7 · Schnelleres Radar und stimmiger Regenbeginn
+
+- Gemeinsame Sichtbarkeitsgrenze 0,01 mm für Kopfzeile und Wetterprofil.
+- Safari, iPad und native App sind ungeprüft.
+
 # MID v2027.1.2.6 · Neu laden führt zur aktuellen Version
 
 - Ursache des Kartenausfalls: nachgeladene Dateien der Vorversion antworten nach einem Release mit 404.

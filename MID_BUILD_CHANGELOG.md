@@ -1,3 +1,8 @@
+## MID v2027.1.2.7 · 2027-01-02 · Schnelleres Radar und stimmiger Regenbeginn
+
+- Enthält #1714, #1715, #1716, #1717 und #1718.
+- Worker-Änderungen in #1715 und #1717.
+
 ## MID v2027.1.2.6 · 2027-01-02 · Neu laden führt zur aktuellen Version
 
 - Kartengrenze, Extremwetter-Ausblick und StartupGuard aktivieren vor dem Neuladen eine neuere Version.
