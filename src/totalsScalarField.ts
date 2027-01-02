@@ -10,5 +10,6 @@ export function totalsScalarField(data:TotalsData,frame:TotalsFrame):ScalarRaste
  if(frame.values.length!==data.lats.length*data.lons.length||!Number.isFinite(data.scale)||data.scale<=0)
   throw new Error('Ungültige Niederschlagssummen-Geometrie');
  return {kind:'precipitation',unit:'mm',time:frame.validTo,scale:data.scale,
-  lats:data.lats,lons:data.lons,values:frame.values.map(v=>v<0?NaN:v)};
+  lats:data.lats,lons:data.lons,values:frame.values.map(v=>v<0?NaN:v),
+  peak:frame.peak&&{lat:frame.peak.latitude,lon:frame.peak.longitude,value:frame.peak.value}};
 }
