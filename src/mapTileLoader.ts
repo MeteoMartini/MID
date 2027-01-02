@@ -19,8 +19,32 @@ const pause=(ms:number,signal:AbortSignal)=>new Promise<void>((resolve,reject)=>
  signal.addEventListener('abort',stop,{once:true});
 });
 
-export async function loadMidTile({url}:{url:string},{signal}:AbortController):Promise<LoadedTile>{
- const target=url.slice(MID_TILE_PROTOCOL.length+3),service=/[?&]mode=([^&]+)/.exec(target)?.[1]??'',key=tileKey(target),kept=arrived.get(key);
+// DWD draws these sums as contours from a 0.25° grid and leaves up to half a grid cell empty
+// along the edge of every image. Asking for a wider image and cutting it back closes the gaps.
+const COARSE_CONTOUR=/[?&]layers=(?:dwd%3A|dwd:)?a?icon_reg025_fd_sl_TOTPREC(?!24H)/i,HALF_CELL_M=.125*111_320,MAX_MARGIN=256,EARTH_M=6378137;
+export function tileMargin(target:string):{url:string;margin:number}|null{
+ if(!COARSE_CONTOUR.test(target))return null;
+ const query=new URLSearchParams(target.slice(target.indexOf('?')+1)),box=(query.get('bbox')??'').split(',').map(Number),size=Number(query.get('width'));
+ if(box.length!==4||!box.every(Number.isFinite)||!(size>0)||Number(query.get('height'))!==size||!(box[2]>box[0]))return null;
+ // Mercator stretches the cell north–south with latitude.
+ const stretch=Math.cosh(Math.max(Math.abs(box[1]),Math.abs(box[3]))/EARTH_M),metres=(box[2]-box[0])/size,margin=Math.min(MAX_MARGIN,Math.ceil(HALF_CELL_M*stretch/metres)+4),by=margin*metres;
+ const limit=Math.PI*EARTH_M;if(box[0]-by<-limit||box[1]-by<-limit||box[2]+by>limit||box[3]+by>limit)return null;
+ const wide=[box[0]-by,box[1]-by,box[2]+by,box[3]+by].join(',');
+ return{margin,url:target.replace(/([?&]bbox=)[^&]*/i,`$1${wide}`).replace(/([?&](?:width|height)=)\d+/gi,`$1${size+2*margin}`)};
+}
+
+export async function loadMidTile(request:{url:string},control:AbortController):Promise<Omit<LoadedTile,'data'>&{data:ArrayBuffer|ImageBitmap}>{
+ const target=request.url.slice(MID_TILE_PROTOCOL.length+3),wide=typeof createImageBitmap==='function'?tileMargin(target):null;
+ if(!wide)return fetchMidTile(target,control);
+ const tile=await fetchMidTile(wide.url,control),image=await createImageBitmap(new Blob([tile.data],{type:'image/png'})),side=image.width-2*wide.margin;
+ // An image of another size than asked for cannot be cut reliably: show the plain tile.
+ if(image.width!==image.height||!wide.url.includes(`width=${image.width}`)){image.close();return fetchMidTile(target,control)}
+ const data=await createImageBitmap(image,wide.margin,wide.margin,side,side);image.close();
+ return{...tile,data};
+}
+
+async function fetchMidTile(target:string,{signal}:AbortController):Promise<LoadedTile>{
+ const service=/[?&]mode=([^&]+)/.exec(target)?.[1]??'',key=tileKey(target),kept=arrived.get(key);
  if(kept&&Date.now()-kept.at<KEEP_MS)return kept.tile;
  for(let attempt=0;;attempt++){
   let response:Response|undefined,problem:unknown;

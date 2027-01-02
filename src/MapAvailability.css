@@ -13,3 +13,8 @@ html .unified-weather-map.unified-weather-map :is(.unified-presentation,.unified
  }
  html[data-mid-design='next'] .unified-weather-map.unified-weather-map .composite-map-status>b{flex:0 0 auto!important;max-width:100%!important}
 }
+/* Lange Quellen wie „Modell-Wolkenbild (schematisch)“ umbrechen statt abschneiden. */
+@media(max-width:600px){
+ html[data-mid-design='next'] .unified-weather-map.unified-weather-map .composite-map-status{max-height:none!important}
+ html[data-mid-design='next'] .unified-weather-map.unified-weather-map .composite-map-status>b{white-space:normal!important}
+}
