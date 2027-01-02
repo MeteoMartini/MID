@@ -207,7 +207,7 @@ async function midPhaseNativeReadResponse(url,init,timeoutMs,budget,kind,read){
  }finally{clearTimeout(timer)}
 }
 
-async function dwdRucStaticJson(base,key,healthProbe=false,budget=null){
+async function dwdRucStaticJson(base,key,healthProbe=false,budget=null,read=response=>response.json()){
  try{
   const url=key==='latest.json'?new URL('latest.json',base):dwdRucStaticObjectUrl(base,key);
   if(!url)return null;
@@ -216,11 +216,11 @@ async function dwdRucStaticJson(base,key,healthProbe=false,budget=null){
   return await midPhaseNativeReadResponse(url.toString(),
    {...(strictOrigin?{redirect:'error',credentials:'omit'}:{}),headers:{Accept:'application/json','Cache-Control':'no-cache'},
     cf:{cacheEverything:key!=='latest.json',cacheTtl:key==='latest.json'?0:31536000}},
-   8000,budget,'native',response=>strictOrigin&&(response.redirected||response.url!==url.toString())?null:response.json());
+   8000,budget,'native',response=>strictOrigin&&(response.redirected||response.url!==url.toString())?null:read(response));
  }catch{return null}
 }
 async function dwdRucStaticMetadata(base,healthProbe=false,budget=null){
- const pointer=await dwdRucStaticJson(base,'latest.json',healthProbe,budget);
+ const pointer=await dwdRucStaticJson(base,'latest.json',healthProbe,budget,healthProbe?undefined:dwdRucStaticPointer);
  if(!pointer)return null;
  if(pointer.dataContract===undefined)return base.toString()==='https://meteomartini.github.io/MID-Data/'?null:pointer;
  if(pointer.dataContract!=='ruc-schema-v1')return null;
@@ -228,21 +228,34 @@ async function dwdRucStaticMetadata(base,healthProbe=false,budget=null){
  if(!ref||!/^[a-f0-9]{64}$/.test(ref.sha256)||ref.key!==`snapshots/${ref.sha256}.json`||!Number.isInteger(ref.bytes)||ref.bytes<1||ref.bytes>8000000)return null;
  // Snapshots are content-addressed: an unchanged pointer needs no second 1.7 MB download and parse.
  // Health probes always read the published bytes.
- const memoKey=`${base}|${ref.sha256}|${ref.bytes}`;
- if(!healthProbe&&dwdRucStaticSnapshotMemo?.key===memoKey)return{...dwdRucStaticSnapshotMemo.meta,snapshot:ref};
+ const memoKey=`${base}|${ref.sha256}|${ref.bytes}`,known=()=>!healthProbe&&dwdRucStaticSnapshotMemo?.key===memoKey?{...dwdRucStaticSnapshotMemo.meta,snapshot:ref}:null;
+ if(known())return known();
  try{
   const url=new URL(ref.key,base);
   const strictOrigin=base.toString()==='https://meteomartini.github.io/MID-Data/';
   const bytes=await midPhaseNativeReadResponse(url.toString(),{...(strictOrigin?{redirect:'error',credentials:'omit'}:{}),headers:{Accept:'application/json','Accept-Encoding':'identity'},cf:{cacheEverything:true,cacheTtl:31536000}},8000,budget,'native',response=>strictOrigin&&(response.redirected||response.url!==url.toString())?null:readRucCanaryResponse(response,ref.bytes));
   if(!bytes||bytes.byteLength!==ref.bytes)return null;
+  // Another request of this isolate may have verified the same snapshot during the download or digest.
+  if(known())return known();
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
   if(hash!==ref.sha256)return null;
+  if(known())return known();
   const meta=JSON.parse(new TextDecoder().decode(bytes));
   if(meta.schema!=='mid.dwd.ruc.grid.v2')return null;
   const result={...meta,dataContract:'ruc-schema-v1',snapshot:ref};
   if(!healthProbe)dwdRucStaticSnapshotMemo={key:memoKey,meta:result};
   return result;
  }catch{return null}
+}
+// latest.json repeats the whole 2 MB catalogue although only its contract and snapshot reference are used.
+// Keys are sorted: '{' plus the rest from "snapshot" parses only if that key is a direct member of the root.
+// Every other layout is parsed completely.
+async function dwdRucStaticPointer(response){
+ const text=await response.text(),head='{"dataContract":"ruc-schema-v1",',at=text.lastIndexOf('"snapshot":');
+ if(text.startsWith(head)&&at>0&&text[at-1]===','&&text.lastIndexOf('"dataContract":')===1){
+  try{return{dataContract:'ruc-schema-v1',snapshot:JSON.parse('{'+text.slice(at)).snapshot}}catch{}
+ }
+ return JSON.parse(text);
 }
 let dwdRucStaticSnapshotMemo=null;
 async function midRucDataProxy(request,env){
