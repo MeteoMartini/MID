@@ -73,7 +73,10 @@ export function writeTravelCenterRecords(records:TravelCenterRecord[]){const cle
 export function upsertTravelCenterRecord(record:TravelCenterRecord){const current=readTravelCenterRecords(),index=current.findIndex(item=>item.id===record.id),next=index>=0?current.map(item=>item.id===record.id?record:item):[record,...current];return writeTravelCenterRecords(next)}
 export function deleteTravelCenterRecord(id:string){return writeTravelCenterRecords(readTravelCenterRecords().filter(item=>item.id!==id))}
 export function markTravelCenterOpened(id:string){return writeTravelCenterRecords(readTravelCenterRecords().map(item=>item.id===id?{...item,lastOpenedAt:Date.now()}:item))}
-export function buildTravelCenterId(location:Location,start:string,end:string){const place=String(location.id||`${Number(location.latitude).toFixed(4)}:${Number(location.longitude).toFixed(4)}`).replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,48);return`travel:${place}:${start}:${end}:${Date.now().toString(36)}`}
+const travelPlaceKey=(location:Location)=>String(location.id||`${Number(location.latitude).toFixed(4)}:${Number(location.longitude).toFixed(4)}`).replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,48);
+/** Gleicher Ort, Modus und Zeitraum (flexibel auch gleiche Dauer) ist dieselbe Reise. */
+export function findSameTravelPlan(records:TravelCenterRecord[],plan:Pick<TravelCenterRecord,'location'|'mode'|'start'|'end'|'tripDays'>){return records.find(item=>travelPlaceKey(item.location)===travelPlaceKey(plan.location)&&item.mode===plan.mode&&item.start===plan.start&&item.end===plan.end&&(plan.mode==='fixed'||item.tripDays===plan.tripDays))}
+export function buildTravelCenterId(location:Location,start:string,end:string){const place=travelPlaceKey(location);return`travel:${place}:${start}:${end}:${Date.now().toString(36)}`}
 
 const HOUR_MS=3600000,DAY_MS=24*HOUR_MS;
 function localDay(now:number){const date=new Date(now);return`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`}
