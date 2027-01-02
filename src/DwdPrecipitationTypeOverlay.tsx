@@ -3,32 +3,18 @@ import {useEffect,useRef,useState} from 'react';
 import {ImageQuadLayer,useMidMap,type MidMap} from './MapLibreCore';
 import {fetchWithDeadline} from './fetchDeadline';
 import {zonesFor} from './dwdHymecSource';
+import {drawMark,placeMarks} from './precipitationTypeMarks';
 import {ZONE,zoneAt,type PrecipitationZones} from './precipitationTypeZones';
 
 export type DwdPrecipitationTypeState={status:'loading'|'ready'|'error';time?:number;leadMinutes?:number;shown:number[]};
-type Context=CanvasRenderingContext2D;
-const tileSize=(zone:number)=>zone===ZONE.unknown?30:16;
-/** Muster statt Farbe: Die Radarfarbe zeigt weiter allein die Stärke. */
-function tile(zone:number,scale:number){
- const size=tileSize(zone),canvas=document.createElement('canvas');canvas.width=canvas.height=Math.round(size*scale);
- const c=canvas.getContext('2d')!;c.scale(canvas.width/size,canvas.height/size);c.lineCap='round';c.lineJoin='round';
- const both=(draw:(c:Context)=>void,dark:string,light:number,line:number)=>{c.strokeStyle='#fff';c.lineWidth=light;draw(c);c.strokeStyle=dark;c.lineWidth=line;draw(c)};
- const diagonal=(up:boolean)=>(d:Context)=>{d.beginPath();for(const shift of[-size,0,size]){d.moveTo(shift-2,up?size+2:-2);d.lineTo(shift+size+2,up?-2:size+2)}d.stroke()};
- if(zone===ZONE.snow)for(const[x,y]of[[4,4],[12,12]]){c.beginPath();c.arc(x,y,2.1,0,7);c.fillStyle='#fff';c.fill();c.strokeStyle='#14293b';c.lineWidth=1;c.stroke()}
- else if(zone===ZONE.transition)both(diagonal(true),'#14293b',3,1.3);
- else if(zone===ZONE.freezing){both(diagonal(true),'#b3001b',3,1.6);both(diagonal(false),'#b3001b',3,1.6)}
- else if(zone===ZONE.ice)both(d=>{d.beginPath();d.moveTo(8,3);d.lineTo(13,12);d.lineTo(3,12);d.closePath();d.stroke()},'#14293b',4,1.6);
- else{c.font='700 12px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.strokeStyle='#fff';c.lineWidth=3;c.strokeText('?',15,15);c.fillStyle='#14293b';c.fillText('?',15,15)}
- return canvas;
-}
 const mercator=(latitude:number)=>Math.log(Math.tan(Math.PI/4+latitude*Math.PI/360))*6378137;
 const inverse=(y:number)=>(2*Math.atan(Math.exp(y/6378137))-Math.PI/2)*180/Math.PI;
 type View={south:number;north:number;west:number;east:number;width:number;height:number};
 const MASK_STEP=3;
-/** Fertige Muster je Ausschnitt, Termin und Messung: Die zweite Runde der Animation lädt nichts mehr. */
+/** Fertige Bilder je Ausschnitt, Termin und Messung: Die zweite Runde der Animation lädt nichts mehr. */
 const pictures=new Map<string,ReturnType<typeof paint>>(),PICTURE_LIMIT=40;
 
-/** Nur wo das gezeigte Radarbild ein Echo hat, erscheint ein Muster. Echos sind beim DWD deckend; die graue Fläche ohne Abdeckung und deren violette Grenze sind durchscheinend. */
+/** Nur wo das gezeigte Radarbild ein Echo hat, erscheint ein Zeichen. Echos sind beim DWD deckend; die graue Fläche ohne Abdeckung und deren violette Grenze sind durchscheinend. */
 export function zoneMask(echo:Uint8ClampedArray,width:number,height:number,view:View,zones:PrecipitationZones){
  const mask=new Uint8Array(width*height),top=mercator(view.north),bottom=mercator(view.south);
  for(let y=0;y<height;y++){const latitude=inverse(top+(bottom-top)*(y+.5)/height);for(let x=0;x<width;x++){const i=(y*width+x)*4;if(echo[i+3]<250)continue;mask[y*width+x]=zoneAt(zones,latitude,view.west+(view.east-view.west)*(x+.5)/width)}}
@@ -42,18 +28,13 @@ async function echoPixels(wmsUrl:string,time:string,view:View,width:number,heigh
 }
 function paint(mask:Uint8Array,width:number,height:number,view:View){
  const scale=Math.min(2,window.devicePixelRatio||1),out=document.createElement('canvas');out.width=Math.round(view.width*scale);out.height=Math.round(view.height*scale);
- const target=out.getContext('2d')!,shown=[...new Set(mask)].filter(zone=>zone>ZONE.rain).sort();
- for(const zone of shown){
-  const stencil=document.createElement('canvas');stencil.width=width;stencil.height=height;const s=stencil.getContext('2d')!,image=s.createImageData(width,height);
-  for(let i=0;i<mask.length;i++)if(mask[i]===zone)image.data[i*4+3]=255;s.putImageData(image,0,0);
-  const layer=document.createElement('canvas');layer.width=out.width;layer.height=out.height;const c=layer.getContext('2d')!;c.fillStyle=c.createPattern(tile(zone,scale),'repeat')!;c.fillRect(0,0,layer.width,layer.height);c.globalCompositeOperation='destination-in';c.drawImage(stencil,0,0,layer.width,layer.height);
-  target.drawImage(layer,0,0);
- }
+ const target=out.getContext('2d')!,pixels=view.width/((view.east-view.west)*Math.PI/180*6378137);target.scale(scale,scale);
+ for(const mark of placeMarks(mask,width,height,MASK_STEP,view.west*Math.PI/180*6378137*pixels,-mercator(view.north)*pixels))drawMark(target,mark.zone,mark.x,mark.y);
  return{url:out.toDataURL('image/png'),shown:[...new Set(mask)].filter(Boolean)};
 }
 function viewOf(map:MidMap):View{const bounds=map.getBounds(),box=map.getContainer().getBoundingClientRect();return{south:bounds.getSouth(),north:bounds.getNorth(),west:bounds.getWest(),east:bounds.getEast(),width:Math.max(1,Math.round(box.width)),height:Math.max(1,Math.round(box.height))}}
 
-/** Muster für Ausschnitt und Termin; fertige Bilder werden wiederverwendet. */
+/** Zeichen für Ausschnitt und Termin; fertige Bilder werden wiederverwendet. */
 async function typePicture(view:View,target:number,wmsUrl:string,signal:AbortSignal){
  const zones=await zonesFor(target);signal.throwIfAborted();
  const key=JSON.stringify([view,target,zones.raster.time]),ready=pictures.get(key);if(ready)return{...ready,zones};
@@ -88,14 +69,20 @@ export default function DwdPrecipitationTypeOverlay({targetMs,nextMs,wmsUrl,opac
   void typePicture(viewOf(map),nextMs,wmsUrl,controller.signal).catch(()=>{});
   return()=>controller.abort();
  },[map,painted,nextMs,wmsUrl]);
- // Ein Muster gilt nur für seinen Termin und bleibt nie auf einem anderen Radarbild stehen.
+ // Ein Bild gilt nur für seinen Termin und bleibt nie auf einem anderen Radarbild stehen.
  return painted?<ImageQuadLayer key={targetMs} id="dwd-precipitation-type" url={picture.url} bounds={picture.bounds} opacity={opacity} zIndex={365}/>:null;
 }
 
 const LABELS:[number,string][]=[[ZONE.transition,'Regen/Schnee'],[ZONE.snow,'überwiegend Schnee'],[ZONE.freezing,'gefrierender Regen'],[ZONE.ice,'Graupel/Hagel'],[ZONE.unknown,'nicht bestimmt']];
+const swatches=new Map<number,string>();
+function swatch(zone:number){
+ const ready=swatches.get(zone);if(ready)return ready;
+ const canvas=document.createElement('canvas');canvas.width=90;canvas.height=72;const c=canvas.getContext('2d')!;c.scale(3,3);drawMark(c,zone,15,12);
+ const url=canvas.toDataURL('image/png');swatches.set(zone,url);return url;
+}
 /** Regen, Übergang und Schnee stehen immer da; Seltenes nur, wenn es im Ausschnitt vorkommt. */
 export function DwdPrecipitationTypeLegend({shown}:{shown:number[]}){
- return <div className="dwd-precipitation-type-legend" role="group" aria-label="Muster der Niederschlagsart"><span><i aria-hidden="true"/>Regen</span>{LABELS.filter(([zone])=>zone===ZONE.transition||zone===ZONE.snow||shown.includes(zone)).map(([zone,label])=><span key={zone}><i aria-hidden="true" style={{backgroundImage:`url(${tile(zone,2).toDataURL()})`,backgroundSize:tileSize(zone)}}/>{label}</span>)}</div>;
+ return <div className="dwd-precipitation-type-legend" role="group" aria-label="Zeichen der Niederschlagsart"><span><i aria-hidden="true"/>Regen (ohne Zeichen)</span>{LABELS.filter(([zone])=>zone===ZONE.transition||zone===ZONE.snow||shown.includes(zone)).map(([zone,label])=><span key={zone}><i aria-hidden="true" style={{backgroundImage:`url(${swatch(zone)})`}}/>{label}</span>)}</div>;
 }
 export function DwdPrecipitationTypeNote({state,formatTime}:{state:DwdPrecipitationTypeState;formatTime:(epoch:number)=>string}){
  if(state.status==='error')return <small className="source warning" role="status">Niederschlagsart derzeit nicht verfügbar. Die Radarstärke bleibt sichtbar.</small>;

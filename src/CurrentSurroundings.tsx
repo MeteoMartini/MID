@@ -315,7 +315,7 @@ export default function CurrentSurroundings(props:Props){
  const radarLayer=useHeldMapFrame(useMemo<HeldMapFrame|undefined>(()=>mode==='radar'&&radarImage&&imageBounds&&displayedRadarSource?{
   key:radarPaintKey,url:radarImage,bounds:imageBounds,time:displayedRadarSource.time,label:displayedOpera?'EUMETNET OPERA · Beobachtung':`DWD-Radar · ${displayedRadar!.kind}`
  }:undefined,[mode,radarPaintKey,imageBounds]),radarPending);
- // In Deutschland dieselbe DWD-Messung und dieselben Muster wie in der Wetterkarte; sonst OPERA mit Modell.
+ // In Deutschland dieselbe DWD-Messung und dieselben Zeichen wie in der Wetterkarte; sonst OPERA mit Modell.
  const dwdProxy=compositeWmsProxy('dwd'),dwdPhaseTime=showPhase&&dwdArea&&dwdProxy&&displayedRadar&&!displayedOpera&&radarLayer.frame?.key===radarPaintKey?displayedRadar.time:undefined;
  const visibleClouds=Boolean(clouds&&cloudError!==clouds);
  // The last observed picture stays below the nowcast. Only without one does the model PseudoSat step in, labelled as model.
