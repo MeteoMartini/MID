@@ -12,9 +12,9 @@ MID verwendet ab v0.9.74.8 genau zwei zusammengehörige Marken-Sets:
 ## Einsatzspezifische Assets
 
 - App-/PWA-Icon: deckendes quadratisches Icon mit sicherem Plattformrand.
-- Kompaktmarke: transparentes quadratisches Zeichen für App-Kopf, kleine UI-Flächen, Favicons und Widgets.
-- Horizontale Wortmarke: transparente vollständige Wortmarke für Web-Bootscreen und breite Brandingflächen.
-- Splashscreen: systemabhängige helle/dunkle Vollfläche im nativen iOS-Asset-Katalog.
+- Kompaktmarke: transparentes quadratisches Zeichen für App-Kopf, kleine UI-Flächen, Favicons, Widgets und den Web-Startbildschirm (dort mit Wortmarke und Unterzeile).
+- Horizontale Wortmarke: transparente vollständige Wortmarke für den breiten App-Kopf und weitere Brandingflächen.
+- Splashscreen: systemabhängige helle/dunkle Vollfläche im nativen iOS-Asset-Katalog, Marke zentriert in den mittleren 40 % der Bildbreite.
 - Social Card: statische 1200 × 630 px Vorschau für Open Graph, Twitter und strukturierte Metadaten.
 
 Ein einzelnes Logo darf nicht mehr ersatzweise für alle Formate beschnitten oder verzerrt werden.
@@ -25,7 +25,7 @@ Browser, PWA und Capacitor-iOS beziehen die Markenassets aus demselben Professio
 
 ## Offline- und Startvertrag
 
-Beide Kompakt- und Wortmarken sowie die installierbaren Icongrößen gehören zum PWA-Shell-Cache. Bereits vor dem React-Start werden Theme, manuelle Logoauswahl, horizontale Boot-Wortmarke, Favicon und Apple-Touch-Icon konsistent aufgelöst.
+Beide Kompakt- und Wortmarken sowie die installierbaren Icongrößen gehören zum PWA-Shell-Cache. Bereits vor dem React-Start werden Theme, manuelle Logoauswahl, Startlogo, Favicon und Apple-Touch-Icon konsistent aufgelöst.
 
 ## Regression
 
