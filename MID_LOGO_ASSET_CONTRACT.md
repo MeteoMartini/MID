@@ -15,6 +15,7 @@ MID verwendet ab v0.9.74.8 genau zwei zusammengehörige Marken-Sets:
 - Kompaktmarke: transparentes quadratisches Zeichen für App-Kopf, kleine UI-Flächen, Favicons, Widgets und den Web-Startbildschirm (dort mit Wortmarke und Unterzeile).
 - Horizontale Wortmarke: transparente vollständige Wortmarke für den breiten App-Kopf und weitere Brandingflächen.
 - Splashscreen: systemabhängige helle/dunkle Vollfläche im nativen iOS-Asset-Katalog, Marke zentriert in den mittleren 40 % der Bildbreite.
+- Startbild der Home-Bildschirm-Version (`public/mid-start-<Breite>x<Höhe>x<Faktor>-<light|dark>.png`): iOS zeigt es nur bei exakter Pixelgröße und nur als echte Datei (Data-/Blob-URLs seit iOS 17.6.1 nicht, WebKit 280262). Symbol und Wortmarke stehen wie im Web-Startbildschirm auf `--boot-bg`. Neue iPhone-Größen in `index.html` und als Dateipaar ergänzen; nicht in den PWA-Shell-Cache aufnehmen.
 - Social Card: statische 1200 × 630 px Vorschau für Open Graph, Twitter und strukturierte Metadaten.
 
 Ein einzelnes Logo darf nicht mehr ersatzweise für alle Formate beschnitten oder verzerrt werden.
